@@ -215,6 +215,8 @@ Najpierw błędy (18–20), potem nowe funkcje; sensownie przed Etapem 2 albo ra
     - wcześniej zrobić wizualizację 2–3 wariantów w artefakcie (walkman z kasetą, małe okienko z kasetą, sam pasek), wybór autora.
 23. **Dźwięki dla całej strony** (przejścia, karty, maski, przełącznik języka, kliknięcia, brama) w tym samym stylu syntezy WebAudio co `vhssound.js` i `voices.js`, plus **minimalna regulacja głośności** przy ikonce dźwięku, która nie zajmuje miejsca: rozwija się po najechaniu (na telefonie po dotknięciu), np. suwak albo kilka kresek jak w telewizorze, albo ikonka rozsuwa się w pasek. Pomysły do przedyskutowania z autorem przed wdrożeniem (też wersja z klawiatury i dla czytników ekranu).
 
+24. **Edytor układu dla autora (pomysł 2026-12-17).** Zamiast opisywać słowami „przesuń trochę wyżej”: ukryty tryb strony (np. `?edytor` w adresie, tylko na podglądzie PR, nie na stronie publicznej) z panelem suwaków dla wybranych odstępów i rozmiarów (zmienne CSS: odstęp nagłówka od kart, odstępy haseł, rozmiary napisów itp.), z podglądem na żywo na komputerze i telefonie. Przycisk „zatwierdź” kopiuje gotowy zestaw wartości (krótki JSON), autor wkleja go w rozmowie, a Claude wpisuje te wartości do `globals.css` i robi PR. Najpierw jako prosty panel dla jednej strony (brama), potem rozszerzać.
+
 ### Sposób pracy
 
 - **Jedna rzecz to jeden mały PR** z opisem, co ma działać (kryteria akceptacji). Testy w CI, podgląd z Netlify (podpięty do PR-ów), a autor sprawdza na telefonie przed merge'em.

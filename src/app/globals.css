@@ -44,12 +44,12 @@ button{-webkit-user-select:none;user-select:none}
 @media (min-width:1700px){.gate{--ps:4}}
 .paths{position:relative;display:flex;gap:clamp(34px,7vw,110px);justify-content:center;align-items:flex-start;margin-top:6px}
 .paths.locked,.paths:not(.ready){pointer-events:none}
-.path{all:unset;cursor:pointer;display:grid;gap:14px;justify-items:center;position:relative;-webkit-tap-highlight-color:transparent}
+.path{all:unset;cursor:pointer;display:grid;gap:34px;justify-items:center;position:relative;-webkit-tap-highlight-color:transparent}
 .path .pcard{position:relative;display:block;width:calc(44px*var(--ps));height:calc(66px*var(--ps));transform:rotate(var(--rot,0deg));transform-origin:50% 100%}
 .path[data-i="0"]{--rot:-2.2deg}.path[data-i="1"]{--rot:2.2deg}
 .path .pcard img{display:block;width:100%;height:100%;image-rendering:pixelated}
 .path .ptxt{display:grid;gap:5px;justify-items:center;text-align:center;min-width:0}
-.path .nm{white-space:nowrap}.path .sub{text-wrap:balance}
+.path .nm{white-space:nowrap}.path .sub{text-wrap:balance;margin-top:22px}   /* ramka zaznaczenia (gfr) wystaje ok. 20 px poza nazwę */
 .path .nm{font-family:var(--f-goth);font-size:34px;line-height:1;color:var(--silver);-webkit-font-smoothing:none;padding:2px 8px}
 .path .nm small{font-family:var(--f-dos);font-size:16px;color:var(--cyan)}
 .path .sub{color:var(--ink-dim);font-size:11px}
@@ -100,12 +100,13 @@ button{-webkit-user-select:none;user-select:none}
 .intro h1{font-size:32px;margin-bottom:clamp(30px,5vh,44px)}.intro p{margin:6px auto 10px;font-size:11px}.path .nm{font-size:28px}.path .nm small{font-size:13px;display:block;margin-top:2px}.path .sub{white-space:pre-line;line-height:1.55;font-size:11px}
 /* telefon: karty ustawione na ukos (po lewej i po prawej, lekko przechylone), tekst obok karty prosto i czytelnie; wyłaniają się z boków */
 .gate{--ps:2}
-.paths{flex-direction:column;align-items:stretch;gap:10px;margin-top:4px}
+.paths{flex-direction:column;align-items:stretch;gap:34px;margin-top:4px}
+@media (max-height:600px){.paths{gap:18px}.path .sub{margin-top:14px;line-height:1.35}.intro h1{margin-bottom:22px}}   /* niskie telefony: całość mieści się między pasami znaków */
 .path{width:88%;grid-template-columns:auto 1fr;align-items:center;gap:16px}
 .path[data-i="0"]{align-self:flex-start;--rot:-7deg}
 .path[data-i="1"]{align-self:flex-end;grid-template-columns:1fr auto;--rot:7deg}
-.path[data-i="1"] .pcard{order:2}.path[data-i="1"] .ptxt{order:1;text-align:right;justify-items:end}
-.path[data-i="0"] .ptxt{text-align:left;justify-items:start}
+.path[data-i="1"] .pcard{order:2}.path[data-i="1"] .ptxt{order:1;text-align:center;justify-items:center}
+.path[data-i="0"] .ptxt{text-align:center;justify-items:center}
 }
 .gate .enter .cur{display:none}
 .gate .enter,.gate .path .nm,.gate .calm{position:relative}
