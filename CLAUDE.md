@@ -166,7 +166,7 @@ Robić po kolei, od góry. Po skończeniu punktu oznaczyć go „(zrobione)” i
 
 ### Etap 1. Domknąć to, co już jest
 
-1. **Fonty lokalnie.** Przenieść fonty z Google Fonts do repozytorium (`next/font/local`), bo build na GitHubie dwa razy padł na ich pobieraniu.
+1. **(zrobione 2026-12-17)** **Fonty lokalnie.** Martian Mono i VT323 leżą w `public/fonts/` (woff2, podzbiór łaciński z rozszerzeniem i ramkami/blokami; Martian Mono zmienny 300–600, szerokość 112,5 jak w Google Fonts) i są podpięte w `layout.js` przez `@font-face` pod stałymi nazwami, jak pozostałe kroje, z `preload`. Nie przez `next/font/local`, bo ono zmienia nazwę kroju, a płótna (ekran i wyświetlacz telewizora) rysują czcionką „VT323” po nazwie. Zmienne `--font-martian` i `--font-vt` ustawia ten sam blok. Budowa nie pobiera już nic z Google Fonts.
 2. **Testy w CI.** Zapisać w repo testy Playwright uruchamiane przy każdym PR:
    - strony ładują się bez błędów JS,
    - jest jeden kontekst WebGL,
@@ -218,6 +218,8 @@ Najpierw błędy (18–20), potem nowe funkcje; sensownie przed Etapem 2 albo ra
 23. **Dźwięki dla całej strony** (przejścia, karty, maski, przełącznik języka, kliknięcia, brama) w tym samym stylu syntezy WebAudio co `vhssound.js` i `voices.js`, plus **minimalna regulacja głośności** przy ikonce dźwięku, która nie zajmuje miejsca: rozwija się po najechaniu (na telefonie po dotknięciu), np. suwak albo kilka kresek jak w telewizorze, albo ikonka rozsuwa się w pasek. Pomysły do przedyskutowania z autorem przed wdrożeniem (też wersja z klawiatury i dla czytników ekranu).
 
 24. **(zrobione 2026-12-17, na razie brama)** **Edytor układu dla autora** (`src/components/LayoutEditor.js`, style `.led` w `globals.css`): adres strony z dopiskiem `?edytor` (np. `…/My_site/?edytor`) pokazuje panel z suwakami; zwykły gość go nie widzi, zmiany żyją tylko w przeglądarce autora (`localStorage`). Suwaki ustawiają zmienne `--e-*` na `<html>`, a style bramy czytają je z dotychczasową wartością jako domyślną (`var(--e-h1gap, …)`; luz ramki zaznaczenia czyta `ensure` w `gate.js`). Suwaki startują od wartości odczytanych ze strony. Przyciski: „zejdź”, „pokaż zaznaczenie” (ramka na obu opcjach), „cofnij”, „zatwierdź” (JSON do schowka i w polu tekstowym: strona, ekran komputer/telefon, okno, zmiany). **Gdy autor wklei taki JSON:** wpisać wartości na stałe w miejsce domyślnych w `globals.css`, osobno dla komputera i telefonu (`@media (max-width:700px)`), sprawdzić zrzutami i zrobić PR. Pierwsze użycie (2026-12-17): autor ustawił bramę na komputerze (okno 1302×938); wartości wpisane jako domyślne, płynne rozmiary przeliczone na `clamp` z tym oknem jako górną granicą, karty ×4 dopiero od 1100×820. Kolejne strony: dopisać listę pól jak `GATE` i zamienić stałe w stylach na `var(--e-…, stała)`.
+
+25. **Muzyka: wyświetlacz VFD magnetowidu („12:00”) zasłania kasetę.** Przy animacji wsuwania kasety napis z wyświetlacza (płótno 2D przyklejone homografią do modelu) leży nad kasetą, co wygląda nierealistycznie. Poprawić kolejność warstw: kaseta przed magnetowidem ma zasłaniać wyświetlacz (np. rysować VFD w scenie 3D jako teksturę z testem głębokości albo przycinać nakładkę, gdy kaseta jest przed nią).
 
 ### Sposób pracy
 
