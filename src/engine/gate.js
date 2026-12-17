@@ -479,9 +479,11 @@ FONTS().then(()=>{
   const SPD=Array.from({length:16},(_,i)=>(i%2?1:-1)*(.06+.34*hr(i))), PH0=Array.from({length:16},(_,i)=>hr(i+40)*Math.PI*2);
   const ss=v=>{ v=clamp(v,0,1); return v*v*(3-2*v); };
   var off=document.createElement('canvas'); off.width=W; off.height=H; const ox=off.getContext('2d',{willReadFrequently:true});
+  // przebudowa po przekroczeniu progu telefon/komputer (Gate.js montuje bramę od nowa): jeśli gość już zszedł, schodzimy od razu, bez czekania na klik
+  if(opts.skip){ calm=true; falling=true; f0=-1e7; gate.classList.add('falling','skipped'); gate.dispatchEvent(new CustomEvent('descend',{detail:{calm:true}})); }
   if(!GP){ let rt; addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(fit,120); },{passive:true}); }
   loop(gate,30,(t,dt)=>{
-    if(falling && f0<0) f0=t;
+    if(falling && f0===-1) f0=t;
     const dur=calm?2600:4200; const k=falling ? clamp((t-f0)/dur,0,1) : 0;
     const ease=k*k*(3-2*k);
     phase += dt/1000*(.018 + (falling ? (calm?.05:.12)*ease : 0));
