@@ -221,6 +221,22 @@ Najpierw błędy (18–20), potem nowe funkcje; sensownie przed Etapem 2 albo ra
 
 25. **Muzyka: wyświetlacz VFD magnetowidu („12:00”) zasłania kasetę.** Przy animacji wsuwania kasety napis z wyświetlacza (płótno 2D przyklejone homografią do modelu) leży nad kasetą, co wygląda nierealistycznie. Poprawić kolejność warstw: kaseta przed magnetowidem ma zasłaniać wyświetlacz (np. rysować VFD w scenie 3D jako teksturę z testem głębokości albo przycinać nakładkę, gdy kaseta jest przed nią).
 
+
+### Raport z przeglądu na urządzeniach (2026-12-17, punkt 3; do zrobienia po kolei)
+
+Autor sprawdził stronę na Androidzie, iPhonie i laptopie. Działa: wejście do bramy, spalenie karty, pilot, powiększenie telewizora, przejścia kontaktu i obrazu, głośność, Maszynologia (NFO, otwieranie projektów, terminal), ikonka dźwięku, karty nawigacji, szerokość na telefonie, film w telewizorze na iPhonie.
+
+26. **(zrobione 2026-12-17)** **Brama na telefonie:** w pionie ramka zaznaczenia „Maszynologii” nachodziła na kartę IV (nazwy 24 px do 440 px szerokości, `.path` 94%); po obróceniu telefonu (`min-width:701px` i `max-height:520px`) karty i napisy nie mieściły się w wysokości: teraz układ jak na komputerze, tylko mniejszy (karty ×2, nazwy 22 px, mniejszy luz ramki w `ensure`).
+27. **Przewijanie sekcjami** (rozwija punkt 18): na telefonach nie ma skoków od sekcji do sekcji; na komputerze przystanki źle kadrują sekcje (często dwa przystanki na tę samą sekcję, przesunięte o pół). Dopracować `points()` w `klatki.js` i włączyć skoki na dotyku.
+28. **Persony:** usunąć opisy person (finalnie nie będzie ich nigdzie; razem z pisaniem i głosem opisu w `persvoice`, ale imię przy wejściu na personę może zostać do ustalenia), usunąć tło z tekstury za maskami (`.kp-stage::before`), na komputerze nazwa (wstążka) bliżej maski w rogu.
+29. **Telewizor na telefonie:** muzyka rusza za wcześnie, jeszcze w trakcie wsuwania kasety; film ma startować dopiero po wsunięciu (stan `boot`).
+30. **Muzyka: podświetlenie klikanych przedmiotów:** biała poświata wokół kasety i pilota po najechaniu (na telefonie np. delikatny puls), bo gość może nie wiedzieć, że coś robią.
+31. **Wyświetlacz VFD magnetowidu:** w trakcie filmu czas „ile / na ile” (np. 1:23/3:45); bez kasety aktualna godzina, a za oknem pokoju pora dnia z zegara gościa (dzień, zachód słońca, noc). Razem z punktem 25 (kolejność warstw VFD i kasety).
+32. **Kafelki wyboru w Krzyku:** zamiast przygaszania pozostałe kafelki rozpadają się w mrok na trójkątne wielokąty 3D w stylu PS1 i znikają (a potem wracają).
+33. **Filmy lokalnie zamiast YouTube** (do ustalenia z autorem): pliki wideo z kanału na stronie (lepszy klimat, bez oznaczeń YouTube). Sprawy do ustalenia: skąd pliki (autor je dostarczy), rozmiar (GitHub Pages: plik do 100 MB, repozytorium do ok. 1 GB; niska rozdzielczość i kompresja), co z automatycznym dopisywaniem nowych filmów (`clips.mjs`). Obok telewizora później klocki low poly PS1 (YouTube, Spotify i inne), prowadzące tam, gdzie można posłuchać utworów.
+34. **Brakujące tłumaczenia:** część tekstów zostaje po polsku albo po angielsku po zmianie języka. Przejrzeć wszystkie strony w obu językach (autor może podać przykłady).
+35. **Wydajność na słabszym laptopie (2018):** niektóre animacje zwalniają i się zacinają. Zmierzyć (Lighthouse, ograniczenie CPU) i odchudzić najcięższe miejsca (razem z punktem 12).
+
 ### Sposób pracy
 
 - **Jedna rzecz to jeden mały PR** z opisem, co ma działać (kryteria akceptacji). Testy w CI, podgląd z Netlify (podpięty do PR-ów), a autor sprawdza na telefonie przed merge'em.

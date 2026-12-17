@@ -225,7 +225,7 @@ function ashLayer(gate){
   }
   function ensure(el){
     let s=st.get(el); const h=host(el), w=h.offsetWidth, hgt=h.offsetHeight, big=hgt>=34;
-    const G=big?[4,3]:[4,2], FP=big?(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--e-frame'))||(innerWidth>700?12:7)):4, PADX=G[0]+FP, PADY=G[1]+FP;   // przy nazwach działów więcej oddechu między tekstem a ramką
+    const G=big?[4,3]:[4,2], FP=big?(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--e-frame'))||(innerWidth>700&&innerHeight>520?12:7)):4, PADX=G[0]+FP, PADY=G[1]+FP;   // przy nazwach działów więcej oddechu między tekstem a ramką
     let W=Math.ceil(w/PX)+PADX*2, H=Math.ceil(hgt/PX)+PADY*2; W+=1-W%2; H+=1-H%2;   // nieparzyste: piksel środka dla symetrii
     if(s && s.c.isConnected && s.W===W && s.H===H) return s;
     if(s) s.c.remove();
