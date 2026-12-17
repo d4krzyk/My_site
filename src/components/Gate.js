@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { asset } from '@/lib/base';
 import { getLang, setLang } from '@/lib/lang';
@@ -15,16 +15,25 @@ const PATHS = ['/krzyk/', '/maszynologia/'];
 export default function Gate() {
   const ref = useRef(null);
   const router = useRouter();
+  // układ bramy (telefon pionowo z pasami runów u góry i u dołu, komputer z pasami po bokach) liczy się przy starcie;
+  // gdy okno przekroczy próg 700 px (zwężenie okna, obrót telefonu), brama montuje się od nowa, inaczej runy rozciągały się w złym układzie
+  const [gen, setGen] = useState(0);
+  const skip = useRef(false);
+  useEffect(() => {
+    const mq = matchMedia('(max-width:700px)');
+    const on = () => { skip.current = !!document.querySelector('.gate.done'); setGen(g => g + 1); };
+    mq.addEventListener('change', on); return () => mq.removeEventListener('change', on);
+  }, []);
   useEffect(() => {
     let alive = true;
     import('@/engine/gate').then(({ initGate }) => {
-      if (alive && ref.current) { const lang = getLang(); document.documentElement.lang = lang; initGate(ref.current, { assets: GATE_ASSETS, lang, setLang, onPath: i => import('@/engine/veil').then(({ veilGo }) => veilGo(PATHS[i], ['krzyk', 'maszynologia'][i], h => router.push(h))) }); }
+      if (alive && ref.current) { const lang = getLang(); document.documentElement.lang = lang; initGate(ref.current, { assets: GATE_ASSETS, lang, setLang, skip: skip.current, onPath: i => import('@/engine/veil').then(({ veilGo }) => veilGo(PATHS[i], ['krzyk', 'maszynologia'][i], h => router.push(h))) }); }
     });
     return () => { alive = false; };          // pętle animacji same się kończą, gdy brama zniknie z dokumentu
-  }, [router]);
+  }, [router, gen]);
 
   return (
-    <main className="gate-page" ref={ref}>
+    <main className="gate-page" ref={ref} key={gen}>
       <div className="gate" id="gate">
         <canvas className="tun" id="tun" width="480" height="270" />
         <canvas className="tab l" id="sunT" aria-hidden="true" />
