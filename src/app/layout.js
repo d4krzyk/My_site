@@ -4,6 +4,7 @@ import './globals.css';
 import CursorInit from '@/components/CursorInit';
 import LangKeys from '@/components/LangKeys';
 import SoundIcon from '@/components/SoundIcon';
+import LayoutEditor from '@/components/LayoutEditor';
 
 const martian = Martian_Mono({ subsets: ['latin', 'latin-ext'], weight: ['300', '400', '600'], variable: '--font-martian', display: 'swap' });
 const vt = VT323({ subsets: ['latin', 'latin-ext'], weight: '400', variable: '--font-vt', display: 'swap' });
@@ -24,7 +25,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="pl" className={`${martian.variable} ${vt.variable}`}>
       <head><style dangerouslySetInnerHTML={{ __html: faces }} /></head>
-      <body>{children}<LangKeys /><SoundIcon /><CursorInit /><div id="veil" aria-hidden="true" /></body>
+      <body>{children}<LangKeys /><SoundIcon /><CursorInit /><LayoutEditor /><div id="veil" aria-hidden="true" /></body>
     </html>
   );
 }
