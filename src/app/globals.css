@@ -37,7 +37,7 @@ button{-webkit-user-select:none;user-select:none}
 .gate .intro{display:none}
 .gate.done .intro{display:grid}
 .gate.done .entry,.gate.falling .entry{display:none}
-.intro h1{font-family:var(--f-goth);font-weight:400;font-size:clamp(40px,6vw,70px);margin:0;color:var(--silver);line-height:1;-webkit-font-smoothing:none}
+.intro h1{font-family:var(--f-goth);font-weight:400;font-size:clamp(40px,6vw,70px);margin:0 0 clamp(26px,5vh,48px);color:var(--silver);line-height:1;-webkit-font-smoothing:none}
 .intro p{max-width:46ch;margin:10px auto 22px;font-size:12px}
 /* wybór drogi na kartach (engine/gatecards): karty wyłaniają się z cienia (komputer od spodu, telefon z boków na ukos), po wyborze wybrana się spala */
 .gate{--ps:3}
@@ -97,7 +97,7 @@ button{-webkit-user-select:none;user-select:none}
 .gate canvas.tab.l{top:12.5%}.gate canvas.tab.r{top:87.5%}
 .gate .layer{padding:34cqw 12px}
 .gate .layer.entry{padding-left:6px;padding-right:6px}.gate .frame{padding:30px 20px 14px}
-.intro h1{font-size:32px}.intro p{margin:6px auto 10px;font-size:11px}.path .nm{font-size:28px}.path .nm small{font-size:13px;display:block;margin-top:2px}.path .sub{white-space:nowrap;font-size:11px}
+.intro h1{font-size:32px;margin-bottom:clamp(30px,5vh,44px)}.intro p{margin:6px auto 10px;font-size:11px}.path .nm{font-size:28px}.path .nm small{font-size:13px;display:block;margin-top:2px}.path .sub{white-space:nowrap;font-size:11px}
 /* telefon: karty ustawione na ukos (po lewej i po prawej, lekko przechylone), tekst obok karty prosto i czytelnie; wyłaniają się z boków */
 .gate{--ps:2}
 .paths{flex-direction:column;align-items:stretch;gap:10px;margin-top:4px}
@@ -288,8 +288,9 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
 .hp-ov.out{opacity:0}
 .hc-skip{position:absolute;right:16px;bottom:14px;color:#5d8a68;font-size:14px}
 /* Maszynologia: pasek stanu pagera (jak `more`/`less`: odwrócone kolory) */
-.pager{position:fixed;left:12px;bottom:10px;z-index:60;padding:2px 7px;background:var(--silver);color:#000;font-size:16px;line-height:1.1;opacity:0;pointer-events:none;transition:opacity .2s}
+.pager{position:fixed;left:84px;bottom:10px;z-index:60;padding:2px 7px;background:var(--silver);color:#000;font-size:16px;line-height:1.1;opacity:0;pointer-events:none;transition:opacity .2s}
 .pager.on{opacity:1}
+@media (max-width:700px){.pager{left:64px;bottom:8px}}
 
 /* Maszynologia: demoscena — CRT, cracktro i plik NFO */
 .sec.maszyn{max-width:1480px;position:relative}
