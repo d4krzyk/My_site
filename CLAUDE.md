@@ -166,7 +166,7 @@ Robić po kolei, od góry. Po skończeniu punktu oznaczyć go „(zrobione)” i
 
 ### Etap 1. Domknąć to, co już jest
 
-1. **Fonty lokalnie.** Przenieść fonty z Google Fonts do repozytorium (`next/font/local`), bo build na GitHubie dwa razy padł na ich pobieraniu.
+1. **(zrobione 2026-12-17)** **Fonty lokalnie.** Martian Mono i VT323 leżą w `public/fonts/` (woff2, podzbiór łaciński z rozszerzeniem i ramkami/blokami; Martian Mono zmienny 300–600, szerokość 112,5 jak w Google Fonts) i są podpięte w `layout.js` przez `@font-face` pod stałymi nazwami, jak pozostałe kroje, z `preload`. Nie przez `next/font/local`, bo ono zmienia nazwę kroju, a płótna (ekran i wyświetlacz telewizora) rysują czcionką „VT323” po nazwie. Zmienne `--font-martian` i `--font-vt` ustawia ten sam blok. Budowa nie pobiera już nic z Google Fonts.
 2. **Testy w CI.** Zapisać w repo testy Playwright uruchamiane przy każdym PR:
    - strony ładują się bez błędów JS,
    - jest jeden kontekst WebGL,
