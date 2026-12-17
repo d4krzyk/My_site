@@ -435,6 +435,7 @@ FONTS().then(()=>{
     en:{art:'[ Art ]',enter:'[ DESCEND ]',calm:'» descend gently (calm mode)',title:'What brings you here?',s1:'music · image · unveilings',s2:'projects · experience · CV',mach:'Machinology'}
   };
   let lang=opts.lang;
+  const sub=t=>matchMedia('(max-width:700px)').matches?t.split(' · ').join('\n'):t;   // na telefonie hasła pod nazwą stoją jedno pod drugim (wcześniej łamały się z kropką na początku linii)
   const frame=()=>{ const s=T[lang]; const w=40; const ctr=(str,ch=' ')=>{const n=[...str.replace(/\uFE0E/g,'')].length; const l=Math.floor((w-n)/2); return ch.repeat(Math.max(0,l))+str+ch.repeat(Math.max(0,w-n-l));};
     $('gFrame').innerHTML=
       `<button type="button" class="enter" id="gEnter">${s.enter}<span class="cur"></span></button>\n`+
@@ -442,7 +443,7 @@ FONTS().then(()=>{
       `<span class="gl gb"><span class="w">D. K.</span><span class="gx"></span><span class="yr">2026</span></span>`;
     gateOuter($('gFrame'));
     $('gEnter').onclick=()=>go(false); $('gCalm').onclick=()=>go(true);
-    $('gArt')&&($('gArt').textContent=s.art); $('gTitle').textContent=s.title; $('gS1').textContent=s.s1; $('gS2').textContent=s.s2; $('gMach').textContent=s.mach; };
+    $('gArt')&&($('gArt').textContent=s.art); $('gTitle').textContent=s.title; $('gS1').textContent=sub(s.s1); $('gS2').textContent=sub(s.s2); $('gMach').textContent=s.mach; };
   // język zmienia wspólny przełącznik w rogu (LangKeys)
   // zmiana języka: stary napis rozsypuje się w bloki i rozkodowuje w nowy (jak zejście w bramie); na końcu ramka przycisków dopasowuje się do nowej szerokości
   let lt=0;
@@ -454,7 +455,7 @@ FONTS().then(()=>{
       // (napis gaśnie, płyta rozsypuje się ditherem od dołu, ozdoby cofają się do narożników), a potem buduje się od nowa już pod nowy napis
       fr.classList.add('swap');
       const outP=new Promise(r=>fr._gOut?fr._gOut(r):r());
-      Promise.all([outP,...[['gArt',s.art],['gTitle',s.title],['gS1',s.s1],['gS2',s.s2],['gMach',s.mach]].map(([id,t])=>$(id)?decodeSwap($(id),t,{delay:n++*60}):0)])
+      Promise.all([outP,...[['gArt',s.art],['gTitle',s.title],['gS1',sub(s.s1)],['gS2',sub(s.s2)],['gMach',s.mach]].map(([id,t])=>$(id)?decodeSwap($(id),t,{delay:n++*60}):0)])
         .then(()=>{ if(me!==lt||!gate.isConnected) return; frame(); fr.classList.remove('swap'); if($('gCalm')) $('gCalm').hidden=calmHidden; }); }); }; addEventListener('krzyk-lang',onLang);
   frame(); import('./gatecards');     // moduł kart pobiera się z góry, żeby wyłanianie ruszyło bez opóźnienia po zejściu
   // wybór drogi: wybrana karta się spala (ogień od dołu, piksele żarzą się i odlatują jako popiół), druga gaśnie w cieniu, potem z góry leci kurtyna sigili w kolorze działu (veil.js)

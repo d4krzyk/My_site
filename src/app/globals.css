@@ -97,7 +97,7 @@ button{-webkit-user-select:none;user-select:none}
 .gate canvas.tab.l{top:12.5%}.gate canvas.tab.r{top:87.5%}
 .gate .layer{padding:34cqw 12px}
 .gate .layer.entry{padding-left:6px;padding-right:6px}.gate .frame{padding:30px 20px 14px}
-.intro h1{font-size:32px;margin-bottom:clamp(30px,5vh,44px)}.intro p{margin:6px auto 10px;font-size:11px}.path .nm{font-size:28px}.path .nm small{font-size:13px;display:block;margin-top:2px}.path .sub{white-space:normal;max-width:min(190px,calc(100vw - 190px));font-size:11px}
+.intro h1{font-size:32px;margin-bottom:clamp(30px,5vh,44px)}.intro p{margin:6px auto 10px;font-size:11px}.path .nm{font-size:28px}.path .nm small{font-size:13px;display:block;margin-top:2px}.path .sub{white-space:pre-line;line-height:1.55;font-size:11px}
 /* telefon: karty ustawione na ukos (po lewej i po prawej, lekko przechylone), tekst obok karty prosto i czytelnie; wyłaniają się z boków */
 .gate{--ps:2}
 .paths{flex-direction:column;align-items:stretch;gap:10px;margin-top:4px}
