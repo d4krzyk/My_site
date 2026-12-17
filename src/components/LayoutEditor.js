@@ -38,9 +38,10 @@ export default function LayoutEditor() {
   const mode = () => (innerWidth <= 700 ? 'telefon' : 'komputer');
 
   useEffect(() => {
-    if (!/[?&]edytor\b/.test(location.search)) return;
+    const forced = process.env.NEXT_PUBLIC_EDITOR === '1';   // osobna budowa podglądu (artefakt w czacie): edytor zawsze włączony
+    if (!forced && !/[?&]edytor\b/.test(location.search)) return;
     const p = location.pathname.replace(/\/+$/, '').replace(/^\/My_site/, '');
-    if (p !== '') return;                 // na razie tylko brama
+    if (!forced && p !== '') return;                 // na razie tylko brama
     setOn(true);
     try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); if (v && v.ekran === mode()) setVals(v.zmiany || {}); } catch (e) {}
   }, []);
