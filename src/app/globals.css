@@ -104,11 +104,21 @@ button{-webkit-user-select:none;user-select:none}
 .gate{--ps:var(--e-ps,2)}
 .paths{flex-direction:column;align-items:stretch;gap:var(--e-paths,34px);margin-top:4px}
 @media (max-height:600px){.paths{gap:var(--e-paths,18px)}.path .sub{margin-top:var(--e-subgap,14px);line-height:var(--e-sublh,1.35)}.intro h1{margin-bottom:var(--e-h1gap,22px)}}   /* niskie telefony: całość mieści się między pasami znaków */
-.path{width:88%;grid-template-columns:auto 1fr;align-items:center;gap:var(--e-path,16px)}
+.path{width:94%;grid-template-columns:auto 1fr;align-items:center;gap:var(--e-path,16px)}
+@media (max-width:440px){.path .nm{font-size:var(--e-nm,24px)}}   /* wąskie telefony: ramka zaznaczenia przy „Maszynologii” nie nachodzi na kartę IV */
 .path[data-i="0"]{align-self:flex-start;--rot:-7deg}
 .path[data-i="1"]{align-self:flex-end;grid-template-columns:1fr auto;--rot:7deg}
 .path[data-i="1"] .pcard{order:2}.path[data-i="1"] .ptxt{order:1;text-align:center;justify-items:center}
 .path[data-i="0"] .ptxt{text-align:center;justify-items:center}
+}
+/* telefon obrócony poziomo (szeroko, ale nisko): układ jak na komputerze (karta nad nazwą, hasła w jednym wierszu), tylko mniejszy, żeby całość zmieściła się w wysokości ekranu */
+@media (min-width:701px) and (max-height:520px){
+.gate{--ps:var(--e-ps,2)}
+.intro h1{font-size:var(--e-h1,28px);margin-bottom:var(--e-h1gap,16px)}
+.paths{gap:var(--e-paths,40px);margin-top:0}
+.path{gap:var(--e-path,14px)}
+.path .nm{font-size:var(--e-nm,22px)}.path .nm small{font-size:var(--e-tag,12px)}
+.path .sub{margin-top:var(--e-subgap,10px);font-size:var(--e-sub,10px)}
 }
 .gate .enter .cur{display:none}
 .gate .enter,.gate .path .nm,.gate .calm{position:relative}
