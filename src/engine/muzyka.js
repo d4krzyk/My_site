@@ -188,6 +188,9 @@ export function initMuzyka(host, A) {
     const h = pick(e); if (h === 'tape') insert(); else if (h === 'vcr') eject(); else if (h === 'remote') { zrem = true; zin = false; if (RM) zr = 1; } else if (h === 'tv') { zin = true; zrem = false; if (RM) zoom = 1; } };
   const onMove = e => { room.style.cursor = (zrem && zr > .5 ? (pickPad(e) ? 'pointer' : 'zoom-out') : zin ? 'zoom-out' : pick(e) ? 'pointer' : 'default'); };
   room.addEventListener('click', onClick); room.addEventListener('pointermove', onMove); addEventListener('keydown', onKey);
+  // tylko dla testów (tests/, window.__krzykTest ustawia skrypt testu): położenie kasety na ekranie, żeby test kliknął ją jak gość
+  if (window.__krzykTest) window.__krzykTest.tape = () => { const p = new THREE.Box3().setFromObject(cas).getCenter(new THREE.Vector3()).project(cam), rc = room.getBoundingClientRect();
+    return { x: rc.left + (p.x + 1) / 2 * rc.width, y: rc.top + (1 - p.y) / 2 * rc.height, ready: cas.children.length > 0 && cas.visible, state }; };
 
   // układ zależny od ekranu: rozmiar płótna, kamera, położenie kasety i pilota, zoom ekranu dopasowany do szerokości, zin w odpowiednich proporcjach
   const applyLayout = () => { lay = LAYOUTS[PHONE() ? 'port' : 'land'];
