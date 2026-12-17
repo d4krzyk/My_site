@@ -64,7 +64,7 @@ button{-webkit-user-select:none;user-select:none}
 .paths .path .ptxt{transition:opacity .5s steps(5) 1.3s}
 .paths.ready .path .pcard{transition:transform .12s steps(3);transition-delay:0s}
 .paths.ready .path:hover .pcard,.paths.ready .path:focus-visible .pcard{transform:rotate(0deg) translateY(-6px)}
-.paths.ready .path:hover .pcard img,.paths.ready .path:focus-visible .pcard img{filter:drop-shadow(2px 0 0 #cdd0d8) drop-shadow(-2px 0 0 #cdd0d8) drop-shadow(0 2px 0 #cdd0d8) drop-shadow(0 -2px 0 #cdd0d8)}
+.paths.ready .path:hover .pcard img,.paths.ready .path:focus-visible .pcard img{filter:drop-shadow(2px 0 0 #3ff0ff) drop-shadow(-2px 0 0 #3ff0ff) drop-shadow(0 2px 0 #3ff0ff) drop-shadow(0 -2px 0 #3ff0ff)}   /* obrys karty po najechaniu w cyjanie, jak ramka przy nazwie */
 .path:focus-visible{outline:none}
 /* po wyborze: druga karta gaśnie w cieniu, podpis wybranej żarzy się i znika razem z kartą */
 .path.dim{transition:opacity .9s steps(7),filter .9s steps(7);opacity:0;filter:brightness(.15)}
