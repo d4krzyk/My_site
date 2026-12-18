@@ -528,3 +528,13 @@ body:has(.maszyn){background:#000}   /* bez niebieskiej poświaty u góry: tło 
 .led-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.led-ok{border-color:#3ff0ff!important;color:#3ff0ff!important}
 .led-out p{margin:8px 0 4px;color:#9ea2b0}.led-out textarea{width:100%;box-sizing:border-box;background:#000;color:#9ff6ff;border:1px solid #6e717d;font:12px monospace;resize:vertical}
 @media (max-width:700px){.led{left:8px;right:8px;bottom:8px;width:auto;max-height:40vh;background:rgba(11,12,18,.93)}.led.shut{left:auto}}
+
+/* Krzyk na dotyku: przewijanie przyciąga do sekcji (komputer skacze sekcjami w klatki.js). Sekcja wyższa od ekranu przewija się w środku swobodnie;
+   persona staje tak, jak przy skoku na komputerze (42% wysokości okna nad jej częścią, pod sceną z maskami) */
+@media (pointer:coarse){
+html.k-snap{scroll-snap-type:y mandatory}
+html.k-snap .k-motto,html.k-snap .k-choose,html.k-snap .k-sub,html.k-snap .kp-part{scroll-snap-align:start}
+html.k-snap .k-sub{scroll-margin-top:34px}
+html.k-snap .kp-part{scroll-margin-top:42vh}
+html.k-snap .k-foot{scroll-snap-align:end}
+}

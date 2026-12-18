@@ -95,3 +95,25 @@ test('telewizor: kaseta rusza film (atrapa YouTube)', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.__yt.played), { timeout: 5_000 }).toBeGreaterThan(0);
   expect(errs).toEqual([]);
 });
+
+test('krzyk: przewijanie sekcjami', async ({ page }, info) => {
+  await page.goto(BASE + '/krzyk/');
+  await page.waitForTimeout(2500);
+  const vh = await page.evaluate(() => innerHeight);
+  if (info.project.name === 'komputer') {
+    // kółko: każdy ruch to skok do następnego przystanku, bez dwóch przystanków na ten sam kadr
+    await page.mouse.move(600, 400);
+    const ys = [];
+    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(900); ys.push(await page.evaluate(() => scrollY)); }
+    const stops = ys.filter((y, i) => !i || y !== ys[i - 1]);
+    expect(stops.length).toBeGreaterThan(5);
+    for (let i = 1; i < stops.length; i++) expect(stops[i] - stops[i - 1]).toBeGreaterThan(vh * .25);
+  } else {
+    // dotyk: przyciąganie do sekcji (scroll-snap); krótki ruch z góry strony dociąga do pola wyborów
+    await expect(page.locator('html')).toHaveClass(/k-snap/);
+    await page.evaluate(() => window.scrollBy({ top: 300, behavior: 'smooth' }));
+    await page.waitForTimeout(1200);
+    const [y, top] = await page.evaluate(() => [scrollY, document.querySelector('.k-choose').getBoundingClientRect().top + scrollY]);
+    expect(Math.abs(y - top)).toBeLessThan(4);
+  }
+});
