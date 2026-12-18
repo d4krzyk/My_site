@@ -15,14 +15,6 @@ test.beforeEach(async ({ context, page }) => {
     const gl = new Set(), orig = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (t, ...a) { const c = orig.call(this, t, ...a); if (c && /webgl/.test(t)) gl.add(this); return c; };
     window.__krzykTest.gl = () => gl.size;
-    // atrapa IFrame API YouTube: zapisuje, co telewizor kazał odtworzyć
-    const yt = window.__yt = { made: [], played: 0 };
-    window.YT = { Player: class {
-      constructor(el, o) { this.o = o; yt.made.push(o.videoId); setTimeout(() => o.events.onReady({ target: this }), 30); }
-      playVideo() { yt.played++; if (yt.at == null) yt.at = window.__krzykTest.tape ? window.__krzykTest.tape().state : ''; setTimeout(() => this.o.events.onStateChange({ data: 1 }), 30); }
-      pauseVideo() {} mute() {} unMute() {} seekTo() {} destroy() {} getCurrentTime() { return 0; }
-      loadVideoById(id) { yt.made.push(id); } cueVideoById(id) { yt.made.push(id); }
-    } };
   });
 });
 
@@ -76,33 +68,9 @@ test('zmiana języka: PL → EN', async ({ page }) => {
   await expect(page.locator('.nfo-title')).toHaveText(/Machinology/, { timeout: 10_000 });
 });
 
-test('telewizor: kaseta rusza film (atrapa YouTube)', async ({ page }) => {
+test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
   const errs = watch(page);
-  // bez plików lokalnych (pole „f”), żeby telewizor sięgnął po YouTube
-  await page.route('**/krzyk/clips.json*', async r => { const j = JSON.parse(readFileSync('out/krzyk/clips.json', 'utf8')); j.clips.forEach(c => delete c.f); await r.fulfill({ json: j }); });
-  await page.goto(BASE + '/krzyk/');
-  await page.waitForTimeout(1500);
-  await page.evaluate(() => document.getElementById('k-muzyka').scrollIntoView({ behavior: 'instant' }));
-  // modele wczytane, kaseta leży na dywanie
-  await expect.poll(() => page.evaluate(() => window.__krzykTest.tape && window.__krzykTest.tape().ready), { timeout: 30_000 }).toBe(true);
-  const clips = JSON.parse(readFileSync('out/krzyk/clips.json', 'utf8')).clips;
-  // czeka, aż strona przestanie się przewijać (przewijanie sekcjami może jeszcze dociągać), i dopiero klika w kasetę
-  let at = null;
-  await expect.poll(async () => { const t = await page.evaluate(() => window.__krzykTest.tape()); const same = at && Math.abs(t.x - at.x) < 1 && Math.abs(t.y - at.y) < 1; at = t; return same; },
-    { timeout: 15_000, intervals: [400] }).toBe(true);
-  await page.mouse.click(at.x, at.y);
-  // kaseta wsuwa się (~2 s), potem telewizor ładuje API i odtwarza pierwszy klip
-  await expect.poll(() => page.evaluate(() => window.__yt.made.length), { timeout: 15_000 }).toBeGreaterThan(0);
-  expect(await page.evaluate(() => window.__yt.made[0])).toBe(clips[0].id);
-  await expect.poll(() => page.evaluate(() => window.__yt.played), { timeout: 8_000 }).toBeGreaterThan(0);
-  // film rusza dopiero po wsunięciu kasety i rozruchu (stan „play”), nie w trakcie wsuwania
-  expect(await page.evaluate(() => window.__yt.at)).toBe('play');
-  expect(errs).toEqual([]);
-});
-
-test('telewizor: lokalny plik filmu zamiast YouTube', async ({ page }) => {
-  const errs = watch(page);
-  // pierwszy klip dostaje lokalny plik (pole „f” w clips.json), a plik to mała plansza testowa
+  // filmy bez pliku są pomijane; pierwszy klip dostaje lokalny plik (pole „f” w clips.json), a plik to mała plansza testowa
   await page.route('**/krzyk/clips.json*', async r => { const j = JSON.parse(readFileSync('out/krzyk/clips.json', 'utf8')); j.clips[0].f = 'klipy/test.mp4'; await r.fulfill({ json: j }); });
   await page.route('**/krzyk/klipy/test.mp4', r => r.fulfill({ body: readFileSync('tests/fixtures/klip.mp4'), contentType: 'video/mp4' }));
   await page.goto(BASE + '/krzyk/');
@@ -113,11 +81,10 @@ test('telewizor: lokalny plik filmu zamiast YouTube', async ({ page }) => {
   await expect.poll(async () => { const t = await page.evaluate(() => window.__krzykTest.tape()); const same = at && Math.abs(t.x - at.x) < 1 && Math.abs(t.y - at.y) < 1; at = t; return same; },
     { timeout: 15_000, intervals: [400] }).toBe(true);
   await page.mouse.click(at.x, at.y);
-  // w trakcie wsuwania film stoi, po rozruchu gra plik lokalny, a YouTube nie jest ładowany
+  // w trakcie wsuwania film stoi, rusza dopiero po wsunięciu kasety i rozruchu (stan „play”)
   await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); return !!v && v.paused && window.__krzykTest.tape().state === 'in'; }), { timeout: 5_000 }).toBe(true);
   await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); return v && !v.paused && v.currentTime > 0; }), { timeout: 10_000 }).toBe(true);
   expect(await page.evaluate(() => window.__krzykTest.tape().state)).toBe('play');
-  expect(await page.evaluate(() => window.__yt.made.length)).toBe(0);
   expect(errs).toEqual([]);
 });
 
