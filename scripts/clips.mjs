@@ -3,6 +3,7 @@
 // (RSS daje tylko 15 najnowszych, więc starsze zostają z zapisanego pliku) i zapisuje wynik posortowany od najnowszych.
 // Brak sieci albo błąd nigdy nie psuje budowy: zostaje zapisany plik.
 import { readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 const CHANNEL = 'UCgylhn-JysNUsZeHJWQdb2g', FILE = new URL('../public/krzyk/clips.json', import.meta.url);
 const dec = s => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 let base = []; try { base = JSON.parse(await readFile(FILE, 'utf8')).clips || []; } catch (e) {}
@@ -16,6 +17,8 @@ try {
 } catch (e) { console.warn('clips: pominięto pobieranie (' + (e.message || e) + '), zostaje zapisana lista'); }
 const by = new Map(base.map(c => [c.id, c]));
 for (const c of fresh) by.set(c.id, { ...by.get(c.id), ...c });
+// lokalny plik filmu (public/krzyk/klipy/<id>.mp4, robi go scripts/klipy.mjs): gdy jest, telewizor gra go zamiast YouTube; nowe filmy bez pliku grają z YouTube
+for (const c of by.values()) { if (existsSync(new URL(`../public/krzyk/klipy/${c.id}.mp4`, import.meta.url))) c.f = `klipy/${c.id}.mp4`; else delete c.f; }
 const clips = [...by.values()].sort((a, b) => (b.published || '').localeCompare(a.published || ''));
 await writeFile(FILE, JSON.stringify({ channel: CHANNEL, handle: '@zchaosu', clips }, null, 1) + '\n');
-console.log(`clips: ${clips.length} filmów (${fresh.length} z RSS)`);
+console.log(`clips: ${clips.length} filmów (${fresh.length} z RSS, ${clips.filter(c => c.f).length} lokalnie)`);

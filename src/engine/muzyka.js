@@ -6,6 +6,7 @@ import { RM, loop } from './core';
 import { ps1, loadPSX } from './psx';
 import { soundOn } from '../lib/sound';
 import * as V from './vhssound';
+import { crtScreen } from './crt';
 
 // dwa układy sceny: komputer (poziomo 16:10) i telefon (pionowo: telewizor u góry, dywan z kasetą i pilotem pod nim, wariant „dwa piętra”)
 const PHONE = () => matchMedia('(max-width:700px)').matches;
@@ -13,7 +14,7 @@ const LAYOUTS = {
   land: { w: 512, h: 320, pw: 960, ph: 600, fov: 46, cam: [.62, .5, 1.8], look: [.5, .3, 0], tape: [.5, .42, .6], rem: [.8, .66], remUp: [.72, .22, .92], remHold: [.62, .34, 1.2], remS: 1.9, remL: [.78, .38, .95] },
   port: { w: 288, h: 480, pw: 540, ph: 900, fov: 50, cam: [.02, .5, 1.75], look: [.02, .12, 0], tape: [-.12, .66, .3], rem: [.15, .8], remUp: [.08, .26, .95], remHold: [.02, .2, 1.25], remS: 2.3, remL: [.08, .42, 1.0] },
 };
-// lista filmów z kanału YouTube (public/krzyk/clips.json, tworzy ją scripts/clips.mjs przy budowie), od najnowszych: [etykieta, tytuł, id filmu, czas w s]
+// lista filmów z kanału YouTube (public/krzyk/clips.json, tworzy ją scripts/clips.mjs przy budowie), od najnowszych: [etykieta, tytuł, id filmu, czas w s, adres lokalnego pliku albo null]
 let CLIPS = [];
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -133,24 +134,45 @@ export function initMuzyka(host, A) {
     const q = corners.map(v => { const p = v.clone().applyMatrix4(obj.matrixWorld).project(cam); return [(p.x + 1) / 2 * cw, (1 - p.y) / 2 * ch]; }); el.style.transform = quadT(el.offsetWidth, el.offsetHeight, q); el.style.visibility = 'visible'; };
 
   // ---- odtwarzacz YouTube (IFrame API ładowane przy pierwszym wsunięciu kasety, youtube.com bez ciasteczek śledzących nie jest odpytywany wcześniej)
-  let yt = null, ytP = null, ytState = -1, ytErr = false, ytAt = 0, shown = false, vidAt = 0;
+  let yt = null, pend = null, ytP = null, ytState = -1, ytErr = false, ytAt = 0, shown = false, vidAt = 0;
   let hiss = null; const stopHiss = () => { if (hiss) hiss.stop(); hiss = null; };   // szum śledzenia z niebieskiego ekranu (dźwięk: vhssound)
   const clipN = () => Math.max(1, CLIPS.length);
   const loadYT = () => ytP || (ytP = new Promise(res => { if (window.YT && window.YT.Player) return res(window.YT); const prev = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => { if (prev) prev(); res(window.YT); }; const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => res(null); document.head.appendChild(sc); }));
   const applyMute = () => { if (!yt || !yt.mute) return; try { soundOn() ? yt.unMute() : yt.mute(); } catch (e) {} };
-  const playClip = async i => { const c = CLIPS[i]; if (!c || !c[2]) return; ytErr = false; ytState = -1; ytAt = performance.now(); shown = false;
+  // film ładuje się (cue) już przy wsuwaniu kasety, ale rusza dopiero po jej wsunięciu i rozruchu, gdy stan zmieni się na „play” (startClip); wcześniej na telefonie muzyka grała w trakcie wsuwania
+  const startClip = () => { if (!yt || !yt.playVideo || ytErr) return; try { applyMute(); yt.playVideo(); } catch (e) {} };
+  // źródło filmu: lokalny plik ze strony (public/krzyk/klipy/<id>.mp4, pole „f” w clips.json) albo, gdy go nie ma, YouTube; yt to zawsze bieżący odtwarzacz (oba mają ten sam interfejs)
+  let ytp = null, loc = null;
+  const mkLocal = () => { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true; ytWrap.appendChild(v);
+    const cc = document.createElement('canvas'); cc.className = 'mu-crt'; ytWrap.appendChild(cc);   // film z pliku idzie przez filtr CRT (crt.js); sam <video> jest niewidoczny pod spodem
+    const me = () => yt === p, st = n => { if (me()) ytState = n; };
+    const p = { el: v, crt: crtScreen(cc, new URL('crt-lut.png', new URL(A.clips, location.href)).href),
+      playVideo() { const r = v.play(); if (r && r.catch) r.catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } }); },   // przeglądarka nie pozwoliła grać z dźwiękiem: gra wyciszony
+      pauseVideo() { v.pause(); }, seekTo(t) { v.currentTime = t; }, getCurrentTime() { return v.currentTime; }, mute() { v.muted = true; }, unMute() { v.muted = false; },
+      cueVideoById(src) { v.src = src; v.load(); }, destroy() { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); p.crt.dispose(); cc.remove(); } };
+    v.addEventListener('playing', () => st(1)); v.addEventListener('pause', () => { if (!v.ended) st(2); }); v.addEventListener('waiting', () => st(3));
+    v.addEventListener('ended', () => { if (me()) { ytState = 0; jump(1); } }); v.addEventListener('error', () => { if (me() && v.getAttribute('src')) { ytErr = true; stopHiss(); } });
+    return p; };
+  const playClip = async i => { const c = CLIPS[i]; if (!c || !(c[2] || c[4])) return; ytErr = false; ytState = -1; ytAt = performance.now(); shown = false;
+    if (c[4]) { try { if (ytp && ytp.pauseVideo) ytp.pauseVideo(); } catch (e) {} loc = loc || mkLocal(); yt = loc; ytWrap.dataset.src = 'loc';
+      loc.cueVideoById(c[4]); applyMute(); if (state === 'play') startClip(); return; }
+    if (loc) loc.pauseVideo(); ytWrap.dataset.src = 'yt';
     const YT = await loadYT(); if (!YT || !alive) { ytErr = true; return; }
-    if (!yt) { const holder = document.createElement('div'); ytWrap.appendChild(holder);
-      yt = new YT.Player(holder, { width: 480, height: 360, videoId: c[2], playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, cc_load_policy: 0, origin: location.origin },
-        events: { onReady: e => { applyMute(); try { e.target.playVideo(); } catch (er) {} }, onStateChange: e => { ytState = e.data; if (e.data === 0) jump(1); }, onError: () => { ytErr = true; stopHiss(); } } }); }
-    else { try { yt.loadVideoById(c[2]); applyMute(); } catch (e) { ytErr = true; } } };
+    if (CLIPS[clip] !== c) return;   // w międzyczasie przełączono klip
+    if (!ytp) { const holder = document.createElement('div'); ytWrap.appendChild(holder);
+      yt = ytp = new YT.Player(holder, { width: 480, height: 360, videoId: c[2], playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, cc_load_policy: 0, origin: location.origin },
+        events: { onReady: () => { if (pend) { try { ytp.cueVideoById(pend); } catch (er) {} pend = null; } if (yt !== ytp) return; applyMute(); if (state === 'play') startClip(); },
+          onStateChange: e => { if (yt !== ytp) return; ytState = e.data; if (e.data === 0) jump(1); }, onError: () => { if (yt !== ytp) return; ytErr = true; stopHiss(); } } }); return; }
+    yt = ytp;
+    if (!ytp.cueVideoById) pend = c[2];   // odtwarzacz jeszcze się nie przygotował: klip czeka na onReady
+    else { try { ytp.cueVideoById(c[2]); applyMute(); if (state === 'play') startClip(); } catch (e) { ytErr = true; } } };
   const stopClip = () => { try { if (yt && yt.pauseVideo) yt.pauseVideo(); } catch (e) {} ytState = -1; };
   const onSnd = () => { applyMute(); if (!soundOn()) stopHiss(); }; addEventListener('krzyk-sound', onSnd);
-  fetch(A.clips).then(r => r.json()).then(d => { CLIPS = (d.clips || []).map((c, i) => ['KLIP ' + String(i + 1).padStart(2, '0'), c.title.replace(/^krzyk\s*[-–]\s*/i, '').toUpperCase(), c.id, c.d]); }).catch(() => {});
+  fetch(A.clips).then(r => r.json()).then(d => { CLIPS = (d.clips || []).map((c, i) => ['KLIP ' + String(i + 1).padStart(2, '0'), c.title.replace(/^krzyk\s*[-–]\s*/i, '').toUpperCase(), c.id, c.d, c.f ? new URL(c.f, new URL(A.clips, location.href)).href : null]); }).catch(() => {});
 
   let alive = true;
-  const off = () => { alive = false; stopHiss(); removeEventListener('krzyk-sound', onSnd); try { if (yt && yt.destroy) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
+  const off = () => { alive = false; stopHiss(); removeEventListener('krzyk-sound', onSnd); try { if (ytp && ytp.destroy) ytp.destroy(); } catch (e) {} try { if (loc) loc.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
   const onKey = e => { if (e.key === 'Escape') { zin = false; zrem = false; } };
   let zin = false, zrem = false, zr = 0;   // zin: powiększony telewizor, zrem: powiększony pilot (z przyciskami)
   const tv = new THREE.Group(), vcr = new THREE.Group(), cas = new THREE.Group(), rem = new THREE.Group();
@@ -163,7 +185,7 @@ export function initMuzyka(host, A) {
     else { p.lerpVectors(front, inside, ease((k - .7) / .3)); }
     cas.position.copy(p); cas.rotation.set(0, ry, 0); };
   const resetCas = () => { cas.visible = true; placeTape(0); };
-  const insert = () => { if (state !== 'idle') return; playClip(clip); if (RM) { state = 'play'; cas.visible = false; st0 = tNow; return; } state = 'in'; st0 = tNow; };
+  const insert = () => { if (state !== 'idle') return; if (RM) { state = 'play'; cas.visible = false; st0 = tNow; playClip(clip); return; } playClip(clip); state = 'in'; st0 = tNow; };
   const eject = () => { if (state === 'idle' || state === 'out') return; stopClip(); stopHiss(); if (state === 'in') { resetCas(); state = 'idle'; return; } if (RM) { state = 'idle'; resetCas(); return; } V.ejectSeq(); state = 'out'; st0 = tNow; cas.visible = true; placeTape(1); };
   // przyciski pilota: poprzedni / następny utwór, pauza i wznowienie, od początku (działają, gdy kaseta jest w magnetowidzie; „play” przy pustym magnetowidzie wsuwa kasetę)
   const rbbC = new THREE.Vector3(), remHold = new THREE.Vector3(), qHold = new THREE.Quaternion().multiplyQuaternions(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), .2 + Math.PI), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2 + .785));   // czubek w górę, odchylony do tyłu o 45° tak, że przyciski patrzą na widza (ekran ku kamerze i w górę), lekko obrócony
@@ -258,7 +280,7 @@ export function initMuzyka(host, A) {
       cam.lookAt(lk);
       for (const q of pads) q.m.position.y = q.y - (tNow - q.t < 150 ? .0022 : 0);   // wciśnięty przycisk
       if (state === 'in') { const k = clamp(e / 2000, 0, 1); placeTape(k); if (k >= 1) { cas.visible = false; V.tapeThunk(); V.loadWhirr(.75, .14); V.drumSpin(.2); state = 'boot'; st0 = t; } }
-      if (state === 'boot' && e > 700) { state = 'play'; st0 = t; osdLabel = 'PLAY ▶'; V.playClunk(); stopHiss(); hiss = V.trackingHiss(); }
+      if (state === 'boot' && e > 700) { state = 'play'; st0 = t; osdLabel = 'PLAY ▶'; V.playClunk(); stopHiss(); hiss = V.trackingHiss(); startClip(); }
       if (state === 'out') { const k = clamp(e / 2000, 0, 1); placeTape(1 - k); if (k >= 1) { state = 'idle'; resetCas(); } }
       const ex = state === 'out' ? e : 1e9;
       if (state === 'out' && ex < 520) { const kq = ex / 520; sx.fillStyle = '#000'; sx.fillRect(0, 0, 192, 144); sx.fillStyle = '#fff';
@@ -270,7 +292,7 @@ export function initMuzyka(host, A) {
         sx.fillStyle = 'rgba(0,0,0,.5)'; sx.fillRect(0, 0, 192, 144); sx.font = '16px VT323, monospace'; sx.textBaseline = 'middle'; sx.textAlign = 'center'; sx.fillStyle = '#fff'; sx.fillText('BRAK SYGNAŁU', 96, 72); vfd(Math.floor(t / 500) % 2 ? '12:00' : ''); scr = .45; }
       else if (state === 'boot') { blueScreen(e, true); scr = 1.0; vfd('CH ' + (clip + 1)); }
       else {
-        const c0 = CLIPS[clip] || ['KLIP', '', null], vid = !ytErr && (ytState === 1 || ytState === 2 || (ytState === 3 && shown)) && !!c0[2], title = c0[1].length > 22 ? c0[1].slice(0, 21) + '…' : c0[1];
+        const c0 = CLIPS[clip] || ['KLIP', '', null], vid = !ytErr && (ytState === 1 || ytState === 2 || (ytState === 3 && shown)) && !!(c0[2] || c0[4]), title = c0[1].length > 22 ? c0[1].slice(0, 21) + '…' : c0[1];
         if (vid !== shown) { shown = vid; vidAt = performance.now(); ytWrap.style.visibility = vid ? 'visible' : 'hidden'; if (vid) { stopHiss(); V.trackLock(); } }
         const ts = performance.now() - vidAt;
         if (ytErr) { for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 150; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; } sx.putImageData(img, 0, 0);
@@ -278,7 +300,8 @@ export function initMuzyka(host, A) {
         else if (!vid) { blueScreen(e, true); vfd('►' + fmt(0)); scr = 1.0; }                                                   // taśma jeszcze się nie rozpędziła: niebieski ekran z pasmem śledzenia
         else {
           sx.clearRect(0, 0, 192, 144);                                                                                      // film widać spod płótna
-          // film bez szumu i bez efektu CRT (prążki i ciemne rogi tylko, gdy nie ma wideo); poniżej tylko OSD
+          if (loc && yt === loc) { const bb = ovTv.el.getBoundingClientRect(); loc.crt.draw(loc.el, t, bb.width * (devicePixelRatio || 1), zoom >= 1); }   // plik lokalny: filtr CRT (scanlines, luminofory RGB, poświata, migotanie)
+          // poniżej tylko OSD (film z YouTube bez filtra: z ramki YouTube nie da się wziąć pikseli)
           if (ytState === 2) { sx.save(); sx.font = '16px VT323, monospace'; sx.textAlign = 'left'; sx.textBaseline = 'top'; sx.shadowColor = '#000'; sx.shadowBlur = 3; sx.fillStyle = '#fff'; sx.fillText('PAUSE', 8, 6); sx.fillRect(48, 8, 3, 11); sx.fillRect(54, 8, 3, 11); sx.restore(); }
           // OSD jak w magnetowidzie: tylko przez kilka sekund po starcie taśmy, potem znika (w telewizji napisy nie wiszą cały czas)
           sx.font = '16px VT323, monospace'; const line = c0[0] + (c0[1] ? ' · ' + c0[1] : ''), tw = sx.measureText(line).width, dur = tw > 176 ? 900 + (tw + 24) / 45 * 1000 + 700 : 4200;   // długi tytuł przesuwa się bokiem w całości, a OSD trwa tyle, by go przeczytać
