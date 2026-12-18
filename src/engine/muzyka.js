@@ -285,7 +285,7 @@ export function initMuzyka(host, A) {
         else if (!vid) { blueScreen(e, true); vfd('►' + fmt(0)); scr = 1.0; }                                                   // taśma jeszcze się nie rozpędziła: niebieski ekran z pasmem śledzenia
         else {
           sx.clearRect(0, 0, 192, 144);                                                                                      // film widać spod płótna
-          if (yt) { const bb = ovTv.el.getBoundingClientRect(); yt.crt.draw(yt.el, t, bb.width * (devicePixelRatio || 1), zoom >= 1); }   // filtr CRT (linie, maska, poświata, migotanie)
+          if (yt) { const bb = ovTv.el.getBoundingClientRect(); yt.crt.draw(yt.el, t, bb.width * (devicePixelRatio || 1), zoom >= 1, zoom); }   // filtr CRT (linie, maska, poświata, migotanie)
           // poniżej tylko OSD
           if (ytState === 2) { sx.save(); sx.font = '16px VT323, monospace'; sx.textAlign = 'left'; sx.textBaseline = 'top'; sx.shadowColor = '#000'; sx.shadowBlur = 3; sx.fillStyle = '#fff'; sx.fillText('PAUSE', 8, 6); sx.fillRect(48, 8, 3, 11); sx.fillRect(54, 8, 3, 11); sx.restore(); }
           // OSD jak w magnetowidzie: tylko przez kilka sekund po starcie taśmy, potem znika (w telewizji napisy nie wiszą cały czas)
