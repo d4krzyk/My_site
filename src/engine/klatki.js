@@ -47,16 +47,16 @@ function driver(go, step = 1) {
 
 export function initKlatki(sec, { mode = 'film' } = {}) {
   // przystanki: góra, pole wyborów, podrozdziały, a w sekcji person każda persona osobno (jej część pod sceną z maskami).
-  // Kadr sekcji: niższa od okna stoi pośrodku okna (wcześniej przyklejała się górą i spod niej wystawał kawał następnej),
-  // wyższa stoi górą u góry okna, a gdy jest wyższa od okna o więcej niż 25%, dostaje jeszcze przystanek wyrównany do dołu.
+  // Kadr sekcji: niższa od okna (albo wyższa najwyżej o 10%, np. pokój z telewizorem na niskim laptopie) stoi pośrodku okna, żeby było ją widać w całości,
+  // a wyższa stoi górą u góry okna; gdy jest wyższa od okna o więcej niż 25%, dostaje jeszcze przystanek wyrównany do dołu.
   // Przystanki bliżej siebie niż 1/4 okna to ten sam kadr: zostaje wcześniejszy (np. początek sekcji person i pierwsza persona).
   const points = () => { const vh = innerHeight, s = [0];
-    sec.querySelectorAll('.k-choose, .k-sub, .kp-part').forEach(el => { const r = el.getBoundingClientRect(), y = r.top + scrollY;
+    sec.querySelectorAll('.k-choose, .k-sub, .kp-part').forEach(sub => { const el = sub.querySelector(':scope > .mu-host') || sub;   // muzyka: kadr na sam pokój, bez marginesów sekcji
+      const r = el.getBoundingClientRect(), y = r.top + scrollY, h = r.height;
       if (el.classList.contains('kp-part')) { s.push(y - vh * .42); return; }
-      const top = el.classList.contains('k-sub') ? y - 34 : y, h = r.top + r.height + scrollY - top;   // 34 px nad sekcją: tabliczka z nazwą zachodzi na jej górę
-      if (el.classList.contains('k-persony')) { s.push(top); return; }
-      if (h <= vh) { s.push(top - (vh - h) / 2); return; }
-      s.push(top); if (h > vh * 1.25) s.push(top + h - vh + 16); });
+      if (el.classList.contains('k-persony')) { s.push(y); return; }
+      if (h <= vh * 1.1) { s.push(y - (vh - h) / 2); return; }
+      s.push(y); if (h > vh * 1.25) s.push(y + h - vh + 16); });
     s.sort((a, b) => a - b); const gap = vh * .25; return s.filter((v, i) => !i || v - s[i - 1] > gap).map(v => Math.max(0, v)); };
   const ov = overlay(); const { cv, x } = ov;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
