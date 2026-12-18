@@ -15,7 +15,7 @@ export const CRT = { glow: .3, bloom: .4, noise: .03, mask: 1, lines: 1, dim: .0
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const FRAG = `
 precision highp float;
-uniform sampler2D vid; uniform vec2 res; uniform float t, vA, cz, glow, noise, mk, dim, tri, on, snap, lines, lineK, maskK, bloom, gain, halo;
+uniform sampler2D vid; uniform vec2 res; uniform float t, vA, cz, glow, noise, mk, dim, tri, on, snap, lines, lineK, maskK, bloom, gain, halo, fx, rf;
 uniform sampler2D osd; uniform float osdOn;          // napisy OSD magnetowidu (płótno 2D 4:3), nałożone na film przed wszystkimi efektami
 varying vec2 vUv;
 // pasek luminoforu: podniesiony cosinus (miękki brzeg, bez mory przy skalowaniu); k: ostrość, wynik znormalizowany (średnio 1 na okres)
@@ -45,14 +45,14 @@ void main() {
   vec2 fc = gl_FragCoord.xy;
   vec2 mu = mix(uv, vUv, snap);                       // po przybliżeniu kratka i linie płaskie, piksel w piksel (wypukłość zmieniała ich gęstość i dudniły z pikselami)
   // linie obrazu (ok. 240): wiązka gaussowska, w jasnych miejscach grubsza, więc ciemne przerwy między liniami widać głównie w cieniach
-  float lpx = res.y / lines, la = max(smoothstep(1.8, 2.8, lpx), snap) * mk;
+  float lpx = res.y / lines, la = max(smoothstep(1.8, 2.8, lpx) * rf, fx) * mk;
   if (la > 0.) {
     float f = fract(mu.y * lines) - .5, lum = dot(clamp(c, 0., 1.), vec3(.3, .55, .15)), sg = mix(.16, .42, pow(lum, .35));
     float bm = exp(-f * f / (2. * sg * sg)) / min(1., sg * 2.5066);   // energia linii zachowana: obraz nie ciemnieje
     c = mix(c, c * bm, la * lineK);
   }
   // kratka luminoforów (paski R, G, B jak w Trinitronie) w skali telewizora; gaśnie, gdy na ekranie jest za mała, żeby ją narysować bez mory
-  float ph = tri * 3. / on, amp = max(1. - smoothstep(.36, .56, ph), snap) * mk * maskK;
+  float ph = tri * 3. / on, amp = max((1. - smoothstep(.36, .56, ph)) * rf, fx) * mk * maskK;
   if (amp > 0.) {
     float p = fract(mu.x * tri);
     // pasek świeci tym szerzej, im mocniej pobudza go jego składowa (wąski w cieniu, szeroki w świetle)
@@ -80,8 +80,8 @@ export function crtScreen(canvas) {
   const u = { vid: { value: null }, res: { value: new THREE.Vector2(1, 1) }, t: { value: 0 }, vA: { value: 16 / 9 }, cz: { value: 0 }, mk: { value: 0 }, dim: { value: CRT.dim }, tri: { value: 90 }, on: { value: 400 }, snap: { value: 0 }, lines: { value: 240 }, lineK: { value: 1 }, maskK: { value: 1 }, bloom: { value: .3 }, gain: { value: 1.6 }, halo: { value: .35 }, glow: { value: CRT.glow }, noise: { value: CRT.noise } };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, depthTest: false, depthWrite: false }), sc = new THREE.Scene();
   sc.add(new THREE.Mesh(geo, mat));
-  let tex = null, vid = null, W = 0, Hh = 0, Zf = false, oTex = null, oCv = null;
-  u.osd = { value: null }; u.osdOn = { value: 0 };
+  let tex = null, vid = null, W = 0, Hh = 0, Zf = false, oTex = null, oCv = null, fAt = -1;
+  u.osd = { value: null }; u.osdOn = { value: 0 }; u.fx = { value: 0 }; u.rf = { value: 1 };
   return {
     // video: element <video>, t: czas w ms, px: szerokość ekranu na stronie w px urządzenia, zoom: postęp najazdu kamery 0–1 (płynna zmiana wypukłości),
     // osd: przezroczyste płótno 2D 4:3 z napisami magnetowidu (albo null, gdy napisów nie ma), przechodzi przez filtr razem z filmem; pxH: wysokość ekranu w px urządzenia
@@ -103,6 +103,11 @@ export function crtScreen(canvas) {
       // po pełnym przybliżeniu gęstość kratki dociągnięta do całej liczby pikseli na luminofor: bez tego kratka dudniła z pikselami ekranu (tęczowe pasy)
       let tr = CRT.tri, sn = 0; if (zoom >= 1) { const n = Math.max(Math.ceil(devicePixelRatio || 1), 2, Math.round(W / (3 * tr))); tr = W / (3 * n); sn = 1; }   // luminofor co najmniej ok. 1 px CSS (przy 2 px urządzenia na gęstych ekranach telefonów kratka dudniła)
       u.tri.value = tr; u.snap.value = sn; u.on.value = Math.min(px, W);
+      // w trakcie najazdu płótno leży jeszcze w nakładce 3D (wygięte szkło, przeglądarka je przeskalowuje): kratka 2–3 px dudniła wtedy z pikselami
+      // ekranu (tęczowe plamy, wyginające się paski), a na końcu przeskakiwała na płaską. Dlatego od początku najazdu kratka i linie z pokoju gasną,
+      // a po położeniu płótna płasko (piksel w piksel) wyłaniają się płynnie w ok. 0,4 s
+      if (sn) { if (fAt < 0) fAt = t; } else fAt = -1;
+      u.fx.value = sn ? Math.min(1, (t - fAt) / 400) : 0; u.rf.value = 1 - Math.min(1, Math.max(0, zoom) / .12);
       let ln = CRT.rows; if (zoom >= 1) ln = Hh / Math.max(2, Math.round(Hh / ln)); u.lines.value = ln;   // linie obrazu: po przybliżeniu całe piksele na linię
       out.render(sc, cam); return true;
     },
