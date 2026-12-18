@@ -147,7 +147,7 @@ export function initMuzyka(host, A) {
   const mkLocal = () => { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true; ytWrap.appendChild(v);
     const cc = document.createElement('canvas'); cc.className = 'mu-crt'; ytWrap.appendChild(cc);   // film z pliku idzie przez filtr CRT (crt.js); sam <video> jest niewidoczny pod spodem
     const me = () => yt === p, st = n => { if (me()) ytState = n; };
-    const p = { el: v, crt: crtScreen(cc),
+    const p = { el: v, crt: crtScreen(cc, new URL('crt-lut.png', new URL(A.clips, location.href)).href),
       playVideo() { const r = v.play(); if (r && r.catch) r.catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } }); },   // przeglądarka nie pozwoliła grać z dźwiękiem: gra wyciszony
       pauseVideo() { v.pause(); }, seekTo(t) { v.currentTime = t; }, getCurrentTime() { return v.currentTime; }, mute() { v.muted = true; }, unMute() { v.muted = false; },
       cueVideoById(src) { v.src = src; v.load(); }, destroy() { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); p.crt.dispose(); cc.remove(); } };
