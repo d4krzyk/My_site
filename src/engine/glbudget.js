@@ -43,4 +43,3 @@ export function sharedRenderer(canvas) {
 }
 
 // wspólny renderer three.js do przebiegów poza ekranem (render targety, np. filtr kineskopu w crt.js); obraz na płótno i tak idzie przez sharedRenderer
-export function sharedGL() { return shared(1, 1).r; }
