@@ -9,12 +9,13 @@ import { sharedRenderer } from './glbudget';
 
 // siła efektów (0 = brak): glow i bloom poświata jasnych miejsc, mask i lines kratka luminoforów i linie obrazu, dim: ile świeci luminofor obcej barwy,
 // tri: triad na szerokość ekranu, rows: linii obrazu na wysokość (po przybliżeniu obie gęstości dociągnięte do całych pikseli)
-export const CRT = { glow: .3, bloom: .45, noise: .03, mask: .8, lines: 1, dim: .25, tri: 128, rows: 240 };
+// gain: pobudzenie luminoforów (krzywa nasycenia 1 − e^(−x)), halo: ile nadmiaru światła rozlewa się na sąsiednie paski
+export const CRT = { glow: .3, bloom: .4, noise: .03, mask: 1, lines: 1, dim: .08, tri: 128, rows: 240, gain: 1.6, halo: .35 };
 
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const FRAG = `
 precision highp float;
-uniform sampler2D vid; uniform vec2 res; uniform float t, vA, cz, glow, noise, mk, dim, tri, on, snap, lines, lineK, maskK, bloom;
+uniform sampler2D vid; uniform vec2 res; uniform float t, vA, cz, glow, noise, mk, dim, tri, on, snap, lines, lineK, maskK, bloom, gain, halo;
 uniform sampler2D osd; uniform float osdOn;          // napisy OSD magnetowidu (płótno 2D 4:3), nałożone na film przed wszystkimi efektami
 varying vec2 vUv;
 // pasek luminoforu: podniesiony cosinus (miękki brzeg, bez mory przy skalowaniu); k: ostrość, wynik znormalizowany (średnio 1 na okres)
@@ -35,35 +36,38 @@ void main() {
   float dx = 1.3 / 900.;                              // przesunięcie stałe względem ekranu (nie zależy od rozdzielczości płótna)
   vec2 su = uv;
   vec3 c = vec3(src(su + vec2(dx, 0.)).r, src(su).g, src(su - vec2(dx, 0.)).b);   // lekki rozjazd kolorów
-  vec3 g = vec3(0.);                                  // poświata: rozmyte jasne miejsca
-  for (int i = 0; i < 8; i++) { float a = float(i) * .785398; vec2 r = vec2(cos(a), sin(a)); g += src(uv + r * vec2(.012, .016)) + src(uv + r.yx * vec2(.03, .04)) * .7; }
-  g /= 13.6; c += max(g - .45, 0.) * glow;
+  // cała reszta liczy się w świetle liniowym (jak świeci luminofor), a dopiero na końcu wraca do gammy ekranu: dzięki temu w cieniach luminofory prawie gasną,
+  // a w jasnych miejscach mocno się naświetlają i rozlewają (wcześniej kratka liczona na wartościach z gammą miała wszędzie podobny kontrast)
+  c = pow(c, vec3(2.2));
+  vec3 g = vec3(0.);                                  // poświata: rozmyte jasne miejsca (też w świetle liniowym)
+  for (int i = 0; i < 8; i++) { float a = float(i) * .785398; vec2 r = vec2(cos(a), sin(a)); g += pow(src(uv + r * vec2(.012, .016)), vec3(2.2)) + pow(src(uv + r.yx * vec2(.03, .04)), vec3(2.2)) * .7; }
+  g /= 13.6; c += max(g - .25, 0.) * glow;
   vec2 fc = gl_FragCoord.xy;
-  // kratka luminoforów w układzie samego telewizora (stała liczba triad na ekran, a nie piksele urządzenia): skaluje się razem z telewizorem
-  // i gaśnie tylko wtedy, gdy na ekranie jest już za mała, żeby ją narysować bez mory (ph: ile luminoforów wypada na piksel ekranu)
   vec2 mu = mix(uv, vUv, snap);                       // po przybliżeniu kratka i linie płaskie, piksel w piksel (wypukłość zmieniała ich gęstość i dudniły z pikselami)
-  // linie obrazu (jak w telewizorze ok. 240 linii): wiązka gaussowska, w jasnych miejscach grubsza, więc ciemne przerwy między liniami widać głównie w cieniach
+  // linie obrazu (ok. 240): wiązka gaussowska, w jasnych miejscach grubsza, więc ciemne przerwy między liniami widać głównie w cieniach
   float lpx = res.y / lines, la = max(smoothstep(1.8, 2.8, lpx), snap) * mk;
   if (la > 0.) {
-    float f = fract(mu.y * lines) - .5, lum = dot(clamp(c, 0., 1.), vec3(.3, .55, .15)), sg = mix(.17, .4, sqrt(lum));
+    float f = fract(mu.y * lines) - .5, lum = dot(clamp(c, 0., 1.), vec3(.3, .55, .15)), sg = mix(.16, .42, pow(lum, .35));
     float bm = exp(-f * f / (2. * sg * sg)) / min(1., sg * 2.5066);   // energia linii zachowana: obraz nie ciemnieje
     c = mix(c, c * bm, la * lineK);
   }
-  // kratka luminoforów (paski R, G, B jak w Trinitronie) w układzie samego telewizora; gaśnie, gdy na ekranie jest za mała, żeby ją narysować bez mory
+  // kratka luminoforów (paski R, G, B jak w Trinitronie) w skali telewizora; gaśnie, gdy na ekranie jest za mała, żeby ją narysować bez mory
   float ph = tri * 3. / on, amp = max(1. - smoothstep(.36, .56, ph), snap) * mk * maskK;
   if (amp > 0.) {
     float p = fract(mu.x * tri);
-    // każdy luminofor świeci tym szerzej, im mocniej go pobudza jego składowa: w cieniach wąskie paski, jasne miejsca zlewają się w jednolite światło
-    // (biel zostaje bielą), a w nasyconym kolorze naświetlony jest jego pasek, pozostałe gasną
+    // pasek świeci tym szerzej, im mocniej pobudza go jego składowa (wąski w cieniu, szeroki w świetle)
     float kx = mix(2.2, 1., smoothstep(.2, .3, ph) * (1. - snap * .6));
-    vec3 k = mix(vec3(kx), vec3(.1), pow(clamp(c, 0., 1.), vec3(.7)));
-    vec3 m = dim + (1. - dim) * vec3(bump(p, 1. / 6., k.r), bump(p, .5, k.g), bump(p, 5. / 6., k.b));
-    vec3 o = c * m;
-    vec3 ex = max(o - 1., 0.); float sp = (ex.r + ex.g + ex.b) * .45;   // prześwietlony luminofor rozlewa się na sąsiednie
-    o = min(o, 1.) + sp * (1. - m);
+    vec3 k = mix(vec3(kx), vec3(.25), pow(clamp(c, 0., 1.), vec3(.45)));
+    vec3 m = dim + (1. - dim) * vec3(bump(p, 1. / 6., k.r), bump(p, .5, k.g), bump(p, 5. / 6., k.b));   // średnio 1: kratka nie zmienia jasności
+    // odpowiedź luminoforu (krzywa jak tablica LUT): światło rośnie z pobudzeniem i nasyca się miękko, a nadmiar rozlewa się jako poświata na sąsiednie
+    // paski obu kolorów, więc biel i jasne barwy stają się pełnym, jednolitym światłem, a ciemne i średnie tony zostają w wyraźnych paskach
+    vec3 e = c * m * gain, o = 1. - exp(-e);
+    float sp = dot(max(e - o, 0.), vec3(.33)) * halo;
+    o += sp * (1. - o);
     c = mix(c, o, amp);
   }
-  c += max(g - .3, 0.) * bloom;                       // naświetlenie (bloom) wokół jasnych miejsc, po kratce i liniach
+  c += max(g - .15, 0.) * bloom;                      // naświetlenie (bloom) wokół jasnych miejsc, po kratce i liniach
+  c = pow(max(c, 0.), vec3(1. / 2.2));                // z powrotem do gammy ekranu
   c *= 1.06 * (.985 + .015 * hash(vec3(floor(t / 40.), 1., 2.)));   // migotanie klatek
   c += (hash(vec3(fc, floor(t / 40.))) - .5) * noise;              // ziarno
   vec2 v = uv * (1. - uv); c *= pow(clamp(v.x * v.y * 18., 0., 1.), .25) * edge;   // ciemne rogi
@@ -73,7 +77,7 @@ void main() {
 export function crtScreen(canvas) {
   if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.crt = CRT;   // testy i zrzuty mogą przestawić ustawienia
   const out = sharedRenderer(canvas), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2);
-  const u = { vid: { value: null }, res: { value: new THREE.Vector2(1, 1) }, t: { value: 0 }, vA: { value: 16 / 9 }, cz: { value: 0 }, mk: { value: 0 }, dim: { value: CRT.dim }, tri: { value: 90 }, on: { value: 400 }, snap: { value: 0 }, lines: { value: 240 }, lineK: { value: 1 }, maskK: { value: 1 }, bloom: { value: .3 }, glow: { value: CRT.glow }, noise: { value: CRT.noise } };
+  const u = { vid: { value: null }, res: { value: new THREE.Vector2(1, 1) }, t: { value: 0 }, vA: { value: 16 / 9 }, cz: { value: 0 }, mk: { value: 0 }, dim: { value: CRT.dim }, tri: { value: 90 }, on: { value: 400 }, snap: { value: 0 }, lines: { value: 240 }, lineK: { value: 1 }, maskK: { value: 1 }, bloom: { value: .3 }, gain: { value: 1.6 }, halo: { value: .35 }, glow: { value: CRT.glow }, noise: { value: CRT.noise } };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, depthTest: false, depthWrite: false }), sc = new THREE.Scene();
   sc.add(new THREE.Mesh(geo, mat));
   let tex = null, vid = null, W = 0, Hh = 0, Zf = false, oTex = null, oCv = null;
@@ -95,7 +99,7 @@ export function crtScreen(canvas) {
       if (osd && osd !== oCv) { if (oTex) oTex.dispose(); oCv = osd; oTex = new THREE.CanvasTexture(osd); oTex.minFilter = oTex.magFilter = THREE.LinearFilter; oTex.generateMipmaps = false; u.osd.value = oTex; }
       if (osd) oTex.needsUpdate = true; u.osdOn.value = osd ? 1 : 0;
       u.t.value = t; u.vA.value = (video.videoWidth || 16) / (video.videoHeight || 9); u.cz.value = Math.max(0, Math.min(1, zoom));
-      u.glow.value = CRT.glow; u.noise.value = CRT.noise;  u.dim.value = CRT.dim; u.maskK.value = CRT.mask; u.lineK.value = CRT.lines; u.bloom.value = CRT.bloom; u.mk.value = 1;
+      u.glow.value = CRT.glow; u.noise.value = CRT.noise;  u.dim.value = CRT.dim; u.maskK.value = CRT.mask; u.lineK.value = CRT.lines; u.bloom.value = CRT.bloom; u.gain.value = CRT.gain; u.halo.value = CRT.halo; u.mk.value = 1;
       // po pełnym przybliżeniu gęstość kratki dociągnięta do całej liczby pikseli na luminofor: bez tego kratka dudniła z pikselami ekranu (tęczowe pasy)
       let tr = CRT.tri, sn = 0; if (zoom >= 1) { const n = Math.max(Math.ceil(devicePixelRatio || 1), 2, Math.round(W / (3 * tr))); tr = W / (3 * n); sn = 1; }   // luminofor co najmniej ok. 1 px CSS (przy 2 px urządzenia na gęstych ekranach telefonów kratka dudniła)
       u.tri.value = tr; u.snap.value = sn; u.on.value = Math.min(px, W);
