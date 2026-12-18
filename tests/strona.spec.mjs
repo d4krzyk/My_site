@@ -19,9 +19,9 @@ test.beforeEach(async ({ context, page }) => {
     const yt = window.__yt = { made: [], played: 0 };
     window.YT = { Player: class {
       constructor(el, o) { this.o = o; yt.made.push(o.videoId); setTimeout(() => o.events.onReady({ target: this }), 30); }
-      playVideo() { yt.played++; setTimeout(() => this.o.events.onStateChange({ data: 1 }), 30); }
+      playVideo() { yt.played++; if (yt.at == null) yt.at = window.__krzykTest.tape ? window.__krzykTest.tape().state : ''; setTimeout(() => this.o.events.onStateChange({ data: 1 }), 30); }
       pauseVideo() {} mute() {} unMute() {} seekTo() {} destroy() {} getCurrentTime() { return 0; }
-      loadVideoById(id) { yt.made.push(id); }
+      loadVideoById(id) { yt.made.push(id); } cueVideoById(id) { yt.made.push(id); }
     } };
   });
 });
@@ -92,7 +92,9 @@ test('telewizor: kaseta rusza film (atrapa YouTube)', async ({ page }) => {
   // kaseta wsuwa się (~2 s), potem telewizor ładuje API i odtwarza pierwszy klip
   await expect.poll(() => page.evaluate(() => window.__yt.made.length), { timeout: 15_000 }).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__yt.made[0])).toBe(clips[0].id);
-  await expect.poll(() => page.evaluate(() => window.__yt.played), { timeout: 5_000 }).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.__yt.played), { timeout: 8_000 }).toBeGreaterThan(0);
+  // film rusza dopiero po wsunięciu kasety i rozruchu (stan „play”), nie w trakcie wsuwania
+  expect(await page.evaluate(() => window.__yt.at)).toBe('play');
   expect(errs).toEqual([]);
 });
 

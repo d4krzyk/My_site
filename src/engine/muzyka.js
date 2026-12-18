@@ -133,18 +133,21 @@ export function initMuzyka(host, A) {
     const q = corners.map(v => { const p = v.clone().applyMatrix4(obj.matrixWorld).project(cam); return [(p.x + 1) / 2 * cw, (1 - p.y) / 2 * ch]; }); el.style.transform = quadT(el.offsetWidth, el.offsetHeight, q); el.style.visibility = 'visible'; };
 
   // ---- odtwarzacz YouTube (IFrame API ładowane przy pierwszym wsunięciu kasety, youtube.com bez ciasteczek śledzących nie jest odpytywany wcześniej)
-  let yt = null, ytP = null, ytState = -1, ytErr = false, ytAt = 0, shown = false, vidAt = 0;
+  let yt = null, pend = null, ytP = null, ytState = -1, ytErr = false, ytAt = 0, shown = false, vidAt = 0;
   let hiss = null; const stopHiss = () => { if (hiss) hiss.stop(); hiss = null; };   // szum śledzenia z niebieskiego ekranu (dźwięk: vhssound)
   const clipN = () => Math.max(1, CLIPS.length);
   const loadYT = () => ytP || (ytP = new Promise(res => { if (window.YT && window.YT.Player) return res(window.YT); const prev = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => { if (prev) prev(); res(window.YT); }; const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => res(null); document.head.appendChild(sc); }));
   const applyMute = () => { if (!yt || !yt.mute) return; try { soundOn() ? yt.unMute() : yt.mute(); } catch (e) {} };
+  // film ładuje się (cue) już przy wsuwaniu kasety, ale rusza dopiero po jej wsunięciu i rozruchu, gdy stan zmieni się na „play” (startClip); wcześniej na telefonie muzyka grała w trakcie wsuwania
+  const startClip = () => { if (!yt || !yt.playVideo || ytErr) return; try { applyMute(); yt.playVideo(); } catch (e) {} };
   const playClip = async i => { const c = CLIPS[i]; if (!c || !c[2]) return; ytErr = false; ytState = -1; ytAt = performance.now(); shown = false;
     const YT = await loadYT(); if (!YT || !alive) { ytErr = true; return; }
     if (!yt) { const holder = document.createElement('div'); ytWrap.appendChild(holder);
-      yt = new YT.Player(holder, { width: 480, height: 360, videoId: c[2], playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, cc_load_policy: 0, origin: location.origin },
-        events: { onReady: e => { applyMute(); try { e.target.playVideo(); } catch (er) {} }, onStateChange: e => { ytState = e.data; if (e.data === 0) jump(1); }, onError: () => { ytErr = true; stopHiss(); } } }); }
-    else { try { yt.loadVideoById(c[2]); applyMute(); } catch (e) { ytErr = true; } } };
+      yt = new YT.Player(holder, { width: 480, height: 360, videoId: c[2], playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, cc_load_policy: 0, origin: location.origin },
+        events: { onReady: () => { applyMute(); if (pend) { try { yt.cueVideoById(pend); } catch (er) {} pend = null; } if (state === 'play') startClip(); }, onStateChange: e => { ytState = e.data; if (e.data === 0) jump(1); }, onError: () => { ytErr = true; stopHiss(); } } }); }
+    else if (!yt.cueVideoById) pend = c[2];   // odtwarzacz jeszcze się nie przygotował: klip czeka na onReady
+    else { try { yt.cueVideoById(c[2]); applyMute(); if (state === 'play') startClip(); } catch (e) { ytErr = true; } } };
   const stopClip = () => { try { if (yt && yt.pauseVideo) yt.pauseVideo(); } catch (e) {} ytState = -1; };
   const onSnd = () => { applyMute(); if (!soundOn()) stopHiss(); }; addEventListener('krzyk-sound', onSnd);
   fetch(A.clips).then(r => r.json()).then(d => { CLIPS = (d.clips || []).map((c, i) => ['KLIP ' + String(i + 1).padStart(2, '0'), c.title.replace(/^krzyk\s*[-–]\s*/i, '').toUpperCase(), c.id, c.d]); }).catch(() => {});
@@ -163,7 +166,7 @@ export function initMuzyka(host, A) {
     else { p.lerpVectors(front, inside, ease((k - .7) / .3)); }
     cas.position.copy(p); cas.rotation.set(0, ry, 0); };
   const resetCas = () => { cas.visible = true; placeTape(0); };
-  const insert = () => { if (state !== 'idle') return; playClip(clip); if (RM) { state = 'play'; cas.visible = false; st0 = tNow; return; } state = 'in'; st0 = tNow; };
+  const insert = () => { if (state !== 'idle') return; if (RM) { state = 'play'; cas.visible = false; st0 = tNow; playClip(clip); return; } playClip(clip); state = 'in'; st0 = tNow; };
   const eject = () => { if (state === 'idle' || state === 'out') return; stopClip(); stopHiss(); if (state === 'in') { resetCas(); state = 'idle'; return; } if (RM) { state = 'idle'; resetCas(); return; } V.ejectSeq(); state = 'out'; st0 = tNow; cas.visible = true; placeTape(1); };
   // przyciski pilota: poprzedni / następny utwór, pauza i wznowienie, od początku (działają, gdy kaseta jest w magnetowidzie; „play” przy pustym magnetowidzie wsuwa kasetę)
   const rbbC = new THREE.Vector3(), remHold = new THREE.Vector3(), qHold = new THREE.Quaternion().multiplyQuaternions(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), .2 + Math.PI), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2 + .785));   // czubek w górę, odchylony do tyłu o 45° tak, że przyciski patrzą na widza (ekran ku kamerze i w górę), lekko obrócony
@@ -258,7 +261,7 @@ export function initMuzyka(host, A) {
       cam.lookAt(lk);
       for (const q of pads) q.m.position.y = q.y - (tNow - q.t < 150 ? .0022 : 0);   // wciśnięty przycisk
       if (state === 'in') { const k = clamp(e / 2000, 0, 1); placeTape(k); if (k >= 1) { cas.visible = false; V.tapeThunk(); V.loadWhirr(.75, .14); V.drumSpin(.2); state = 'boot'; st0 = t; } }
-      if (state === 'boot' && e > 700) { state = 'play'; st0 = t; osdLabel = 'PLAY ▶'; V.playClunk(); stopHiss(); hiss = V.trackingHiss(); }
+      if (state === 'boot' && e > 700) { state = 'play'; st0 = t; osdLabel = 'PLAY ▶'; V.playClunk(); stopHiss(); hiss = V.trackingHiss(); startClip(); }
       if (state === 'out') { const k = clamp(e / 2000, 0, 1); placeTape(1 - k); if (k >= 1) { state = 'idle'; resetCas(); } }
       const ex = state === 'out' ? e : 1e9;
       if (state === 'out' && ex < 520) { const kq = ex / 520; sx.fillStyle = '#000'; sx.fillRect(0, 0, 192, 144); sx.fillStyle = '#fff';
