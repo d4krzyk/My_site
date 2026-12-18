@@ -143,7 +143,7 @@ export function initMuzyka(host, A) {
   const mkLocal = () => { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true; ytWrap.appendChild(v);
     const cc = document.createElement('canvas'); cc.className = 'mu-crt'; ytWrap.appendChild(cc);   // film idzie przez filtr CRT (crt.js); sam <video> jest niewidoczny pod spodem
     const st = n => { ytState = n; };
-    const p = { el: v, crt: crtScreen(cc),
+    const p = { el: v, cv: cc, crt: crtScreen(cc),
       playVideo() { const r = v.play(); if (r && r.catch) r.catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } }); },   // przeglądarka nie pozwoliła grać z dźwiękiem: gra wyciszony
       pauseVideo() { v.pause(); }, seekTo(t) { v.currentTime = t; }, getCurrentTime() { return v.currentTime; }, mute() { v.muted = true; }, unMute() { v.muted = false; },
       cue(src) { v.src = src; v.load(); }, destroy() { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); p.crt.dispose(); cc.remove(); } };
@@ -212,8 +212,8 @@ export function initMuzyka(host, A) {
   const mq = matchMedia('(max-width:700px)'), onMq = () => applyLayout(); mq.addEventListener('change', onMq);
   const vfd = s => { const vx = ovVfd.x; vx.fillStyle = '#020a0c'; vx.fillRect(0, 0, 160, 40); if (s) { vx.font = '30px VT323, monospace'; vx.textBaseline = 'middle'; vx.textAlign = 'center'; vx.fillStyle = '#3ff0ff'; vx.shadowColor = '#3ff0ff'; vx.shadowBlur = 6; vx.fillText(s, 80, 21); vx.shadowBlur = 0; } };
   // napis, który się nie mieści w szerokości w, przesuwa się bokiem (po krótkim postoju na początku), żeby dało się go przeczytać w całości
-  const ticker = (txt, x, y, w, ts) => { const tw = sx.measureText(txt).width; if (tw <= w) { sx.fillText(txt, x, y); return; }
-    sx.save(); sx.beginPath(); sx.rect(x - 1, y - 3, w + 2, 22); sx.clip(); const gap = 24, off = Math.max(0, ts - 900) * .045 % (tw + gap); sx.fillText(txt, x - off, y); sx.fillText(txt, x - off + tw + gap, y); sx.restore(); };
+  const ticker = (txt, x, y, w, ts, g = sx) => { const tw = g.measureText(txt).width; if (tw <= w) { g.fillText(txt, x, y); return; }
+    g.save(); g.beginPath(); g.rect(x - 1, y - 3, w + 2, 22); g.clip(); const gap = 24, off = Math.max(0, ts - 900) * .045 % (tw + gap); g.fillText(txt, x - off, y); g.fillText(txt, x - off + tw + gap, y); g.restore(); };
   // niebieski ekran magnetowidu z pasmem śledzenia (szumowa wstęga wędrująca w górę) i opcjonalnym OSD „PLAY ▶”
   const blueScreen = (e, osd) => { sx.fillStyle = '#1428c8'; sx.fillRect(0, 0, 192, 144);
     const g = sx.createLinearGradient(0, 0, 0, 144); g.addColorStop(0, 'rgba(255,255,255,.07)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); sx.fillStyle = g; sx.fillRect(0, 0, 192, 144);
@@ -222,6 +222,9 @@ export function initMuzyka(host, A) {
     const vg = sx.createRadialGradient(96, 72, 50, 96, 72, 120); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.4)'); sx.fillStyle = vg; sx.fillRect(0, 0, 192, 144);
     if (osd) { sx.font = '16px VT323, monospace'; sx.textAlign = 'left'; sx.textBaseline = 'top'; sx.shadowColor = '#000'; sx.shadowBlur = 3; sx.fillStyle = '#fff'; sx.fillText(Math.floor(e / 500) % 2 ? osdLabel : osdLabel.replace(/[▶◀]/g, ''), 8, 6); sx.shadowBlur = 0; } };
   const sx = ovTv.x, img = sx.createImageData(192, 144);
+  // OSD w trakcie filmu rysuje się na osobnym, przezroczystym płótnie, które filtr kineskopu (crt.js) nakłada na film przed efektami,
+  // więc napisy są częścią obrazu (szkło, poświata, rozjazd kolorów, kratka), a nie warstwą wklejoną nad nim
+  const osdC = document.createElement('canvas'); osdC.width = 192; osdC.height = 144; const ox = osdC.getContext('2d');
 
   Promise.all([loadPSX(P, A.tv), loadPSX(P, A.vcr), loadPSX(P, A.tape), loadPSX(P, A.remote)]).then(([tvM, vcrM, tapeM, remM]) => {
     if (!alive) return;
@@ -284,15 +287,22 @@ export function initMuzyka(host, A) {
           sx.fillStyle = 'rgba(0,0,0,.5)'; sx.fillRect(0, 0, 192, 144); sx.font = '16px VT323, monospace'; sx.textBaseline = 'middle'; sx.textAlign = 'center'; sx.fillStyle = '#fff'; sx.fillText('BŁĄD TAŚMY', 96, 72); vfd('ERR'); scr = .45; }
         else if (!vid) { blueScreen(e, true); vfd('►' + fmt(0)); scr = 1.0; }                                                   // taśma jeszcze się nie rozpędziła: niebieski ekran z pasmem śledzenia
         else {
-          sx.clearRect(0, 0, 192, 144);                                                                                      // film widać spod płótna
-          if (yt) { const bb = ovTv.el.getBoundingClientRect(); yt.crt.draw(yt.el, t, bb.width * (devicePixelRatio || 1), zoom >= 1, zoom); }   // filtr CRT (linie, maska, poświata, migotanie)
-          // poniżej tylko OSD
-          if (ytState === 2) { sx.save(); sx.font = '16px VT323, monospace'; sx.textAlign = 'left'; sx.textBaseline = 'top'; sx.shadowColor = '#000'; sx.shadowBlur = 3; sx.fillStyle = '#fff'; sx.fillText('PAUSE', 8, 6); sx.fillRect(48, 8, 3, 11); sx.fillRect(54, 8, 3, 11); sx.restore(); }
+          sx.clearRect(0, 0, 192, 144);                                                                                      // film widać spod płótna (na nim nic nie leży)
+          // OSD na płótnie osdC; wchodzi w filtr razem z filmem
+          ox.clearRect(0, 0, 192, 144); let osdOn = false;
+          if (ytState === 2) { osdOn = true; ox.save(); ox.font = '16px VT323, monospace'; ox.textAlign = 'left'; ox.textBaseline = 'top'; ox.shadowColor = '#000'; ox.shadowBlur = 3; ox.fillStyle = '#fff'; ox.fillText('PAUSE', 8, 6); ox.fillRect(48, 8, 3, 11); ox.fillRect(54, 8, 3, 11); ox.restore(); }
           // OSD jak w magnetowidzie: tylko przez kilka sekund po starcie taśmy, potem znika (w telewizji napisy nie wiszą cały czas)
-          sx.font = '16px VT323, monospace'; const line = c0[0] + (c0[1] ? ' · ' + c0[1] : ''), tw = sx.measureText(line).width, dur = tw > 176 ? 900 + (tw + 24) / 45 * 1000 + 700 : 4200;   // długi tytuł przesuwa się bokiem w całości, a OSD trwa tyle, by go przeczytać
-          if (ts < dur && ytState !== 2) { const oa = Math.min(1, (dur - ts) / 700); sx.save(); sx.globalAlpha = oa; sx.font = '16px VT323, monospace'; sx.textAlign = 'left'; sx.textBaseline = 'top'; sx.shadowColor = '#000'; sx.shadowBlur = 3;
-            sx.fillStyle = '#fff'; sx.fillText('PLAY ▶', 8, 6); ticker(line, 8, 124, 176, ts); sx.restore(); }
+          ox.font = '16px VT323, monospace'; const line = c0[0] + (c0[1] ? ' · ' + c0[1] : ''), tw = ox.measureText(line).width, dur = tw > 176 ? 900 + (tw + 24) / 45 * 1000 + 700 : 4200;   // długi tytuł przesuwa się bokiem w całości, a OSD trwa tyle, by go przeczytać
+          if (ts < dur && ytState !== 2) { osdOn = true; const oa = Math.min(1, (dur - ts) / 700); ox.save(); ox.globalAlpha = oa; ox.font = '16px VT323, monospace'; ox.textAlign = 'left'; ox.textBaseline = 'top'; ox.shadowColor = '#000'; ox.shadowBlur = 3;
+            ox.fillStyle = '#fff'; ox.fillText('PLAY ▶', 8, 6); ticker(line, 8, 124, 176, ts, ox); ox.restore(); }
+          if (yt) { const bb = ovTv.el.getBoundingClientRect(), d = devicePixelRatio || 1, fl = zoom >= 1, cv = yt.cv;
+            // po przybliżeniu płótno filtra leży płasko nad ekranem (poza nakładką 3D, piksel w piksel z ekranem urządzenia): w nakładce przeglądarka
+            // przeskalowywała je i kratka luminoforów się przebarwiała; w pokoju wraca do nakładki
+            if (fl !== (cv.parentNode === view)) { (fl ? view : ytWrap).appendChild(cv); cv.classList.toggle('mu-crt-flat', fl); if (!fl) cv.style.left = cv.style.top = ''; }
+            if (fl) { const vb = view.getBoundingClientRect(); cv.style.left = Math.round(bb.left * d) / d - vb.left + 'px'; cv.style.top = Math.round(bb.top * d) / d - vb.top + 'px'; }
+            yt.crt.draw(yt.el, t, bb.width * d, zoom, osdOn ? osdC : null, bb.height * d); }   // filtr CRT razem z OSD (szkło, poświata, kratka, migotanie)
           vfd((ytState === 2 ? 'II ' : '►') + fmt(yt && yt.getCurrentTime ? yt.getCurrentTime() : ts / 1000)); scr = 1.1; } }
+      if (yt && yt.cv.style.visibility !== ytWrap.style.visibility) yt.cv.style.visibility = ytWrap.style.visibility;   // płótno filtra leżące płasko poza nakładką chowa się razem z filmem
       glowL.intensity = scr; scrGlow.material.opacity = .12 + scr * .14;
       fS.material.opacity = .1 + Math.sin(t / 1700) * .015; wS.material.opacity = .09 + Math.sin(t / 2300) * .02; winL.intensity = .5 + Math.sin(t / 3100) * .08; beamTex.offset.y = Math.sin(t / 4200) * .03;
       if (r0 >= 0) { const re = t - r0, up = re < 400 ? re / 400 : re < 750 ? 1 : 1 - (re - 750) / 450, u = clamp(up, 0, 1), eu = u * u * (3 - 2 * u);
