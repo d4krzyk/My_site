@@ -12,6 +12,7 @@ const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(posit
 const FRAG = `
 precision highp float;
 uniform sampler2D vid; uniform vec2 res; uniform float t, vA, cz, glow, noise, mk, dim, mode, tri, on, comp, snap;
+uniform sampler2D osd; uniform float osdOn;          // napisy OSD magnetowidu (płótno 2D 4:3), nałożone na film przed wszystkimi efektami
 varying vec2 vUv;
 // pasek luminoforu: podniesiony cosinus (miękki brzeg, bez mory przy skalowaniu); k: ostrość, wynik znormalizowany (średnio 1 na okres)
 float bump(float p, float c, float k) { return pow(.5 + .5 * cos((p - c) * 6.2831853), k) * sqrt(1. + 3.1416 * k); }
@@ -19,7 +20,10 @@ float hash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz
 vec3 src(vec2 p) {                                    // ekran 4:3 wypełniony filmem, boki panoramicznego obrazu przycięte
   vec2 q = p; float sA = 4. / 3.;
   if (vA > sA) q.x = (p.x - .5) * sA / vA + .5; else q.y = (p.y - .5) * vA / sA + .5;
-  return texture2D(vid, vec2(clamp(q.x, 0., 1.), 1. - clamp(q.y, 0., 1.))).rgb;
+  vec3 c = texture2D(vid, vec2(clamp(q.x, 0., 1.), 1. - clamp(q.y, 0., 1.))).rgb;
+  // OSD w układzie całego ekranu 4:3 (bez przycięcia), wchodzi w sygnał razem z filmem: dalej idzie przez szkło, poświatę, rozjazd kolorów i kratkę
+  vec4 o = texture2D(osd, clamp(p, 0., 1.)) * osdOn;
+  return mix(c, o.rgb, o.a);
 }
 void main() {
   vec2 uv = vUv * 2. - 1.; uv += uv * (uv.yx * uv.yx) * vec2(.03, .04) * mix(.3, 1., cz); uv = uv * .5 + .5;   // wypukłe szkło; w pokoju słabiej (ekran stoi tam w perspektywie i wyginał się za mocno)
@@ -71,16 +75,20 @@ export function crtScreen(canvas) {
   const u = { vid: { value: null }, res: { value: new THREE.Vector2(1, 1) }, t: { value: 0 }, vA: { value: 16 / 9 }, cz: { value: 0 }, mk: { value: 0 }, dim: { value: CRT.dim }, mode: { value: 0 }, tri: { value: 90 }, on: { value: 400 }, snap: { value: 0 }, comp: { value: 1 }, glow: { value: CRT.glow }, noise: { value: CRT.noise } };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, depthTest: false, depthWrite: false }), sc = new THREE.Scene();
   sc.add(new THREE.Mesh(geo, mat));
-  let tex = null, vid = null, W = 0;
+  let tex = null, vid = null, W = 0, oTex = null, oCv = null;
+  u.osd = { value: null }; u.osdOn = { value: 0 };
   return {
-    // video: element <video>, t: czas w ms, px: szerokość ekranu na stronie w px urządzenia, zoom: postęp najazdu kamery 0–1 (płynna zmiana wypukłości)
-    draw(video, t, px, zoom = 0) {
+    // video: element <video>, t: czas w ms, px: szerokość ekranu na stronie w px urządzenia, zoom: postęp najazdu kamery 0–1 (płynna zmiana wypukłości),
+    // osd: przezroczyste płótno 2D 4:3 z napisami magnetowidu (albo null, gdy napisów nie ma), przechodzi przez filtr razem z filmem
+    draw(video, t, px, zoom = 0, osd = null) {
       if (video !== vid) { if (tex) tex.dispose(); vid = video; tex = new THREE.Texture(video); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.flipY = false; u.vid.value = tex; }
       if (video.readyState < 2) return false;
       // płótno ma rozdzielczość ekranu na stronie (do 1280, skokami); kratka jest w układzie telewizora, więc nie zależy od pikseli urządzenia
       const w = zoom >= 1 ? Math.max(192, Math.min(2400, Math.round(px))) : Math.max(192, Math.min(1280, Math.round(px / 64) * 64));   // po pełnym przybliżeniu piksel w piksel (przeskalowanie np. 832 → 864 dawało tęczowe pasy)
       if (w !== W) { W = w; const H = Math.round(W * 3 / 4); out.setSize(W, H); canvas.style.width = '192px'; canvas.style.height = '144px'; u.res.value.set(W, H); }
       tex.needsUpdate = true;
+      if (osd && osd !== oCv) { if (oTex) oTex.dispose(); oCv = osd; oTex = new THREE.CanvasTexture(osd); oTex.minFilter = oTex.magFilter = THREE.LinearFilter; oTex.generateMipmaps = false; u.osd.value = oTex; }
+      if (osd) oTex.needsUpdate = true; u.osdOn.value = osd ? 1 : 0;
       u.t.value = t; u.vA.value = (video.videoWidth || 16) / (video.videoHeight || 9); u.cz.value = Math.max(0, Math.min(1, zoom));
       u.glow.value = CRT.glow; u.noise.value = CRT.noise; u.mk.value = CRT.mask; u.dim.value = CRT.dim; u.mode.value = CRT.mode; // po pełnym przybliżeniu gęstość kratki dociągnięta do całej liczby pikseli na luminofor: bez tego kratka dudniła z pikselami ekranu (tęczowe pasy)
       let tr = CRT.tri, sn = 0; if (zoom >= 1) { const n = Math.max(Math.ceil(devicePixelRatio || 1), 2, Math.round(W / (3 * tr))); tr = W / (3 * n); sn = 1; }   // luminofor co najmniej ok. 1 px CSS (przy 2 px urządzenia na gęstych ekranach telefonów kratka dudniła)
@@ -88,6 +96,6 @@ export function crtScreen(canvas) {
       u.comp.value = 1 / [.825, .84, .88][CRT.mode];   // średnia jasność linii (paski są znormalizowane w shaderze)
       out.render(sc, cam); return true;
     },
-    dispose() { if (tex) tex.dispose(); mat.dispose(); geo.dispose(); },
+    dispose() { if (tex) tex.dispose(); if (oTex) oTex.dispose(); mat.dispose(); geo.dispose(); },
   };
 }
