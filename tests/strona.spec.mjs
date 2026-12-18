@@ -98,6 +98,27 @@ test('telewizor: kaseta rusza film (atrapa YouTube)', async ({ page }) => {
   expect(errs).toEqual([]);
 });
 
+test('telewizor: lokalny plik filmu zamiast YouTube', async ({ page }) => {
+  const errs = watch(page);
+  // pierwszy klip dostaje lokalny plik (pole „f” w clips.json), a plik to mała plansza testowa
+  await page.route('**/krzyk/clips.json*', async r => { const j = JSON.parse(readFileSync('out/krzyk/clips.json', 'utf8')); j.clips[0].f = 'klipy/test.mp4'; await r.fulfill({ json: j }); });
+  await page.route('**/krzyk/klipy/test.mp4', r => r.fulfill({ body: readFileSync('tests/fixtures/klip.mp4'), contentType: 'video/mp4' }));
+  await page.goto(BASE + '/krzyk/');
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => document.getElementById('k-muzyka').scrollIntoView({ behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => window.__krzykTest.tape && window.__krzykTest.tape().ready), { timeout: 30_000 }).toBe(true);
+  let at = null;
+  await expect.poll(async () => { const t = await page.evaluate(() => window.__krzykTest.tape()); const same = at && Math.abs(t.x - at.x) < 1 && Math.abs(t.y - at.y) < 1; at = t; return same; },
+    { timeout: 15_000, intervals: [400] }).toBe(true);
+  await page.mouse.click(at.x, at.y);
+  // w trakcie wsuwania film stoi, po rozruchu gra plik lokalny, a YouTube nie jest ładowany
+  await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); return !!v && v.paused && window.__krzykTest.tape().state === 'in'; }), { timeout: 5_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); return v && !v.paused && v.currentTime > 0; }), { timeout: 10_000 }).toBe(true);
+  expect(await page.evaluate(() => window.__krzykTest.tape().state)).toBe('play');
+  expect(await page.evaluate(() => window.__yt.made.length)).toBe(0);
+  expect(errs).toEqual([]);
+});
+
 test('krzyk: przewijanie sekcjami', async ({ page }, info) => {
   await page.goto(BASE + '/krzyk/');
   await page.waitForTimeout(2500);

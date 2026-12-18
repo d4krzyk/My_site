@@ -476,6 +476,8 @@ body:has(.maszyn){background:#000}   /* bez niebieskiej poświaty u góry: tło 
 .mu-ov canvas{position:relative;width:100%;height:100%;image-rendering:pixelated}
 .mu-yt{position:absolute;left:0;top:0;width:192px;height:144px;overflow:hidden;background:#000;visibility:hidden}
 .mu-yt iframe{position:absolute;left:0;top:0;width:480px;height:360px;border:0;transform:scale(.4);transform-origin:0 0;pointer-events:none}
+.mu-yt video{position:absolute;left:0;top:0;width:192px;height:144px;object-fit:contain;background:#000;pointer-events:none}
+.mu-yt[data-src=loc] iframe,.mu-yt[data-src=yt] video{display:none}
 .k-sub.k-muzyka{padding-top:0}
 .k-sub.k-persony{padding-top:14px}
 /* telefon: wariant „dwa piętra”: pionowa scena, telewizor u góry, dywan z kasetą i pilotem pod nim */
