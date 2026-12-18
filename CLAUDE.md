@@ -239,7 +239,7 @@ Autor sprawdził stronę na Androidzie, iPhonie i laptopie. Działa: wejście do
 
 ### Sposób pracy
 
-- **Jedna rzecz to jeden mały PR** z opisem, co ma działać (kryteria akceptacji). Testy w CI, podgląd z Netlify (podpięty do PR-ów), a autor sprawdza na telefonie przed merge'em.
+- **Jedna rzecz to jeden mały PR** z opisem, co ma działać (kryteria akceptacji). Testy w CI; podglądu PR-ów nie ma (Netlify nie działa), więc autor sprawdza na telefonie na GitHub Pages zaraz po publikacji, a gdy coś jest źle, zmiana jest cofana albo poprawiana kolejnym PR-em.
 - **Nowe sekcje najpierw jako wizualizacja** w artefakcie (2–3 warianty), dopiero potem kod (sprawdziło się przy muzyce i personach).
 - **Lista kontrolna przed publikacją:** telefon i komputer, PL i EN, ograniczone animacje, dźwięk wł./wył.
 - **Porządek w kodzie przy okazji zmian, nie osobno:** przy następnej zmianie w muzyce wydzielić odtwarzacz i pilota z `muzyka.js` do osobnych plików; długie opisy sekcji z `CLAUDE.md` można przenieść do `docs/`.
