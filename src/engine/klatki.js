@@ -1,4 +1,4 @@
-// przewijanie sekcjami w retro stylu (tylko mysz/klawiatura na komputerze; dotyk i „reduce motion" przewijają normalnie)
+// przewijanie sekcjami w retro stylu (mysz/klawiatura na komputerze; na dotyku przyciąga do sekcji CSS scroll-snap w globals.css, „reduce motion" przewija normalnie)
 //  · Krzyk, wariant A „taśma": skok do sekcji w 4 klatkach (~8 kl./s) z perforacją po bokach, przesuwającą się linią
 //    między klatkami, błyskiem migawki i licznikiem klatek
 //  · Krzyk, wariant B „blok": sztywny skok 1 klatka/krok: ekran gaśnie ditherem, podmiana sekcji, dither ustępuje
@@ -47,13 +47,17 @@ function driver(go, step = 1) {
 
 export function initKlatki(sec, { mode = 'film' } = {}) {
   // przystanki: góra, pole wyborów, podrozdziały, a w sekcji person każda persona osobno (jej część pod sceną z maskami).
-  // Skok idzie zawsze od sekcji do sekcji (górna krawędź sekcji u góry okna), bez zatrzymywania się w połowie. Jedyny wyjątek: sekcja wyższa od okna o więcej niż 12%
-  // dostaje jeszcze jeden przystanek wyrównany do jej dolnej krawędzi, żeby jej koniec też było widać (np. pole wyborów z kartą kontaktu na niskim oknie);
-  // pierwsza sekcja (góra strony) i sekcja person (ma własne przystanki) są pomijane.
-  const points = () => { const vh = innerHeight, s = [0]; sec.querySelectorAll('.k-choose, .k-sub, .kp-part').forEach(el => { const r = el.getBoundingClientRect(), y = r.top + scrollY, part = el.classList.contains('kp-part');
-      s.push(part ? y - vh * .42 : el.classList.contains('k-sub') ? y - 34 : y);
-      if (!part && !el.classList.contains('k-persony') && r.height > vh * 1.12) s.push(y + r.height - vh + 16); });
-    s.sort((a, b) => a - b); return s.filter((v, i) => !i || v - s[i - 1] > 40); };
+  // Kadr sekcji: niższa od okna stoi pośrodku okna (wcześniej przyklejała się górą i spod niej wystawał kawał następnej),
+  // wyższa stoi górą u góry okna, a gdy jest wyższa od okna o więcej niż 25%, dostaje jeszcze przystanek wyrównany do dołu.
+  // Przystanki bliżej siebie niż 1/4 okna to ten sam kadr: zostaje wcześniejszy (np. początek sekcji person i pierwsza persona).
+  const points = () => { const vh = innerHeight, s = [0];
+    sec.querySelectorAll('.k-choose, .k-sub, .kp-part').forEach(el => { const r = el.getBoundingClientRect(), y = r.top + scrollY;
+      if (el.classList.contains('kp-part')) { s.push(y - vh * .42); return; }
+      const top = el.classList.contains('k-sub') ? y - 34 : y, h = r.top + r.height + scrollY - top;   // 34 px nad sekcją: tabliczka z nazwą zachodzi na jej górę
+      if (el.classList.contains('k-persony')) { s.push(top); return; }
+      if (h <= vh) { s.push(top - (vh - h) / 2); return; }
+      s.push(top); if (h > vh * 1.25) s.push(top + h - vh + 16); });
+    s.sort((a, b) => a - b); const gap = vh * .25; return s.filter((v, i) => !i || v - s[i - 1] > gap).map(v => Math.max(0, v)); };
   const ov = overlay(); const { cv, x } = ov;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const film = async (y0, y1, idx, n) => {
@@ -90,7 +94,9 @@ export function initKlatki(sec, { mode = 'film' } = {}) {
     return Math.abs(target - y) < 4 ? undefined : run(target);
   };
   const off = driver(go);
-  return () => { off(); ov.kill(); };
+  // dotyk: skoki od sekcji do sekcji robi przeglądarka (scroll-snap na html.k-snap w globals.css), bo przejmowanie gestów palca psuło by przewijanie z rozpędem
+  const html = document.documentElement; if (!RM) html.classList.add('k-snap');
+  return () => { off(); ov.kill(); html.classList.remove('k-snap'); };
 }
 
 // Maszynologia: pager w stylu `more`: kółko i strzałki przewijają co jedną linię tekstu (położenie zawsze równe wielokrotności
