@@ -143,7 +143,7 @@ export function initMuzyka(host, A) {
   const mkLocal = () => { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true; ytWrap.appendChild(v);
     const cc = document.createElement('canvas'); cc.className = 'mu-crt'; ytWrap.appendChild(cc);   // film idzie przez filtr CRT (crt.js); sam <video> jest niewidoczny pod spodem
     const st = n => { ytState = n; };
-    const p = { el: v, crt: crtScreen(cc),
+    const p = { el: v, cv: cc, crt: crtScreen(cc),
       playVideo() { const r = v.play(); if (r && r.catch) r.catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } }); },   // przeglądarka nie pozwoliła grać z dźwiękiem: gra wyciszony
       pauseVideo() { v.pause(); }, seekTo(t) { v.currentTime = t; }, getCurrentTime() { return v.currentTime; }, mute() { v.muted = true; }, unMute() { v.muted = false; },
       cue(src) { v.src = src; v.load(); }, destroy() { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); p.crt.dispose(); cc.remove(); } };
@@ -295,8 +295,14 @@ export function initMuzyka(host, A) {
           ox.font = '16px VT323, monospace'; const line = c0[0] + (c0[1] ? ' · ' + c0[1] : ''), tw = ox.measureText(line).width, dur = tw > 176 ? 900 + (tw + 24) / 45 * 1000 + 700 : 4200;   // długi tytuł przesuwa się bokiem w całości, a OSD trwa tyle, by go przeczytać
           if (ts < dur && ytState !== 2) { osdOn = true; const oa = Math.min(1, (dur - ts) / 700); ox.save(); ox.globalAlpha = oa; ox.font = '16px VT323, monospace'; ox.textAlign = 'left'; ox.textBaseline = 'top'; ox.shadowColor = '#000'; ox.shadowBlur = 3;
             ox.fillStyle = '#fff'; ox.fillText('PLAY ▶', 8, 6); ticker(line, 8, 124, 176, ts, ox); ox.restore(); }
-          if (yt) { const bb = ovTv.el.getBoundingClientRect(); yt.crt.draw(yt.el, t, bb.width * (devicePixelRatio || 1), zoom, osdOn ? osdC : null, bb.height * (devicePixelRatio || 1)); }   // filtr CRT razem z OSD (szkło, poświata, kratka, migotanie)
+          if (yt) { const bb = ovTv.el.getBoundingClientRect(), d = devicePixelRatio || 1, fl = zoom >= 1, cv = yt.cv;
+            // po przybliżeniu płótno filtra leży płasko nad ekranem (poza nakładką 3D, piksel w piksel z ekranem urządzenia): w nakładce przeglądarka
+            // przeskalowywała je i kratka luminoforów się przebarwiała; w pokoju wraca do nakładki
+            if (fl !== (cv.parentNode === view)) { (fl ? view : ytWrap).appendChild(cv); cv.classList.toggle('mu-crt-flat', fl); if (!fl) cv.style.left = cv.style.top = ''; }
+            if (fl) { const vb = view.getBoundingClientRect(); cv.style.left = Math.round(bb.left * d) / d - vb.left + 'px'; cv.style.top = Math.round(bb.top * d) / d - vb.top + 'px'; }
+            yt.crt.draw(yt.el, t, bb.width * d, zoom, osdOn ? osdC : null, bb.height * d); }   // filtr CRT razem z OSD (szkło, poświata, kratka, migotanie)
           vfd((ytState === 2 ? 'II ' : '►') + fmt(yt && yt.getCurrentTime ? yt.getCurrentTime() : ts / 1000)); scr = 1.1; } }
+      if (yt && yt.cv.style.visibility !== ytWrap.style.visibility) yt.cv.style.visibility = ytWrap.style.visibility;   // płótno filtra leżące płasko poza nakładką chowa się razem z filmem
       glowL.intensity = scr; scrGlow.material.opacity = .12 + scr * .14;
       fS.material.opacity = .1 + Math.sin(t / 1700) * .015; wS.material.opacity = .09 + Math.sin(t / 2300) * .02; winL.intensity = .5 + Math.sin(t / 3100) * .08; beamTex.offset.y = Math.sin(t / 4200) * .03;
       if (r0 >= 0) { const re = t - r0, up = re < 400 ? re / 400 : re < 750 ? 1 : 1 - (re - 750) / 450, u = clamp(up, 0, 1), eu = u * u * (3 - 2 * u);
