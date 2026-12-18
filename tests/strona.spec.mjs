@@ -78,6 +78,8 @@ test('zmiana języka: PL → EN', async ({ page }) => {
 
 test('telewizor: kaseta rusza film (atrapa YouTube)', async ({ page }) => {
   const errs = watch(page);
+  // bez plików lokalnych (pole „f”), żeby telewizor sięgnął po YouTube
+  await page.route('**/krzyk/clips.json*', async r => { const j = JSON.parse(readFileSync('out/krzyk/clips.json', 'utf8')); j.clips.forEach(c => delete c.f); await r.fulfill({ json: j }); });
   await page.goto(BASE + '/krzyk/');
   await page.waitForTimeout(1500);
   await page.evaluate(() => document.getElementById('k-muzyka').scrollIntoView({ behavior: 'instant' }));

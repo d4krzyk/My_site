@@ -6,6 +6,7 @@ import { RM, loop } from './core';
 import { ps1, loadPSX } from './psx';
 import { soundOn } from '../lib/sound';
 import * as V from './vhssound';
+import { crtScreen } from './crt';
 
 // dwa układy sceny: komputer (poziomo 16:10) i telefon (pionowo: telewizor u góry, dywan z kasetą i pilotem pod nim, wariant „dwa piętra”)
 const PHONE = () => matchMedia('(max-width:700px)').matches;
@@ -144,11 +145,12 @@ export function initMuzyka(host, A) {
   // źródło filmu: lokalny plik ze strony (public/krzyk/klipy/<id>.mp4, pole „f” w clips.json) albo, gdy go nie ma, YouTube; yt to zawsze bieżący odtwarzacz (oba mają ten sam interfejs)
   let ytp = null, loc = null;
   const mkLocal = () => { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true; ytWrap.appendChild(v);
+    const cc = document.createElement('canvas'); cc.className = 'mu-crt'; ytWrap.appendChild(cc);   // film z pliku idzie przez filtr CRT (crt.js); sam <video> jest niewidoczny pod spodem
     const me = () => yt === p, st = n => { if (me()) ytState = n; };
-    const p = { el: v,
+    const p = { el: v, crt: crtScreen(cc),
       playVideo() { const r = v.play(); if (r && r.catch) r.catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } }); },   // przeglądarka nie pozwoliła grać z dźwiękiem: gra wyciszony
       pauseVideo() { v.pause(); }, seekTo(t) { v.currentTime = t; }, getCurrentTime() { return v.currentTime; }, mute() { v.muted = true; }, unMute() { v.muted = false; },
-      cueVideoById(src) { v.src = src; v.load(); }, destroy() { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } };
+      cueVideoById(src) { v.src = src; v.load(); }, destroy() { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); p.crt.dispose(); cc.remove(); } };
     v.addEventListener('playing', () => st(1)); v.addEventListener('pause', () => { if (!v.ended) st(2); }); v.addEventListener('waiting', () => st(3));
     v.addEventListener('ended', () => { if (me()) { ytState = 0; jump(1); } }); v.addEventListener('error', () => { if (me() && v.getAttribute('src')) { ytErr = true; stopHiss(); } });
     return p; };
@@ -298,7 +300,8 @@ export function initMuzyka(host, A) {
         else if (!vid) { blueScreen(e, true); vfd('►' + fmt(0)); scr = 1.0; }                                                   // taśma jeszcze się nie rozpędziła: niebieski ekran z pasmem śledzenia
         else {
           sx.clearRect(0, 0, 192, 144);                                                                                      // film widać spod płótna
-          // film bez szumu i bez efektu CRT (prążki i ciemne rogi tylko, gdy nie ma wideo); poniżej tylko OSD
+          if (loc && yt === loc) { const bb = ovTv.el.getBoundingClientRect(); loc.crt.draw(loc.el, t, bb.width * (devicePixelRatio || 1), zoom >= 1); }   // plik lokalny: filtr CRT (scanlines, luminofory RGB, poświata, migotanie)
+          // poniżej tylko OSD (film z YouTube bez filtra: z ramki YouTube nie da się wziąć pikseli)
           if (ytState === 2) { sx.save(); sx.font = '16px VT323, monospace'; sx.textAlign = 'left'; sx.textBaseline = 'top'; sx.shadowColor = '#000'; sx.shadowBlur = 3; sx.fillStyle = '#fff'; sx.fillText('PAUSE', 8, 6); sx.fillRect(48, 8, 3, 11); sx.fillRect(54, 8, 3, 11); sx.restore(); }
           // OSD jak w magnetowidzie: tylko przez kilka sekund po starcie taśmy, potem znika (w telewizji napisy nie wiszą cały czas)
           sx.font = '16px VT323, monospace'; const line = c0[0] + (c0[1] ? ' · ' + c0[1] : ''), tw = sx.measureText(line).width, dur = tw > 176 ? 900 + (tw + 24) / 45 * 1000 + 700 : 4200;   // długi tytuł przesuwa się bokiem w całości, a OSD trwa tyle, by go przeczytać
