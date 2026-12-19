@@ -30,6 +30,12 @@ export default function KrzykFx({ children }) {
     let off = [], alive = true;
     const sec = ref.current.closest('.krzyk');
     const mu = sec.querySelector('#k-muzyka .mu-host');
+    // szew tła na telefonie: dolna krawędź górnego obrazu (kolaż) przechodzi w tło środkowe ditherem Bayera zamiast twardej kreski (maska `--kdm` dla `.k-bgs::before`):
+    // kafelek 4 bloki × 32 wiersze, blok 3 px CSS, przezroczystość rośnie w dół (krycie maleje)
+    try { const PX = 3, B = 96, RW = B / PX, dpr = devicePixelRatio || 1, BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+      const c = document.createElement('canvas'); c.width = Math.round(4 * PX * dpr); c.height = Math.round(B * dpr); const x = c.getContext('2d'); x.fillStyle = '#000';
+      for (let r = 0; r < RW; r++) { const lv = Math.round(r / (RW - 1) * 16); for (let q = 0; q < 4; q++) if (BAY[(r & 3) * 4 + q] < 16 - lv) x.fillRect(Math.round(q * PX * dpr), Math.round(r * PX * dpr), Math.ceil(PX * dpr), Math.ceil(PX * dpr)); }
+      sec.style.setProperty('--kdm', 'url(' + c.toDataURL() + ')'); } catch (e) {}
     if (mu) import('@/engine/muzyka').then(({ initMuzyka }) => { if (alive) off.push(initMuzyka(mu, { bg: asset('/krzyk/bg-mid.webp'), tv: asset('/krzyk/3d/old_tv.glb'), vcr: asset('/krzyk/3d/vhs_player.glb'), tape: asset('/krzyk/3d/vhs_tape.glb'), clips: asset('/krzyk/clips.json'), remote: asset('/krzyk/3d/remote.glb') })); });
     import('@/engine/krzyklang').then(({ initKrzykLang }) => { if (alive) off.push(initKrzykLang(sec)); });
     import('@/engine/krzykfx').then(({ initKrzykFx }) => { if (alive) off.push(initKrzykFx(sec, { pieces: n => asset(`/krzyk/pieces/${n}`) })); });
