@@ -61,7 +61,9 @@ const WOOD = ['#3a3026', '#6e6050', '#9a8a72'];
 // zmarzniętej ziemi (przy śniegu prześwitują spod śniegu)
 const CROP = { wiosna: { c: ['#46682a', '#7aa63e', '#b2d466'], ht: .67 }, lato: { c: ['#8a6a2c', '#c8a046', '#f2d884'], ht: 1 },
   jesien: { c: ['#7e6a42', '#ae9a64', '#ccbc88'], ht: .34 }, listopad: { c: ['#4a3626', '#5e4632', '#6e9040'], ht: 0 }, zima: { c: ['#423a30', '#5a5044', '#66704a'], ht: 0 } };
-const WR = yy => 62 + (yy - HOR) * 1.6;
+const WR = () => W + 2;   // łan sięga prawej krawędzi okna
+// linia podstaw prawego płotka (stałe X = 3,33 w świecie) w kolumnie i: łan kończy się za nią, nie wchodzi na nasze podwórko przed płotkiem
+const FENCEY = i => HOR + FH * (Math.max(i, 38.5) - VPX) / (36 * 3.33);
 const ROAD = { zima: '#8e8070', wiosna: '#9a8060', lato: '#b09470', jesien: '#9a7a58', listopad: '#86705a' };   // ubita ziemia ścieżki
 // ścieżka na ziemi: od dołu kadru (od naszego domu) jednym łagodnym łukiem do drzwi domu sąsiada; łuk liczony na ekranie (z dołu prawie
 // prosto w głąb, przy domu skręca spokojnie w lewo, bez ostrego zakrętu na ostatnich wierszach), szerokość z perspektywy (świat 0,36),
@@ -73,7 +75,8 @@ const hash2 = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ 
 const TREE = buildTree();
 const TX = 70;   // pień drzewa (x); podstawa na linii pagórka
 // pagórek przed oknem: łagodne wzniesienie pod drzewem
-const hillTop = i => HOR + 10 + Math.round(-4 * Math.exp(-(((i - TX) / 24) ** 2)) + 1.2 * Math.sin(i * .08) + 3.5 * Math.exp(-(((i - 47) / 13) ** 2)));   // obniżenie przed polem pszenicy, żeby było je widać
+const hillTop = i => { const r = Math.max(0, Math.min(1, (i - 28) / 12)), rs = r * r * (3 - 2 * r);   // na prawo od ścieżki grzbiet niżej (miejsce na łan pszenicy), pagórek pod drzewem łagodniejszy
+  return HOR + 10 + Math.round(-3 * Math.exp(-(((i - TX) / 20) ** 2)) + 1.2 * Math.sin(i * .08) + 4 * rs); };
 // kępki trawy na łące: rzędy coraz rzadsze, a kępki większe ku dołowi (perspektywa), stałe z ziarna
 const TUFTS = (() => { const r = rng(71), T = []; let y = HOR + 8;
   while (y < H + 2) { const k = (y - HOR - 6) / (H - HOR - 6), sp = 3.5 + k * 5, sz = k < .3 ? 1 : k < .7 ? 2 : 3; let x = -2 + r() * sp;
@@ -182,33 +185,50 @@ export function windowView(mkTex) {
     // wszędzie pastwisko (barwy łąki), a na prawo od ścieżki kawałek pola pszenicy z rzędami w poprzek (stałe Z w świecie: z bliska rzadsze,
     // w głąb gęstsze); cieniowanie rzędów gaśnie daleko, gdzie byłyby gęstsze niż ok. 1,5 px (bez migotania)
     { const F0 = gv(mix(hex(sea.field[0]), hex(sea.grass[1]), .55), 0, .9), F1 = gv(mix(hex(sea.field[1]), hex(sea.grass[2]), .55), 0, .9); let k = 0, Z = 16;
-      const CR = CROP[sk], CS = gv(CR.c[0], 0, snowy ? .55 : .9), CB = gv(CR.c[1], 0, .9), CL = gv(CR.c[2], 0, snowy ? .7 : .9), wave = (sk === 'lato' || sk === 'wiosna') && !RM, edge = yy => yy > PY0 ? PATHX(yy) + PATHW(yy) + .5 : PXD + 1, GV = gv(mix(hex(sea.grass[0]), hex(sea.grass[1]), .5), 0, .88), FX0 = 37, FY0 = HOR + 4;
+      const CR = CROP[sk], CS = gv(CR.c[0], 0, snowy ? .55 : .9), CB = gv(CR.c[1], 0, .9), CL = gv(CR.c[2], 0, snowy ? .7 : .9), wave = (sk === 'lato' || sk === 'wiosna') && !RM, edge = yy => yy > PY0 ? PATHX(yy) + PATHW(yy) + .5 : PXD + 1, GV = gv(mix(hex(sea.grass[0]), hex(sea.grass[1]), .5), 0, .88), FX0 = 37, FY0 = HOR + 2;
       while (true) { const y0 = HOR + Math.round(FH / Z), Zn = Z / 1.32, y1 = HOR + Math.round(FH / Zn); if (y0 >= H) break;
         // pasy słabsze niż kiedyś, a w każdym pasie miękka faktura (szum rozciągnięty w poziomie, grubszy bliżej), żeby pole nie było płaskimi kreskami
         const near = Math.min(1, 6 / Z), base = k % 2 ? F1 : F0, col = mix(mix(F0, F1, .5), base, near * .55), fa = Math.min(1, (Z / 16) * (.35 + fogK * .5)), ya = Math.max(HOR + 2, y0), yb = Math.max(ya + 1, y1);
         for (let yy = ya; yy < yb && yy < H; yy++) for (let i = 0; i < W; i++) { const n = vnoise(i, yy * 3, 4 + 10 * near) - .5;
           let c = mix(col, n > 0 ? mix(F0, F1, .5) : base, Math.min(1, Math.abs(n) * 1.6 * near));
-          // pszenica (pikselart, jak w referencjach od autora): działka na prawo od ścieżki, z przerwą od domu (lewa krawędź co najmniej
-          // FX0, daleki skraj FY0, nie sięga za dom), przód działki fy tuż nad grzbietem łąki; wierzch łanu z krótkich poziomych kresek
+          // pszenica (pikselart, jak w referencjach od autora): duży łan na prawo od ścieżki aż do prawej krawędzi okna, z przerwą od domu (lewa krawędź co najmniej
+          // FX0, daleki skraj FY0 przy samym lesie, nie sięga za dom), przód działki fy tuż nad grzbietem łąki; wierzch łanu z krótkich poziomych kresek
           // w trzech tonach (z bliska dłuższe i kontrastowe, w głąb drobne i spokojne), z przodu ściana łanu (wysokość z ht) z pionowych źdźbeł
-          // i kłosami na nierównej górze; brzegi działki to pas ciemniejszej trawy; latem i wiosną po wierzchu wolno sunie fala wiatru
-          const e0 = Math.max(edge(yy) + 2, FX0), fh = Math.round(CR.ht * 3), fy = Math.min(HOR + 11, hillTop(i) - 1 - fh), inX = i + .5 > e0 && i + .5 < WR(yy);
+          // i kłosami na nierównej górze; z przodu pionowe kłosy, w głąb coraz drobniejsze kreski; brzegi działki to pas ciemniejszej trawy;
+          // latem i wiosną po wierzchu wolno sunie fala wiatru
+          const e0 = Math.max(edge(yy) + 2, FX0), fh = Math.round(CR.ht * 3), fy = Math.min(HOR + 15, hillTop(i) - 1 - fh, FENCEY(i) - 2 - fh), inX = i + .5 > e0 && i + .5 < WR(yy);
           if (inX && yy > fy && yy <= fy + fh) { const d = yy - fy - 1, hc = hash2(i, 5);
             c = d === 0 ? (hc < .6 ? CL : mix(CB, CL, .4)) : hc < .35 ? CS : mix(CB, CS, d / fh * .8); }
-          else if (inX && yy <= fy && yy >= FY0) { const q = fy - yy, len = q < 2 ? 2 : q < 4 ? 3 : 4, seg = Math.floor((i + (yy * 5) % 7) / len), hv = hash2(seg, yy * 3 + 1), k2 = Math.max(.35, 1 - q * .09);
-            c = mix(CB, hv < .33 ? CS : hv > .66 ? CL : CB, k2);
+          else if (inX && yy <= fy && yy >= FY0) { const q = fy - yy;
+            if (q < 3 && CR.ht > .5) { const hc = hash2(i, 13 + ((fy - q) >> 0) * 0 + Math.floor(q / 3)), ear = hc < .55;   // z przodu pionowe kłosy i źdźbła (jak w ref.)
+              c = ear ? (q === 2 ? CL : q === 1 ? mix(CL, CB, .35) : CB) : (q === 2 ? CB : CS); }
+            else { const len = q < 5 ? 2 : q < 8 ? 3 : 5, seg = Math.floor((i + (yy * 5) % 7) / len), hv = hash2(seg, yy * 3 + 1), k2 = Math.max(.3, 1 - q * .08);
+              c = mix(CB, hv < .33 ? CS : hv > .66 ? CL : CB, k2); }
+            c = mix(c, q < 6 ? CL : CS, q < 6 ? .12 * (1 - q / 6) * CR.ht : Math.min(.25, (q - 6) * .05));   // bliżej łan cieplej w świetle, w głąb spokojniej
             if (wave) { const wv = Math.sin(i * .19 - t * .0009 + q * .7) * Math.sin(i * .053 + t * .0004); if (wv > .5) c = mix(c, CL, (wv - .5) * 1.2 * CR.ht); }
-            if (i + .5 - e0 < 1 || WR(yy) - i - .5 < 1 || yy === FY0) c = mix(c, GV, .6); }   // trawiasty brzeg działki
-          else if (inX && yy === FY0 - 1 && CR.ht > .5 && hash2(i, 11) < .3) c = CL;   // kłosy wystające ponad dalszy skraj pola
+            if (i + .5 - e0 < 1) c = GV; }   // trawiasty brzeg działki
           x.fillStyle = css(mix(c, sky[2], fa)); px(i, yy); }
         Z = Zn; k++; if (Z < 1) break; } }
-    // dom sąsiada na polu, przed lasem: ściana z ciemnym bokiem, dach, komin; stoi na ziemi (pas cienia pod ścianą, bez prześwitu); w nocy świeci okno
-    { const hx = Math.round(PXD) - 3, hb = HOR + 3, wall = gv('#b08a62', .5), roof = gv(sk === 'zima' || snowy ? '#e8ecf4' : '#3a4a7a', .5), fld = gv(sea.field[0], .4, .9);
-      x.fillStyle = css(wall); px(hx, hb - 5, 9, 5); x.fillStyle = css(mix(wall, [0, 0, 0], .35)); px(ls < 0 ? hx + 6 : hx, hb - 5, 3, 5);
-      x.fillStyle = css(roof); px(hx - 1, hb - 6, 11, 1); px(hx, hb - 7, 9, 1); px(hx + 1, hb - 8, 7, 1); x.fillStyle = css(mix(roof, [0, 0, 0], .4)); px(hx - 1, hb - 5, 11, 1); px(hx + 6, hb - 10, 1, 3);
+    // dom sąsiada (drewniany, jak w referencjach od autora): ściana z poziomych desek (ciemniejsze spoiny), narożne belki, cień pod okapem,
+    // dach z gontu (jaśniejsza kalenica, okap wysunięty o 1 px), komin; ciemny bok od strony cienia; stoi na ziemi (pas cienia pod ścianą);
+    // w nocy świeci okno; drzwi po lewej, do nich prowadzi ścieżka; dom stoi na prawo od płotka
+    { const hx = Math.round(PXD) - 3, hb = HOR + 3, wall = gv('#a8784e', .5), roof = gv('#6a4632', .5), snowR = snowy ? gv('#e8ecf4', .5) : null, fld = gv(sea.field[0], .4, .9);
+      const dk = (c, k) => css(mix(c, [0, 0, 0], k)), sideX = ls < 0 ? hx + 6 : hx;
+      for (let r = 0; r < 5; r++) { x.fillStyle = r === 1 || r === 3 ? dk(wall, .2) : css(wall); px(hx, hb - 5 + r, 9, 1); x.fillStyle = r === 1 || r === 3 ? dk(wall, .48) : dk(wall, .35); px(sideX, hb - 5 + r, 3, 1); }   // deski
+      x.fillStyle = dk(wall, .42); px(hx, hb - 5, 1, 5); px(hx + 8, hb - 5, 1, 5);   // narożne belki
+      x.fillStyle = dk(wall, .55); px(hx, hb - 5, 9, 1);   // cień pod okapem
+      x.fillStyle = css(roof); px(hx - 1, hb - 6, 11, 1); px(hx, hb - 7, 9, 1); px(hx + 1, hb - 8, 7, 1);
+      { x.fillStyle = dk(roof, .25); for (let k = 0; k < 11; k += 2) px(hx - 1 + k + 1, hb - 6, 1, 1); for (let k = 1; k < 9; k += 3) px(hx + k, hb - 7, 1, 1); }   // gont
+      x.fillStyle = css(mix(roof, [255, 240, 210], .25)); px(hx + 1, hb - 8, 7, 1);   // kalenica w świetle
+      x.fillStyle = dk(roof, .45); px(ls < 0 ? hx + 7 : hx - 1, hb - 6, ls < 0 ? 3 : 2, 1);   // okap w cieniu
+      if (snowR) { x.fillStyle = css(snowR); px(hx + 1, hb - 8, 7, 1); px(hx, hb - 7, 9, 1); px(hx - 1, hb - 6, 2, 1); px(hx + 9, hb - 6, 1, 1); }   // śnieg na dachu tylko przy śniegu
+      // komin z cegły: 2 px, stoi na dachu (od kalenicy w górę), jaśniejsza czapka, bok w cieniu
+      { const br = gv('#8a4a3a', .5); x.fillStyle = css(br); px(hx + 5, hb - 10, 2, 2); x.fillStyle = dk(br, .35); px(ls < 0 ? hx + 6 : hx + 5, hb - 10, 1, 2);
+        x.fillStyle = snowR ? css(snowR) : css(mix(br, [255, 230, 200], .25)); px(hx + 5, hb - 11, 2, 1); }
       x.fillStyle = night > .4 && wx !== 'mgla' ? '#ffc070' : css(mix(wall, [20, 24, 40], .6)); px(hx + 5, hb - 3, 2, 2);
-      x.fillStyle = css(mix(wall, [30, 18, 10], .65)); px(hx + 2, hb - 3, 2, 3);   // drzwi (2 px, żeby z daleka były widoczne) po lewej, do nich prowadzi ścieżka; dom stoi na prawo od płotka
-      x.fillStyle = css(mix(fld, [0, 0, 0], .35)); px(hx - 1, hb, 11, 1); }
+      if (!(night > .4 && wx !== 'mgla')) { x.fillStyle = css(mix(wall, [255, 240, 210], .2)); px(hx + 4, hb - 3, 1, 2); px(hx + 7, hb - 3, 1, 2); }   // rama okna
+      x.fillStyle = dk(wall, .65); px(hx + 2, hb - 3, 2, 3);   // drzwi
+      x.fillStyle = dk(fld, .35); px(hx - 1, hb, 11, 1); }
     // pagórek przed oknem: łąka, jasny brzeg na grzbiecie i kępki trawy (ciemny cień u nasady, jasne źdźbła, akcent na czubkach)
     const G = sea.grass.map(c => gv(c, 0, .88)), Gc = G.map(css);
     { x.fillStyle = Gc[1]; for (let i = 0; i < W; i++) px(i, hillTop(i), 1, H - hillTop(i));
