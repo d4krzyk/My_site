@@ -365,7 +365,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
   const ro = new ResizeObserver(() => { const [w, h] = dims(); if (w === W && h === H) return; W = w; H = h; P.resize(W, H); place(); }); ro.observe(host);
   const halfH = CAMD * Math.tan(FOV / 2 * Math.PI / 180);
   const hot = TITLE_ON.hot, hotT = parts.map(() => 0), cur = parts.map(() => ({ c: .8, s: 1 })), armed = parts.map(() => 0);
-  let lastType = 'mouse';
+  let lastType = 'mouse', lastHot = -1;
   const wake = i => { hot[i] = 1; hotT[i] = performance.now(); say(i); };
   const offs = [];
   parts.forEach((el, i) => {
@@ -386,7 +386,8 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
   loop(cv, RM ? 4 : 24, (t) => {
     const hr = host.getBoundingClientRect(), px = PXM(), cw = W * px, ch = H * px, halfW = halfH * W / H, now = performance.now();
     TITLE_ON.on = hr.bottom > innerHeight * .3 && hr.top < innerHeight * .7; if (!TITLE_ON.on) TITLE_ON.t = now;
-    const any = hot.some(v => v);
+    const any = hot.some(v => v), hk = hot.findIndex(v => v);
+    if (hk !== lastHot) { lastHot = hk; dispatchEvent(new CustomEvent('krzyk-persona-hot', { detail: hk })); }   // niebo (engine/niebo) bierze barwę obudzonej persony
     parts.forEach((el, i) => {
       const m = ms[i], b = el.querySelector('.kp-hit'); if (!b) return; const r = b.getBoundingClientRect();
       if (armed[i] && now - armed[i] > 4000) { armed[i] = 0; hot[i] = 0; }                                     // dotyk: po chwili maska zasypia
@@ -413,7 +414,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
     });
     P.render();
   });
-  return () => { ro.disconnect(); offs.forEach(f => f()); };
+  return () => { ro.disconnect(); offs.forEach(f => f()); dispatchEvent(new CustomEvent('krzyk-persona-hot', { detail: -1 })); };
 }
 
 /* ---------- walkman → muzyka: słuchawki wylatują z karty, obracają się wokół osi nauszników (pałąk idzie do tyłu, jakby
@@ -562,7 +563,7 @@ function phoneCall(assets, pickCv, arrive, done, shown) {
 /* ---------- nagłówki person: nazwa to niskorozdzielcza, miękka tekstura (mapowanie afiniczne, przyciąganie wierzchołków do pikseli) na wstążce
    z 8 wielokątów; przez wstążkę biegnie fala i skręt, a z tyłu ciągnie się smuga ruchu. Fala żyje, dopóki maska jest obudzona (najechanie);
    przy wejściu słowo wynurza się z ciemności jako pognieciona kreska i prostuje się, przy wyjściu znowu zwija się i gaśnie. ---------- */
-const TITLE_COL = [[200, 240, 255], [255, 200, 235], [255, 235, 190]];
+const TITLE_COL = [[200, 240, 255], [255, 200, 235], [255, 186, 194]];   // Stoir: blady róż krwi (pasuje do bordowego nieba), dawniej żółty
 export function initPersonaTitles(parts) {
   if (RM) return () => {};
   const PW = 6.4, PH = PW * 28 / 128 * 1.1, NX = 6, tri = a => 2 / Math.PI * Math.asin(Math.sin(a)), Q = ms => Math.floor(ms / 90) * 90, ss = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, L = new THREE.Vector3(-.4, .5, 1).normalize();

@@ -13,6 +13,8 @@ const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 // Trzy warstwy [nr tekstury, waga, prędkość px/s, rozciągnięcie w poziomie]; wolny cykl fiolet ↔ cyjan całego nieba (period s), z lekkim przesunięciem między poziomami (band).
 const SKY = { L: [[1, 1, 1.6, .55], [0, .8, 4.2, .8], [2, .55, 9, 1.15]], dark: [2, 0, 6], vio: [138, 22, 255], cya: [0, 214, 255], cut: .36, gamma: 1.5, glow: .45,
   period: 36, band: .012, bias: [.45, 1, .5] };
+// barwa nieba obudzonej persony (najechanie na maskę): Anxtan cyjan, Nugis fiolet, Stoir bordowa czerwień; bez najechania wraca wolny cykl fiolet ↔ cyjan
+const PCOL = [[0, 214, 255], [150, 30, 255], [140, 0, 30]];
 
 export function initNiebo(cv, url) {
   const V = SKY, x = cv.getContext('2d');
@@ -20,10 +22,12 @@ export function initNiebo(cv, url) {
   const PX = () => (innerWidth <= 700 ? 3 : 4);
   // paleta: indeks 0 = najciemniej; barwa poziomu przechodzi przez fiolet do cyjanu, a faza (czas + przesunięcie wg poziomu) to właściwy cykl palety
   const pal = new Uint32Array(NL), mix = (a, b, k) => a + (b - a) * k;
+  let hotK = -1, hotW = 0, from = PCOL[0];                   // hotW: 0 = cykl, 1 = barwa persony (przejście płynne, ok. 0,8 s)
+  const onHot = e => { hotK = e.detail >= 0 ? e.detail : -1; if (RM && tex) draw(0); }; addEventListener('krzyk-persona-hot', onHot);
   const palette = t => { const ph = t / 1000 / V.period * Math.PI * 2;
     for (let i = 0; i < NL; i++) { const k = Math.max(0, (i / (NL - 1) - V.cut) / (1 - V.cut)), v = Math.min(1, Math.pow(k, V.gamma) * 1.25), c = .5 - .5 * Math.cos(ph + i * V.band);   // c: 0 = fiolet, 1 = cyjan
       const g2 = Math.max(0, (k - .7) / .3) * V.glow;                                                    // rozbłysk najjaśniejszych smug
-      const col = [0, 1, 2].map(q => { const sat = mix(V.vio[q], V.cya[q], c); return mix(mix(V.dark[q], sat, v), 255, g2 * (q === 1 && c < .5 ? .5 : .8) * .6); });
+      const col = [0, 1, 2].map(q => { const sat = mix(mix(V.vio[q], V.cya[q], c), from[q], hotW); return mix(mix(V.dark[q], sat, v), Math.min(255, sat * 1.6 + 40), g2 * .75); });   // rozbłysk w jaśniejszy odcień tej samej barwy (nie w biel)
       pal[i] = 0xff000000 | (Math.round(col[2]) << 16) | (Math.round(col[1]) << 8) | Math.round(col[0]); } };
   // zakładka (--kp-bleed): niebo wystaje nad i pod sekcję i rozpuszcza się ditherem właśnie tam, więc sam ekran wyboru (cały ekran) jest pokryty w całości,
   // a przejście widać tylko w trakcie przewijania (telefon: palcem; komputer: awaryjnie, np. paskiem, bo skok sekcjami staje równo z ekranem)
@@ -40,7 +44,10 @@ export function initNiebo(cv, url) {
     return true; };
   const t0 = performance.now();   // cykl barw liczy się od startu (zaczyna od fioletu), a przesuw warstw z czasu pętli
   const draw = t => {
-    if (!tex || !size()) return; palette(RM ? 0 : performance.now() - t0);
+    if (!tex || !size()) return;
+    if (hotK >= 0) { const tgt = PCOL[hotK]; from = from.map((v, q) => v + (tgt[q] - v) * (RM ? 1 : .25)); }   // zmiana persony: barwa przechodzi z poprzedniej
+    hotW = RM ? (hotK >= 0 ? 1 : 0) : Math.max(0, Math.min(1, hotW + (hotK >= 0 ? .12 : -.08)));
+    palette(RM ? 0 : performance.now() - t0);
     const L = V.L, nL = L.length, sum = L.reduce((a, l) => a + l[1], 0), norm = Math.round((NL - 1) / (31 * sum) * 256 * 1.25);
     const ux = new Int32Array(nL), du = new Int32Array(nL), w = new Int32Array(nL), base = new Int32Array(nL);
     L.forEach((l, j) => { du[j] = Math.round(TW / W * l[3] * 65536 * (W / 360)) >> 0; w[j] = Math.round(l[1] * 256); });
@@ -62,5 +69,5 @@ export function initNiebo(cv, url) {
   im.src = url;
   const ro = new ResizeObserver(() => { if (tex) draw(0); }); ro.observe(cv.parentElement);
   if (!RM) loop(cv, 12, t => draw(t));                    // niska liczba klatek wystarcza (ruch o całe piksele, jak w starych grach)
-  return () => { stopped = true; ro.disconnect(); };
+  return () => { stopped = true; ro.disconnect(); removeEventListener('krzyk-persona-hot', onHot); };
 }
