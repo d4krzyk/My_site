@@ -89,7 +89,7 @@ test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
   // przy błędzie wypisuje stan (kaseta, wideo, błędy strony), żeby w CI było widać, na czym stanęło
   await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); const ok = v && !v.paused && v.currentTime > 0;
     return ok ? true : JSON.stringify({ st: window.__krzykTest.tape().state, v: !!v, paused: v && v.paused, t: v && v.currentTime, rs: v && v.readyState, err: v && v.error && v.error.code, src: v && v.currentSrc.slice(-30) }); }).then(r => r === true ? r : r + ' | ' + errs.join(' ; ')),
-    { timeout: 10_000 }).toBe(true);
+    { timeout: 30_000 }).toBe(true);   // czas pokoju liczy się z klatek (krok najwyżej 100 ms), więc na wolnym CI (WebGL programowy, ok. 1–3 kl./s) rozruch 1,4 s trwa realnie kilkanaście sekund
   expect(await page.evaluate(() => window.__krzykTest.tape().state)).toBe('play');
   // w trakcie filmu: ▶ i czas „ile/na ile” (m:ss/m:ss)
   await expect.poll(vfd, { timeout: 5_000 }).toMatch(/^▶\d+:\d{2}\/\d+:\d{2}$/);
