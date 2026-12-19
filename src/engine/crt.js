@@ -1,4 +1,4 @@
-// filtr kineskopu CRT dla filmu w telewizorze (sekcja muzyki), jeden przebieg przez wspólny renderer z glbudget (bez nowego kontekstu WebGL):
+// filtr kineskopu CRT dla ekranu telewizora (sekcja muzyki): film, a także szum „BRAK SYGNAŁU”, niebieski ekran i inne ekrany z płótna 2D 192×144; jeden przebieg przez wspólny renderer z glbudget (bez nowego kontekstu WebGL):
 // wypukłe szkło, lekki rozjazd kolorów, linie obrazu (wiązka gaussowska grubsza w jasnych miejscach), kratka luminoforów R, G, B w skali telewizora
 // (każdy pasek świeci tym szerzej, im jaśniejsza jego barwa, więc biel zostaje bielą), poświata i naświetlenie jasnych miejsc, ciemne rogi, ziarno, migotanie.
 // Linie i kratka gasną, gdy na ekranie są za małe (w pokoju); po pełnym przybliżeniu płótno leży płasko nad ekranem piksel w piksel (muzyka.js),
@@ -15,7 +15,7 @@ export const CRT = { glow: .3, bloom: .4, noise: .03, mask: 1, lines: 1, dim: .0
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const FRAG = `
 precision highp float;
-uniform sampler2D vid; uniform vec2 res; uniform float t, vA, cz, glow, noise, mk, dim, tri, on, snap, lines, lineK, maskK, bloom, gain, halo;
+uniform sampler2D vid; uniform vec2 res; uniform float t, vA, cz, glow, noise, mk, dim, tri, on, snap, lines, lineK, maskK, bloom, gain, halo, fx, rf;
 uniform sampler2D osd; uniform float osdOn;          // napisy OSD magnetowidu (płótno 2D 4:3), nałożone na film przed wszystkimi efektami
 varying vec2 vUv;
 // pasek luminoforu: podniesiony cosinus (miękki brzeg, bez mory przy skalowaniu); k: ostrość, wynik znormalizowany (średnio 1 na okres)
@@ -45,14 +45,14 @@ void main() {
   vec2 fc = gl_FragCoord.xy;
   vec2 mu = mix(uv, vUv, snap);                       // po przybliżeniu kratka i linie płaskie, piksel w piksel (wypukłość zmieniała ich gęstość i dudniły z pikselami)
   // linie obrazu (ok. 240): wiązka gaussowska, w jasnych miejscach grubsza, więc ciemne przerwy między liniami widać głównie w cieniach
-  float lpx = res.y / lines, la = max(smoothstep(1.8, 2.8, lpx), snap) * mk;
+  float lpx = res.y / lines, la = max(smoothstep(1.8, 2.8, lpx) * rf, fx) * mk;
   if (la > 0.) {
     float f = fract(mu.y * lines) - .5, lum = dot(clamp(c, 0., 1.), vec3(.3, .55, .15)), sg = mix(.16, .42, pow(lum, .35));
     float bm = exp(-f * f / (2. * sg * sg)) / min(1., sg * 2.5066);   // energia linii zachowana: obraz nie ciemnieje
     c = mix(c, c * bm, la * lineK);
   }
   // kratka luminoforów (paski R, G, B jak w Trinitronie) w skali telewizora; gaśnie, gdy na ekranie jest za mała, żeby ją narysować bez mory
-  float ph = tri * 3. / on, amp = max(1. - smoothstep(.36, .56, ph), snap) * mk * maskK;
+  float ph = tri * 3. / on, amp = max((1. - smoothstep(.36, .56, ph)) * rf, fx) * mk * maskK;
   if (amp > 0.) {
     float p = fract(mu.x * tri);
     // pasek świeci tym szerzej, im mocniej pobudza go jego składowa (wąski w cieniu, szeroki w świetle)
@@ -80,14 +80,18 @@ export function crtScreen(canvas) {
   const u = { vid: { value: null }, res: { value: new THREE.Vector2(1, 1) }, t: { value: 0 }, vA: { value: 16 / 9 }, cz: { value: 0 }, mk: { value: 0 }, dim: { value: CRT.dim }, tri: { value: 90 }, on: { value: 400 }, snap: { value: 0 }, lines: { value: 240 }, lineK: { value: 1 }, maskK: { value: 1 }, bloom: { value: .3 }, gain: { value: 1.6 }, halo: { value: .35 }, glow: { value: CRT.glow }, noise: { value: CRT.noise } };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, depthTest: false, depthWrite: false }), sc = new THREE.Scene();
   sc.add(new THREE.Mesh(geo, mat));
-  let tex = null, vid = null, W = 0, Hh = 0, Zf = false, oTex = null, oCv = null;
-  u.osd = { value: null }; u.osdOn = { value: 0 };
+  // tekstura dla każdego źródła osobno (film <video> albo płótno 2D ekranu), żeby przełączanie między nimi nie tworzyło tekstur od nowa
+  const texs = new Map(); let W = 0, Hh = 0, Zf = false, oTex = null, oCv = null, fAt = -1;
+  const texOf = s => { let x = texs.get(s); if (!x) { x = s instanceof HTMLCanvasElement ? new THREE.CanvasTexture(s) : new THREE.Texture(s);
+    x.minFilter = x.magFilter = THREE.LinearFilter; x.generateMipmaps = false; x.flipY = false; texs.set(s, x); } return x; };
+  u.osd = { value: null }; u.osdOn = { value: 0 }; u.fx = { value: 0 }; u.rf = { value: 1 };
   return {
-    // video: element <video>, t: czas w ms, px: szerokość ekranu na stronie w px urządzenia, zoom: postęp najazdu kamery 0–1 (płynna zmiana wypukłości),
+    // video: element <video> albo płótno 2D ekranu (4:3, bez przycinania), t: czas w ms, px: szerokość ekranu na stronie w px urządzenia, zoom: postęp najazdu kamery 0–1 (płynna zmiana wypukłości),
     // osd: przezroczyste płótno 2D 4:3 z napisami magnetowidu (albo null, gdy napisów nie ma), przechodzi przez filtr razem z filmem; pxH: wysokość ekranu w px urządzenia
     draw(video, t, px, zoom = 0, osd = null, pxH = 0) {
-      if (video !== vid) { if (tex) tex.dispose(); vid = video; tex = new THREE.Texture(video); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.flipY = false; u.vid.value = tex; }
-      if (video.readyState < 2) return false;
+      const cvs = video instanceof HTMLCanvasElement;
+      if (!cvs && video.readyState < 2) return false;
+      const tex = texOf(video); u.vid.value = tex;
       // płótno ma rozdzielczość ekranu na stronie (do 1280, skokami); kratka jest w układzie telewizora, więc nie zależy od pikseli urządzenia
       const w = zoom >= 1 ? Math.max(192, Math.min(2400, Math.round(px))) : Math.max(192, Math.min(1280, Math.round(px / 64) * 64));   // po pełnym przybliżeniu piksel w piksel (przeskalowanie np. 832 → 864 dawało tęczowe pasy)
       const h = zoom >= 1 && pxH ? Math.max(144, Math.min(2400, Math.round(pxH))) : Math.round(w * 3 / 4);   // po przybliżeniu też wysokość piksel w piksel (na telefonie ekran jest rozciągnięty w pionie)
@@ -98,14 +102,19 @@ export function crtScreen(canvas) {
       tex.needsUpdate = true;
       if (osd && osd !== oCv) { if (oTex) oTex.dispose(); oCv = osd; oTex = new THREE.CanvasTexture(osd); oTex.minFilter = oTex.magFilter = THREE.LinearFilter; oTex.generateMipmaps = false; u.osd.value = oTex; }
       if (osd) oTex.needsUpdate = true; u.osdOn.value = osd ? 1 : 0;
-      u.t.value = t; u.vA.value = (video.videoWidth || 16) / (video.videoHeight || 9); u.cz.value = Math.max(0, Math.min(1, zoom));
+      u.t.value = t; u.vA.value = cvs ? video.width / video.height : (video.videoWidth || 16) / (video.videoHeight || 9); u.cz.value = Math.max(0, Math.min(1, zoom));
       u.glow.value = CRT.glow; u.noise.value = CRT.noise;  u.dim.value = CRT.dim; u.maskK.value = CRT.mask; u.lineK.value = CRT.lines; u.bloom.value = CRT.bloom; u.gain.value = CRT.gain; u.halo.value = CRT.halo; u.mk.value = 1;
       // po pełnym przybliżeniu gęstość kratki dociągnięta do całej liczby pikseli na luminofor: bez tego kratka dudniła z pikselami ekranu (tęczowe pasy)
       let tr = CRT.tri, sn = 0; if (zoom >= 1) { const n = Math.max(Math.ceil(devicePixelRatio || 1), 2, Math.round(W / (3 * tr))); tr = W / (3 * n); sn = 1; }   // luminofor co najmniej ok. 1 px CSS (przy 2 px urządzenia na gęstych ekranach telefonów kratka dudniła)
       u.tri.value = tr; u.snap.value = sn; u.on.value = Math.min(px, W);
+      // w trakcie najazdu płótno leży jeszcze w nakładce 3D (wygięte szkło, przeglądarka je przeskalowuje): kratka 2–3 px dudniła wtedy z pikselami
+      // ekranu (tęczowe plamy, wyginające się paski), a na końcu przeskakiwała na płaską. Dlatego od początku najazdu kratka i linie z pokoju gasną,
+      // a po położeniu płótna płasko (piksel w piksel) wyłaniają się płynnie w ok. 0,4 s
+      if (sn) { if (fAt < 0) fAt = t; } else fAt = -1;
+      u.fx.value = sn ? Math.min(1, (t - fAt) / 400) : 0; u.rf.value = 1 - Math.min(1, Math.max(0, zoom) / .12);
       let ln = CRT.rows; if (zoom >= 1) ln = Hh / Math.max(2, Math.round(Hh / ln)); u.lines.value = ln;   // linie obrazu: po przybliżeniu całe piksele na linię
       out.render(sc, cam); return true;
     },
-    dispose() { if (tex) tex.dispose(); if (oTex) oTex.dispose(); mat.dispose(); geo.dispose(); },
+    dispose() { texs.forEach(x => x.dispose()); texs.clear(); if (oTex) oTex.dispose(); mat.dispose(); geo.dispose(); },
   };
 }

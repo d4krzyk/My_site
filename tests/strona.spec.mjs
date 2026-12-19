@@ -77,14 +77,31 @@ test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
   await page.waitForTimeout(1500);
   await page.evaluate(() => document.getElementById('k-muzyka').scrollIntoView({ behavior: 'instant' }));
   await expect.poll(() => page.evaluate(() => window.__krzykTest.tape && window.__krzykTest.tape().ready), { timeout: 30_000 }).toBe(true);
+  // wyświetlacz VFD magnetowidu bez kasety pokazuje godzinę z zegara gościa
+  const vfd = () => page.evaluate(() => window.__krzykTest.vfd().text);
+  await expect.poll(vfd, { timeout: 5_000 }).toMatch(/^\d{1,2}:\d{2}$/);
   let at = null;
   await expect.poll(async () => { const t = await page.evaluate(() => window.__krzykTest.tape()); const same = at && Math.abs(t.x - at.x) < 1 && Math.abs(t.y - at.y) < 1; at = t; return same; },
     { timeout: 15_000, intervals: [400] }).toBe(true);
   await page.mouse.click(at.x, at.y);
   // w trakcie wsuwania film stoi, rusza dopiero po wsunięciu kasety i rozruchu (stan „play”)
   await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); return !!v && v.paused && window.__krzykTest.tape().state === 'in'; }), { timeout: 5_000 }).toBe(true);
-  await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); return v && !v.paused && v.currentTime > 0; }), { timeout: 10_000 }).toBe(true);
+  // przy błędzie wypisuje stan (kaseta, wideo, błędy strony), żeby w CI było widać, na czym stanęło
+  await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); const ok = v && !v.paused && v.currentTime > 0;
+    return ok ? true : JSON.stringify({ st: window.__krzykTest.tape().state, v: !!v, paused: v && v.paused, t: v && v.currentTime, rs: v && v.readyState, err: v && v.error && v.error.code, src: v && v.currentSrc.slice(-30) }); }).then(r => r === true ? r : r + ' | ' + errs.join(' ; ')),
+    { timeout: 30_000 }).toBe(true);   // czas pokoju liczy się z klatek (krok najwyżej 100 ms), więc na wolnym CI (WebGL programowy, ok. 1–3 kl./s) rozruch 1,4 s trwa realnie kilkanaście sekund
   expect(await page.evaluate(() => window.__krzykTest.tape().state)).toBe('play');
+  // w trakcie filmu: ▶ i czas „ile/na ile” (m:ss/m:ss)
+  await expect.poll(vfd, { timeout: 15_000 }).toMatch(/^▶\d+:\d{2}\/\d+:\d{2}$/);
+  // pilot: klik odsyła go przed telewizor; „głośniej” przy wyłączonym dźwięku włącza dźwięk, „ciszej” ścisza film o kreskę
+  const o = n => page.evaluate(n => window.__krzykTest.obj(n), n);
+  let r = await o('remote'); await page.mouse.click(r.x, r.y);
+  await expect.poll(async () => (await o('remote')).zr, { timeout: 20_000 }).toBe(1);   // lot pilota też liczy się z klatek (wolne CI)
+  const v0 = (await o('remote')).vol;
+  r = await o('volup'); await page.mouse.click(r.x, r.y);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('krzyk-sound'))).toBe('on');
+  r = await o('voldn'); await page.mouse.click(r.x, r.y);
+  await expect.poll(async () => (await o('remote')).v).toBeCloseTo((v0 - 1) / 10, 5);
   expect(errs).toEqual([]);
 });
 
@@ -108,4 +125,22 @@ test('krzyk: przewijanie sekcjami', async ({ page }, info) => {
     const [y, top] = await page.evaluate(() => [scrollY, document.querySelector('.k-choose').getBoundingClientRect().top + scrollY]);
     expect(Math.abs(y - top)).toBeLessThan(4);
   }
+});
+
+test('muzyka: bez sieci okno bierze pogodę zapasową', async ({ page }) => {
+  const errs = watch(page);
+  await page.goto(BASE + '/krzyk/');
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => document.getElementById('k-muzyka').scrollIntoView({ behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => !!window.__krzykTest.pogodaStan), { timeout: 30_000 }).toBe(true);
+  // Open-Meteo jest zablokowane: po nieudanym zapytaniu zostaje pogoda losowana z ziarnem daty i wyliczony wschód/zachód słońca
+  await page.waitForTimeout(1000);
+  const s = await page.evaluate(() => window.__krzykTest.pogodaStan());
+  expect(s.src).toBe('los');
+  expect(['czysto', 'chmury', 'deszcz', 'snieg', 'mgla', 'burza']).toContain(s.wx);
+  expect(s.ss).toBeGreaterThan(s.sr);
+  // wymuszenie pory i pogody (hak testowy) nie psuje rysowania
+  for (const tod of ['swit', 'dzien', 'zachod', 'noc']) { await page.evaluate(tod => window.__krzykTest.pogoda({ tod, wx: 'burza', flash: 1 }), tod); await page.waitForTimeout(150); }
+  expect(errs).toEqual([]);
+  expect(await page.evaluate(() => window.__krzykTest.gl())).toBe(1);
 });

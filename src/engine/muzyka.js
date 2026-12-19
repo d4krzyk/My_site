@@ -4,9 +4,13 @@
 import * as THREE from 'three';
 import { RM, loop } from './core';
 import { ps1, loadPSX } from './psx';
-import { soundOn } from '../lib/sound';
+import { soundOn, setSound } from '../lib/sound';
+import { tr } from '../lib/lang';
 import * as V from './vhssound';
 import { crtScreen } from './crt';
+import { cables, bed } from './meble';
+import { makeHL } from './muhl';
+import { windowView } from './okno';
 
 // dwa układy sceny: komputer (poziomo 16:10) i telefon (pionowo: telewizor u góry, dywan z kasetą i pilotem pod nim, wariant „dwa piętra”)
 const PHONE = () => matchMedia('(max-width:700px)').matches;
@@ -53,9 +57,42 @@ function solve8(A, b) { const n = 8, M = A.map((r, i) => [...r, b[i]]);
   for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]];
     for (let r = 0; r < n; r++) { if (r === c) continue; const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; } }
   return M.map((r, i) => r[n] / r[i]); }
-function quadT(w, h, q) { const src = [[0, 0], [w, 0], [w, h], [0, h]], A = [], b = [];
-  for (let i = 0; i < 4; i++) { const [x, y] = src[i], [u, v] = q[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
-  const [a, bb, c, d, e, f, g, hh] = solve8(A, b); return `matrix3d(${a},${d},0,${g},${bb},${e},0,${hh},0,0,1,0,${c},${f},0,1)`; }
+// homografia czworokąta src na czworokąt dst: u = (a x + b y + c) / (g x + h y + 1), v = (d x + e y + f) / (g x + h y + 1)
+function homog(src, dst) { const A = [], b = [];
+  for (let i = 0; i < 4; i++) { const [x, y] = src[i], [u, v] = dst[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
+  return solve8(A, b); }
+const hApply = ([a, b, c, d, e, f, g, h], [x, y]) => { const w = g * x + h * y + 1; return [(a * x + b * y + c) / w, (d * x + e * y + f) / w]; };
+const rectQ = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]];
+function quadT(w, h, q) { const [a, bb, c, d, e, f, g, hh] = homog(rectQ(w, h), q); return `matrix3d(${a},${d},0,${g},${bb},${e},0,${hh},0,0,1,0,${c},${f},0,1)`; }
+// otoczka wypukła punktów 2D (łańcuch monotoniczny)
+function hull(pts) { if (pts.length < 3) return pts; const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  lo.pop(); up.pop(); return lo.concat(up); }
+
+// wyświetlacz VFD magnetowidu jak prawdziwy: cyfry i litery z 7 segmentów (turkusowo-zielone, z poświatą), pod nimi przygaszone wszystkie segmenty
+// (duch „8”), po lewej ikony ▶ i ❚❚ (też z duchem); płótno 160×40, piksele ostre
+const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg',
+  A: 'abcefg', O: 'abcdef', C: 'adef', c: 'deg', d: 'bcdeg', E: 'adefg', h: 'cefg', H: 'bcefg', J: 'bcde', L: 'def', o: 'cdeg', P: 'abefg', r: 'eg', t: 'defg', Y: 'bcdfg', '-': 'g', ' ': '' };
+const VFD_ON = '#5cffd8', VFD_GH = 'rgba(80,255,215,.09)', VFD_BG = '#03100f';
+function vfdDraw(x, txt, icons, colon) {
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.shadowBlur = 0; x.fillStyle = VFD_BG; x.fillRect(0, 0, 160, 40);
+  const seg = (cx, cy, s) => { const R = { a: [3, 0, 8, 3], b: [11, 2, 3, 10], c: [11, 15, 3, 10], d: [3, 24, 8, 3], e: [0, 15, 3, 10], f: [0, 2, 3, 10], g: [3, 12, 8, 3] }; for (const k of s) { const r = R[k]; x.fillRect(cx + r[0], cy + r[1], r[2], r[3]); } };
+  const W = { ':': 7, '/': 11 }, gw = ch => W[ch] || 17, tw = [...txt].reduce((a, ch) => a + gw(ch), -3), sc = Math.min(1, 132 / Math.max(1, tw));
+  // jedna warstwa: duch (wszystkie segmenty przygaszone) albo zapalone segmenty z poświatą
+  const pass = lit => { x.fillStyle = lit ? VFD_ON : VFD_GH; x.shadowColor = VFD_ON; x.shadowBlur = lit ? 5 : 0;
+    // ikony: ▶ (granie) i ❚❚ (pauza)
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    // jedno pole ikon na wysokości cyfr: ▶ albo ❚❚ (duchy obu nakładają się jak w prawdziwym wyświetlaczu)
+    if (!lit || icons.play) for (let i = 0; i < 10; i++) x.fillRect(4 + i, 13 + i * .7 | 0, 1, 15 - (i * 1.4 | 0));
+    if (!lit || icons.pause) { x.fillRect(3, 13, 4, 15); x.fillRect(12, 13, 4, 15); }
+    x.setTransform(sc, 0, 0, sc, 20 + (136 - tw * sc) / 2, 20 - 13.5 * sc); let cx = 0;
+    for (const ch of txt) { if (ch === ':') { if (!lit || colon) { x.fillRect(cx + 2, 7, 3, 3); x.fillRect(cx + 2, 17, 3, 3); } }
+      else if (ch === '/') { for (let i = 0; i < 9; i++) x.fillRect(cx + 1 + i * .9 | 0, 24 - i * 2.6 | 0, 2, 3); }
+      else seg(cx, 0, lit ? (SEG[ch] || '') : SEG[8]);
+      cx += gw(ch); } };
+  pass(false); pass(true); pass(true); x.setTransform(1, 0, 0, 1, 0, 0); x.shadowBlur = 0;   // drugi przebieg zapalonych: jaśniejszy rdzeń nad poświatą
+}
 const quad = (l, t, r, b, z) => [[l, t], [r, t], [r, b], [l, b]].map(([a, c]) => new THREE.Vector3(a, c, z));
 function mkOv(w, h) { const el = document.createElement('div'); el.className = 'mu-ov'; el.style.width = w + 'px'; el.style.height = h + 'px'; const c = document.createElement('canvas'); c.width = w; c.height = h; el.appendChild(c); return { el, c, x: c.getContext('2d') }; }
 // usuwa z siatki fragment leżący za progiem z (u magnetowidu to wbudowana, leżąca kaseta)
@@ -69,6 +106,10 @@ export function initMuzyka(host, A) {
   const ovTv = mkOv(192, 144), ovVfd = mkOv(160, 40);
   // film (element <video>) leży pod płótnem ekranu (które rysuje na nim prążki i napisy), w tej samej nakładce przyklejonej do modelu; ładuje się dopiero po kliknięciu kasety
   const ytWrap = document.createElement('div'); ytWrap.className = 'mu-yt'; ovTv.el.insertBefore(ytWrap, ovTv.c);
+  // cały obraz ekranu (film, szum „BRAK SYGNAŁU”, niebieski ekran, BŁĄD TAŚMY, gaśnięcie) idzie przez filtr kineskopu (crt.js) na jednym płótnie;
+  // płótno 2D ekranu (ovTv.c) jest już tylko źródłem obrazu dla filtra i nie leży na stronie (bez podwójnego obrazu)
+  const crtCv = document.createElement('canvas'); crtCv.className = 'mu-crt'; crtCv.setAttribute('aria-hidden', 'true'); ovTv.el.replaceChild(crtCv, ovTv.c);
+  const crt = crtScreen(crtCv);
   const paper = document.createElement('canvas'); paper.className = 'mu-edge'; paper.width = LAYOUTS[PHONE() ? 'port' : 'land'].pw; paper.height = LAYOUTS[PHONE() ? 'port' : 'land'].ph; paper.setAttribute('aria-hidden', 'true');
   view.append(room, ovTv.el, ovVfd.el); host.append(view, paper);
   drawEdge(paper);
@@ -87,9 +128,10 @@ export function initMuzyka(host, A) {
     for (let k = 0; k < 9; k++) { x.fillStyle = `rgba(8,6,4,${.15 + R() * .2})`; x.fillRect(R() * w, 0, 1 + R() * 2, h * (.2 + R() * .8)); }
     for (let k = 0; k < 5; k++) { x.fillStyle = 'rgba(40,28,14,.22)'; x.beginPath(); x.arc(R() * w, R() * h, 4 + R() * 9, 0, 7); x.fill(); } x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, h - 10, w, 10); }, [5, 1.4]);
   const wood = tex(32, 32, (x, w, h) => { for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const v = 22 + Math.sin(y * .9 + Math.sin(i * .3) * 2) * 4 + (R() - .5) * 7; x.fillStyle = `rgb(${v * 1.25 | 0},${v * .85 | 0},${v * .6 | 0})`; x.fillRect(i, y, 1, 1); } });
-  const city = tex(64, 64, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a1230'); g.addColorStop(.55, '#2c2040'); g.addColorStop(1, '#a85a32'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    for (let b = 0; b < 10; b++) { const bx = b * 6 + (R() * 3 | 0), bh = 14 + R() * 34; x.fillStyle = '#05060c'; x.fillRect(bx, h - bh, 6, bh); for (let k = 0; k < 18; k++) if (R() < .5) { x.fillStyle = R() < .65 ? '#ffbc66' : R() < .5 ? '#9fd0ff' : '#ff6a8a'; x.fillRect(bx + 1 + (R() * 4 | 0), h - bh + 2 + (R() * (bh - 4) | 0), 1, 1); } } });
-  const blindTex = tex(16, 64, (x, w, h) => { x.clearRect(0, 0, w, h); for (let y = 0; y < h; y += 4) { const br = (y === 28 || y === 32) ? 1 : 0; x.fillStyle = '#4a423c'; x.fillRect(0, y + br, w, 3); x.fillStyle = '#6e655c'; x.fillRect(0, y + br, w, 1); x.fillStyle = '#1c1814'; x.fillRect(0, y + 2 + br, w, 1); } x.fillStyle = '#2a2420'; x.fillRect(0, h - 3, w, 3); });
+  // widok za oknem (okno.js): wieś, drzewo, pora dnia i pogoda; tekstura przerysowuje się sama w pętli
+  const okno = windowView(c => P.tex(c));
+  // rolety podniesione: listwy zwinięte w pakiet u góry, niżej odsłonięta szyba
+  const blindTex = tex(16, 64, (x, w, h) => { x.clearRect(0, 0, w, h); for (let y = 0; y < 21; y += 3) { x.fillStyle = '#4a423c'; x.fillRect(0, y, w, 3); x.fillStyle = '#6e655c'; x.fillRect(0, y, w, 1); x.fillStyle = '#1c1814'; x.fillRect(0, y + 2, w, 1); } x.fillStyle = '#2a2420'; x.fillRect(0, 20, w, 2); });
   const beamTex = tex(8, 64, (x, w, h) => { for (let y = 0; y < h; y++) { x.fillStyle = (y % 8) < 4 ? 'rgba(255,255,255,1)' : 'rgba(0,0,0,0)'; x.fillRect(0, y, w, 1); } });
   const disc = tex(32, 32, (x, w, h) => { const g = x.createRadialGradient(16, 16, 1, 16, 16, 15); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(220,235,255,.55)'); g.addColorStop(1, 'rgba(220,235,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
   const poster = tex(32, 48, (x, w, h) => { x.fillStyle = '#1a1418'; x.fillRect(0, 0, w, h); x.fillStyle = '#5a1018'; x.fillRect(2, 2, w - 4, h - 4); x.fillStyle = '#14090a'; x.beginPath(); x.arc(16, 20, 9, 0, 7); x.fill(); x.fillStyle = '#d9cdb0'; x.fillRect(10, 16, 4, 3); x.fillRect(18, 16, 4, 3); x.fillRect(12, 26, 8, 2); x.fillRect(5, 38, 22, 2); x.fillRect(8, 42, 16, 1); });
@@ -103,24 +145,22 @@ export function initMuzyka(host, A) {
   const back = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.8, 32, 10), P.mat({ map: wall })); back.position.set(.4, FY + 1.4, -1.7); scene.add(back);
   const rightW = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.8, 20, 10), P.mat({ map: wall })); rightW.rotation.y = -Math.PI / 2; rightW.position.set(2.7, FY + 1.4, .6); scene.add(rightW);
   const leftW = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.8, 20, 10), P.mat({ map: wall })); leftW.rotation.y = Math.PI / 2; leftW.position.set(-1.9, FY + 1.4, .6); scene.add(leftW);
-  // okno z roletami po prawej, światło miasta
-  const WX = 1.3, WY = FY + 1.3, WW = .9, WH = 1.05;
-  const cityP = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), addBasic({ map: city })); cityP.position.set(WX, WY, -1.69); scene.add(cityP);
+  // okno z roletami po prawej (obniżone, żeby niebo nie chowało się pod brzegiem wyrwy), za nim wieś
+  const WX = 1.3, WY = FY + 1.2, WW = .9, WH = 1.05;
+  const cityP = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), addBasic({ map: okno.tex })); cityP.position.set(WX, WY, -1.69); scene.add(cityP);
   const frM = P.mat({ map: wood, color: 0x7a7a7a });
   box(WW + .12, .07, .07, frM, WX, WY + WH / 2 + .03, -1.66); box(WW + .12, .07, .07, frM, WX, WY - WH / 2 - .03, -1.66); box(.07, WH + .1, .07, frM, WX - WW / 2 - .03, WY, -1.66); box(.07, WH + .1, .07, frM, WX + WW / 2 + .03, WY, -1.66); box(WW + .2, .04, .14, frM, WX, WY - WH / 2 - .08, -1.62);
   const blindM = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH * .97), P.mat({ map: blindTex, transparent: true, alphaTest: .1, side: THREE.DoubleSide })); blindM.position.set(WX, WY + WH * .015, -1.65); scene.add(blindM);
   const bMat = o => addBasic({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: o, color: 0xffa868 });
   const fS = new THREE.Mesh(new THREE.PlaneGeometry(.95, 1.5), bMat(.1)); fS.rotation.x = -Math.PI / 2; fS.rotation.z = -.5; fS.position.set(.95, FY + .004, -.55); scene.add(fS);
   const wS = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.2), bMat(.09)); wS.rotation.y = -Math.PI / 2; wS.position.set(2.69, FY + 1.1, -.3); scene.add(wS);
-  // plakat i kable do gniazdka
+  // plakat
   const pl = new THREE.Mesh(new THREE.PlaneGeometry(.4, .6), P.mat({ map: poster })); pl.position.set(.05, 1.5, -1.68); pl.rotation.z = .04; scene.add(pl);
-  box(.07, .1, .02, P.mat({ color: 0x2e2a24 }), -.7, .28, -1.69);
-  const cable = (pts, rad, col) => scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 20, rad, 5), P.mat({ color: col })));
-  cable([[-.25, .05, -.26], [-.4, .01, -.7], [-.55, .012, -1.2], [-.7, .2, -1.67], [-.7, .28, -1.68]], .009, 0x0c0c10);
-  cable([[.15, .05, -.3], [.3, .012, -.8], [-.05, .012, -1.3], [-.68, .3, -1.68]], .007, 0x1a1210);
+  // kable z listwą zasilającą za telewizorem i łóżko pod oknem (meble.js); łóżka nie ma w pionowym układzie telefonu
+  cables({ P, scene }); const bedG = bed({ P, scene, x0: WX + WW / 2 - .15 });
 
-  // światło: bardzo słabe otoczenie, światło miasta z okna, poświata ekranu
-  scene.add(new THREE.AmbientLight(0x2a3158, 1.25));
+  // światło: otoczenie i światło z okna w barwie pory dnia i pogody (okno.js; noc jak dawniej: bardzo słabe, ciepłe), poświata ekranu
+  const ambL = new THREE.AmbientLight(0x2a3158, 1.25); scene.add(ambL);
   const cityL = new THREE.DirectionalLight(0xff9a60, .22); cityL.position.set(2, 1.2, -2); scene.add(cityL);
   const blueL = new THREE.DirectionalLight(0x5a78ff, .3); blueL.position.set(-2, 1.5, 2); scene.add(blueL);
   const winL = new THREE.PointLight(0xffa060, .5, 3.6, 1.5); winL.position.set(WX, WY, -1.2); scene.add(winL);
@@ -131,37 +171,47 @@ export function initMuzyka(host, A) {
   const camBase = new THREE.Vector3(), lookBase = new THREE.Vector3(), camZ = new THREE.Vector3(), lookZ = new THREE.Vector3(0, .425, .229);
   const tvC = quad(-.271, .538, .271, .049, .229), vfC = quad(.07, .112, .21, .077, .233);
   const pin = (el, obj, corners) => { const cw = room.clientWidth, ch = room.clientHeight; if (!cw) return; obj.updateWorldMatrix(true, false); cam.updateMatrixWorld();
-    const q = corners.map(v => { const p = v.clone().applyMatrix4(obj.matrixWorld).project(cam); return [(p.x + 1) / 2 * cw, (1 - p.y) / 2 * ch]; }); el.style.transform = quadT(el.offsetWidth, el.offsetHeight, q); el.style.visibility = 'visible'; };
+    const q = corners.map(v => { const p = v.clone().applyMatrix4(obj.matrixWorld).project(cam); return [(p.x + 1) / 2 * cw, (1 - p.y) / 2 * ch]; }); el.style.transform = quadT(el.offsetWidth, el.offsetHeight, q); el.style.visibility = 'visible'; return q; };
 
   // ---- odtwarzacz: tylko lokalne pliki ze strony (public/krzyk/klipy/<id>.mp4, pole „f” w clips.json); filmów bez pliku telewizor nie pokazuje (decyzja autora)
   let yt = null, ytState = -1, ytErr = false, ytAt = 0, shown = false, vidAt = 0;
   let hiss = null; const stopHiss = () => { if (hiss) hiss.stop(); hiss = null; };   // szum śledzenia z niebieskiego ekranu (dźwięk: vhssound)
   const clipN = () => Math.max(1, CLIPS.length);
-  const applyMute = () => { if (!yt) return; try { soundOn() ? yt.unMute() : yt.mute(); } catch (e) {} };
+  // głośność filmu (przyciski z głośnikiem na pilocie): 0–10 kresek, pamiętana w przeglądarce; przy wyłączonym dźwięku strony film i tak jest wyciszony
+  let vol = 8, volAt = -1e9; try { const q = parseInt(localStorage.getItem('krzyk-tv-vol'), 10); if (q >= 0 && q <= 10) vol = q; } catch (e) {}
+  const applyMute = () => { if (!yt) return; try { yt.el.volume = vol / 10; soundOn() ? yt.unMute() : yt.mute(); } catch (e) {} };
+  const setVol = dv => { if (dv > 0 && !soundOn()) setSound(true); else vol = Math.max(0, Math.min(10, vol + dv));   // „głośniej” przy wyłączonym dźwięku najpierw go włącza
+    try { localStorage.setItem('krzyk-tv-vol', String(vol)); } catch (e) {} volAt = performance.now(); applyMute(); };
+  // pasek głośności jak w starych telewizorach: napis i rząd kresek pośrodku dołu ekranu, gaśnie po ok. 2 s (rysowany na OSD, więc przechodzi przez filtr kineskopu)
+  const volBar = g => { const ts = performance.now() - volAt; if (ts > 2300) return false; g.save(); g.globalAlpha = Math.min(1, (2300 - ts) / 400);
+    g.font = '16px VT323, monospace'; g.textAlign = 'center'; g.textBaseline = 'top'; g.shadowColor = '#000'; g.shadowBlur = 3; g.fillStyle = '#fff';
+    const on = soundOn(); g.fillText(on ? tr('GŁOŚNOŚĆ', 'VOLUME') : tr('DŹWIĘK WYŁ.', 'SOUND OFF'), 96, 92);
+    for (let i = 0; i < 10; i++) { g.fillStyle = on && i < vol ? (i < 7 ? '#38ff5c' : i < 9 ? '#ffd23a' : '#ff5a6a') : 'rgba(255,255,255,.25)'; g.fillRect(47 + i * 10, 112, 7, 10); }
+    g.restore(); return true; };
   // film ładuje się już przy wsuwaniu kasety, ale rusza dopiero po jej wsunięciu i rozruchu, gdy stan zmieni się na „play” (startClip); wcześniej na telefonie muzyka grała w trakcie wsuwania
   const startClip = () => { if (!yt || ytErr) return; try { applyMute(); yt.playVideo(); } catch (e) {} };
   const mkLocal = () => { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true; ytWrap.appendChild(v);
-    const cc = document.createElement('canvas'); cc.className = 'mu-crt'; ytWrap.appendChild(cc);   // film idzie przez filtr CRT (crt.js); sam <video> jest niewidoczny pod spodem
     const st = n => { ytState = n; };
-    const p = { el: v, cv: cc, crt: crtScreen(cc),
+    const p = { el: v,   // sam <video> jest niewidoczny pod spodem, obraz rysuje filtr CRT (crtCv)
       playVideo() { const r = v.play(); if (r && r.catch) r.catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } }); },   // przeglądarka nie pozwoliła grać z dźwiękiem: gra wyciszony
-      pauseVideo() { v.pause(); }, seekTo(t) { v.currentTime = t; }, getCurrentTime() { return v.currentTime; }, mute() { v.muted = true; }, unMute() { v.muted = false; },
-      cue(src) { v.src = src; v.load(); }, destroy() { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); p.crt.dispose(); cc.remove(); } };
+      pauseVideo() { v.pause(); }, seekTo(t) { v.currentTime = t; }, getCurrentTime() { return v.currentTime; }, getDuration() { return v.duration; }, mute() { v.muted = true; }, unMute() { v.muted = false; },
+      cue(src) { v.src = src; v.load(); }, destroy() { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } };
     v.addEventListener('playing', () => st(1)); v.addEventListener('pause', () => { if (!v.ended) st(2); }); v.addEventListener('waiting', () => st(3));
-    v.addEventListener('ended', () => { ytState = 0; jump(1); }); v.addEventListener('error', () => { if (v.getAttribute('src')) { ytErr = true; stopHiss(); } });
+    v.addEventListener('ended', () => { ytState = 0; jump(1); }); v.addEventListener('error', () => { if (v.getAttribute('src')) { ytErr = true; stopHiss(); V.tapeError(); } });
     return p; };
   const playClip = i => { const c = CLIPS[i]; if (!c) return; ytErr = false; ytState = -1; ytAt = performance.now(); shown = false;
     yt = yt || mkLocal(); yt.cue(c[2]); applyMute(); if (state === 'play') startClip(); };
   const stopClip = () => { try { if (yt && yt.pauseVideo) yt.pauseVideo(); } catch (e) {} ytState = -1; };
   const onSnd = () => { applyMute(); if (!soundOn()) stopHiss(); }; addEventListener('krzyk-sound', onSnd);
   fetch(A.clips).then(r => r.json()).then(d => { CLIPS = (d.clips || []).filter(c => c.f).map((c, i) => ['KLIP ' + String(i + 1).padStart(2, '0'), c.title.replace(/^krzyk\s*[-–]\s*/i, '').toUpperCase(), new URL(c.f, new URL(A.clips, location.href)).href]); }).catch(() => {});
+  V.setBase(new URL('snd/', new URL(A.clips, location.href)).href);   // próbki dźwięków magnetowidu (public/krzyk/snd), wczytują się dopiero przy włączonym dźwięku
 
   let alive = true;
-  const off = () => { alive = false; stopHiss(); removeEventListener('krzyk-sound', onSnd); try { if (yt) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
+  const off = () => { alive = false; okno.stop(); stopHiss(); V.noSignal(false); try { crt.dispose(); } catch (e) {} removeEventListener('krzyk-sound', onSnd); try { if (yt) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
   const onKey = e => { if (e.key === 'Escape') { zin = false; zrem = false; } };
   let zin = false, zrem = false, zr = 0;   // zin: powiększony telewizor, zrem: powiększony pilot (z przyciskami)
   const tv = new THREE.Group(), vcr = new THREE.Group(), cas = new THREE.Group(), rem = new THREE.Group();
-  let state = 'idle', st0 = 0, tNow = 0, clip = 0, r0 = -1, zoom = 0;
+  let state = 'idle', st0 = 0, tNow = 0, clip = 0, r0 = -1, zoom = 0, bootMs = 700, inSnd = false;   // bootMs: rozruch po wsunięciu kasety trwa dłużej (ładowanie taśmy w próbce), po zmianie utworu krócej
   let restRy = .6; const restP = new THREE.Vector3(), lift = new THREE.Vector3(-.108, .2, .62), front = new THREE.Vector3(-.108, .076, .3), inside = new THREE.Vector3(-.108, .076, .02);
   const remRest = new THREE.Vector3(), remUp = new THREE.Vector3(), tvAim = new THREE.Vector3(0, .42, .2); let qRest = null;
   const placeTape = k => { const p = new THREE.Vector3(); let ry = 0;
@@ -170,7 +220,7 @@ export function initMuzyka(host, A) {
     else { p.lerpVectors(front, inside, ease((k - .7) / .3)); }
     cas.position.copy(p); cas.rotation.set(0, ry, 0); };
   const resetCas = () => { cas.visible = true; placeTape(0); };
-  const insert = () => { if (state !== 'idle') return; if (RM) { state = 'play'; cas.visible = false; st0 = tNow; playClip(clip); return; } playClip(clip); state = 'in'; st0 = tNow; };
+  const insert = () => { if (state !== 'idle') return; if (RM) { state = 'play'; cas.visible = false; st0 = tNow; playClip(clip); return; } playClip(clip); state = 'in'; inSnd = false; st0 = tNow; };
   const eject = () => { if (state === 'idle' || state === 'out') return; stopClip(); stopHiss(); if (state === 'in') { resetCas(); state = 'idle'; return; } if (RM) { state = 'idle'; resetCas(); return; } V.ejectSeq(); state = 'out'; st0 = tNow; cas.visible = true; placeTape(1); };
   // przyciski pilota: poprzedni / następny utwór, pauza i wznowienie, od początku (działają, gdy kaseta jest w magnetowidzie; „play” przy pustym magnetowidzie wsuwa kasetę)
   const rbbC = new THREE.Vector3(), remHold = new THREE.Vector3(), qHold = new THREE.Quaternion().multiplyQuaternions(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), .2 + Math.PI), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2 + .785));   // czubek w górę, odchylony do tyłu o 45° tak, że przyciski patrzą na widza (ekran ku kamerze i w górę), lekko obrócony
@@ -178,10 +228,10 @@ export function initMuzyka(host, A) {
   const jump = d => { if (state !== 'play' && state !== 'boot') return;
     // poprzedni utwór milknie od razu, ekran wraca do niebieskiego, a nowy dostaje własny rozruch (szum śledzenia aż do startu, potem OSD) jak przy pierwszym wsunięciu kasety
     stopClip(); stopHiss(); shown = false; ytWrap.style.visibility = 'hidden'; osdLabel = d > 0 ? '▶▶ NEXT' : '◀◀ PREV';
-    clip = (clip + d + clipN()) % clipN(); playClip(clip); V.loadWhirr(.6, 0); V.drumSpin(.1); state = 'boot'; st0 = tNow; };
-  const togglePause = () => { if (state === 'idle') { insert(); return; } if (state !== 'play' || !yt) return; V.playClunk(); try { if (ytState === 2) yt.playVideo(); else if (ytState === 1) yt.pauseVideo(); } catch (e) {} };
-  const restart = () => { if (state !== 'play' || !yt) return; V.playClunk(); try { yt.seekTo(0, true); yt.playVideo(); } catch (e) {} vidAt = performance.now(); };
-  const press = name => { V.remoteClick(); const pd = pads.find(q => q.name === name); if (pd) pd.t = tNow; if (name === 'prev') jump(-1); else if (name === 'next') jump(1); else if (name === 'pause') togglePause(); else if (name === 'again') restart(); };
+    clip = (clip + d + clipN()) % clipN(); playClip(clip); V.switchNoise(); bootMs = 700; state = 'boot'; st0 = tNow; };
+  const togglePause = () => { if (state === 'idle') { insert(); return; } if (state !== 'play' || !yt) return; V.pauseClick(); try { if (ytState === 2) yt.playVideo(); else if (ytState === 1) yt.pauseVideo(); } catch (e) {} };
+  const restart = () => { if (state !== 'play' || !yt) return; V.pauseClick(); try { yt.seekTo(0, true); yt.playVideo(); } catch (e) {} vidAt = performance.now(); };
+  const press = name => { V.remoteClick(); const pd = pads.find(q => q.name === name); if (pd) pd.t = tNow; if (name === 'prev') jump(-1); else if (name === 'next') jump(1); else if (name === 'pause') togglePause(); else if (name === 'again') restart(); else if (name === 'voldn') setVol(-1); else if (name === 'volup') setVol(1); };
   const pads = [];
   const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
   const pick = e => { const rc = room.getBoundingClientRect(); mv.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1); ray.setFromCamera(mv, cam);
@@ -193,14 +243,19 @@ export function initMuzyka(host, A) {
     if (zrem && zr > .5) { const b = pickPad(e); if (b) press(b); else zrem = false; return; }          // w powiększeniu pilota: klik w przycisk albo poza pilotem (cofa)
     if (zin && zoom > .4) { zin = false; return; }
     const h = pick(e); if (h === 'tape') insert(); else if (h === 'vcr') eject(); else if (h === 'remote') { zrem = true; zin = false; if (RM) zr = 1; } else if (h === 'tv') { zin = true; zrem = false; if (RM) zoom = 1; } };
-  const onMove = e => { room.style.cursor = (zrem && zr > .5 ? (pickPad(e) ? 'pointer' : 'zoom-out') : zin ? 'zoom-out' : pick(e) ? 'pointer' : 'default'); };
-  room.addEventListener('click', onClick); room.addEventListener('pointermove', onMove); addEventListener('keydown', onKey);
+  let hov = '', hT = 0, hR = 0, HL = null;   // podświetlenie przedmiotu pod kursorem (muhl.js)
+  const onMove = e => { hov = zrem || zin ? '' : pick(e); room.style.cursor = (zrem && zr > .5 ? (pickPad(e) ? 'pointer' : 'zoom-out') : zin ? 'zoom-out' : pick(e) ? 'pointer' : 'default'); };
+  room.addEventListener('click', onClick); room.addEventListener('pointermove', onMove); room.addEventListener('pointerleave', () => { hov = ''; }); addEventListener('keydown', onKey);
   // tylko dla testów (tests/, window.__krzykTest ustawia skrypt testu): położenie kasety na ekranie, żeby test kliknął ją jak gość
   if (window.__krzykTest) window.__krzykTest.tape = () => { const p = new THREE.Box3().setFromObject(cas).getCenter(new THREE.Vector3()).project(cam), rc = room.getBoundingClientRect();
     return { x: rc.left + (p.x + 1) / 2 * rc.width, y: rc.top + (1 - p.y) / 2 * rc.height, ready: cas.children.length > 0 && cas.visible, state }; };
+  // tak samo położenie pilota (name 'remote') albo jego przycisku na ekranie, głośność filmu i stan pilota (zr: 1 = w powiększeniu)
+  if (window.__krzykTest) window.__krzykTest.obj = name => { const pd = pads.find(q => q.name === name), o = pd ? pd.m : rem; rem.updateMatrixWorld(true);
+    const p = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(cam), rc = room.getBoundingClientRect();
+    return { x: rc.left + (p.x + 1) / 2 * rc.width, y: rc.top + (1 - p.y) / 2 * rc.height, zr, vol, muted: yt ? yt.el.muted : null, v: yt ? yt.el.volume : null }; };
 
   // układ zależny od ekranu: rozmiar płótna, kamera, położenie kasety i pilota, zoom ekranu dopasowany do szerokości, zin w odpowiednich proporcjach
-  const applyLayout = () => { lay = LAYOUTS[PHONE() ? 'port' : 'land'];
+  const applyLayout = () => { lay = LAYOUTS[PHONE() ? 'port' : 'land']; bedG.visible = lay === LAYOUTS.land;
     P.resize(lay.w, lay.h); cam.fov = lay.fov; cam.updateProjectionMatrix();
     camBase.set(...lay.cam); lookBase.set(...lay.look); restP.set(lay.tape[0], FY + .017, lay.tape[1]); restRy = lay.tape[2];
     remRest.set(lay.rem[0], FY + .016, lay.rem[1]); remUp.set(...lay.remUp); remHold.set(...lay.remHold); remL.position.set(...lay.remL);
@@ -210,7 +265,34 @@ export function initMuzyka(host, A) {
     if (state === 'idle' && cas.children.length) placeTape(0); if (rem.children.length && r0 < 0) rem.position.copy(remRest); };
   applyLayout(); cam.position.copy(camBase); cam.lookAt(lookBase);
   const mq = matchMedia('(max-width:700px)'), onMq = () => applyLayout(); mq.addEventListener('change', onMq);
-  const vfd = s => { const vx = ovVfd.x; vx.fillStyle = '#020a0c'; vx.fillRect(0, 0, 160, 40); if (s) { vx.font = '30px VT323, monospace'; vx.textBaseline = 'middle'; vx.textAlign = 'center'; vx.fillStyle = '#3ff0ff'; vx.shadowColor = '#3ff0ff'; vx.shadowBlur = 6; vx.fillText(s, 80, 21); vx.shadowBlur = 0; } };
+  // wyświetlacz VFD: w klatce ustawia się tylko treść (vfd), rysuje ją vfdFlush po ustawieniu modeli (płótno przerysowuje się tylko przy zmianie
+  // albo gdy coś go zasłania): bez kasety godzina z zegara gościa z migającym dwukropkiem, w trakcie filmu „ile/na ile”, pauza ❚❚, LOAd, EJEct, Ch nn, Err
+  let vTxt = '', vIco = {}, vCol = true, vKey = '', vCutWas = false;
+  const vfd = (s, ico = {}, col = true) => { vTxt = s; vIco = ico; vCol = col; };
+  const clock = () => { const d = new Date(), h = d.getHours(); return [(h < 10 ? ' ' : '') + h + ':' + String(d.getMinutes()).padStart(2, '0'), RM || d.getSeconds() % 2 === 0]; };
+  const playTime = () => { const c = yt && yt.getCurrentTime ? yt.getCurrentTime() || 0 : 0, du = yt && yt.getDuration ? yt.getDuration() : NaN; return fmt(c) + (du > 0 && isFinite(du) ? '/' + fmt(du) : ''); };
+  // kaseta i pilot przed magnetowidem zasłaniają wyświetlacz: część bryły przed płaszczyzną VFD (prostopadłościan z obwiedni modelu, przycięty płaszczyzną)
+  // rzutowana na ekran, przeliczona homografią do układu płótna i wycięta z niego (destination-out); nakładka 2D leży nad sceną, więc sama głębia tu nie działa
+  const occ = [], vP0 = new THREE.Vector3(), vN = new THREE.Vector3(), vT = new THREE.Vector3();
+  const EDG = [[0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+  const vfdCuts = q => { const cw = room.clientWidth, ch = room.clientHeight, out = []; if (!cw || !q) return out;
+    vP0.set(.14, .0945, .233).applyMatrix4(vcr.matrixWorld); vN.set(0, 0, 1).transformDirection(vcr.matrixWorld); const Hs = homog(q, rectQ(160, 40));
+    const scr = p => { vT.copy(p).project(cam); return hApply(Hs, [(vT.x + 1) / 2 * cw, (1 - vT.y) / 2 * ch]); };
+    for (const { g, b } of occ) { if (!g.visible) continue; g.updateMatrixWorld(true);
+      const C = [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(g.matrixWorld)), D = C.map(p => vT.subVectors(p, vP0).dot(vN));
+      if (D.every(d => d <= 0)) continue; const pts = [];
+      C.forEach((p, i) => { if (D[i] > 0) pts.push(scr(p)); });
+      for (const [i, j] of EDG) if ((D[i] > 0) !== (D[j] > 0)) pts.push(scr(C[i].clone().lerp(C[j], D[i] / (D[i] - D[j]))));
+      const hp = hull(pts); if (hp.length < 3) continue; const us = hp.map(p => p[0]), vs = hp.map(p => p[1]);
+      if (Math.max(...us) > 0 && Math.min(...us) < 160 && Math.max(...vs) > 0 && Math.min(...vs) < 40) out.push(hp); }
+    return out; };
+  let vQ = null;
+  const vfdFlush = () => { const cuts = vfdCuts(vQ), key = vTxt + '|' + !!vIco.play + !!vIco.pause + vCol;
+    if (key === vKey && !cuts.length && !vCutWas) return; vKey = key; vCutWas = cuts.length > 0;
+    const vx = ovVfd.x; vfdDraw(vx, vTxt, vIco, vCol);
+    if (cuts.length) { vx.globalCompositeOperation = 'destination-out'; vx.fillStyle = '#000'; for (const hp of cuts) { vx.beginPath(); hp.forEach(([u, v], i) => i ? vx.lineTo(u, v) : vx.moveTo(u, v)); vx.closePath(); vx.fill(); } vx.globalCompositeOperation = 'source-over'; } };
+  // tylko dla testów: logiczna treść wyświetlacza (np. „21:47”, „▶1:23/3:45”, „II 1:23/3:45”) i to, czy coś go teraz zasłania
+  if (window.__krzykTest) window.__krzykTest.vfd = () => ({ text: (vIco.pause ? 'II ' : vIco.play ? '▶' : '') + vTxt.trim(), cut: vCutWas });
   // napis, który się nie mieści w szerokości w, przesuwa się bokiem (po krótkim postoju na początku), żeby dało się go przeczytać w całości
   const ticker = (txt, x, y, w, ts, g = sx) => { const tw = g.measureText(txt).width; if (tw <= w) { g.fillText(txt, x, y); return; }
     g.save(); g.beginPath(); g.rect(x - 1, y - 3, w + 2, 22); g.clip(); const gap = 24, off = Math.max(0, ts - 900) * .045 % (tw + gap); g.fillText(txt, x - off, y); g.fillText(txt, x - off + tw + gap, y); g.restore(); };
@@ -218,7 +300,7 @@ export function initMuzyka(host, A) {
   const blueScreen = (e, osd) => { sx.fillStyle = '#1428c8'; sx.fillRect(0, 0, 192, 144);
     const g = sx.createLinearGradient(0, 0, 0, 144); g.addColorStop(0, 'rgba(255,255,255,.07)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); sx.fillStyle = g; sx.fillRect(0, 0, 192, 144);
     const by = 150 - ((e / 11) % 190); for (let y = 0; y < 16; y++) { const yy = Math.round(by + y); if (yy < 0 || yy >= 144) continue; const k = Math.sin(y / 16 * Math.PI); sx.fillStyle = `rgba(255,255,255,${(.12 + .5 * Math.random()) * k})`; sx.fillRect(0, yy, 192, 1); }
-    sx.fillStyle = 'rgba(0,0,0,.22)'; for (let y = 0; y < 144; y += 3) sx.fillRect(0, y, 192, 1);
+    // bez własnych linii obrazu: linie dokłada filtr kineskopu (crt.js), a podwójne dudniły ze sobą
     const vg = sx.createRadialGradient(96, 72, 50, 96, 72, 120); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.4)'); sx.fillStyle = vg; sx.fillRect(0, 0, 192, 144);
     if (osd) { sx.font = '16px VT323, monospace'; sx.textAlign = 'left'; sx.textBaseline = 'top'; sx.shadowColor = '#000'; sx.shadowBlur = 3; sx.fillStyle = '#fff'; sx.fillText(Math.floor(e / 500) % 2 ? osdLabel : osdLabel.replace(/[▶◀]/g, ''), 8, 6); sx.shadowBlur = 0; } };
   const sx = ovTv.x, img = sx.createImageData(192, 144);
@@ -236,28 +318,41 @@ export function initMuzyka(host, A) {
     // przyciski na pilocie (prawdziwe bryły, klikane promieniem): poprzedni, następny, pauza/wznów, od początku; ikony rysowane w niskiej rozdzielczości
     const sp = rem.position.clone(), sq = rem.quaternion.clone(); rem.position.set(0, 0, 0); rem.quaternion.identity(); rem.updateMatrixWorld(true);   // obwiednia w układzie pilota
     const rbb = new THREE.Box3().setFromObject(ri); rbbC.copy(rbb.getCenter(new THREE.Vector3())); rem.position.copy(sp); rem.quaternion.copy(sq); rem.updateMatrixWorld(true);
-    const icon = (kind, col) => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#0c0e14'; x.fillRect(0, 0, 32, 32);
-      x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); x.arc(16, 16, 14, 0, 7); x.stroke();                       // kolorowy rant przycisku
+    // przyciski jak gumowe nasadki z tekstury pilota (szaroniebieska guma oświetlona jak reszta modelu); świeci tylko ikona i cienki, przygaszony rant
+    const icon = (kind, col) => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 32, 32);
+      x.strokeStyle = col; x.globalAlpha = .3; x.lineWidth = 1; x.beginPath(); x.arc(16, 16, 13, 0, 7); x.stroke(); x.globalAlpha = 1;   // przygaszony rant
       x.setTransform(0, 1, -1, 0, 32, 0);   // UV denka walca są obrócone o 90° względem pilota stojącego czubkiem w górę: rysujemy w układzie ekranu
       x.fillStyle = '#fff';
       const tri = (xa, xb, y0, y1) => { x.beginPath(); x.moveTo(xa, (y0 + y1) / 2); x.lineTo(xb, y0); x.lineTo(xb, y1); x.closePath(); x.fill(); };      // trójkąt z wierzchołkiem w xa
       if (kind === 'prev') { x.fillRect(8, 9, 4, 14); tri(13, 25, 9, 23); }                                            // |◀
       else if (kind === 'next') { x.fillRect(20, 9, 4, 14); tri(19, 7, 9, 23); }                                       // ▶|
       else if (kind === 'pause') { x.fillStyle = col; tri(17, 6, 9, 23); x.fillRect(20, 10, 3, 12); x.fillRect(25, 10, 3, 12); }   // ▶ + ❚❚ w całości w kolorze przycisku, trójkąt nie dotyka kresek
-      else { x.fillStyle = col; x.fillRect(10, 10, 12, 12); }                                                          // ■ od początku
+      else if (kind === 'again') { x.fillStyle = col; x.fillRect(10, 10, 12, 12); }                                    // ■ od początku
+      else { const cx = 15, cy = 16; x.fillStyle = x.strokeStyle = col; x.fillRect(cx - 9, cy - 3, 4, 6);                // głośnik: jedna fala ciszej, trzy głośniej
+        x.beginPath(); x.moveTo(cx - 5, cy - 3); x.lineTo(cx, cy - 8); x.lineTo(cx, cy + 8); x.lineTo(cx - 5, cy + 3); x.closePath(); x.fill();
+        x.lineWidth = 2; for (let i = 0; i < (kind === 'voldn' ? 1 : 3); i++) { x.beginPath(); x.arc(cx + 1, cy, 4 + i * 3.5, -.9, .9); x.stroke(); } }
       return P.tex(c); };
-    const mkPad = (name, kind, col, px, pz) => { const side = P.mat({ color: 0x1b1d26 }), top = (() => { const tx = icon(kind, col); return P.mat({ color: 0x000000, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 1 }); })()   // ikony świecą własnym kolorem, niezależnie od ciemnego oświetlenia pokoju
-      , m = new THREE.Mesh(new THREE.CylinderGeometry(.0095, .0095, .0045, 14), [side, top, side]);
+    const cap = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#1e2029'; x.fillRect(0, 0, 32, 32);   // guma: jaśniejsza w środku
+      const g = x.createRadialGradient(14.4, 12.8, 2, 16, 16, 17.6); g.addColorStop(0, '#4a4f5e'); g.addColorStop(.7, '#353946'); g.addColorStop(1, '#23252f');
+      x.fillStyle = g; x.beginPath(); x.arc(16, 16, 14.5, 0, 7); x.fill(); return P.tex(c); })();
+    const mkPad = (name, kind, col, px, pz) => { const side = P.mat({ color: 0x2a2d38 }), top = P.mat({ map: cap, emissive: 0xffffff, emissiveMap: icon(kind, col), emissiveIntensity: 1 })   // ikony świecą własnym kolorem, niezależnie od ciemnego oświetlenia pokoju
+      , m = new THREE.Mesh(new THREE.CylinderGeometry(.0084, .0097, .0045, 16), [side, top, side]);   // nasadka lekko zwężona ku górze
       m.position.set(px, rbb.max.y + .0022, pz); rem.add(m);
       const h = new THREE.Mesh(new THREE.CylinderGeometry(.0112, .0112, .012, 10), new THREE.MeshBasicMaterial()); h.visible = false; h.position.copy(m.position); rem.add(h);   // niewidoczna, większa strefa trafienia (palec na telefonie)
       pads.push({ name, m, h, y: m.position.y, t: -1e9 }); };
-    // na ekranie (pilot stoi czubkiem do góry, ekran ku kamerze): górny rząd poprzedni i następny, dolny pauza i od początku
-    mkPad('prev', 'prev', '#3ff0ff', .0112, .043); mkPad('next', 'next', '#3ff0ff', -.0112, .043); mkPad('pause', 'pause', '#38ff5c', .0112, .018); mkPad('again', 'again', '#ff5a6a', -.0112, .018);
+    // na ekranie (pilot stoi czubkiem do góry, ekran ku kamerze): górny rząd poprzedni i następny, środkowy pauza i od początku, niżej (z odstępem) ciszej i głośniej
+    mkPad('prev', 'prev', '#3ff0ff', .0112, .062); mkPad('next', 'next', '#3ff0ff', -.0112, .062); mkPad('pause', 'pause', '#38ff5c', .0112, .038); mkPad('again', 'again', '#ff5a6a', -.0112, .038);
+    mkPad('voldn', 'voldn', '#d77bff', .0112, .008); mkPad('volup', 'volup', '#d77bff', -.0112, .008);
+    // obwiednie kasety i pilota w ich własnym układzie (do wycinania zasłoniętej części wyświetlacza VFD)
+    const localBox = (g, o) => { const p = g.position.clone(), q = g.quaternion.clone(), s = g.scale.clone(); g.position.set(0, 0, 0); g.quaternion.identity(); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(o); g.position.copy(p); g.quaternion.copy(q); g.scale.copy(s); g.updateMatrixWorld(true); return b; };
+    occ.push({ g: cas, b: localBox(cas, tapeM) }, { g: rem, b: localBox(rem, ri) });
+    HL = makeHL({ scene, lay, disc, still: RM }); HL.add('tape', cas); HL.add('remote', ri);   // obrys pilota bez przycisków
     scene.add(rem);   // bez diody podczerwieni (czerwona kostka na czubku pilota usunięta na prośbę autora)
     const aimQ = () => { const o = new THREE.Object3D(); o.position.copy(remUp); o.lookAt(tvAim); return o.quaternion; };
 
     loop(host, RM ? 6 : 25, (t, dt) => {
-      if (!alive || !host.isConnected) return; tNow = t; const e = t - st0; let scr = .25;
+      if (!alive || !host.isConnected) return; tNow = t; const e = t - st0; let scr = .25, crtSrc = null;
       // powiększenie ekranu: kamera najeżdża, aż ekran wypełni kadr; Esc albo kolejny klik cofa
       zoom += ((zin ? 1 : 0) - zoom) * (1 - Math.exp(-dt / 190)); if (Math.abs((zin ? 1 : 0) - zoom) < .002) zoom = zin ? 1 : 0;
       zr += ((zrem ? 1 : 0) - zr) * (1 - Math.exp(-dt / 190)); if (Math.abs((zrem ? 1 : 0) - zr) < .002) zr = zrem ? 1 : 0;
@@ -267,49 +362,65 @@ export function initMuzyka(host, A) {
       if (er > .02) { rem.position.y += Math.sin(t / 650) * .011 * er; rem.rotateY(Math.sin(t / 1300) * .05 * er); }   // lewituje: delikatne unoszenie i kołysanie
       cam.lookAt(lk);
       for (const q of pads) q.m.position.y = q.y - (tNow - q.t < 150 ? .0022 : 0);   // wciśnięty przycisk
-      if (state === 'in') { const k = clamp(e / 2000, 0, 1); placeTape(k); if (k >= 1) { cas.visible = false; V.tapeThunk(); V.loadWhirr(.75, .14); V.drumSpin(.2); state = 'boot'; st0 = t; } }
-      if (state === 'boot' && e > 700) { state = 'play'; st0 = t; osdLabel = 'PLAY ▶'; V.playClunk(); stopHiss(); hiss = V.trackingHiss(); startClip(); }
-      if (state === 'out') { const k = clamp(e / 2000, 0, 1); placeTape(1 - k); if (k >= 1) { state = 'idle'; resetCas(); } }
-      const ex = state === 'out' ? e : 1e9;
+      if (state === 'in') { const k = clamp(e / 2000, 0, 1); placeTape(k); if (k >= .7 && !inSnd) { inSnd = true; V.tapeIn(); }   // dźwięk wsunięcia rusza, gdy kaseta dotyka klapki; zatrzask w próbce wypada przy końcu ruchu
+        if (k >= 1) { cas.visible = false; bootMs = 1400; state = 'boot'; st0 = t; } }
+      if (state === 'boot' && t - st0 > bootMs) { state = 'play'; st0 = t; osdLabel = 'PLAY ▶'; V.playStart(); stopHiss(); hiss = V.trackingHiss(); startClip(); }
+      if (state === 'out') { const k = clamp((e - V.EJ) / 2000, 0, 1); placeTape(1 - k); if (k >= 1) { state = 'idle'; resetCas(); } }   // kaseta czeka w środku, aż w dźwięku wysuwania silnik ją wypchnie (V.EJ)
+      // dźwięki tła pilnowane co klatkę (gdy pokój wyjedzie z okna, pętla nie woła keep i szum cichnie): syk śledzenia i szum pustego ekranu
+      if (hiss) hiss.keep(); V.noSignal(state === 'idle' || (state === 'in' && e <= 1750) || (state === 'out' && e >= 520) || (state === 'play' && ytErr));
+      const ex = state === 'out' ? e : 1e9; let fb = false;   // fb: ekran pokazuje film (pasek głośności idzie wtedy przez OSD i filtr)
       if (state === 'out' && ex < 520) { const kq = ex / 520; sx.fillStyle = '#000'; sx.fillRect(0, 0, 192, 144); sx.fillStyle = '#fff';
-        if (kq < .5) { const h = Math.max(2, 144 * (1 - kq / .5)); sx.fillRect(0, 72 - h / 2, 192, h); } else { const w = Math.max(2, 192 * (1 - (kq - .5) / .5)); sx.fillRect(96 - w / 2, 71, w, 2); } scr = .1; vfd('EJECT'); }
-      else if (state === 'in' && e > 1750) { blueScreen(e, false); vfd('LOAD'); scr = .8; }                     // taśma się wciąga: ekran robi się niebieski jak w magnetowidzie
+        if (kq < .5) { const h = Math.max(2, 144 * (1 - kq / .5)); sx.fillRect(0, 72 - h / 2, 192, h); } else { const w = Math.max(2, 192 * (1 - (kq - .5) / .5)); sx.fillRect(96 - w / 2, 71, w, 2); } scr = .1; vfd('EJEct'); }
+      else if (state === 'in' && e > 1750) { blueScreen(e, false); vfd('LOAd'); scr = .8; }                     // taśma się wciąga: ekran robi się niebieski jak w magnetowidzie
       else if (state === 'idle' || state === 'in' || state === 'out') {
         // pusty ekran: spokojny szum (tylko tu)
         for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 150; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; } sx.putImageData(img, 0, 0);
-        sx.fillStyle = 'rgba(0,0,0,.5)'; sx.fillRect(0, 0, 192, 144); sx.font = '16px VT323, monospace'; sx.textBaseline = 'middle'; sx.textAlign = 'center'; sx.fillStyle = '#fff'; sx.fillText('BRAK SYGNAŁU', 96, 72); vfd(Math.floor(t / 500) % 2 ? '12:00' : ''); scr = .45; }
-      else if (state === 'boot') { blueScreen(e, true); scr = 1.0; vfd('CH ' + (clip + 1)); }
+        sx.fillStyle = 'rgba(0,0,0,.5)'; sx.fillRect(0, 0, 192, 144); sx.font = '16px VT323, monospace'; sx.textBaseline = 'middle'; sx.textAlign = 'center'; sx.fillStyle = '#fff'; sx.fillText('BRAK SYGNAŁU', 96, 72);
+        if (state === 'in' && e > 1400) vfd('LOAd'); else if (state === 'out' && e < V.EJ + 700) vfd('EJEct'); else { const [ct, cl] = clock(); vfd(ct, {}, cl); } scr = .45; }   // kaseta dotyka klapki: LOAd; po wysunięciu wraca godzina
+      else if (state === 'boot') { blueScreen(e, true); scr = 1.0; vfd(bootMs > 1000 ? 'LOAd' : 'Ch' + String(clip + 1).padStart(2, '0')); }   // rozruch po wsunięciu: LOAd, po zmianie utworu numer kanału
       else {
         const c0 = CLIPS[clip] || ['KLIP', '', null], vid = !ytErr && (ytState === 1 || ytState === 2 || (ytState === 3 && shown)) && !!c0[2], title = c0[1].length > 22 ? c0[1].slice(0, 21) + '…' : c0[1];
         if (vid !== shown) { shown = vid; vidAt = performance.now(); ytWrap.style.visibility = vid ? 'visible' : 'hidden'; if (vid) { stopHiss(); V.trackLock(); } }
         const ts = performance.now() - vidAt;
         if (ytErr) { for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 150; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; } sx.putImageData(img, 0, 0);
-          sx.fillStyle = 'rgba(0,0,0,.5)'; sx.fillRect(0, 0, 192, 144); sx.font = '16px VT323, monospace'; sx.textBaseline = 'middle'; sx.textAlign = 'center'; sx.fillStyle = '#fff'; sx.fillText('BŁĄD TAŚMY', 96, 72); vfd('ERR'); scr = .45; }
-        else if (!vid) { blueScreen(e, true); vfd('►' + fmt(0)); scr = 1.0; }                                                   // taśma jeszcze się nie rozpędziła: niebieski ekran z pasmem śledzenia
+          sx.fillStyle = 'rgba(0,0,0,.5)'; sx.fillRect(0, 0, 192, 144); sx.font = '16px VT323, monospace'; sx.textBaseline = 'middle'; sx.textAlign = 'center'; sx.fillStyle = '#fff'; sx.fillText('BŁĄD TAŚMY', 96, 72); vfd('Err'); scr = .45; }
+        else if (!vid) { blueScreen(e, true); vfd(playTime(), { play: true }); scr = 1.0; }                                                   // taśma jeszcze się nie rozpędziła: niebieski ekran z pasmem śledzenia
         else {
-          sx.clearRect(0, 0, 192, 144);                                                                                      // film widać spod płótna (na nim nic nie leży)
+          sx.clearRect(0, 0, 192, 144); fb = true;                                                                                      // film widać spod płótna (na nim nic nie leży)
           // OSD na płótnie osdC; wchodzi w filtr razem z filmem
           ox.clearRect(0, 0, 192, 144); let osdOn = false;
           if (ytState === 2) { osdOn = true; ox.save(); ox.font = '16px VT323, monospace'; ox.textAlign = 'left'; ox.textBaseline = 'top'; ox.shadowColor = '#000'; ox.shadowBlur = 3; ox.fillStyle = '#fff'; ox.fillText('PAUSE', 8, 6); ox.fillRect(48, 8, 3, 11); ox.fillRect(54, 8, 3, 11); ox.restore(); }
           // OSD jak w magnetowidzie: tylko przez kilka sekund po starcie taśmy, potem znika (w telewizji napisy nie wiszą cały czas)
           ox.font = '16px VT323, monospace'; const line = c0[0] + (c0[1] ? ' · ' + c0[1] : ''), tw = ox.measureText(line).width, dur = tw > 176 ? 900 + (tw + 24) / 45 * 1000 + 700 : 4200;   // długi tytuł przesuwa się bokiem w całości, a OSD trwa tyle, by go przeczytać
           if (ts < dur && ytState !== 2) { osdOn = true; const oa = Math.min(1, (dur - ts) / 700); ox.save(); ox.globalAlpha = oa; ox.font = '16px VT323, monospace'; ox.textAlign = 'left'; ox.textBaseline = 'top'; ox.shadowColor = '#000'; ox.shadowBlur = 3;
-            ox.fillStyle = '#fff'; ox.fillText('PLAY ▶', 8, 6); ticker(line, 8, 124, 176, ts, ox); ox.restore(); }
-          if (yt) { const bb = ovTv.el.getBoundingClientRect(), d = devicePixelRatio || 1, fl = zoom >= 1, cv = yt.cv;
-            // po przybliżeniu płótno filtra leży płasko nad ekranem (poza nakładką 3D, piksel w piksel z ekranem urządzenia): w nakładce przeglądarka
-            // przeskalowywała je i kratka luminoforów się przebarwiała; w pokoju wraca do nakładki
-            if (fl !== (cv.parentNode === view)) { (fl ? view : ytWrap).appendChild(cv); cv.classList.toggle('mu-crt-flat', fl); if (!fl) cv.style.left = cv.style.top = ''; }
-            if (fl) { const vb = view.getBoundingClientRect(); cv.style.left = Math.round(bb.left * d) / d - vb.left + 'px'; cv.style.top = Math.round(bb.top * d) / d - vb.top + 'px'; }
-            yt.crt.draw(yt.el, t, bb.width * d, zoom, osdOn ? osdC : null, bb.height * d); }   // filtr CRT razem z OSD (szkło, poświata, kratka, migotanie)
-          vfd((ytState === 2 ? 'II ' : '►') + fmt(yt && yt.getCurrentTime ? yt.getCurrentTime() : ts / 1000)); scr = 1.1; } }
-      if (yt && yt.cv.style.visibility !== ytWrap.style.visibility) yt.cv.style.visibility = ytWrap.style.visibility;   // płótno filtra leżące płasko poza nakładką chowa się razem z filmem
+            ox.fillStyle = '#fff'; ox.fillText('PLAY ▶', 8, 6); if (!(performance.now() - volAt < 2300)) ticker(line, 8, 124, 176, ts, ox); ox.restore(); }
+          if (volBar(ox)) osdOn = true;
+          if (yt) crtSrc = [yt.el, osdOn ? osdC : null];   // film razem z OSD
+          vfd(playTime(), ytState === 2 ? { pause: true } : { play: true }); scr = 1.1; } }
+      if (!fb) volBar(sx);
+      // filtr kineskopu (szkło, linie, kratka, poświata, rogi, migotanie): film z OSD albo płótno 2D ekranu (szum, niebieski ekran, BŁĄD TAŚMY, gaśnięcie)
+      pin(ovTv.el, tv, tvC); { const bb = ovTv.el.getBoundingClientRect(), d = devicePixelRatio || 1, fl = zoom >= 1, cv = crtCv;
+        // po przybliżeniu płótno filtra leży płasko nad ekranem (poza nakładką 3D, piksel w piksel z ekranem urządzenia): w nakładce przeglądarka
+        // przeskalowywała je i kratka luminoforów się przebarwiała; w pokoju wraca do nakładki
+        if (fl !== (cv.parentNode === view)) { (fl ? view : ovTv.el).appendChild(cv); cv.classList.toggle('mu-crt-flat', fl); if (!fl) cv.style.left = cv.style.top = ''; }
+        if (fl) { const vb = view.getBoundingClientRect(); cv.style.left = Math.round(bb.left * d) / d - vb.left + 'px'; cv.style.top = Math.round(bb.top * d) / d - vb.top + 'px'; }
+        if (!crtSrc || !crt.draw(crtSrc[0], t, bb.width * d, zoom, crtSrc[1], bb.height * d)) crt.draw(ovTv.c, t, bb.width * d, zoom, null, bb.height * d); }
       glowL.intensity = scr; scrGlow.material.opacity = .12 + scr * .14;
-      fS.material.opacity = .1 + Math.sin(t / 1700) * .015; wS.material.opacity = .09 + Math.sin(t / 2300) * .02; winL.intensity = .5 + Math.sin(t / 3100) * .08; beamTex.offset.y = Math.sin(t / 4200) * .03;
+      const Lw = okno.tick(t); ambL.color.setHex(Lw.amb); ambL.intensity = Lw.ambI; cityL.color.setHex(Lw.key); cityL.intensity = Lw.keyI; winL.color.setHex(Lw.win); blueL.intensity = Lw.blue;
+      fS.material.color.setHex(Lw.beam); wS.material.color.setHex(Lw.beam);
+      fS.material.opacity = Lw.beamO * (1 + Math.sin(t / 1700) * .15); wS.material.opacity = Lw.beamO * .9 * (1 + Math.sin(t / 2300) * .22); winL.intensity = Lw.winI * (1 + Math.sin(t / 3100) * .16); beamTex.offset.y = Math.sin(t / 4200) * .03;
       if (r0 >= 0) { const re = t - r0, up = re < 400 ? re / 400 : re < 750 ? 1 : 1 - (re - 750) / 450, u = clamp(up, 0, 1), eu = u * u * (3 - 2 * u);
         rem.position.lerpVectors(remRest, remUp, eu); rem.quaternion.copy(qRest).slerp(aimQ(), eu);
-        if (re > 480 && state === 'play' && !rem.userData.sw) { rem.userData.sw = 1; clip = (clip + 1) % clipN(); playClip(clip); stopHiss(); V.loadWhirr(.6, 0); V.drumSpin(.1); state = 'boot'; st0 = t; }
+        if (re > 480 && state === 'play' && !rem.userData.sw) { rem.userData.sw = 1; clip = (clip + 1) % clipN(); playClip(clip); stopHiss(); V.switchNoise(); bootMs = 700; state = 'boot'; st0 = t; }
         if (re > 1200) { r0 = -1; rem.userData.sw = 0; rem.position.copy(remRest); rem.quaternion.copy(qRest); } }
-      P.render(); pin(ovTv.el, tv, tvC); pin(ovVfd.el, vcr, vfC);
+      // podświetlenie kasety i pilota (gość ma wiedzieć, że coś robią): po najechaniu biały obrys z poświatą; na dotyku bez najechania rzadki puls
+      // (raz na 6 s, kaseta i pilot na zmianę), a przy ograniczeniu animacji stały, słaby obrys; gaśnie, gdy przedmiot jest w ruchu albo w powiększeniu
+      if (HL) { const okT = state === 'idle' && cas.visible, okR = r0 < 0 && zr < .01 && !zrem && !zin;
+        let gT = hov === 'tape' ? 1 : 0, gR = hov === 'remote' ? 1 : 0;
+        if (matchMedia('(pointer:coarse)').matches) { const pu = o => { const x = ((t + o) % 6000) / 1400; return x < 1 ? Math.sin(x * Math.PI) * .8 : 0; }; gT = RM ? .4 : pu(0); gR = RM ? .4 : pu(3000); }
+        hT += (gT - hT) * (1 - Math.exp(-dt / 70)); hR += (gR - hR) * (1 - Math.exp(-dt / 70));
+        HL.update({ tape: okT ? hT : 0, remote: okR ? hR : 0 }, { tape: okT, remote: okR }, t, FY, lay); }
+      P.render(); vQ = pin(ovVfd.el, vcr, vfC); vfdFlush();
     });
   }).catch(() => {});
   return off;
