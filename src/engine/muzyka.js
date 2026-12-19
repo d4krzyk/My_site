@@ -71,6 +71,10 @@ export function initMuzyka(host, A) {
   const ovTv = mkOv(192, 144), ovVfd = mkOv(160, 40);
   // film (element <video>) leży pod płótnem ekranu (które rysuje na nim prążki i napisy), w tej samej nakładce przyklejonej do modelu; ładuje się dopiero po kliknięciu kasety
   const ytWrap = document.createElement('div'); ytWrap.className = 'mu-yt'; ovTv.el.insertBefore(ytWrap, ovTv.c);
+  // cały obraz ekranu (film, szum „BRAK SYGNAŁU”, niebieski ekran, BŁĄD TAŚMY, gaśnięcie) idzie przez filtr kineskopu (crt.js) na jednym płótnie;
+  // płótno 2D ekranu (ovTv.c) jest już tylko źródłem obrazu dla filtra i nie leży na stronie (bez podwójnego obrazu)
+  const crtCv = document.createElement('canvas'); crtCv.className = 'mu-crt'; crtCv.setAttribute('aria-hidden', 'true'); ovTv.el.replaceChild(crtCv, ovTv.c);
+  const crt = crtScreen(crtCv);
   const paper = document.createElement('canvas'); paper.className = 'mu-edge'; paper.width = LAYOUTS[PHONE() ? 'port' : 'land'].pw; paper.height = LAYOUTS[PHONE() ? 'port' : 'land'].ph; paper.setAttribute('aria-hidden', 'true');
   view.append(room, ovTv.el, ovVfd.el); host.append(view, paper);
   drawEdge(paper);
@@ -153,12 +157,11 @@ export function initMuzyka(host, A) {
   // film ładuje się już przy wsuwaniu kasety, ale rusza dopiero po jej wsunięciu i rozruchu, gdy stan zmieni się na „play” (startClip); wcześniej na telefonie muzyka grała w trakcie wsuwania
   const startClip = () => { if (!yt || ytErr) return; try { applyMute(); yt.playVideo(); } catch (e) {} };
   const mkLocal = () => { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true; ytWrap.appendChild(v);
-    const cc = document.createElement('canvas'); cc.className = 'mu-crt'; ytWrap.appendChild(cc);   // film idzie przez filtr CRT (crt.js); sam <video> jest niewidoczny pod spodem
     const st = n => { ytState = n; };
-    const p = { el: v, cv: cc, crt: crtScreen(cc),
+    const p = { el: v,   // sam <video> jest niewidoczny pod spodem, obraz rysuje filtr CRT (crtCv)
       playVideo() { const r = v.play(); if (r && r.catch) r.catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } }); },   // przeglądarka nie pozwoliła grać z dźwiękiem: gra wyciszony
       pauseVideo() { v.pause(); }, seekTo(t) { v.currentTime = t; }, getCurrentTime() { return v.currentTime; }, mute() { v.muted = true; }, unMute() { v.muted = false; },
-      cue(src) { v.src = src; v.load(); }, destroy() { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); p.crt.dispose(); cc.remove(); } };
+      cue(src) { v.src = src; v.load(); }, destroy() { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } };
     v.addEventListener('playing', () => st(1)); v.addEventListener('pause', () => { if (!v.ended) st(2); }); v.addEventListener('waiting', () => st(3));
     v.addEventListener('ended', () => { ytState = 0; jump(1); }); v.addEventListener('error', () => { if (v.getAttribute('src')) { ytErr = true; stopHiss(); } });
     return p; };
@@ -169,7 +172,7 @@ export function initMuzyka(host, A) {
   fetch(A.clips).then(r => r.json()).then(d => { CLIPS = (d.clips || []).filter(c => c.f).map((c, i) => ['KLIP ' + String(i + 1).padStart(2, '0'), c.title.replace(/^krzyk\s*[-–]\s*/i, '').toUpperCase(), new URL(c.f, new URL(A.clips, location.href)).href]); }).catch(() => {});
 
   let alive = true;
-  const off = () => { alive = false; stopHiss(); removeEventListener('krzyk-sound', onSnd); try { if (yt) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
+  const off = () => { alive = false; stopHiss(); try { crt.dispose(); } catch (e) {} removeEventListener('krzyk-sound', onSnd); try { if (yt) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
   const onKey = e => { if (e.key === 'Escape') { zin = false; zrem = false; } };
   let zin = false, zrem = false, zr = 0;   // zin: powiększony telewizor, zrem: powiększony pilot (z przyciskami)
   const tv = new THREE.Group(), vcr = new THREE.Group(), cas = new THREE.Group(), rem = new THREE.Group();
@@ -235,7 +238,7 @@ export function initMuzyka(host, A) {
   const blueScreen = (e, osd) => { sx.fillStyle = '#1428c8'; sx.fillRect(0, 0, 192, 144);
     const g = sx.createLinearGradient(0, 0, 0, 144); g.addColorStop(0, 'rgba(255,255,255,.07)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); sx.fillStyle = g; sx.fillRect(0, 0, 192, 144);
     const by = 150 - ((e / 11) % 190); for (let y = 0; y < 16; y++) { const yy = Math.round(by + y); if (yy < 0 || yy >= 144) continue; const k = Math.sin(y / 16 * Math.PI); sx.fillStyle = `rgba(255,255,255,${(.12 + .5 * Math.random()) * k})`; sx.fillRect(0, yy, 192, 1); }
-    sx.fillStyle = 'rgba(0,0,0,.22)'; for (let y = 0; y < 144; y += 3) sx.fillRect(0, y, 192, 1);
+    // bez własnych linii obrazu: linie dokłada filtr kineskopu (crt.js), a podwójne dudniły ze sobą
     const vg = sx.createRadialGradient(96, 72, 50, 96, 72, 120); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.4)'); sx.fillStyle = vg; sx.fillRect(0, 0, 192, 144);
     if (osd) { sx.font = '16px VT323, monospace'; sx.textAlign = 'left'; sx.textBaseline = 'top'; sx.shadowColor = '#000'; sx.shadowBlur = 3; sx.fillStyle = '#fff'; sx.fillText(Math.floor(e / 500) % 2 ? osdLabel : osdLabel.replace(/[▶◀]/g, ''), 8, 6); sx.shadowBlur = 0; } };
   const sx = ovTv.x, img = sx.createImageData(192, 144);
@@ -283,7 +286,7 @@ export function initMuzyka(host, A) {
     const aimQ = () => { const o = new THREE.Object3D(); o.position.copy(remUp); o.lookAt(tvAim); return o.quaternion; };
 
     loop(host, RM ? 6 : 25, (t, dt) => {
-      if (!alive || !host.isConnected) return; tNow = t; const e = t - st0; let scr = .25;
+      if (!alive || !host.isConnected) return; tNow = t; const e = t - st0; let scr = .25, crtSrc = null;
       // powiększenie ekranu: kamera najeżdża, aż ekran wypełni kadr; Esc albo kolejny klik cofa
       zoom += ((zin ? 1 : 0) - zoom) * (1 - Math.exp(-dt / 190)); if (Math.abs((zin ? 1 : 0) - zoom) < .002) zoom = zin ? 1 : 0;
       zr += ((zrem ? 1 : 0) - zr) * (1 - Math.exp(-dt / 190)); if (Math.abs((zrem ? 1 : 0) - zr) < .002) zr = zrem ? 1 : 0;
@@ -322,15 +325,16 @@ export function initMuzyka(host, A) {
           if (ts < dur && ytState !== 2) { osdOn = true; const oa = Math.min(1, (dur - ts) / 700); ox.save(); ox.globalAlpha = oa; ox.font = '16px VT323, monospace'; ox.textAlign = 'left'; ox.textBaseline = 'top'; ox.shadowColor = '#000'; ox.shadowBlur = 3;
             ox.fillStyle = '#fff'; ox.fillText('PLAY ▶', 8, 6); if (!(performance.now() - volAt < 2300)) ticker(line, 8, 124, 176, ts, ox); ox.restore(); }
           if (volBar(ox)) osdOn = true;
-          if (yt) { const bb = ovTv.el.getBoundingClientRect(), d = devicePixelRatio || 1, fl = zoom >= 1, cv = yt.cv;
-            // po przybliżeniu płótno filtra leży płasko nad ekranem (poza nakładką 3D, piksel w piksel z ekranem urządzenia): w nakładce przeglądarka
-            // przeskalowywała je i kratka luminoforów się przebarwiała; w pokoju wraca do nakładki
-            if (fl !== (cv.parentNode === view)) { (fl ? view : ytWrap).appendChild(cv); cv.classList.toggle('mu-crt-flat', fl); if (!fl) cv.style.left = cv.style.top = ''; }
-            if (fl) { const vb = view.getBoundingClientRect(); cv.style.left = Math.round(bb.left * d) / d - vb.left + 'px'; cv.style.top = Math.round(bb.top * d) / d - vb.top + 'px'; }
-            yt.crt.draw(yt.el, t, bb.width * d, zoom, osdOn ? osdC : null, bb.height * d); }   // filtr CRT razem z OSD (szkło, poświata, kratka, migotanie)
+          if (yt) crtSrc = [yt.el, osdOn ? osdC : null];   // film razem z OSD
           vfd((ytState === 2 ? 'II ' : '►') + fmt(yt && yt.getCurrentTime ? yt.getCurrentTime() : ts / 1000)); scr = 1.1; } }
       if (!fb) volBar(sx);
-      if (yt && yt.cv.style.visibility !== ytWrap.style.visibility) yt.cv.style.visibility = ytWrap.style.visibility;   // płótno filtra leżące płasko poza nakładką chowa się razem z filmem
+      // filtr kineskopu (szkło, linie, kratka, poświata, rogi, migotanie): film z OSD albo płótno 2D ekranu (szum, niebieski ekran, BŁĄD TAŚMY, gaśnięcie)
+      pin(ovTv.el, tv, tvC); { const bb = ovTv.el.getBoundingClientRect(), d = devicePixelRatio || 1, fl = zoom >= 1, cv = crtCv;
+        // po przybliżeniu płótno filtra leży płasko nad ekranem (poza nakładką 3D, piksel w piksel z ekranem urządzenia): w nakładce przeglądarka
+        // przeskalowywała je i kratka luminoforów się przebarwiała; w pokoju wraca do nakładki
+        if (fl !== (cv.parentNode === view)) { (fl ? view : ovTv.el).appendChild(cv); cv.classList.toggle('mu-crt-flat', fl); if (!fl) cv.style.left = cv.style.top = ''; }
+        if (fl) { const vb = view.getBoundingClientRect(); cv.style.left = Math.round(bb.left * d) / d - vb.left + 'px'; cv.style.top = Math.round(bb.top * d) / d - vb.top + 'px'; }
+        if (!crtSrc || !crt.draw(crtSrc[0], t, bb.width * d, zoom, crtSrc[1], bb.height * d)) crt.draw(ovTv.c, t, bb.width * d, zoom, null, bb.height * d); }
       glowL.intensity = scr; scrGlow.material.opacity = .12 + scr * .14;
       fS.material.opacity = .1 + Math.sin(t / 1700) * .015; wS.material.opacity = .09 + Math.sin(t / 2300) * .02; winL.intensity = .5 + Math.sin(t / 3100) * .08; beamTex.offset.y = Math.sin(t / 4200) * .03;
       if (r0 >= 0) { const re = t - r0, up = re < 400 ? re / 400 : re < 750 ? 1 : 1 - (re - 750) / 450, u = clamp(up, 0, 1), eu = u * u * (3 - 2 * u);
@@ -344,7 +348,7 @@ export function initMuzyka(host, A) {
         if (matchMedia('(pointer:coarse)').matches) { const pu = o => { const x = ((t + o) % 6000) / 1400; return x < 1 ? Math.sin(x * Math.PI) * .8 : 0; }; gT = RM ? .4 : pu(0); gR = RM ? .4 : pu(3000); }
         hT += (gT - hT) * (1 - Math.exp(-dt / 70)); hR += (gR - hR) * (1 - Math.exp(-dt / 70));
         HL.update({ tape: okT ? hT : 0, remote: okR ? hR : 0 }, { tape: okT, remote: okR }, t, FY, lay); }
-      P.render(); pin(ovTv.el, tv, tvC); pin(ovVfd.el, vcr, vfC);
+      P.render(); pin(ovVfd.el, vcr, vfC);
     });
   }).catch(() => {});
   return off;
