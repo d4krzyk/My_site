@@ -1,5 +1,5 @@
 // widok za oknem pokoju z telewizorem: domek daleko za miastem. Jedno drzewo tuż za oknem na pagórku z trawą (drzewo.js, kołysze masami korony),
-// zagroda z żerdzi w perspektywie (od prawego dolnego rogu w głąb, potem do domu sąsiada), obok niej ścieżka do drzwi domu, pole w pasach, dwa rzędy świerków i wzgórza;
+// dwa płotki z żerdzi w perspektywie (prawy w głąb, lewy w poprzek do ścieżki), między nimi ścieżka do drzwi domu sąsiada, pole w pasach, dwa rzędy świerków i wzgórza;
 // bez miasta (w nocy najwyżej bardzo daleka łuna). Górną jedną trzecią tekstury zasłaniają zwinięte rolety, więc słońce, gwiazdy i chmury są niżej.
 // Drzewo zależy od pory roku: wiosną kwitnie, latem zielone, jesienią pomarańczowo-rude z kilkoma spadającymi liśćmi, w listopadzie gałęzie z resztkami liści, zimą gołe.
 // Pora dnia z zegara gościa, pogoda z pogoda.js. Styl: płaskie, twarde pasy nieba bez ditheru, pikselowa tekstura 96×112
@@ -90,13 +90,12 @@ function drawCloud(g, C, ox, oy, cols, ls) {
     g.fillStyle = cols[c]; g.fillRect(ox + i, oy + j, 1, 1); } }
 
 // płot: słupki w rzucie perspektywicznym prostej na ziemi (od lewego dolnego rogu ukośnie w głąb, aż za pień drzewa); ogniskowa 36 px, słupek 0,45 wysokości oka
-// zagroda: płot biegnie od prawego dolnego rogu w głąb (stałe X, zbiega się do VPX), na rogu skręca i prostą na ziemi dochodzi do prawego
-// narożnika domu sąsiada; słupki rozstawione w świecie, wysokość z odległości (1/Z); ścieżka idzie po lewej stronie zagrody, więc go nie przecina
-const FENCE = (() => { const r = rng(97), P = [], pt = (X, Z) => { const hh = 36 * .42 / Z;
-    P.push({ x: VPX + 36 * X / Z + (r() - .5) * .4, y: HOR + FH / Z, h: hh * (.94 + r() * .12), lean: (r() - .5) * hh * .06 }); };
-  for (const Z of [1, 1.3, 1.65, 2.05]) pt(3.33, Z);
-  for (let k = 1; k <= 6; k++) { const s = k / 6; pt(3.33 + (8.4 - 3.33) * s, 2.05 + (7.2 - 2.05) * s); }
-  return P; })();
+// płotki: prawy biegnie od prawego dolnego rogu w głąb (stałe X, zbiega się do VPX); lewy, osobny, stoi w poprzek (stałe Z) od lewej
+// krawędzi okna aż do ścieżki; słupki rozstawione w świecie, wysokość z odległości (1/Z); ścieżka przechodzi między nimi
+const FENCES = (() => { const r = rng(97), pt = (X, Z) => { const hh = 36 * .42 / Z;
+    return { x: VPX + 36 * X / Z + (r() - .5) * .4, y: HOR + FH / Z, h: hh * (.94 + r() * .12), lean: (r() - .5) * hh * .06 }; };
+  const zl = 1.65, xl = pathXw(zl) - .15 * 1.15;   // lewy kończy się słupkiem tuż przy lewym brzegu ścieżki
+  return [[1, 1.3, 1.65, 2.05].map(Z => pt(3.33, Z)), [0, 1, 2, 3].map(k => pt(xl - k * .58, zl))]; })();
 
 
 export function windowView(mkTex) {
@@ -189,7 +188,7 @@ export function windowView(mkTex) {
         for (let d = 0; d < 6; d++) { const a = (1 - d / 6) * .6, c = mix(Fm, sky[2], .12); x.fillStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`; for (let i = 0; i < W; i++) px(i, hillTop(i) + d, 1, 1); } }
       // cień drzewa na łące, po stronie przeciwnej słońcu
       if (night < .7) { x.fillStyle = css(mix(G[1], G[0], .6)); const sx = TX - ls * 6, sy = hillTop(TX) + 5; for (let j = -1; j <= 2; j++) { const hw = Math.round(15 * Math.sqrt(1 - (j / 3) ** 2)); px(sx - hw, sy + j, hw * 2, 1); } }
-      // udeptana ścieżka od dołu kadru (od naszego domu) obok zagrody, przez łąkę i pole do drzwi domu sąsiada; szerokość z perspektywy
+      // udeptana ścieżka od dołu kadru (od naszego domu) między płotkami, przez łąkę i pole do drzwi domu sąsiada; szerokość z perspektywy
       // (proporcjonalna do odległości od horyzontu, więc zwęża się w głąb), środek jaśniejszy (wydeptany), brzegi ciemniejsze i z trawą;
       // zimą przysypana z ciemniejszymi śladami stóp, w deszczu ciemniejsze błoto z kałużami w barwie nieba
       { const D = gv(ROAD[sk], 0, 0), SN = [230, 236, 246], dc = (k, far) => css(mix(snowy ? mix(SN, [150, 164, 192], k * .7) : mix(mix(D, [44, 34, 24], k * .55 + (wet ? .25 : 0)), [255, 246, 222], Math.max(0, -k) * .5), sky[2], far * .25));
@@ -216,18 +215,18 @@ export function windowView(mkTex) {
       // kępki trawy przy nasadzie pnia, tylko obok kory (nigdy na niej)
       if (!snowy) { const gp = (xx, yy) => { if (!buf[yy * W + xx]) px(xx, yy, 1, 1); };
         x.fillStyle = Gc[2]; for (const [dx, dy] of [[-5, -1], [-6, -2], [5, -1], [6, -2], [6, -1]]) gp(TX + dx, TY + dy); x.fillStyle = Gc[3]; gp(TX - 6, TY - 2); } }
-    // stary płot z żerdzi (po drzewie, bo stoi bliżej niż pień): słupki w perspektywie od prawego dolnego rogu w głąb, potem skręt do domu, dwie żerdzie (górna i dolna);
+    // stary płot z żerdzi (po drzewie, bo stoi bliżej niż pień): dwa płotki (prawy w głąb, lewy w poprzek do ścieżki), dwie żerdzie (górna i dolna);
     // jasny wierzch żerdzi i bok słupka od słońca, ciemny spód; kępka trawy u nasady bliższych słupków, zimą czapki śniegu
     { const Cw = WOOD.map(c => css(gv(c, 0))), Sn = '#eef2fa';
       // żerdź jako czworokąt: górna krawędź i grubość liczone liniowo między słupkami (grubość z wysokości słupka, więc maleje płynnie
       // i monotonicznie w głąb, bez skoków 1↔2 px), w każdej kolumnie od góry: jasny wierzch, drewno, ciemny spód
-      for (const rail of [.78, .4]) for (let k = 0; k < FENCE.length - 1; k++) { const a = FENCE[k], b = FENCE[k + 1];
+      for (const FENCE of FENCES) for (const rail of [.78, .4]) for (let k = 0; k < FENCE.length - 1; k++) { const a = FENCE[k], b = FENCE[k + 1];
         const ax = a.x + a.lean * rail, bx = b.x + b.lean * rail, y0 = a.y - a.h * rail, y1 = b.y - b.h * rail, t0 = a.h * .16, t1 = b.h * .16;
         for (let X = Math.round(Math.min(ax, bx)); X <= Math.round(Math.max(ax, bx)); X++) { const q = Math.max(0, Math.min(1, (X - ax) / (bx - ax))), T = Math.max(1, Math.round(t0 + (t1 - t0) * q)), Y = Math.round(y0 + (y1 - y0) * q);
           const rows = T === 1 ? [1] : T === 2 ? [2, 0] : [2, ...Array(T - 2).fill(1), 0];
           rows.forEach((c, j) => { x.fillStyle = Cw[c]; px(X, Y + j, 1, 1); });
           if (snowy) { x.fillStyle = Sn; px(X, Y - 1, 1, 1); } } }
-      for (const p of FENCE) { const w = p.h > 10 ? 3 : p.h > 5 ? 2 : 1, x0 = Math.round(p.x - w / 2), top = Math.round(p.y - p.h);
+      for (const p of FENCES.flat()) { const w = p.h > 10 ? 3 : p.h > 5 ? 2 : 1, x0 = Math.round(p.x - w / 2), top = Math.round(p.y - p.h);
         for (let yy = top; yy <= Math.round(p.y); yy++) { const ox = Math.round(p.lean * (p.y - yy) / p.h); x.fillStyle = Cw[1]; px(x0 + ox, yy, w, 1);
           if (w > 1) { x.fillStyle = Cw[0]; px(ls < 0 ? x0 + ox + w - 1 : x0 + ox, yy, 1, 1); x.fillStyle = Cw[2]; if (w > 2) px(ls < 0 ? x0 + ox : x0 + ox + w - 1, yy, 1, 1); } }
         if (snowy) { x.fillStyle = Sn; px(x0 + Math.round(p.lean), top - 1, w, 1); }
