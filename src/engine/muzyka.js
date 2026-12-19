@@ -162,7 +162,7 @@ export function initMuzyka(host, A) {
   const beamG = new THREE.BufferGeometry();
   beamG.setAttribute('position', new THREE.Float32BufferAttribute([...onFloor(WX - WW / 2, GB), ...onFloor(WX + WW / 2, GB), ...onFloor(WX + WW / 2, GT), ...onFloor(WX - WW / 2, GT)], 3));
   beamG.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); beamG.setIndex([0, 2, 1, 0, 3, 2]);   // rzut równoległy: odwzorowanie afiniczne, bez zniekształceń
-  const fS = new THREE.Mesh(beamG, addBasic({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .1, color: 0xffa868, side: THREE.DoubleSide })); scene.add(fS);
+  const fS = new THREE.Mesh(beamG, addBasic({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .1, color: 0xffa868, side: THREE.DoubleSide })); fS.renderOrder = 2; scene.add(fS);   // po dywanie (oba przezroczyste), żeby plama kładła się też na nim
   // plakat
   const pl = new THREE.Mesh(new THREE.PlaneGeometry(.4, .6), P.mat({ map: poster })); pl.position.set(.05, 1.5, -1.68); pl.rotation.z = .04; scene.add(pl);
   // kable z listwą zasilającą za telewizorem i łóżko pod oknem (meble.js); łóżka nie ma w pionowym układzie telefonu
