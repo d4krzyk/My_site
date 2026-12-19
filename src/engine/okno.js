@@ -62,8 +62,11 @@ const WOOD = ['#3a3026', '#6e6050', '#9a8a72'];
 const CROP = { wiosna: { c: ['#46682a', '#7aa63e', '#b2d466'], ht: .67 }, lato: { c: ['#8a6a2c', '#c8a046', '#f2d884'], ht: 1 },
   jesien: { c: ['#7e6a42', '#ae9a64', '#ccbc88'], ht: .34 }, listopad: { c: ['#4a3626', '#5e4632', '#6e9040'], ht: 0 }, zima: { c: ['#423a30', '#5a5044', '#66704a'], ht: 0 } };
 const WR = () => W + 2;   // łan sięga prawej krawędzi okna
+const FX0 = 38;   // lewy brzeg łanu (przy pierwszym słupku prawego płotka, z przerwą od domu)
 // linia podstaw prawego płotka (stałe X = 3,33 w świecie) w kolumnie i: łan kończy się za nią, nie wchodzi na nasze podwórko przed płotkiem
 const FENCEY = i => HOR + FH * (Math.max(i, 38.5) - VPX) / (36 * 3.33);
+// dolny wiersz łanu (z przednią ścianą wysokości fh) w kolumnie i: tuż nad grzbietem łąki i 3 wiersze przed płotkiem (pas trawy wzdłuż płotka)
+const WFRONT = (i, fh) => Math.min(HOR + 15 + fh, hillTop(i) - 1, Math.floor(FENCEY(i)) - 3);
 const ROAD = { zima: '#8e8070', wiosna: '#9a8060', lato: '#b09470', jesien: '#9a7a58', listopad: '#86705a' };   // ubita ziemia ścieżki
 // ścieżka na ziemi: od dołu kadru (od naszego domu) jednym łagodnym łukiem do drzwi domu sąsiada; łuk liczony na ekranie (z dołu prawie
 // prosto w głąb, przy domu skręca spokojnie w lewo, bez ostrego zakrętu na ostatnich wierszach), szerokość z perspektywy (świat 0,36),
@@ -185,7 +188,7 @@ export function windowView(mkTex) {
     // wszędzie pastwisko (barwy łąki), a na prawo od ścieżki kawałek pola pszenicy z rzędami w poprzek (stałe Z w świecie: z bliska rzadsze,
     // w głąb gęstsze); cieniowanie rzędów gaśnie daleko, gdzie byłyby gęstsze niż ok. 1,5 px (bez migotania)
     { const F0 = gv(mix(hex(sea.field[0]), hex(sea.grass[1]), .55), 0, .9), F1 = gv(mix(hex(sea.field[1]), hex(sea.grass[2]), .55), 0, .9); let k = 0, Z = 16;
-      const CR = CROP[sk], CS = gv(CR.c[0], 0, snowy ? .55 : .9), CB = gv(CR.c[1], 0, .9), CL = gv(CR.c[2], 0, snowy ? .7 : .9), wave = (sk === 'lato' || sk === 'wiosna') && !RM, edge = yy => yy > PY0 ? PATHX(yy) + PATHW(yy) + .5 : PXD + 1, GV = gv(mix(hex(sea.grass[0]), hex(sea.grass[1]), .5), 0, .88), FX0 = 37, FY0 = HOR + 2;
+      const CR = CROP[sk], CS = gv(CR.c[0], 0, snowy ? .55 : .9), CB = gv(CR.c[1], 0, .9), CL = gv(CR.c[2], 0, snowy ? .7 : .9), wave = (sk === 'lato' || sk === 'wiosna') && !RM, edge = yy => yy > PY0 ? PATHX(yy) + PATHW(yy) + .5 : PXD + 1, FY0 = HOR + 2;
       while (true) { const y0 = HOR + Math.round(FH / Z), Zn = Z / 1.32, y1 = HOR + Math.round(FH / Zn); if (y0 >= H) break;
         // pasy słabsze niż kiedyś, a w każdym pasie miękka faktura (szum rozciągnięty w poziomie, grubszy bliżej), żeby pole nie było płaskimi kreskami
         const near = Math.min(1, 6 / Z), base = k % 2 ? F1 : F0, col = mix(mix(F0, F1, .5), base, near * .55), fa = Math.min(1, (Z / 16) * (.35 + fogK * .5)), ya = Math.max(HOR + 2, y0), yb = Math.max(ya + 1, y1);
@@ -194,9 +197,9 @@ export function windowView(mkTex) {
           // pszenica (pikselart, jak w referencjach od autora): duży łan na prawo od ścieżki aż do prawej krawędzi okna, z przerwą od domu (lewa krawędź co najmniej
           // FX0, daleki skraj FY0 przy samym lesie, nie sięga za dom), przód działki fy tuż nad grzbietem łąki; wierzch łanu z krótkich poziomych kresek
           // w trzech tonach (z bliska dłuższe i kontrastowe, w głąb drobne i spokojne), z przodu ściana łanu (wysokość z ht) z pionowych źdźbeł
-          // i kłosami na nierównej górze; z przodu pionowe kłosy, w głąb coraz drobniejsze kreski; brzegi działki to pas ciemniejszej trawy;
+          // i kłosami na nierównej górze; z przodu pionowe kłosy, w głąb coraz drobniejsze kreski; łan kończy się 3 wiersze przed prawym płotkiem (wzdłuż płotka pas trawy), lewy brzeg przy pierwszym słupku;
           // latem i wiosną po wierzchu wolno sunie fala wiatru
-          const e0 = Math.max(edge(yy) + 2, FX0), fh = Math.round(CR.ht * 3), fy = Math.min(HOR + 15, hillTop(i) - 1 - fh, FENCEY(i) - 2 - fh), inX = i + .5 > e0 && i + .5 < WR(yy);
+          const e0 = Math.max(edge(yy) + 2, FX0), fh = Math.round(CR.ht * 3), fy = WFRONT(i, fh) - fh, inX = i + .5 > e0 && i + .5 < WR(yy);
           if (inX && yy > fy && yy <= fy + fh) { const d = yy - fy - 1, hc = hash2(i, 5);
             c = d === 0 ? (hc < .6 ? CL : mix(CB, CL, .4)) : hc < .35 ? CS : mix(CB, CS, d / fh * .8); }
           else if (inX && yy <= fy && yy >= FY0) { const q = fy - yy;
@@ -206,7 +209,7 @@ export function windowView(mkTex) {
               c = mix(CB, hv < .33 ? CS : hv > .66 ? CL : CB, k2); }
             c = mix(c, q < 6 ? CL : CS, q < 6 ? .12 * (1 - q / 6) * CR.ht : Math.min(.25, (q - 6) * .05));   // bliżej łan cieplej w świetle, w głąb spokojniej
             if (wave) { const wv = Math.sin(i * .19 - t * .0009 + q * .7) * Math.sin(i * .053 + t * .0004); if (wv > .5) c = mix(c, CL, (wv - .5) * 1.2 * CR.ht); }
-            if (i + .5 - e0 < 1) c = GV; }   // trawiasty brzeg działki
+            }   // brzeg łanu czysty (bez pasa trawy, który dawał zielone piksele między kłosami przy słupku)
           x.fillStyle = css(mix(c, sky[2], fa)); px(i, yy); }
         Z = Zn; k++; if (Z < 1) break; }
       // kłosy na dalekim skraju łanu wystają ponad pole i lekko zasłaniają podstawę lasu; na wietrze (lato, wiosna) kołyszą się o piksel
@@ -293,7 +296,8 @@ export function windowView(mkTex) {
         for (let yy = top; yy <= Math.round(p.y); yy++) { const ox = Math.round(p.lean * (p.y - yy) / p.h); x.fillStyle = Cw[1]; px(x0 + ox, yy, w, 1);
           if (w > 1) { x.fillStyle = Cw[0]; px(ls < 0 ? x0 + ox + w - 1 : x0 + ox, yy, 1, 1); x.fillStyle = Cw[2]; if (w > 2) px(ls < 0 ? x0 + ox : x0 + ox + w - 1, yy, 1, 1); } }
         if (snowy) { x.fillStyle = Sn; px(x0 + Math.round(p.lean), top - 1, w, 1); }
-        else if (p.h > 7 && Math.abs(p.x - TX) > 7) { x.fillStyle = css(mix(G[1], G[2], .6)); px(x0 - 1, Math.round(p.y) - 1, 1, 2); px(x0 + w, Math.round(p.y) - 1, 1, 2); px(x0 + 1, Math.round(p.y) - 1, 1, 1); } } }
+        else if (p.h > 7 && Math.abs(p.x - TX) > 7 && (p.x < FX0 || p.y > WFRONT(Math.round(p.x), Math.round(CROP[sk].ht * 3)) + 1)) {   // kępki u nasady tylko na trawie, nie w pszenicy
+          x.fillStyle = css(mix(G[1], G[2], .6)); px(x0 - 1, Math.round(p.y) - 1, 1, 2); px(x0 + w, Math.round(p.y) - 1, 1, 2); px(x0 + 1, Math.round(p.y) - 1, 1, 1); } } }
     // jesień: kilka liści (po 2 px) spada spokojnie z wiatrem (bez ograniczenia animacji)
     if (sk === 'jesien' && !RM) { const C = sea.leaf.map(c => g(c, 0)); for (const f of FALL) { const k = ((t / f.per) + f.ph) % 1, wind = wet ? 2 : 1, fx = f.x0 + k * f.dr * wind + Math.sin(k * 12 + f.ph * 6) * 2, fy = f.y0 + k * (H - f.y0 - 8);
       x.fillStyle = C[f.c]; px(fx, fy); x.fillStyle = C[f.c - 1]; px(fx + (Math.sin(k * 12 + f.ph * 6) > 0 ? 1 : -1), fy + 1); } }
