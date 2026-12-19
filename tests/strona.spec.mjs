@@ -155,3 +155,28 @@ test('muzyka: bez sieci okno bierze pogodę zapasową', async ({ page }) => {
   expect(errs).toEqual([]);
   expect(await page.evaluate(() => window.__krzykTest.gl())).toBe(1);
 });
+
+test('persony: ekran wyboru (Anxtan prowadzi do lokacji, Stoir nie)', async ({ page }, info) => {
+  const errs = watch(page);
+  const phone = info.project.name === 'telefon';
+  await page.goto(BASE + '/krzyk/');
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
+  const hits = page.locator('#k-persony .kp-hit');
+  await expect(hits).toHaveCount(3);
+  // ekran wyboru pokrywa cały ekran
+  const r = await page.locator('#k-persony .kp-sel').boundingBox(), vh = await page.evaluate(() => innerHeight);
+  expect(Math.abs(r.y)).toBeLessThan(2); expect(r.height).toBeGreaterThanOrEqual(vh - 2);
+  // Stoir: maska bez lokacji, klik nie ściemnia ekranu i nie przenosi (na dotyku pierwsze dotknięcie tylko budzi maskę, drugie byłoby wyborem)
+  const stoir = hits.nth(2);
+  if (phone) { await stoir.tap({ force: true }); await stoir.tap({ force: true }); } else await stoir.click({ force: true });   // aria-disabled: Playwright uznaje przycisk za nieaktywny
+  await page.waitForTimeout(1200);
+  expect(new URL(page.url()).pathname).toMatch(/\/krzyk\/$/);
+  expect(await page.locator('.kp-fade').count()).toBe(0);
+  // Anxtan: komputer z klawiatury (Tab do przycisku i Enter), telefon dwoma dotknięciami; ekran gaśnie skokami i przenosi na podstronę lokacji
+  const anx = hits.nth(0);
+  if (phone) { await anx.tap(); await anx.tap(); } else { await anx.focus(); await page.keyboard.press('Enter'); }
+  await page.waitForURL(/\/krzyk\/anxtan\/$/, { timeout: 15_000 });
+  await expect(page.locator('.anx-soon h1')).toHaveText('Anxtan');
+  expect(errs).toEqual([]);
+});

@@ -1,5 +1,5 @@
 // zmiana języka w dziale Krzyk: motyw to maszyna do pisania, więc nagłówki i podpisy cofają się i piszą na nowo po angielsku (albo po polsku);
-// zwykłe akapity piszą się tak samo, ale bez rozbijania na litery. Opisy person czyta persvoice (głosem persony). Teksty niewidoczne w oknie podmieniają się od razu
+// zwykłe akapity piszą się tak samo, ale bez rozbijania na litery. Imiona person to wstążki PS1 (initPersonaTitles), ich nagłówki są tylko dla czytników ekranu. Teksty niewidoczne w oknie podmieniają się od razu
 import { RM } from './core';
 import { getLang } from '@/lib/lang';
 import { retype, reprep } from './krzykfx';

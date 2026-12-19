@@ -1,6 +1,6 @@
 import CardsNav from '@/components/CardsNav';
 import KrzykFx, { KrzykLayers } from '@/components/KrzykFx';
-import { asset } from '@/lib/base';
+import { asset, BASE } from '@/lib/base';
 
 export const metadata = { title: 'Krzyk — KRZYK', description: 'Krzyk: muzyka, obraz, persony.' };
 
@@ -13,14 +13,12 @@ const PICKS = [
   ['heads', 'persony', 'trzy maski, trzy nastroje', 'personas', 'three masks, three moods'],
   ['minidv', 'obraz', 'kaseta miniDV · aparat DSC-V1', 'image', 'miniDV tape · DSC-V1 camera'],
 ];
-// persony: trzy części sekcji; maski lewitują u góry (scena 3D), przy części danej persony ona wychyla się do przodu
+// persony: ekran wyboru: trzy maski w rzędzie, pod każdą imię na falującej wstążce; klikalna tylko maska z gotową lokacją (podstrona)
+// [imię, etykieta PL, etykieta EN, podstrona lokacji albo null]
 const PERSONY = [
-  ['Anxtan', 'haunted · nawiedzona', 'Boi się i analizuje wszystko po kilka razy. Mówi szybko i dużo, wiecznie przestraszona życiem.',
-    'haunted · possessed', 'Afraid of everything and analyzes it all several times over. Talks fast and a lot, forever frightened by life.'],
-  ['Nugis', 'indie sleaze · hyperpop · chilled 2000s', 'Spokojna, cieszy się prostymi chwilami. Energiczna i głośna, czasem zbyt impulsywna; dużo głupotek i goofy momentów.',
-    'indie sleaze · hyperpop · chilled 2000s', 'Calm, enjoys simple moments. Energetic and loud, sometimes too impulsive; plenty of silliness and goofy moments.'],
-  ['Stoir', 'gotycka · sakralna', 'Skupiona na rozwoju wewnętrznym, nie traci czasu na głupoty. Posępna i zadziorna, patrzy z góry i obserwuje; szuka połączenia ze sobą.',
-    'gothic · sacral', 'Focused on inner growth, wastes no time on nonsense. Gloomy and combative, looks down and observes; seeks a connection with the self.'],
+  ['Anxtan', 'Anxtan: wejdź do lokacji', 'Anxtan: enter the location', '/krzyk/anxtan/'],
+  ['Nugis', 'Nugis: lokacja wkrótce', 'Nugis: location coming soon', null],
+  ['Stoir', 'Stoir: lokacja wkrótce', 'Stoir: location coming soon', null],
 ];
 // podrozdziały (treść później)
 const SUBS = [
@@ -68,15 +66,21 @@ export default function Krzyk() {
             ) : id === 'k-persony' ? (
               <section className="k-sub k-persony" id={id} key={id}>
                 <h2 className="sr-only" data-en={he}>{h}</h2>
-                <div className="kp-stage" aria-hidden="true"><div className="kp-stage-in"><canvas /></div></div>
-                {PERSONY.map(([n, tag, d, tage, de], i) => (
-                  <div className="kp-part" data-p={i} data-name={n} key={n}>
-                    <h3 data-type="" data-seed={30 + i}>{n}</h3>
-                    <p className="kp-tag dos" data-en={tage}>{tag}</p>
-                    <p data-en={de}>{d}</p>
-                  </div>
-                ))}
-                <p className="k-wip dos" data-en="▓ under construction">▓ w budowie</p>
+                {/* niebo (engine/niebo), maski (scena 3D w psx), nad nimi przyciski z etykietami; wstążki z imionami w .kp-nm */}
+                <div className="kp-sel">
+                  <canvas className="kp-sky" aria-hidden="true" />
+                  <canvas className="kp-masks" aria-hidden="true" />
+                  <ul className="kp-row">
+                    {PERSONY.map(([n, l, le, go], i) => (
+                      <li className="kp-part" data-p={i} data-name={n} key={n}>
+                        {go ? <a className="kp-hit" href={BASE + go} aria-label={l} data-en-aria={le} />
+                          : <button type="button" className="kp-hit" aria-disabled="true" aria-label={l} data-en-aria={le} />}
+                        <div className="kp-nm" aria-hidden="true" />
+                        <h3 data-type="" data-seed={30 + i}>{n}</h3>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </section>
             ) : (
               <section className="k-sub" id={id} key={id}>

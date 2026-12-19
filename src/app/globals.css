@@ -273,19 +273,30 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
 .k-sub h2{font-family:"Special Elite K",monospace;font-weight:400;font-size:clamp(26px,4vw,44px);margin:6px 0 10px;color:#e8dcc0}
 .k-sub p{margin:0;max-width:60ch;text-shadow:0 1px 0 #000}
 .k-sub .k-wip{margin-top:14px;color:var(--blood-hi)}
-/* sekcja person: scena z maskami przyklejona u góry, pod nią trzy części (po jednej na personę) */
-.k-sub.k-persony{display:block}
-.kp-stage{position:sticky;top:0;z-index:1;height:38svh;margin:6px calc(-1 * clamp(18px,4vw,44px)) 0}
-/* tło sceny zostaje szerokości planszy (tekst poprzedniej części chowa się pod nim); maski na osobnym płótnie na całą szerokość okna, na pierwszym planie, mogą wychodzić poza planszę */
-.kp-stage::before{content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(60% 70% at 50% 45%,rgba(0,0,0,.4),transparent 70%),var(--board) 0 0/640px auto repeat;
-  -webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}
-.kp-stage-in{position:absolute;left:50%;top:0;width:100vw;height:100%;transform:translateX(-50%);z-index:1;pointer-events:none}
-.kp-stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
-.kp-part{min-height:58svh;display:flex;flex-direction:column;justify-content:center;max-width:46ch}
-.kp-part[data-p="1"]{margin:0 auto;text-align:center}.kp-part[data-p="2"]{margin-left:auto;text-align:right}
-.kp-part h3{font-family:"Special Elite K",monospace;font-weight:400;font-size:clamp(24px,3.4vw,38px);margin:0 0 4px;color:#e8dcc0}
-.kp-tag{color:var(--blood-hi);margin:0 0 10px!important}
+/* sekcja person: ekran wyboru (engine/niebo, initPersonaStage w psx): pełny ekran nieba między wymiarami na całą szerokość okna,
+   trzy maski w rzędzie (telefon: jedna pod drugą), pod każdą imię na wstążce; bez tektury. Układ masek robią przyciski .kp-hit, scena 3D idzie za nimi */
+.k-sub.k-persony{display:block;background:none;box-shadow:none;transform:none;padding:0;min-height:0;scroll-margin-top:0}   /* przystanek i przyciąganie: niebo na cały ekran */
+.k-sub.k-persony::before,.k-sub.k-persony::after{display:none}
+.kp-sel{position:relative;left:50%;width:100vw;height:100svh;transform:translateX(-50%);--kp-bleed:34px}   /* zakładka nieba poza sekcją (awaryjne przejście ditherem przy swobodnym przewijaniu); komputer: tyle, ile poszarpany brzeg tektury obrazu */
+.kp-sel>canvas{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;pointer-events:none}
+.kp-masks{z-index:1}
+.kp-row{position:relative;z-index:2;list-style:none;margin:0;padding:0;height:100%;display:grid;grid-template-columns:repeat(3,min(26vw,40svh));justify-content:center;align-content:center;column-gap:clamp(12px,4vw,64px)}
+.kp-part{display:flex;flex-direction:column;align-items:center;min-width:0}
+.kp-hit{all:unset;box-sizing:border-box;display:block;width:100%;aspect-ratio:1/1.08;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kp-hit[aria-disabled="true"]{cursor:default}
+.kp-hit:focus-visible{outline:2px dashed #3ff0ff;outline-offset:-4px}
+.kp-nm{position:relative;width:112%;aspect-ratio:3.6/1;margin-top:-6%;pointer-events:none}
+.kp-nm .kp-title{position:absolute;left:0;top:0;width:100%;height:100%;margin:0}
+.kp-part h3{font-family:"Special Elite K",monospace;font-weight:400;font-size:clamp(24px,3.4vw,38px);margin:0;color:#e8dcc0;text-align:center}
 .kp-part[data-p="0"] h3{color:#bff4ff}.kp-part[data-p="1"] h3{color:#ffb6e2}.kp-part[data-p="2"] h3{color:#ffe7b0}
+@media (max-width:700px){
+  .kp-row{grid-template-columns:min(46vw,19svh);row-gap:2svh;padding:6svh 0 4svh;box-sizing:border-box}
+  .kp-sel{--kp-bleed:64px}
+  .kp-hit{aspect-ratio:1/.92}
+  .kp-nm{width:140%;margin-top:-8%}
+}
+/* przejście do lokacji persony: ekran gaśnie skokami 10 kl./s (krycie zmienia skrypt co 100 ms, bez płynnego przejścia) */
+.kp-fade{position:fixed;inset:0;z-index:500;background:#000;opacity:0;pointer-events:all}
 /* persony: przejście jak krąg czarownic (kreda, pentakl, ogień, odłamki) */
 .pp-ov{position:fixed;inset:0;z-index:50;pointer-events:none}
 .pp-ov canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
@@ -450,12 +461,8 @@ body:has(.maszyn){background:#000}   /* bez niebieskiej poświaty u góry: tło 
 .ph-ov canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 @media (pointer:coarse){.ph-ov .hc-skip{display:none}}
 /* nagłówki person: nazwa rysowana na wstążce PS1 (canvas obok nagłówka); sam h3 zostaje w stronie dla czytników ekranu i wyszukiwarek */
-.kp-part{position:relative}
-.kp-title{display:block;width:min(100%,27rem);aspect-ratio:3.6/1;margin:0 0 2px;image-rendering:pixelated;pointer-events:none}
-.kp-part[data-p="1"] .kp-title{margin-left:auto;margin-right:auto}.kp-part[data-p="2"] .kp-title{margin-left:auto}
+.kp-title{display:block;image-rendering:pixelated;pointer-events:none}
 .kp-gl{position:absolute!important;width:1px;height:1px;margin:-1px!important;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* czytanie opisu persony: litery odsłaniane po kolei (pełny tekst zostaje w DOM), przycisk włączający głosy */
-.kp-part .kc{visibility:hidden}.kp-part .kc.on{visibility:visible}
 /* przejście przy otwieraniu projektu (engine/projopen): nakładka z płótnem 320x180 (poziomo) albo 180 x proporcje ekranu (pionowo, telefon) */
 .pj-ov{position:fixed;inset:0;z-index:60;background:#000;cursor:pointer;transition:opacity .38s}
 .pj-ov.out{opacity:0;pointer-events:none}
@@ -480,9 +487,8 @@ body:has(.maszyn){background:#000}   /* bez niebieskiej poświaty u góry: tło 
 .mu-view .mu-crt-flat{position:absolute;z-index:3;pointer-events:none;display:block}
 .mu-ov .mu-crt{position:absolute;left:0;top:0;width:192px;height:144px;pointer-events:none;background:#000}
 .k-sub.k-muzyka{padding-top:0}
-.k-sub.k-persony{padding-top:14px}
 /* telefon: wariant „dwa piętra”: pionowa scena, telewizor u góry, dywan z kasetą i pilotem pod nim */
-@media (max-width:700px){.kp-part{min-height:46svh}.mu-host{width:min(100%,calc((100svh - 16px) * .6));aspect-ratio:288/480;margin-top:6px}}
+@media (max-width:700px){.mu-host{width:min(100%,calc((100svh - 16px) * .6));aspect-ratio:288/480;margin-top:6px}}
 
 /* ikonka dźwięku w lewym dolnym rogu (components/SoundIcon): oscyloskop, pod nim „dźwięk" i „wł/wył" */
 .snd-icon{all:unset;cursor:pointer;position:fixed;left:12px;bottom:10px;z-index:55;display:grid;justify-items:center;gap:1px;font-family:var(--f-dos);line-height:1;color:#8f94a6;-webkit-tap-highlight-color:transparent}
@@ -494,13 +500,6 @@ body:has(.maszyn){background:#000}   /* bez niebieskiej poświaty u góry: tło 
 @keyframes snpulse{50%{filter:drop-shadow(0 0 6px #3ff0ff)}}
 @media (max-width:700px){.snd-icon{left:8px;bottom:8px}.snd-icon canvas{width:44px;height:36px}.snd-icon .sn-l{font-size:13px}.snd-icon .sn-s{font-size:12px}}
 @media (prefers-reduced-motion:reduce){.snd-icon.unset canvas{animation:none}}
-/* nazwa persony obok maski w rogu: falująca wstążka (PS1) z initPersonaTitles, pod nią tag */
-.kp-cn{position:absolute;z-index:2;width:clamp(240px,36vw,500px);aspect-ratio:3.6/1;transform:translateY(-50%);pointer-events:none;opacity:0;transition:opacity .35s steps(4)}
-.kp-cn.on{opacity:1}
-.kp-cn.narrow{width:clamp(170px,56vw,250px)}
-.kp-cn .kp-title{position:absolute;left:0;top:0;width:100%;height:100%;margin:0}
-.kp-cn i{position:absolute;left:14%;top:96%;white-space:nowrap;font:normal 14px/1.2 var(--f-dos);color:#a89cb8;text-shadow:0 2px 0 #000}
-
 /* zapłon bramy przy ładowaniu: sztandary zapalają się cyjanem (skokowo, jeden po drugim), a ramka z napisem otwiera się od środka z cyjanowym rozbłyskiem */
 @keyframes frameTxt{0%{opacity:0;filter:brightness(3)}100%{opacity:1;filter:none}}
 .gate .layer.entry .frame > :not(canvas){animation:frameTxt .6s steps(6) .55s backwards}
@@ -524,12 +523,18 @@ body:has(.maszyn){background:#000}   /* bez niebieskiej poświaty u góry: tło 
 @media (max-width:700px){.led{left:8px;right:8px;bottom:8px;width:auto;max-height:40vh;background:rgba(11,12,18,.93)}.led.shut{left:auto}}
 
 /* Krzyk na dotyku: przewijanie przyciąga do sekcji (komputer skacze sekcjami w klatki.js). Sekcja wyższa od ekranu przewija się w środku swobodnie;
-   persona staje tak, jak przy skoku na komputerze (42% wysokości okna nad jej częścią, pod sceną z maskami) */
+   ekran wyboru person to jeden pełny ekran */
 @media (pointer:coarse){
 html.k-snap{scroll-snap-type:y mandatory}
-html.k-snap .k-motto,html.k-snap .k-choose,html.k-snap .k-sub,html.k-snap .kp-part{scroll-snap-align:start}
+html.k-snap .k-motto,html.k-snap .k-choose,html.k-snap .k-sub{scroll-snap-align:start}
 html.k-snap .k-trio .k-pick:nth-child(3){scroll-snap-align:start;scroll-margin-top:12px}   /* telefon: kafelki parami (muzyka i persony, potem obraz i kontakt) */
-html.k-snap .kp-part{scroll-margin-top:42vh}
 html.k-snap .k-foot{scroll-snap-align:end}
 html.k-snap .k-muzyka{scroll-snap-align:center}   /* pokój z telewizorem w całości, pośrodku ekranu */
 }
+
+/* lokacja Anxtan: czarna zaślepka (components/AnxtanSoon) */
+.anx-soon{min-height:100svh;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 16px;box-sizing:border-box;text-align:center}
+.anx-soon h1{margin:0;font:400 clamp(40px,8vw,84px)/1 "Special Elite K",monospace;color:#bff4ff;letter-spacing:.04em;text-shadow:3px 3px 0 #0b2a33}
+.anx-soon .anx-s{margin:0;font:17px/1.2 var(--f-dos);color:#8f94a6}
+.anx-soon .anx-back{font:17px/1.2 var(--f-dos);color:#3ff0ff;text-decoration:none;border:1px solid #0e7c8a;padding:6px 12px;margin-top:10px}
+.anx-soon .anx-back:hover,.anx-soon .anx-back:focus-visible{color:#000;background:#3ff0ff;outline:none}
