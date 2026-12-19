@@ -6,7 +6,7 @@ import { join, extname, normalize } from 'node:path';
 
 const ROOT = join(process.cwd(), 'out'), PORT = +(process.env.PORT || 4173);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.otf': 'font/otf', '.glb': 'model/gltf-binary', '.txt': 'text/plain' };
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.otf': 'font/otf', '.glb': 'model/gltf-binary', '.txt': 'text/plain', '.mp3': 'audio/mpeg' };
 
 createServer(async (req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/My_site(?=\/|$)/, '') || '/';
