@@ -80,10 +80,22 @@ test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
   // wyświetlacz VFD magnetowidu bez kasety pokazuje godzinę z zegara gościa
   const vfd = () => page.evaluate(() => window.__krzykTest.vfd().text);
   await expect.poll(vfd, { timeout: 5_000 }).toMatch(/^\d{1,2}:\d{2}$/);
+  // włącznik telewizora: klik wyłącza (ekran ciemny, bez szumu „BRAK SYGNAŁU” i jego dźwięku), drugi klik włącza; stan zostaje w przeglądarce
+  const o = n => page.evaluate(n => window.__krzykTest.obj(n), n);
+  await expect.poll(async () => (await o('power')).noise, { timeout: 20_000 }).toBe(true);
+  let pw = await o('power'); await page.mouse.click(pw.x, pw.y);
+  await expect.poll(async () => { const s = await o('power'); return !s.power && !s.noise && s.lum < 40; }, { timeout: 30_000 }).toBe(true);   // gaśnięcie liczy się z klatek (wolne CI)
+  expect(await page.evaluate(() => localStorage.getItem('krzyk-tv-power'))).toBe('off');
+  pw = await o('power'); await page.mouse.click(pw.x, pw.y);
+  await expect.poll(async () => { const s = await o('power'); return s.power && s.noise && s.lum > 40; }, { timeout: 30_000 }).toBe(true);
+  // wyłączony telewizor włącza się sam po kliknięciu kasety
+  pw = await o('power'); await page.mouse.click(pw.x, pw.y);
+  await expect.poll(async () => (await o('power')).power, { timeout: 10_000 }).toBe(false);
   let at = null;
   await expect.poll(async () => { const t = await page.evaluate(() => window.__krzykTest.tape()); const same = at && Math.abs(t.x - at.x) < 1 && Math.abs(t.y - at.y) < 1; at = t; return same; },
     { timeout: 15_000, intervals: [400] }).toBe(true);
   await page.mouse.click(at.x, at.y);
+  expect((await o('power')).power).toBe(true);
   // w trakcie wsuwania film stoi, rusza dopiero po wsunięciu kasety i rozruchu (stan „play”)
   await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); return !!v && v.paused && window.__krzykTest.tape().state === 'in'; }), { timeout: 5_000 }).toBe(true);
   // przy błędzie wypisuje stan (kaseta, wideo, błędy strony), żeby w CI było widać, na czym stanęło
@@ -94,7 +106,6 @@ test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
   // w trakcie filmu: ▶ i czas „ile/na ile” (m:ss/m:ss)
   await expect.poll(vfd, { timeout: 15_000 }).toMatch(/^▶\d+:\d{2}\/\d+:\d{2}$/);
   // pilot: klik odsyła go przed telewizor; „głośniej” przy wyłączonym dźwięku włącza dźwięk, „ciszej” ścisza film o kreskę
-  const o = n => page.evaluate(n => window.__krzykTest.obj(n), n);
   let r = await o('remote'); await page.mouse.click(r.x, r.y);
   await expect.poll(async () => (await o('remote')).zr, { timeout: 20_000 }).toBe(1);   // lot pilota też liczy się z klatek (wolne CI)
   const v0 = (await o('remote')).vol;
@@ -143,4 +154,29 @@ test('muzyka: bez sieci okno bierze pogodę zapasową', async ({ page }) => {
   for (const tod of ['swit', 'dzien', 'zachod', 'noc']) { await page.evaluate(tod => window.__krzykTest.pogoda({ tod, wx: 'burza', flash: 1 }), tod); await page.waitForTimeout(150); }
   expect(errs).toEqual([]);
   expect(await page.evaluate(() => window.__krzykTest.gl())).toBe(1);
+});
+
+test('persony: ekran wyboru (Anxtan prowadzi do lokacji, Stoir nie)', async ({ page }, info) => {
+  const errs = watch(page);
+  const phone = info.project.name === 'telefon';
+  await page.goto(BASE + '/krzyk/');
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
+  const hits = page.locator('#k-persony .kp-hit');
+  await expect(hits).toHaveCount(3);
+  // ekran wyboru pokrywa cały ekran
+  const r = await page.locator('#k-persony .kp-sel').boundingBox(), vh = await page.evaluate(() => innerHeight);
+  expect(Math.abs(r.y)).toBeLessThan(2); expect(r.height).toBeGreaterThanOrEqual(vh - 2);
+  // Stoir: maska bez lokacji, klik nie ściemnia ekranu i nie przenosi (na dotyku pierwsze dotknięcie tylko budzi maskę, drugie byłoby wyborem)
+  const stoir = hits.nth(2);
+  if (phone) { await stoir.tap({ force: true }); await stoir.tap({ force: true }); } else await stoir.click({ force: true });   // aria-disabled: Playwright uznaje przycisk za nieaktywny
+  await page.waitForTimeout(1200);
+  expect(new URL(page.url()).pathname).toMatch(/\/krzyk\/$/);
+  expect(await page.locator('.kp-fade').count()).toBe(0);
+  // Anxtan: komputer z klawiatury (Tab do przycisku i Enter), telefon dwoma dotknięciami; ekran gaśnie skokami i przenosi na podstronę lokacji
+  const anx = hits.nth(0);
+  if (phone) { await anx.tap(); await anx.tap(); } else { await anx.focus(); await page.keyboard.press('Enter'); }
+  await page.waitForURL(/\/krzyk\/anxtan\/$/, { timeout: 15_000 });
+  await expect(page.locator('.anx-soon h1')).toHaveText('Anxtan');
+  expect(errs).toEqual([]);
 });

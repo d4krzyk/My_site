@@ -332,77 +332,89 @@ function personaPortal(pickCv, xs, arrive, done) {
     } });
 }
 
-/* ---------- sekcja person: trzy maski lewitują u góry; przy części danej persony ona wychyla się na wprost,
-   a pozostałe cofają się w cień jak nieodblokowane postacie ---------- */
-let ACTIVE = -1;   // aktywna persona (z initPersonaStage), czytana przez nagłówki
-let SEATED = -1;   // persona, której maska siedzi już w rogu (czytają ją głosy: opis zaczyna się pisać dopiero po wylądowaniu maski)
-const TALK = { k: -1, n: 0, t: 0 };   // „mówienie": persvoice zgłasza każdą wpisaną literę, maska w rogu rusza się w jej rytmie
-export const personaActive = () => ACTIVE;
-export const personaSeated = () => SEATED;
+/* ---------- sekcja person: ekran wyboru. Trzy maski unoszą się w rzędzie na tle nieba między wymiarami (engine/niebo), pod każdą jej imię na falującej wstążce.
+   Najechanie (albo pierwsze dotknięcie, albo fokus z klawiatury) budzi maskę: rusza się w swoim charakterze i wypowiada imię swoim głosem (persvoice).
+   Klikalna jest tylko maska z gotową lokacją (link w znaczniku): ekran gaśnie skokami 10 kl./s jak zgaszenie palety do czerni, w ciemności przejście na podstronę.
+   Układ masek robi CSS (przyciski .kp-hit); scena 3D w każdej klatce ustawia maski nad środkami przycisków, więc komputer i telefon różnią się tylko stylem. ---------- */
+const TITLE_ON = { on: false, t: 0, hot: [0, 0, 0] };   // wstążki z imionami: tylko nad obudzoną maską (najechanie, fokus, pierwsze dotknięcie), gdy ekran wyboru jest w oknie (czyta initPersonaTitles)
+const TALK = { k: -1, n: 0, t: 0 };    // „mówienie": persvoice zgłasza każdą wypowiedzianą literę, maska rusza się w jej rytmie
 export function setPersonaTalk(k, n) { TALK.k = k; TALK.n = n; TALK.t = performance.now(); }
-export function initPersonaStage(cv, parts) {
-  // niska rozdzielczość w proporcjach płótna (minimum 120 px szerokości bez zmiany proporcji, inaczej maski się rozciągają)
-  const dims = () => { const w = cv.clientWidth / 4 || 120, h = cv.clientHeight / 4 || 60, k = Math.max(1, 120 / w); return [Math.round(w * k), Math.max(30, Math.round(h * k))]; };
-  let [W, Hh] = dims();
-  // kamera daleko, wąski kąt (prawie ortograficznie): na płótnie szerokości okna maski przy krawędziach nie wyginają się od perspektywy
-  const CAMD = 7.5, FOV = 14; const P = ps1(cv, W, Hh); lights(P); P.cam.fov = FOV; P.cam.updateProjectionMatrix(); P.cam.position.set(0, .02, CAMD); P.cam.lookAt(0, 0, 0);
+const PXM = () => (innerWidth <= 700 ? 3 : 4);   // piksel sceny masek (płótno = rozmiar / PXM, rozmiar CSS = płótno × PXM: piksele kwadratowe)
+// ściemnianie przed przejściem: poziomy jasności co 100 ms (10 kl./s), jak gaszenie palety w starych grach; czarna nakładka mnoży wszystkie barwy przez (1 − krycie)
+const FADE = [.14, .28, .42, .55, .67, .78, .87, .94, 1];
+let fading = false;
+function fadeTo(href) {
+  if (fading) return; fading = true;
+  try { history.replaceState(null, '', '#k-persony'); } catch (e) {}           // powrót (albo odświeżenie) wraca na ekran wyboru
+  if (RM) { location.href = href; return; }
+  const ov = document.createElement('div'); ov.className = 'kp-fade'; ov.setAttribute('aria-hidden', 'true'); document.body.appendChild(ov);
+  let k = 0; const id = setInterval(() => { ov.style.opacity = FADE[k++]; if (k >= FADE.length) { clearInterval(id); setTimeout(() => { location.href = href; }, 300); } }, 100);
+}
+// powrót przyciskiem „wstecz” z pamięci podręcznej przeglądarki: strona wraca z czarną nakładką, więc ją zdejmujemy
+if (typeof window !== 'undefined') addEventListener('pageshow', e => { if (!e.persisted) return; document.querySelectorAll('.kp-fade').forEach(o => o.remove()); fading = false; });
+
+export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
+  const host = cv.parentElement;
+  const dims = () => [Math.max(40, Math.ceil(host.clientWidth / PXM())), Math.max(40, Math.ceil(host.clientHeight / PXM()))];
+  let [W, H] = dims();
+  const place = () => { const px = PXM(); cv.style.width = W * px + 'px'; cv.style.height = H * px + 'px'; };
+  // kamera daleko, wąski kąt (prawie ortograficznie): maski przy krawędziach nie wyginają się od perspektywy
+  const CAMD = 7.5, FOV = 14; const P = ps1(cv, W, H); lights(P);
+  P.cam.fov = FOV; P.cam.aspect = W / H; P.cam.updateProjectionMatrix(); P.cam.position.set(0, 0, CAMD); P.cam.lookAt(0, 0, 0); place();
   const ms = ['haunt', 'sleaze', 'sacral'].map((k, i) => { const m = makeMask(P, k, 11 + i * 7); P.scene.add(m); return m; });
-  let span = Math.min(1.25, 1.4 * W / Hh / 4.2);
-  // płótno mierzone przed ułożeniem strony miało złe proporcje (rozciągnięte maski na telefonie): przeliczamy przy każdej zmianie rozmiaru
-  const ro = new ResizeObserver(() => { const [w, h] = dims(); if (w === W && h === Hh) return; W = w; Hh = h; P.resize(W, Hh); span = Math.min(1.25, 1.4 * W / Hh / 4.2); }); ro.observe(cv);
-  const cur = ms.map((_, i) => ({ z: 0, s: .4, c: .75, y: 0, x: 0, sx: 1 })), pr = ms.map(() => 0);   // pr: 0 = maska w rzędzie u góry, 1 = w lewym górnym rogu
-  let active = -1, shown = -1, cnFor = -2;
-  // nazwa obok maski w rogu: kontener dla falującej wstążki (initPersonaTitles dokłada do niego płótna) i tagu persony
-  const cn = document.createElement('div'); cn.className = 'kp-cn'; cn.setAttribute('aria-hidden', 'true'); cn.innerHTML = ''; cv.parentElement.appendChild(cn);
-  const ease = x => x * x * (3 - 2 * x);
-  // aktywna persona = część najbliższa linii pod sceną (62% wysokości okna), liczona z położenia w każdej klatce, więc nie zależy od kolejności
-  // ani kierunku przewijania (zdarzenia przecięcia gubiły stan przy powrocie na górę); gdy żadna część nie jest blisko okna: -1 (wszystkie neutralne)
-  const pick = () => { const line = innerHeight * .62; let best = -1, bd = 1e9;
-    parts.forEach((el, i) => { const r = el.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - line); if (d < bd) { bd = d; best = i; } });
-    return bd < innerHeight * .75 ? best : -1; };
-  loop(cv, RM ? 4 : 24, (t, d) => {
-    active = pick(); ACTIVE = active;
-    // kolejność: najpierw poprzednia maska wraca do cienia w rzędzie, dopiero potem następna wychodzi i ląduje w rogu
-    if (shown !== active) { if (shown < 0 || pr[shown] < .02) shown = active; }
-    SEATED = shown >= 0 && pr[shown] > .92 ? shown : -1;
-    const halfH = (CAMD - .4) * Math.tan(FOV / 2 * Math.PI / 180), halfW = halfH * W / Hh,   // połowa widoku na głębokości maski w rogu (z ≈ .4)
-       fac = Math.min(1, Math.max(.55, W / Hh / 2.4)), cs = .36 * fac;
-    const cx = -halfW + cs * 1.05 + .14, cy = halfH - cs * 1.3 - .08, now = performance.now();
-    ms.forEach((m, i) => {
-      // komputer: gdy któraś persona siedzi w rogu, dwie przyciemnione maski stają małe po prawej stronie tego samego rzędu (nie pod nazwą); telefon: zostają pośrodku, nazwa może je zasłaniać
-      const desk = W / Hh >= 1.7, others = [0, 1, 2].filter(q => q !== (active >= 0 ? active : shown)), slot = Math.max(0, others.indexOf(i));
-      const off = active >= 0 && active !== i, on = active === i;
-      const tg = { z: i === shown ? .4 : off ? -.6 : 0, s: i === shown ? .36 : off ? (desk ? .26 : .33) : .4, c: on ? 1 : off ? .14 : .75, y: off ? (desk ? cy : .14) : 0, x: off && desk ? halfW * (.5 + .22 * slot) : (i - 1) * span }, c = cur[i];
-      const tgP = i === shown && active === shown ? 1 : 0; pr[i] += Math.sign(tgP - pr[i]) * Math.min(Math.abs(tgP - pr[i]), (d || 40) / 560);
-      const pe = ease(pr[i]);
-      for (const k in tg) c[k] += (tg[k] - c[k]) * .12;
-      let x = c.x, y = c.y + Math.sin(t / 900 + i * 2) * .05, rx = 0, ry = 0, rz = 0, sc = c.s * Math.min(1, Math.max(.55, W / Hh / 2.4));
-      if (i === 0) { x += (Math.random() - .5) * .01; ry = (Math.floor(t / 1300) % 3 - 1) * .3; rz = Math.sin(t / 333) * .03; }          // lękowa: drży, rozgląda się nerwowo
-      if (i === 1) { y += Math.abs(Math.sin(t / 380)) * .06; rz = Math.sin(t / 520) * .2; ry = Math.sin(t / 1400) * .2; }                  // wyluzowana: podskakuje, kiwa się
-      if (i === 2) { const st = Math.floor(t / 1500), pose = k => [[-.28, .06], [0, 0], [.24, -.05], [0, .03]][((k % 4) + 4) % 4], k3 = Math.min(1, (t % 1500) / 90);
-        const p0 = pose(st - 1), p1 = pose(st); rx = -.18; ry = p0[0] + (p1[0] - p0[0]) * k3; rz = p0[1] + (p1[1] - p0[1]) * k3; }     // poważna: szarpnięcia manekina
-      if (on) rx -= .12;                                                                                                                 // wychyla się ku widzowi
-      // lot do rogu: łukiem w górę, w rogu maska patrzy w środek strony
-      x += (cx - x) * pe; y += (cy - y) * pe + Math.sin(pe * Math.PI) * .07; ry += .3 * pe;
-      // dukanie w rytmie wpisywanych liter (tylko gdy maska już siedzi w rogu)
-      const talk = pe > .8 && TALK.k === i && now - TALK.t < 170 ? TALK.n : 0;
-      if (talk) {
-        if (i === 0) { x += talk % 2 ? .012 : -.012; rz += talk % 2 ? .05 : -.05; sc *= talk % 2 ? 1.06 : 1; if (talk % 7 === 0) ry += talk % 14 ? -.3 : .3; }   // nerwowe drżenie i strzelanie na boki
-        else if (i === 1) { y += talk % 2 ? .08 : 0; rz += talk % 4 < 2 ? -.14 : .14; }                                                                    // podskoki i kiwanie głową
-        else { ry += [0, .2, -.2, 0][(talk / 5 | 0) % 4]; sc *= talk % 3 ? 1.05 : 1; }                                                                      // sztywne szarpnięcia manekina
-      }
-      m.position.set(x, y, c.z); m.scale.setScalar(sc); m.rotation.set(rx, ry, rz); m.children[0].material.color.setScalar(c.c);
+  const ro = new ResizeObserver(() => { const [w, h] = dims(); if (w === W && h === H) return; W = w; H = h; P.resize(W, H); place(); }); ro.observe(host);
+  const halfH = CAMD * Math.tan(FOV / 2 * Math.PI / 180);
+  const hot = TITLE_ON.hot, hotT = parts.map(() => 0), cur = parts.map(() => ({ c: .8, s: 1 })), armed = parts.map(() => 0);
+  let lastType = 'mouse', lastHot = -1;
+  const wake = i => { hot[i] = 1; hotT[i] = performance.now(); say(i); };
+  const offs = [];
+  parts.forEach((el, i) => {
+    const b = el.querySelector('.kp-hit'); if (!b) return;
+    const on = (ev, f) => { b.addEventListener(ev, f); offs.push(() => b.removeEventListener(ev, f)); };
+    on('pointerdown', e => { lastType = e.pointerType; });
+    on('pointerenter', e => { if (e.pointerType !== 'touch') wake(i); });
+    on('pointerleave', e => { if (e.pointerType !== 'touch') hot[i] = 0; });
+    on('focus', () => { if (lastType !== 'touch') wake(i); }); on('blur', () => { hot[i] = 0; armed[i] = 0; });
+    on('click', e => {
+      e.preventDefault();
+      // dotyk: pierwsze dotknięcie budzi maskę (ruch i głos), dopiero drugie wybiera; dotknięcie innej maski rozbraja poprzednią
+      if (lastType === 'touch' && performance.now() - armed[i] > 4000) { parts.forEach((_, q) => { armed[q] = 0; hot[q] = 0; }); armed[i] = performance.now(); wake(i); return; }
+      lastType = 'mouse';
+      const href = b.getAttribute('href'); if (href && b.getAttribute('aria-disabled') !== 'true') fadeTo(href);   // maski bez lokacji: bez reakcji na kliknięcie
     });
-    // nazwa obok maski: pojawia się, gdy maska wyląduje, gaśnie, gdy maska zaczyna wracać
-    if (SEATED !== cnFor) { cnFor = SEATED; if (SEATED >= 0) { const el = parts[SEATED], tag = el.querySelector('.kp-tag'); } }
-    cn.classList.toggle('on', SEATED >= 0 && active === SEATED);
-    // nazwa zawsze obok maski, w tym samym rzędzie (komputer i telefon); na telefonie węższa, żeby nie wchodzić pod przełącznik języka i ikonkę kart
-    cn.classList.toggle('narrow', W / Hh < 1.7);
-    cn.style.left = (cx + cs * 1.05 - .08 + halfW) / (2 * halfW) * 100 + '%';
-    cn.style.top = (halfH - cy) / (2 * halfH) * 100 + '%';
+  });
+  loop(cv, RM ? 4 : 24, (t) => {
+    const hr = host.getBoundingClientRect(), px = PXM(), cw = W * px, ch = H * px, halfW = halfH * W / H, now = performance.now();
+    TITLE_ON.on = hr.bottom > innerHeight * .3 && hr.top < innerHeight * .7; if (!TITLE_ON.on) TITLE_ON.t = now;
+    const any = hot.some(v => v), hk = hot.findIndex(v => v);
+    if (hk !== lastHot) { lastHot = hk; dispatchEvent(new CustomEvent('krzyk-persona-hot', { detail: hk })); }   // niebo (engine/niebo) bierze barwę obudzonej persony
+    parts.forEach((el, i) => {
+      const m = ms[i], b = el.querySelector('.kp-hit'); if (!b) return; const r = b.getBoundingClientRect();
+      if (armed[i] && now - armed[i] > 4000) { armed[i] = 0; hot[i] = 0; }                                     // dotyk: po chwili maska zasypia
+      const hx = (r.left + r.width / 2 - hr.left) / cw * 2 - 1, hy = (r.top + r.height * .46 - hr.top) / ch * 2 - 1;
+      const s = r.height * .8 / ch * 2 * halfH / 1.95, u = s / .4, h = RM ? 0 : hot[i];                           // u: skala ruchów (stare wartości były dla maski .4)
+      const c = cur[i]; c.c += ((h ? 1 : any ? .55 : .8) - c.c) * .15; c.s += ((h ? 1.08 : 1) - c.s) * .15;   // obudzona jaśnieje, pozostałe przygasają
+      let x = hx * halfW, y = -hy * halfH + (RM ? 0 : Math.sin(t / 900 + i * 2) * .05 * u), rx = 0, ry = 0, rz = 0, sc = s * c.s;
+      if (!RM) {
+        if (i === 0) { x += (Math.random() - .5) * (h ? .035 : .01) * u; ry = h ? Math.sin(t / 55) * .16 : (Math.floor(t / 1300) % 3 - 1) * .3; rz = h ? Math.sin(t / 37) * .07 : Math.sin(t / 333) * .03;   // Anxtan: drży, obudzona trzęsie się ze strachu
+          if (h) y += (Math.random() - .5) * .02 * u; }
+        if (i === 1) { const sp = h && (now - hotT[i]) < 650 ? (now - hotT[i]) / 650 * TAU : 0;                                   // Nugis: podskakuje, obudzona skacze wyżej i robi obrót
+          y += Math.abs(Math.sin(t / (h ? 240 : 380))) * (h ? .17 : .06) * u; rz = Math.sin(t / 520) * (h ? .3 : .2); ry = sp + Math.sin(t / 1400) * .2; }
+        if (i === 2) { const per = h ? 520 : 1500, st = Math.floor(t / per), pose = k => [[-.28, .06], [0, 0], [.24, -.05], [0, .03]][((k % 4) + 4) % 4], k3 = Math.min(1, (t % per) / 90);   // Stoir: szarpnięcia manekina, obudzony częściej
+          const p0 = pose(st - 1), p1 = pose(st); rx = -.18; ry = p0[0] + (p1[0] - p0[0]) * k3; rz = p0[1] + (p1[1] - p0[1]) * k3; if (h && k3 < 1) y += .03 * u; }
+        // dukanie w rytmie wypowiadanych liter imienia
+        const talk = TALK.k === i && now - TALK.t < 170 ? TALK.n : 0;
+        if (talk) {
+          if (i === 0) { x += (talk % 2 ? .012 : -.012) * u; rz += talk % 2 ? .05 : -.05; sc *= talk % 2 ? 1.06 : 1; }
+          else if (i === 1) { y += (talk % 2 ? .08 : 0) * u; rz += talk % 4 < 2 ? -.14 : .14; }
+          else { ry += [0, .2, -.2, 0][talk % 4]; sc *= talk % 3 ? 1.05 : 1; }
+        }
+      }
+      m.position.set(x, y, 0); m.scale.setScalar(sc); m.rotation.set(rx, ry, rz); m.children[0].material.color.setScalar(c.c);
+    });
     P.render();
   });
-  return () => { ro.disconnect(); cn.remove(); };
+  return () => { ro.disconnect(); offs.forEach(f => f()); dispatchEvent(new CustomEvent('krzyk-persona-hot', { detail: -1 })); };
 }
 
 /* ---------- walkman → muzyka: słuchawki wylatują z karty, obracają się wokół osi nauszników (pałąk idzie do tyłu, jakby
@@ -549,16 +561,16 @@ function phoneCall(assets, pickCv, arrive, done, shown) {
 }
 
 /* ---------- nagłówki person: nazwa to niskorozdzielcza, miękka tekstura (mapowanie afiniczne, przyciąganie wierzchołków do pikseli) na wstążce
-   z 8 wielokątów; przez wstążkę biegnie fala i skręt, a z tyłu ciągnie się smuga ruchu. Fala żyje bez przerwy, dopóki persona jest aktywna;
+   z 8 wielokątów; przez wstążkę biegnie fala i skręt, a z tyłu ciągnie się smuga ruchu. Fala żyje, dopóki maska jest obudzona (najechanie);
    przy wejściu słowo wynurza się z ciemności jako pognieciona kreska i prostuje się, przy wyjściu znowu zwija się i gaśnie. ---------- */
-const TITLE_COL = [[200, 240, 255], [255, 200, 235], [255, 235, 190]];
+const TITLE_COL = [[200, 240, 255], [255, 200, 235], [255, 186, 194]];   // Stoir: blady róż krwi (pasuje do bordowego nieba), dawniej żółty
 export function initPersonaTitles(parts) {
   if (RM) return () => {};
   const PW = 6.4, PH = PW * 28 / 128 * 1.1, NX = 6, tri = a => 2 / Math.PI * Math.asin(Math.sin(a)), Q = ms => Math.floor(ms / 90) * 90, ss = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, L = new THREE.Vector3(-.4, .5, 1).normalize();
   const stops = [];
   parts.forEach((el, i) => {
     const name = el.dataset.name, h = el.querySelector('h3'); if (!name || !h) return;
-    const cv = document.createElement('canvas'); cv.className = 'kp-title'; cv.setAttribute('aria-hidden', 'true'); const corner = el.closest('section').querySelector('.kp-cn'); if (corner) corner.appendChild(cv); else el.insertBefore(cv, h); h.classList.add('kp-gl');   // wstążka stoi w rogu obok maski
+    const cv = document.createElement('canvas'); cv.className = 'kp-title'; cv.setAttribute('aria-hidden', 'true'); const box = el.querySelector('.kp-nm'); if (box) box.appendChild(cv); else el.insertBefore(cv, h); h.classList.add('kp-gl');   // wstążka stoi pod maską
     const r = sharedRenderer(cv); r.setClearColor(0x000000, 0); r.autoClear = false;
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 3, .1, 50); cam.position.set(0, 0, 7); cam.lookAt(0, 0, 0);
     const res = new THREE.Vector2(1, 1), tint = new THREE.Vector3(...TITLE_COL[i % 3].map(v => v / 255)), gain = { value: 0 };
@@ -590,7 +602,7 @@ export function initPersonaTitles(parts) {
       pos.needsUpdate = true; col.needsUpdate = true; };
     let life = 0, cleared = true;
     loop(cv, 24, (t, d) => {
-      const on = SEATED === i; life = clamp(life + (on ? 1 : -1) * d / 900, 0, 1);   // pojawia się, gdy maska wyląduje w rogu
+      const on = TITLE_ON.on && !!TITLE_ON.hot[i]; life = clamp(life + (on ? d / 450 : -d / 600), 0, 1);   // imię wynurza się tylko nad obudzoną maską i gaśnie, gdy kursor odejdzie
       if (life <= 0.002 || !mat.uniforms.map.value) { if (!cleared) { r.clear(); cleared = true; } return; }
       cleared = false; r.clear(); const cr = 1 + 1.6 * (1 - ss(life)), g = ss(life);
       cam.position.x = Math.sin(t / 2600) * .35; cam.position.y = Math.sin(t / 3300) * .15; cam.lookAt(0, 0, 0);

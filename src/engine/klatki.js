@@ -46,15 +46,17 @@ function driver(go, step = 1) {
 }
 
 export function initKlatki(sec, { mode = 'film' } = {}) {
-  // przystanki: góra, pole wyborów, podrozdziały, a w sekcji person każda persona osobno (jej część pod sceną z maskami).
-  // Kadr sekcji: niższa od okna (albo wyższa najwyżej o 10%, np. pokój z telewizorem na niskim laptopie) stoi pośrodku okna, żeby było ją widać w całości,
+  // przystanki: góra, pole wyborów, podrozdziały (sekcja person to jeden ekran wyboru, wyrównany górą do okna).
+  // Kadr sekcji: niższa od okna (albo wyższa najwyżej o 10%) stoi pośrodku okna, żeby było ją widać w całości,
   // a wyższa stoi górą u góry okna; gdy jest wyższa od okna o więcej niż 25%, dostaje jeszcze przystanek wyrównany do dołu.
-  // Przystanki bliżej siebie niż 1/4 okna to ten sam kadr: zostaje wcześniejszy (np. początek sekcji person i pierwsza persona).
+  // Przystanki bliżej siebie niż 1/4 okna to ten sam kadr: zostaje wcześniejszy (np. dwa prawie takie same kadry).
   const points = () => { const vh = innerHeight, s = [0];
-    sec.querySelectorAll('.k-choose, .k-sub, .kp-part').forEach(sub => { const el = sub.querySelector(':scope > .mu-host') || sub;   // muzyka: kadr na sam pokój, bez marginesów sekcji
+    sec.querySelectorAll('.k-choose, .k-sub').forEach(sub => { const el = sub.querySelector(':scope > .mu-host') || sub;   // muzyka: kadr na sam pokój, bez marginesów sekcji
       const r = el.getBoundingClientRect(), y = r.top + scrollY, h = r.height;
-      if (el.classList.contains('kp-part')) { s.push(y - vh * .42); return; }
       if (el.classList.contains('k-persony')) { s.push(y); return; }
+      // pokój z telewizorem (styl .mu-host ogranicza go do wysokości okna): mieści się, więc stoi pośrodku; gdyby jednak był wyższy, widać dół
+      // (telewizor, kaseta i pilot na dywanie), a obcina się górę ściany
+      if (el.classList.contains('mu-host')) { s.push(h <= vh ? y - (vh - h) / 2 : y + h - vh + 4); return; }
       if (h <= vh * 1.1) { s.push(y - (vh - h) / 2); return; }
       s.push(y); if (h > vh * 1.25) s.push(y + h - vh + 16); });
     s.sort((a, b) => a - b); const gap = vh * .25; return s.filter((v, i) => !i || v - s[i - 1] > gap).map(v => Math.max(0, v)); };

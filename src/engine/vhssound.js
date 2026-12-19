@@ -135,4 +135,5 @@ export function tapeError() { sample('error'); }
 export function trackingHiss() { return bed(() => loopSrc('hiss') || synthHiss()); }
 // cichy szum telewizora na pustym ekranie („BRAK SYGNAŁU”, „BŁĄD TAŚMY”); woła się co klatkę z on = czy ekran jest pusty
 let ns = null;
+export const noSignalOn = () => !!ns;   // dla testów: czy gra szum pustego ekranu
 export function noSignal(on) { if (on) { if (!ns) ns = bed(() => loopSrc('static', .6)); ns.keep(); } else if (ns) { ns.stop(); ns = null; } }
