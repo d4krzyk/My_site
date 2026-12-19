@@ -1,10 +1,12 @@
-// widok za oknem pokoju z telewizorem: domek daleko za miastem. Jedno drzewo tuż za oknem na pagórku z trawą (powoli kołysze gałęziami),
-// stary płot z żerdzi w perspektywie, dalej pole, mały dom sąsiada, linia świerków i wzgórza; bez miasta (w nocy najwyżej bardzo daleka łuna).
-// Drzewo zależy od pory roku: wiosną kwitnie, latem zielone, jesienią rudo-czerwone z kilkoma spadającymi liśćmi, zimą gołe, poskręcane gałęzie.
+// widok za oknem pokoju z telewizorem: domek daleko za miastem. Jedno drzewo tuż za oknem na pagórku z trawą (drzewo.js, kołysze masami korony),
+// stary płot z żerdzi w perspektywie (od lewego dolnego rogu aż pod drzewo), dalej pole w pasach, mały dom sąsiada, dwa rzędy świerków i wzgórza;
+// bez miasta (w nocy najwyżej bardzo daleka łuna). Górną jedną trzecią tekstury zasłaniają zwinięte rolety, więc słońce, księżyc i chmury są niżej.
+// Drzewo zależy od pory roku: wiosną kwitnie, latem zielone, jesienią pomarańczowo-rude z kilkoma spadającymi liśćmi, w listopadzie gałęzie z resztkami liści, zimą gołe.
 // Pora dnia z zegara gościa, pogoda z pogoda.js. Styl: płaskie, twarde pasy nieba bez ditheru, pikselowa tekstura 96×112
 // przerysowywana co ok. 100 ms (bez migotania: wszystko z ziarna, ruch tylko płynny). Zwraca też barwę światła w pokoju.
 import { RM } from './core';
 import { initialWeather, fetchWeather } from './pogoda';
+import { buildTree, renderTree, vnoise } from './drzewo';
 
 const W = 96, H = 112, HOR = 74;   // rozmiar tekstury, linia horyzontu
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -34,33 +36,40 @@ function palAt(min, sr, ss) {
   return { P: PX.noc, tod: 'noc', night: 1 };
 }
 
-// pora roku (półkula północna): kolory pól, lasu i liści, gęstość liści na drzewie
-
-// pora roku (półkula północna): łąka (trawa: ciemna, średnia, jasna), pole, las, wzgórza, korona drzewa (4 odcienie od cienia do światła), kwiaty
+// pora roku (półkula północna): łąka (trawa: ciemna, średnia, jasna, akcent), pole (dwa pasy), las (cień, środek, światło), wzgórza,
+// liście drzewa (5 odcieni od cienia wewnętrznego do akcentu), rodzaj korony dla drzewo.js
 const SEASON = {
-  zima:   { grass: ['#4a4a3a', '#6a6650', '#8a8466'], field: ['#7a7262', '#6c6656'], forest: ['#1e2e2a', '#2e4238'], hill: '#7d8ea4', leaf: null },
-  wiosna: { grass: ['#2e5a26', '#4a8236', '#7ab04a'], field: ['#6a9a48', '#5a8a3e'], forest: ['#1e4228', '#2e5a34'], hill: '#7a98a8', leaf: ['#244a22', '#3e7a30', '#62a040', '#9ad060'], bloom: ['#f6c8da', '#ffffff'] },
-  lato:   { grass: ['#4a6a26', '#7a9a36', '#b4b04a'], field: ['#a8a44a', '#c0b05a'], forest: ['#1a3a22', '#2a5030'], hill: '#7894a8', leaf: ['#1c4224', '#2c622c', '#468632', '#76ac44'] },
-  jesien: { grass: ['#6a5226', '#a8822e', '#d8b048'], field: ['#8a7a44', '#9a8448'], forest: ['#2a3a26', '#4a4a2a'], hill: '#8a94a4', leaf: ['#5a1410', '#9a2a18', '#d05424', '#f0a038'] },
+  zima:     { grass: ['#4a4a3a', '#6a6650', '#8a8466', '#a09a7a'], field: ['#7a7262', '#6c6656'], forest: ['#16261e', '#24382e', '#3a5244'], hill: '#7d8ea4', kind: 'bare' },
+  wiosna:   { grass: ['#2c5424', '#467c34', '#6aa444', '#9ccc5c'], field: ['#6a9a48', '#58883c'], forest: ['#173620', '#24502e', '#3c6e40'], hill: '#7a98a8', kind: 'bloom',
+              leaf: ['#1c3e20', '#2c6230', '#46883a', '#6eae48', '#a8d468'], bloom: ['#f2b8cc', '#fff0f4'] },
+  lato:     { grass: ['#3e5e22', '#5e8a30', '#86aa3e', '#b4c25a'], field: ['#b0a44c', '#c4b25c'], forest: ['#142e1c', '#1f4428', '#346238'], hill: '#7894a8', kind: 'leaf',
+              leaf: ['#14301c', '#1f4a24', '#2f6a2c', '#4f8f34', '#86b848'] },
+  jesien:   { grass: ['#5a4a24', '#8a7430', '#b09440', '#d0b45a'], field: ['#8a7a44', '#9c8a4c'], forest: ['#1c2e22', '#2c4030', '#4a5a36'], hill: '#8a94a4', kind: 'leaf',
+              leaf: ['#4a1a0e', '#7a2e12', '#b4521a', '#e07e24', '#f8b444'], alt: ['#40100e', '#6a1a12', '#9c2c16', '#c8481e', '#e8743a'], alt2: ['#4a2410', '#7a4214', '#b8701e', '#e4a030', '#fad060'] },
+  listopad: { grass: ['#4a4228', '#6a6036', '#867a46', '#a09458'], field: ['#6e6650', '#625a46'], forest: ['#18281e', '#26382c', '#3c4c3a'], hill: '#8592a2', kind: 'sparse',
+              leaf: ['#3a1c10', '#5e3218', '#8a4a1e', '#b06a2a', '#cc8c40'] },
 };
-const seasonOf = d => { const m = d.getMonth(); return m === 11 || m < 2 ? 'zima' : m < 5 ? 'wiosna' : m < 8 ? 'lato' : 'jesien'; };
+const seasonOf = d => { const m = d.getMonth(); return m === 11 || m < 2 ? 'zima' : m < 5 ? 'wiosna' : m < 8 ? 'lato' : m === 10 ? 'listopad' : 'jesien'; };
 const WXSKY = { deszcz: ['#4a5262', '#121520'], burza: ['#2a2e3a', '#07080e'], snieg: ['#9ea4b4', '#2a2c3c'], mgla: ['#a0a8b0', '#262a34'] };   // [dzień, noc]
-const BARK = ['#24180f', '#3e2c20', '#5e4532'];   // kora: cień, środek, światło
-
-// drzewo: stały kształt z ziarna. Gałąź to łuk (trzy odcinki z krzywizną cv), grubość maleje z poziomem; kępy liści siedzą na węzłach od poziomu 2
-const TREE = (() => { const r = rng(23), B = [], TH = [7, 5, 3, 2, 1, 1];
-  const grow = (par, ang, abs, len, d) => { const i = B.length; B.push({ par, ang, len, th: TH[d], d, cv: (r() - .5) * (d ? .7 : .25), ph: r() * 6.283, sp: 1 + r() * .6, clump: null });
-    if (d >= 5) return; const n = d === 0 ? 3 : 2 + (r() < .4 ? 1 : 0);
-    for (let k = 0; k < n; k++) { let ca = (k - (n - 1) / 2) * (.5 + r() * .25) + (r() - .5) * .25; ca -= (abs + ca) * .3; grow(i, ca, abs + ca, len * (d === 0 ? .6 : .72 + r() * .1), d + 1); } };
-  grow(-1, -.04, -.04, 21, 0);
-  for (const b of B) if (b.d >= 2 && b.d <= 4) { const R = [0, 0, 9.5, 8, 6.5][b.d], P = [];
-    for (let j = -11; j <= 11; j++) for (let i = -11; i <= 11; i++) { const q = Math.hypot(i, j * 1.2); if (q < R + 1.5) P.push([i, j, q, r()]); }   // piksele kępy z odległością od środka i losową postrzępioną krawędzią
-    b.clump = { R, P }; }
-  return B; })();
-// stałe pociągnięcia trawy na pagórku (ukośne kreski jak w pixel arcie)
-const GRASS = (() => { const r = rng(71), G = []; for (let k = 0; k < 260; k++) G.push([r() * W, r(), r(), r()]); return G; })();
+const BARK = ['#1e140c', '#33241a', '#4e3826', '#6e523a'];   // kora: cień, ciemna, środek, światło
+const WOOD = ['#3a3026', '#6e6050', '#9a8a72'];               // stary płot: cień, drewno, jasny brzeg
+const TREE = buildTree();
+const TX = 66;   // pień drzewa (x); podstawa na linii pagórka
+// pagórek przed oknem: łagodne wzniesienie pod drzewem
+const hillTop = i => 91 + Math.round(-4 * Math.exp(-(((i - TX) / 26) ** 2)) + 1.5 * Math.sin(i * .08));
+// kępki trawy na łące: rzędy coraz rzadsze, a kępki większe ku dołowi (perspektywa), stałe z ziarna
+const TUFTS = (() => { const r = rng(71), T = []; let y = 88;
+  while (y < H + 2) { const k = (y - 86) / 26, sp = 3.5 + k * 5, sz = k < .3 ? 1 : k < .7 ? 2 : 3; let x = -2 + r() * sp;
+    while (x < W + 2) { if (r() < .6) T.push([Math.round(x), y + Math.round((r() - .5) * 2), sz, r()]); x += sp * (.8 + r() * 1.2); }
+    y += Math.max(2, Math.round(2 + k * 3)); }
+  return T; })();
 // spadające liście jesienią: każdy leci po własnym torze, w kółko
-const FALL = (() => { const r = rng(83), L = []; for (let k = 0; k < 7; k++) L.push({ x0: 30 + r() * 50, y0: 20 + r() * 25, per: 9000 + r() * 7000, ph: r(), dr: 14 + r() * 22, c: r() < .5 ? 2 : 3 }); return L; })();
+const FALL = (() => { const r = rng(83), L = []; for (let k = 0; k < 6; k++) L.push({ x0: 42 + r() * 40, y0: 48 + r() * 18, per: 9000 + r() * 7000, ph: r(), dr: 12 + r() * 18, c: r() < .5 ? 3 : 4 }); return L; })();
+// płot: słupki w rzucie perspektywicznym prostej na ziemi (od lewego dolnego rogu ukośnie w głąb, aż za pień drzewa); ogniskowa 36 px, słupek 0,45 wysokości oka
+const FENCE = (() => { const r = rng(97), P = [];
+  for (let k = 0; k < 7; k++) { const X = -1.45 + k * .55, Z = 1 + k * .35, hh = 36 * .45 / Z;
+    P.push({ x: W / 2 + 36 * X / Z + (r() - .5) * .6, y: HOR + 36 / Z, h: hh * (.92 + r() * .16), lean: (r() - .5) * hh * .08 }); }
+  return P; })();
 
 export function windowView(mkTex) {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), tex = mkTex(c);
@@ -76,14 +85,8 @@ export function windowView(mkTex) {
   const px = (xx, yy, w = 1, h = 1) => x.fillRect(xx | 0, yy | 0, w, h);
   const line = (x0, y0, x1, y1, th) => { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))), o = th >> 1;
     for (let i = 0; i <= n; i++) { const k = i / n; x.fillRect(Math.round(x0 + (x1 - x0) * k) - o, Math.round(y0 + (y1 - y0) * k) - o, th, th); } };
-  // gałąź z cieniowaniem: środek, ciemny bok od strony cienia, jasny brzeg od światła
-  const limb = (x0, y0, x1, y1, th, C, ls) => { x.fillStyle = C[1]; line(x0, y0, x1, y1, th); if (th < 2) return;
-    const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, o = th / 2 - .5;
-    x.fillStyle = C[0]; line(x0 - nx * o * ls, y0 - ny * o * ls, x1 - nx * o * ls, y1 - ny * o * ls, 1);
-    if (th >= 3) { x.fillStyle = C[2]; line(x0 + nx * (o - .5) * ls, y0 + ny * (o - .5) * ls, x1 + nx * (o - .5) * ls, y1 + ny * (o - .5) * ls, 1); } };
-
   function draw(t) {
-    const { P, tod, night } = palNow(), wx = F.wx || S.wx, sk = F.season || seasonOf(new Date()), sea = SEASON[sk], sparse = !F.season && new Date().getMonth() === 10;   // w listopadzie korona rzadsza
+    const { P, tod, night } = palNow(), wx = F.wx || S.wx, sk = F.season || seasonOf(new Date()), sea = SEASON[sk];
     const flash = S.flash, wet = wx === 'deszcz' || wx === 'burza', clear = wx === 'czysto' || wx === 'chmury', snowy = wx === 'snieg', fogK = wx === 'mgla' ? 1 : 0;
     // strona światła: rano słońce z lewej, po południu z prawej
     const mins = new Date().getHours() * 60 + new Date().getMinutes(), sunF = F.tod ? { swit: .02, dzien: .5, zachod: .97, noc: .5 }[F.tod] : (mins - S.sr) / (S.ss - S.sr), ls = sunF < .5 ? -1 : 1;
@@ -92,12 +95,14 @@ export function windowView(mkTex) {
     if (ws) { const g = mix(hex(ws[0]), hex(ws[1]), Math.min(1, night + (tod === 'zachod' || tod === 'swit' ? .45 : 0))); sky = sky.map((v, i) => mix(v, mix(g, [0, 0, 0], i === 0 ? .15 : 0), wx === 'mgla' ? .8 : .75)); }
     if (wx === 'chmury') sky = sky.map(v => mix(v, mix([150, 158, 172], [20, 24, 36], night), .3));
     if (flash) sky = sky.map(v => mix(v, [223, 230, 255], .7 * flash));
-    const BANDS = 8; for (let b = 0; b < BANDS; b++) { const y = b / (BANDS - 1), col = y < .5 ? mix(sky[0], sky[1], y / .5) : mix(sky[1], sky[2], (y - .5) / .5); x.fillStyle = css(col); px(0, Math.round(b * HOR / BANDS), W, Math.ceil(HOR / BANDS) + 1); }
+    // pasy liczone od SKY0 (wyżej jest tylko zwinięta roleta), żeby w widocznym kawałku nieba było całe przejście barw
+    const BANDS = 7, SKY0 = 30; x.fillStyle = css(sky[0]); px(0, 0, W, SKY0);
+    for (let b = 0; b < BANDS; b++) { const y = b / (BANDS - 1), col = y < .5 ? mix(sky[0], sky[1], y / .5) : mix(sky[1], sky[2], (y - .5) / .5); x.fillStyle = css(col); px(0, SKY0 + Math.round(b * (HOR - SKY0) / BANDS), W, Math.ceil((HOR - SKY0) / BANDS) + 1); }
     // gwiazdy, księżyc, słońce (tylko przy czystym niebie albo przejaśnieniach)
-    if (clear && night > .5) { const r = rng(9); for (let k = 0; k < 40; k++) { const sx = r() * W | 0, sy = r() * (HOR - 16) | 0, b = r(); x.fillStyle = b > .8 ? '#ffffff' : b > .4 ? '#9aa6d8' : '#4a5488'; if (night > .7 || b > .6) px(sx, sy); } }
+    if (clear && night > .5) { const r = rng(9); for (let k = 0; k < 40; k++) { const sx = r() * W | 0, sy = 32 + r() * (HOR - 48) | 0, b = r(); x.fillStyle = b > .8 ? '#ffffff' : b > .4 ? '#9aa6d8' : '#4a5488'; if (night > .7 || b > .6) px(sx, sy); } }
     if (clear) {
-      if (night > .6) { const cx = 20, cy = 24, rr = 4; x.fillStyle = css(P.sun); for (let j = -rr; j <= rr; j++) for (let i = -rr; i <= rr; i++) if (i * i + j * j <= rr * rr && (i + 2) * (i + 2) + (j - 1) * (j - 1) > rr * rr - 3) px(cx + i, cy + j); }
-      else if (sunF > -.05 && sunF < 1.05) { const cx = 8 + sunF * 80, cy = HOR - 4 - Math.sin(Math.max(0, Math.min(1, sunF)) * Math.PI) * 40, rr = tod === 'dzien' ? 4 : 6;
+      if (night > .6) { const cx = 22, cy = 46, rr = 4; x.fillStyle = css(P.sun); for (let j = -rr; j <= rr; j++) for (let i = -rr; i <= rr; i++) if (i * i + j * j <= rr * rr && (i + 2) * (i + 2) + (j - 1) * (j - 1) > rr * rr - 3) px(cx + i, cy + j); }
+      else if (sunF > -.05 && sunF < 1.05) { const cx = 8 + sunF * 80, cy = HOR - 6 - Math.sin(Math.max(0, Math.min(1, sunF)) * Math.PI) * 24, rr = tod === 'dzien' ? 4 : 6;
         x.fillStyle = css(mix(P.sun, sky[2], .55)); for (let j = -rr - 2; j <= rr + 2; j++) for (let i = -rr - 2; i <= rr + 2; i++) { const q = i * i + j * j; if (q > rr * rr && q <= (rr + 2) * (rr + 2)) px(cx + i, cy + j); }
         x.fillStyle = css(P.sun); for (let j = -rr; j <= rr; j++) for (let i = -rr; i <= rr; i++) if (i * i + j * j <= rr * rr) px(cx + i, cy + j); } }
     // bardzo daleka łuna miasta w nocy, nisko przy horyzoncie po lewej
@@ -106,7 +111,7 @@ export function windowView(mkTex) {
     { const r = rng(5), n = wx === 'czysto' ? 2 : wx === 'chmury' ? 5 : 8, over = !clear;
       const lit = over ? (night > .5 ? [22, 24, 34] : snowy ? [210, 214, 224] : [84, 90, 104]) : mix(tod === 'dzien' ? [246, 248, 252] : tod === 'zachod' ? [255, 168, 120] : tod === 'swit' ? [250, 206, 196] : [40, 46, 84], sky[1], wx === 'chmury' ? .2 : 0);
       const shd = mix(lit, over ? [0, 0, 0] : sky[0], over ? .35 : .35);
-      for (let k = 0; k < n; k++) { const cw = 16 + r() * 22, cy = 4 + r() * (HOR - 30), cx = ((r() * (W + cw) + t * .0012 * (1 + k % 2)) % (W + cw * 2)) - cw, blobs = [];
+      for (let k = 0; k < n; k++) { const cw = 16 + r() * 22, cy = 36 + r() * (HOR - 58), cx = ((r() * (W + cw) + t * .0012 * (1 + k % 2)) % (W + cw * 2)) - cw, blobs = [];
         for (let q = 0; q < 4; q++) blobs.push([cx + cw * (.15 + q * .23), cy + (q === 1 || q === 2 ? -2 : 1) - r() * 2, 3 + r() * 3]);
         for (const [col, oy] of [[shd, 0], [lit, -1.6]]) { x.fillStyle = css(flash ? mix(col, [200, 208, 255], flash) : col);
           for (const [bx, by, br] of blobs) for (let j = -br; j <= br; j++) { const hw = Math.sqrt(Math.max(0, br * br - j * j)); if (j > br * .4) continue; px(Math.round(bx - hw), Math.round(by + j + oy), Math.round(hw * 2), 1); }
@@ -115,58 +120,74 @@ export function windowView(mkTex) {
     const gv = (c, depth = 0, sn = 0) => { let v = typeof c === 'string' ? hex(c) : c; if (snowy) v = mix(v, [226, 232, 242], sn); if (wet) v = mix(v, [60, 64, 74], .22); v = mix(v, P.tint, P.tk);
       v = mix(v, sky[2], Math.min(1, depth * (.3 + fogK * .55))); if (flash) v = mix(v, [190, 200, 240], .45 * flash); return v; };
     const g = (c, depth, sn) => css(gv(c, depth, sn));
-    // wzgórza
-    x.fillStyle = g(sea.hill, 1.4, .7); for (let i = 0; i < W; i++) { const top = HOR - 9 - Math.round(4 * Math.sin(i * .07 + 1) + 2 * Math.sin(i * .19)); px(i, top, 1, HOR + 2 - top); }
-    // linia lasu: świerki w dwóch rzędach, jasny bok od światła, zimą czapy śniegu
-    for (const [row, dep, seed, hs] of [[HOR - 1, .75, 41, 6], [HOR + 2, .35, 59, 9]]) { const r = rng(seed), C0 = g(sea.forest[0], dep, .25), C1 = g(sea.forest[1], dep, .35), Cs = g('#f0f4fa', dep * .5);
-      let i = -3; while (i < W + 3) { const h = 4 + (r() * hs | 0), cx = i;
-        for (let j = 0; j < h; j++) { const hw = Math.floor(j * .55 + (j % 3 === 2 ? .8 : 0)); x.fillStyle = C0; px(cx - hw, row - h + j, hw * 2 + 1, 1); x.fillStyle = C1; if (ls < 0) px(cx - hw, row - h + j, hw + 1, 1); else px(cx, row - h + j, hw + 1, 1);
-          if (snowy && j % 3 === 0) { x.fillStyle = Cs; px(cx - hw, row - h + j, hw * 2 + 1, 1); } }
-        i += 3 + (r() * 3 | 0); } }
-    // pole za łąką, w pasach
-    { let y = HOR + 2, k = 0, step = 1.5; while (y < H) { x.fillStyle = g(sea.field[k % 2], Math.max(0, .5 - (y - HOR) / 30), .9); px(0, y, W, Math.ceil(step)); y += Math.ceil(step); step *= 1.5; k++; } }
-    // dom sąsiada daleko na polu: ściana z jasnym bokiem, ciemny dach, komin; w nocy świeci okno
-    { const hx = 14, hy = HOR + 1, wall = gv('#b08a62', .5), roof = gv(sk === 'zima' || snowy ? '#e8ecf4' : '#3a4a7a', .5);
-      x.fillStyle = css(wall); px(hx, hy - 5, 9, 5); x.fillStyle = css(mix(wall, [0, 0, 0], .35)); px(hx + 6, hy - 5, 3, 5);
-      x.fillStyle = css(roof); px(hx - 1, hy - 6, 11, 1); px(hx, hy - 7, 9, 1); px(hx + 1, hy - 8, 7, 1); x.fillStyle = css(mix(roof, [0, 0, 0], .4)); px(hx - 1, hy - 5, 11, 1); px(hx + 6, hy - 10, 1, 3);
-      x.fillStyle = night > .4 && wx !== 'mgla' ? '#ffc070' : css(mix(wall, [20, 24, 40], .6)); px(hx + 2, hy - 3, 2, 2); }
-    // pagórek przed oknem: łąka z fakturą trawy (ukośne kreski w trzech odcieniach)
-    const hillTop = i => 92 + Math.round(-5 * Math.exp(-(((i - 62) / 30) ** 2)) + 2 * Math.sin(i * .09));
-    { const G = sea.grass.map(c => gv(c, 0, .88)); x.fillStyle = css(G[1]); for (let i = 0; i < W; i++) px(i, hillTop(i), 1, H - hillTop(i));
-      x.fillStyle = css(G[2]); for (let i = 0; i < W; i++) px(i, hillTop(i), 1, 1);
-      for (const [gx, a, b, cc] of GRASS) { const top = hillTop(gx | 0), yy = top + 1 + a * a * (H - top); const len = 1 + Math.round(a * 3); x.fillStyle = css(cc < .5 ? G[0] : G[2]);
-        for (let q = 0; q < len; q++) px(gx + q * (b < .5 ? 1 : -1) * .5, yy - q); }
-      if (snowy) { x.fillStyle = css(gv('#aab8d4', 0)); for (const [gx, a] of GRASS.slice(0, 60)) px(gx, hillTop(gx | 0) + 2 + a * 14, 3, 1); } }
-    // stary płot z żerdzi w perspektywie: od lewego dolnego rogu w głąb, słupki nierówne, jasny bok i cień, zimą czapki śniegu
-    { const r = rng(97), Cw = gv('#6a5038', 0), Cl = css(mix(Cw, [255, 235, 200], .25)), Cd = css(mix(Cw, [0, 0, 0], .45)), Cm = css(Cw), pts = [];
-      for (let k = 0; k < 7; k++) { const f = k / 6, px0 = -2 + f * 44 + (r() - .5) * 1.5, base = H - 4 - f * 18, h = 13 - f * 8 + (r() - .5) * 1.5, lean = (r() - .5) * 1.2; pts.push([px0, base, h, lean, 2 - (f > .55 ? 1 : 0)]); }
-      for (const rail of [.35, .75]) for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1]; if (k === 3 && rail > .5) continue;   // jedna żerdź odpadła
-        const y0 = a[1] - a[2] * rail, y1 = b[1] - b[2] * rail; x.fillStyle = Cd; line(a[0], y0 + 1, b[0], y1 + 1, 1); x.fillStyle = Cm; line(a[0], y0, b[0], y1, 1); }
-      for (const [p0, base, h, lean, w] of pts) { x.fillStyle = Cm; line(p0, base, p0 + lean, base - h, w); x.fillStyle = Cd; line(p0 + (ls < 0 ? w - 1 : 0), base, p0 + lean + (ls < 0 ? w - 1 : 0), base - h, 1);
-        if (w > 1) { x.fillStyle = Cl; line(p0 + (ls < 0 ? 0 : 1), base - 1, p0 + lean + (ls < 0 ? 0 : 1), base - h, 1); }
-        if (snowy || sk === 'zima' && snowy) { x.fillStyle = '#eef2fa'; px(p0 + lean, base - h - 1, w, 1); } } }
-    // drzewo na pagórku: gałęzie kołyszą się powoli (mocniej przy deszczu i burzy), przy ograniczeniu animacji stoją
-    const amp = RM ? 0 : wx === 'burza' ? .09 : wet || snowy ? .05 : .026, lean = RM ? 0 : wx === 'burza' ? .045 + Math.sin(t / 1300) * .035 : wet ? .018 : 0;
-    const bark = BARK.map(c => g(c, 0)), pos = [];
-    const bare = !sea.leaf, TX = 64, TY = hillTop(64) + 2;
-    for (let i = 0; i < TREE.length; i++) { const b = TREE[i], p = b.par < 0 ? { x: TX, y: TY, a: 0 } : pos[b.par];
-      if (!bare && b.d >= 5) { pos.push(p); continue; }   // z liśćmi: najcieńsze gałązki schowane w koronie
-      let a = p.a + b.ang + (b.d ? (Math.sin(t / (2600 / b.sp) + b.ph) * amp + lean) * (b.d / 5) : 0), xx = p.x, yy = p.y; const th = bare ? b.th : Math.max(1, b.th);
-      for (let s = 0; s < 3; s++) { const a2 = a + b.cv * (s - 1) * (bare ? 1 : .5), nx = xx + Math.sin(a2) * b.len / 3, ny = yy - Math.cos(a2) * b.len / 3; limb(xx, yy, nx, ny, Math.max(1, th - (s === 2 && th > 2 ? 1 : 0)), bark, ls);
-        if (snowy && b.d >= 1 && b.d <= 3 && Math.abs(Math.sin(a2)) > .45) { x.fillStyle = '#eef2fa'; line(xx, yy - th / 2 - .5, nx, ny - th / 2 - .5, 1); }
-        xx = nx; yy = ny; }
-      pos.push({ x: xx, y: yy, a: a + b.cv * (bare ? 1 : .5) }); }
-    // korzenie: rozszerzenie pnia u ziemi
-    x.fillStyle = bark[1]; px(TX - 5, TY - 2, 10, 2); px(TX - 7, TY - 1, 3, 1); px(TX + 4, TY - 1, 3, 1); x.fillStyle = bark[0]; px(ls < 0 ? TX + 2 : TX - 5, TY - 2, 3, 2);
-    // korona z kępek: najpierw cień wszystkich kępek, potem odcienie coraz jaśniejsze przesunięte ku światłu (bryła zamiast plamy)
-    if (!bare) { const C = sea.leaf.map(c => g(c, 0)), dens = sparse ? .55 : 1, cl = TREE.map((b, i) => b.clump ? [b, pos[i]] : null).filter(Boolean);
-      for (let lay = 0; lay < 4; lay++) { x.fillStyle = C[lay]; const sh = [0, 1, 2.4, 3.6][lay], rk = [1, .82, .58, .3][lay];
-        for (const [b, p] of cl) { const { R, P: Pp } = b.clump; for (const [i, j, q, v] of Pp) { if (v > dens + .1 && lay === 0) continue;
-          const rr = R * rk + (v - .5) * 2.2; const di = Math.hypot(i + ls * sh * -1, j + sh); if (di > rr) continue; if (lay === 3 && v > .35) continue; px(Math.round(p.x) + i, Math.round(p.y) + j); } } }
-      if (sea.bloom) { for (const [b, p] of cl) for (const [i, j, q, v] of b.clump.P) if (v < .045 && q < b.clump.R - 1) { x.fillStyle = sea.bloom[v < .02 ? 1 : 0]; px(Math.round(p.x) + i, Math.round(p.y) + j); } } }
-    // jesień: kilka liści spada spokojnie z wiatrem (bez ograniczenia animacji)
-    if (sk === 'jesien' && !RM) { const C = sea.leaf.map(c => g(c, 0)); for (const f of FALL) { const k = ((t / f.per) + f.ph) % 1, wind = wet ? 2 : 1;
-      x.fillStyle = C[f.c]; px(f.x0 + k * f.dr * wind + Math.sin(k * 12 + f.ph * 6) * 2, f.y0 + k * (H - f.y0 - 8)); } }
+    // wzgórza: dalsze jaśniejsze i bardziej niebieskie (perspektywa powietrzna)
+    x.fillStyle = g(sea.hill, 1.9, .7); for (let i = 0; i < W; i++) { const top = HOR - 12 - Math.round(3 * Math.sin(i * .05 + 2.2) + 2 * Math.sin(i * .13)); px(i, top, 1, HOR + 2 - top); }
+    x.fillStyle = g(sea.hill, 1.3, .7); for (let i = 0; i < W; i++) { const top = HOR - 8 - Math.round(3 * Math.sin(i * .07 + 1) + 1.5 * Math.sin(i * .19)); px(i, top, 1, HOR + 2 - top); }
+    // świerki w dwóch rzędach: piętra gałęzi (każde piętro szersze ku dołowi, ciemny spód piętra), jasny bok od słońca, czubek 1 px;
+    // pod rzędem pas lasu bez prześwitów; dalszy rząd mniejszy, jaśniejszy i bardziej niebieski; zimą śnieg na wierzchu pięter
+    const spruce = (cx, base, h, C, Cs) => { const tiers = Math.max(2, Math.round(h / 3.2)), th = h / tiers;
+      for (let j = 0; j < h; j++) { const ti = Math.min(tiers - 1, Math.floor(j / th)), f = (j - ti * th) / th, hw = Math.round(.4 + ti * 1.05 + f * 1.3), y = base - h + j;
+        x.fillStyle = C[1]; px(cx - hw, y, hw * 2 + 1, 1);
+        x.fillStyle = C[2]; if (ls < 0) px(cx - hw, y, Math.max(1, hw), 1); else px(cx + 1, y, Math.max(1, hw), 1);
+        if (f > .67 || j === h - 1) { x.fillStyle = C[0]; px(cx - hw, y, hw * 2 + 1, 1); }
+        if (Cs && f < .34 && j > 0) { x.fillStyle = Cs; px(cx - hw + (ls < 0 ? 0 : 1), y, hw * 2, 1); } } };
+    for (const [row, dep, seed, hmin, hvar, step] of [[HOR, .9, 41, 5, 3, 3.5], [HOR + 2, .45, 59, 7, 5, 5]]) { const r = rng(seed), C = sea.forest.map(c => g(c, dep, .3)), Cs = snowy || sk === 'zima' && wx !== 'deszcz' ? g('#eef2f8', dep * .5) : null;
+      x.fillStyle = C[0]; px(0, row - 1, W, 1);
+      let i = -2 + r() * 2; while (i < W + 4) { spruce(Math.round(i), row, hmin + (r() * hvar | 0), C, Cs); i += step + r() * 2.5; } }
+    // pole za łąką w pasach: im bliżej, tym pasy szersze i wyraźniejsze, daleko zlewają się z horyzontem
+    { const F0 = gv(sea.field[0], 0, .9), F1 = gv(sea.field[1], 0, .9); let k = 0, Z = 16;
+      while (true) { const y0 = HOR + 2 + Math.round(36 / Z) - 2, Zn = Z / 1.32, y1 = HOR + 2 + Math.round(36 / Zn) - 2; if (y0 >= H) break;
+        const near = Math.min(1, 6 / Z), base = k % 2 ? F1 : F0, col = mix(mix(F0, F1, .5), base, near);
+        x.fillStyle = css(mix(col, sky[2], Math.min(1, (Z / 16) * (.35 + fogK * .5)))); px(0, Math.max(HOR + 2, y0), W, Math.max(1, y1 - Math.max(HOR + 2, y0)));
+        Z = Zn; k++; if (Z < 1) break; } }
+    // dom sąsiada na polu, przed lasem: ściana z ciemnym bokiem, dach, komin; stoi na ziemi (pas cienia pod ścianą, bez prześwitu); w nocy świeci okno
+    { const hx = 13, hb = HOR + 4, wall = gv('#b08a62', .5), roof = gv(sk === 'zima' || snowy ? '#e8ecf4' : '#3a4a7a', .5), fld = gv(sea.field[0], .4, .9);
+      x.fillStyle = css(wall); px(hx, hb - 5, 9, 5); x.fillStyle = css(mix(wall, [0, 0, 0], .35)); px(ls < 0 ? hx + 6 : hx, hb - 5, 3, 5);
+      x.fillStyle = css(roof); px(hx - 1, hb - 6, 11, 1); px(hx, hb - 7, 9, 1); px(hx + 1, hb - 8, 7, 1); x.fillStyle = css(mix(roof, [0, 0, 0], .4)); px(hx - 1, hb - 5, 11, 1); px(hx + 6, hb - 10, 1, 3);
+      x.fillStyle = night > .4 && wx !== 'mgla' ? '#ffc070' : css(mix(wall, [20, 24, 40], .6)); px(hx + 2, hb - 3, 2, 2);
+      x.fillStyle = css(mix(fld, [0, 0, 0], .35)); px(hx - 1, hb, 11, 1); }
+    // pagórek przed oknem: łąka, jasny brzeg na grzbiecie i kępki trawy (ciemny cień u nasady, jasne źdźbła, akcent na czubkach)
+    const G = sea.grass.map(c => gv(c, 0, .88)), Gc = G.map(css);
+    { x.fillStyle = Gc[1]; for (let i = 0; i < W; i++) px(i, hillTop(i), 1, H - hillTop(i));
+      // płaty jaśniejszej i ciemniejszej trawy (gładki szum spłaszczony w poziomie, bez pojedynczych pikseli)
+      const Gl = css(mix(G[1], G[2], .45)), Gd = css(mix(G[1], G[0], .4));
+      for (let yy = 0; yy < H; yy++) for (let i = 0; i < W; i++) { if (yy <= hillTop(i) + 1) continue; const n = vnoise(i, yy * 2.2, 7 + (yy - 88) * .15);
+        if (n > .64) { x.fillStyle = Gl; px(i, yy); } else if (n < .3) { x.fillStyle = Gd; px(i, yy); } }
+      x.fillStyle = Gc[2]; for (let i = 0; i < W; i++) px(i, hillTop(i), 1, 1);
+      // cień drzewa na łące, po stronie przeciwnej słońcu
+      if (night < .7) { x.fillStyle = css(mix(G[1], G[0], .6)); const sx = TX - ls * 6, sy = hillTop(TX) + 6; for (let j = -1; j <= 2; j++) { const hw = Math.round(15 * Math.sqrt(1 - (j / 3) ** 2)); px(sx - hw, sy + j, hw * 2, 1); } }
+      for (const [tx, ty, sz, v] of TUFTS) { const top = hillTop(tx); if (ty < top + 2 || ty >= H) continue;
+        const far = Math.min(1, (ty - top) / 14), cB = mix(G[1], G[0], .35 + far * .5), cL = mix(G[1], G[2], .4 + far * .6), cT = mix(G[2], G[3], far);
+        if (snowy) { if (sz > 1 && v < .5) { x.fillStyle = css(gv('#b4c0d8', 0)); px(tx - sz, ty, sz * 2, 1); } continue; }   // w śniegu tylko płytkie zagłębienia
+        // kępka w kształcie V: środkowe źdźbło najwyższe, boczne krótsze i odchylone na zewnątrz
+        x.fillStyle = css(cB); px(tx - sz, ty + 1, sz * 2 + 1, 1);
+        const hh = sz + 1 + (v > .6 ? 1 : 0); x.fillStyle = css(cL); px(tx, ty - hh + 1, 1, hh);
+        for (const sd of [-1, 1]) { const hs = Math.max(1, hh - 1 - (sd > 0 && v < .3 ? 1 : 0)); for (let q = 0; q < hs; q++) px(tx + sd * (1 + (q * 2 >= hs ? 1 : 0) * (sz > 1 ? 1 : 0)), ty - q, 1, 1); }
+        x.fillStyle = css(cT); px(tx, ty - hh + 1, 1, 1); } }
+    // stary płot z żerdzi: słupki w perspektywie od lewego dolnego rogu aż pod drzewo, dwie żerdzie (górna i dolna), bez przerw;
+    // jasny wierzch żerdzi i bok słupka od słońca, ciemny spód; kępka trawy u nasady bliższych słupków, zimą czapki śniegu
+    { const Cw = WOOD.map(c => css(gv(c, 0))), Sn = '#eef2fa';
+      for (const rail of [.78, .4]) for (let k = 0; k < FENCE.length - 1; k++) { const a = FENCE[k], b = FENCE[k + 1], th = a.h > 11 ? 2 : 1;
+        const ax = a.x + a.lean * rail, bx = b.x + b.lean * rail, y0 = a.y - a.h * rail, y1 = b.y - b.h * rail;
+        x.fillStyle = Cw[1]; line(ax, y0, bx, y1, 1); if (th > 1) line(ax, y0 + 1, bx, y1 + (b.h > 11 ? 1 : 0), 1);
+        x.fillStyle = Cw[0]; line(ax, y0 + th, bx, y1 + (b.h > 11 ? th : 1), 1);
+        if (a.h > 6) { x.fillStyle = snowy ? Sn : Cw[2]; line(ax, y0 - (snowy ? 1 : 0), bx, y1 - (snowy ? 1 : 0), 1); } }
+      for (const p of FENCE) { const w = p.h > 10 ? 3 : p.h > 5 ? 2 : 1, x0 = Math.round(p.x - w / 2), top = Math.round(p.y - p.h);
+        for (let yy = top; yy <= Math.round(p.y); yy++) { const ox = Math.round(p.lean * (p.y - yy) / p.h); x.fillStyle = Cw[1]; px(x0 + ox, yy, w, 1);
+          if (w > 1) { x.fillStyle = Cw[0]; px(ls < 0 ? x0 + ox + w - 1 : x0 + ox, yy, 1, 1); x.fillStyle = Cw[2]; if (w > 2) px(ls < 0 ? x0 + ox : x0 + ox + w - 1, yy, 1, 1); } }
+        if (snowy) { x.fillStyle = Sn; px(x0 + Math.round(p.lean), top - 1, w, 1); }
+        else if (p.h > 7) { x.fillStyle = css(mix(G[1], G[2], .6)); px(x0 - 1, Math.round(p.y) - 1, 1, 2); px(x0 + w, Math.round(p.y) - 1, 1, 2); px(x0 + 1, Math.round(p.y) - 1, 1, 1); } } }
+    // drzewo (drzewo.js): masy korony kołyszą się w całości o pełne piksele, mocniej przy deszczu i burzy; przy ograniczeniu animacji stoją
+    { const TY = hillTop(TX) + 6, amp = RM ? 0 : wx === 'burza' ? 2.2 : wet || snowy ? 1.3 : .8, lean = RM ? 0 : wx === 'burza' ? 1 + Math.sin(t / 1300) * .8 : wet ? .3 : 0;
+      const buf = renderTree(TREE, { w: W, h: H, ox: TX, oy: TY, ls, kind: sea.kind, snow: snowy && sea.kind === 'bare' || snowy && sea.kind === 'sparse', alt: !!sea.alt, sway: { amp, lean, t } });
+      const col = []; (sea.leaf || []).forEach((c, i) => col[i + 1] = g(c, 0)); (sea.alt || []).forEach((c, i) => col[i + 16] = g(c, 0)); (sea.alt2 || []).forEach((c, i) => col[i + 21] = g(c, 0));
+      BARK.forEach((c, i) => col[i + 6] = g(c, 0)); if (sea.bloom) { col[10] = g(sea.bloom[0], 0); col[11] = g(sea.bloom[1], 0); } col[13] = g('#f0f4fc', 0);
+      for (let yy = 0; yy < H; yy++) { let i0 = 0; while (i0 < W) { const c = buf[yy * W + i0]; let i1 = i0 + 1; while (i1 < W && buf[yy * W + i1] === c) i1++; if (c) { x.fillStyle = col[c]; px(i0, yy, i1 - i0, 1); } i0 = i1; } }
+      // kępka trawy przed nasadą pnia
+      if (!snowy) { x.fillStyle = Gc[2]; px(TX - 4, TY - 1, 1, 1); px(TX - 2, TY - 2, 1, 2); px(TX + 3, TY - 1, 1, 1); x.fillStyle = Gc[3]; px(TX - 2, TY - 2, 1, 1); } }
+    // jesień: kilka liści (po 2 px) spada spokojnie z wiatrem (bez ograniczenia animacji)
+    if (sk === 'jesien' && !RM) { const C = sea.leaf.map(c => g(c, 0)); for (const f of FALL) { const k = ((t / f.per) + f.ph) % 1, wind = wet ? 2 : 1, fx = f.x0 + k * f.dr * wind + Math.sin(k * 12 + f.ph * 6) * 2, fy = f.y0 + k * (H - f.y0 - 8);
+      x.fillStyle = C[f.c]; px(fx, fy); x.fillStyle = C[f.c - 1]; px(fx + (Math.sin(k * 12 + f.ph * 6) > 0 ? 1 : -1), fy + 1); } }
     // pogoda: ukośne smugi deszczu, krople na szybie stoją i co jakiś czas jedna zjeżdża; śnieg płynie z lekkim bujaniem
     { const r = rng(3);
       if (wet) { x.fillStyle = night > .5 ? 'rgba(150,170,220,.55)' : 'rgba(210,220,240,.6)'; const sl = wx === 'burza' ? .5 : .35;
