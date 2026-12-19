@@ -20,10 +20,10 @@ const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 // palety pór: niebo [góra, środek, horyzont], zabarwienie ziemi (tint, siła tk) i światło w pokoju (otoczenie, światło z okna, poświata okna, paski na podłodze).
 // Noc ma te same wartości co dawny pokój (ciepłe, słabe światło z zewnątrz).
 const PAL = {
-  noc:    { sky: ['#03061a', '#0c1236', '#26204a'], tint: '#070b20', tk: .8, sun: '#e8e6cc', amb: '#2a3158', ambI: 1.25, key: '#ff9a60', keyI: .22, win: '#ffa060', winI: .5, beam: '#7a88c4', beamO: .13, blue: .3 },
-  swit:   { sky: ['#1c2c60', '#8a7cac', '#f2b4a0'], tint: '#7a6088', tk: .42, sun: '#fff0d0', amb: '#4a4a70', ambI: 1.35, key: '#ffc0a0', keyI: .4, win: '#ffc8b0', winI: .8, beam: '#ffd0b8', beamO: .14, blue: .22 },
-  dzien:  { sky: ['#2e62b8', '#5e9ad8', '#b4d6ea'], tint: '#ffffff', tk: 0, sun: '#fff6c8', amb: '#6a7898', ambI: 1.55, key: '#fff0d8', keyI: .55, win: '#fff2e0', winI: 1.0, beam: '#fff4dc', beamO: .2, blue: .15 },
-  zachod: { sky: ['#241a52', '#b2405a', '#ffa242'], tint: '#6a2a40', tk: .48, sun: '#ffd27a', amb: '#4a2c48', ambI: 1.35, key: '#ff7a40', keyI: .55, win: '#ff8048', winI: .95, beam: '#ff8a40', beamO: .26, blue: .2 },
+  noc:    { sky: ['#03061a', '#0c1236', '#26204a'], tint: '#070b20', tk: .8, sun: '#e8e6cc', amb: '#2a3158', ambI: 1.25, key: '#ff9a60', keyI: .22, win: '#ffa060', winI: .5, beam: '#7a88c4', beamO: .07, blue: .3 },
+  swit:   { sky: ['#1c2c60', '#8a7cac', '#f2b4a0'], tint: '#7a6088', tk: .42, sun: '#fff0d0', amb: '#4a4a70', ambI: 1.35, key: '#ffc0a0', keyI: .4, win: '#ffc8b0', winI: .8, beam: '#ffd0b8', beamO: .06, blue: .22 },
+  dzien:  { sky: ['#2e62b8', '#5e9ad8', '#b4d6ea'], tint: '#ffffff', tk: 0, sun: '#fff6c8', amb: '#6a7898', ambI: 1.55, key: '#fff0d8', keyI: .55, win: '#fff2e0', winI: 1.0, beam: '#fff4dc', beamO: .07, blue: .15 },
+  zachod: { sky: ['#241a52', '#b2405a', '#ffa242'], tint: '#6a2a40', tk: .48, sun: '#ffd27a', amb: '#4a2c48', ambI: 1.35, key: '#ff7a40', keyI: .55, win: '#ff8048', winI: .95, beam: '#ff8a40', beamO: .1, blue: .2 },
 };
 const COLS = ['amb', 'key', 'win', 'beam', 'sun', 'tint'], NUMS = ['ambI', 'keyI', 'winI', 'beamO', 'tk', 'blue'];
 const PX = Object.fromEntries(Object.entries(PAL).map(([k, p]) => [k, { ...p, sky: p.sky.map(hex), ...Object.fromEntries(COLS.map(c => [c, hex(p[c])])) }]));
