@@ -200,7 +200,7 @@ export function windowView(mkTex) {
           if (inX && yy > fy && yy <= fy + fh) { const d = yy - fy - 1, hc = hash2(i, 5);
             c = d === 0 ? (hc < .6 ? CL : mix(CB, CL, .4)) : hc < .35 ? CS : mix(CB, CS, d / fh * .8); }
           else if (inX && yy <= fy && yy >= FY0) { const q = fy - yy;
-            if (q < 3 && CR.ht > .5) { const hc = hash2(i, 13 + ((fy - q) >> 0) * 0 + Math.floor(q / 3)), ear = hc < .55;   // z przodu pionowe kłosy i źdźbła (jak w ref.)
+            if (q < 3 && CR.ht > .5) { const sw = wave ? Math.round(Math.sin(t * .0016 + i * .21) * .9) : 0, hc = hash2(i + sw, 13), ear = hc < .55;   // z przodu pionowe kłosy i źdźbła (jak w ref.)
               c = ear ? (q === 2 ? CL : q === 1 ? mix(CL, CB, .35) : CB) : (q === 2 ? CB : CS); }
             else { const len = q < 5 ? 2 : q < 8 ? 3 : 5, seg = Math.floor((i + (yy * 5) % 7) / len), hv = hash2(seg, yy * 3 + 1), k2 = Math.max(.3, 1 - q * .08);
               c = mix(CB, hv < .33 ? CS : hv > .66 ? CL : CB, k2); }
@@ -208,25 +208,29 @@ export function windowView(mkTex) {
             if (wave) { const wv = Math.sin(i * .19 - t * .0009 + q * .7) * Math.sin(i * .053 + t * .0004); if (wv > .5) c = mix(c, CL, (wv - .5) * 1.2 * CR.ht); }
             if (i + .5 - e0 < 1) c = GV; }   // trawiasty brzeg działki
           x.fillStyle = css(mix(c, sky[2], fa)); px(i, yy); }
-        Z = Zn; k++; if (Z < 1) break; } }
+        Z = Zn; k++; if (Z < 1) break; }
+      // kłosy na dalekim skraju łanu wystają ponad pole i lekko zasłaniają podstawę lasu; na wietrze (lato, wiosna) kołyszą się o piksel
+      if (CR.ht > .5) { const fa = Math.min(1, .35 + fogK * .5);
+        for (let i = FX0; i < W; i++) { const sw = wave ? Math.round(Math.sin(t * .0013 + i * .17) * .9) : 0, h = hash2(i + sw, 11), th = h < .3 ? 2 : h < .75 ? 1 : 0;
+          for (let j = 1; j <= th; j++) { x.fillStyle = css(mix(j === th ? CL : CB, sky[2], fa)); px(i, FY0 - j); } } } }
     // dom sąsiada (drewniany, jak w referencjach od autora): ściana z poziomych desek (ciemniejsze spoiny), narożne belki, cień pod okapem,
     // dach z gontu (jaśniejsza kalenica, okap wysunięty o 1 px), komin; ciemny bok od strony cienia; stoi na ziemi (pas cienia pod ścianą);
     // w nocy świeci okno; drzwi po lewej, do nich prowadzi ścieżka; dom stoi na prawo od płotka
     { const hx = Math.round(PXD) - 3, hb = HOR + 3, wall = gv('#a8784e', .5), roof = gv('#6a4632', .5), snowR = snowy ? gv('#e8ecf4', .5) : null, fld = gv(sea.field[0], .4, .9);
-      const dk = (c, k) => css(mix(c, [0, 0, 0], k)), sideX = ls < 0 ? hx + 6 : hx;
+      const dk = (c, k) => css(mix(c, [0, 0, 0], k)), sideX = ls < 0 ? hx + 6 : hx, LT = gv([255, 238, 205], .5);   // światło na domu w barwie pory (bez stałej bieli)
       for (let r = 0; r < 5; r++) { x.fillStyle = r === 1 || r === 3 ? dk(wall, .2) : css(wall); px(hx, hb - 5 + r, 9, 1); x.fillStyle = r === 1 || r === 3 ? dk(wall, .48) : dk(wall, .35); px(sideX, hb - 5 + r, 3, 1); }   // deski
       x.fillStyle = dk(wall, .42); px(hx, hb - 5, 1, 5); px(hx + 8, hb - 5, 1, 5);   // narożne belki
       x.fillStyle = dk(wall, .55); px(hx, hb - 5, 9, 1);   // cień pod okapem
       x.fillStyle = css(roof); px(hx - 1, hb - 6, 11, 1); px(hx, hb - 7, 9, 1); px(hx + 1, hb - 8, 7, 1);
       { x.fillStyle = dk(roof, .25); for (let k = 0; k < 11; k += 2) px(hx - 1 + k + 1, hb - 6, 1, 1); for (let k = 1; k < 9; k += 3) px(hx + k, hb - 7, 1, 1); }   // gont
-      x.fillStyle = css(mix(roof, [255, 240, 210], .25)); px(hx + 1, hb - 8, 7, 1);   // kalenica w świetle
+      x.fillStyle = css(mix(roof, LT, .18)); px(hx + 1, hb - 8, 7, 1);   // kalenica w świetle
       x.fillStyle = dk(roof, .45); px(ls < 0 ? hx + 7 : hx - 1, hb - 6, ls < 0 ? 3 : 2, 1);   // okap w cieniu
       if (snowR) { x.fillStyle = css(snowR); px(hx + 1, hb - 8, 7, 1); px(hx, hb - 7, 9, 1); px(hx - 1, hb - 6, 2, 1); px(hx + 9, hb - 6, 1, 1); }   // śnieg na dachu tylko przy śniegu
       // komin z cegły: 2 px, stoi na dachu (od kalenicy w górę), jaśniejsza czapka, bok w cieniu
       { const br = gv('#8a4a3a', .5); x.fillStyle = css(br); px(hx + 5, hb - 10, 2, 2); x.fillStyle = dk(br, .35); px(ls < 0 ? hx + 6 : hx + 5, hb - 10, 1, 2);
-        x.fillStyle = snowR ? css(snowR) : css(mix(br, [255, 230, 200], .25)); px(hx + 5, hb - 11, 2, 1); }
+        x.fillStyle = snowR ? css(snowR) : css(mix(br, LT, .15)); px(hx + 5, hb - 11, 2, 1); }
       x.fillStyle = night > .4 && wx !== 'mgla' ? '#ffc070' : css(mix(wall, [20, 24, 40], .6)); px(hx + 5, hb - 3, 2, 2);
-      if (!(night > .4 && wx !== 'mgla')) { x.fillStyle = css(mix(wall, [255, 240, 210], .2)); px(hx + 4, hb - 3, 1, 2); px(hx + 7, hb - 3, 1, 2); }   // rama okna
+      if (!(night > .4 && wx !== 'mgla')) { x.fillStyle = css(mix(wall, LT, .12)); px(hx + 4, hb - 3, 1, 2); px(hx + 7, hb - 3, 1, 2); }   // rama okna
       x.fillStyle = dk(wall, .65); px(hx + 2, hb - 3, 2, 3);   // drzwi
       x.fillStyle = dk(fld, .35); px(hx - 1, hb, 11, 1); }
     // pagórek przed oknem: łąka, jasny brzeg na grzbiecie i kępki trawy (ciemny cień u nasady, jasne źdźbła, akcent na czubkach)
