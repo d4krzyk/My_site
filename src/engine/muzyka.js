@@ -1,6 +1,6 @@
 // sekcja muzyki (Krzyk → muzyka): zinowa wyrwa, a za nią ciemny pokój PSX: telewizor z magnetowidem, kaseta na dywanie, pilot, okno z roletami.
 // Sterowanie klikiem w obiekt: kaseta wsuwa się do magnetowidu, magnetowid wysuwa kasetę, pilot zmienia klip, ekran telewizora powiększa się na cały kadr (Esc albo kolejny klik cofa).
-// Bez migających cząsteczek: kurz i losowe kreski na ekranie wyrzucone, zostają stałe paski światła i spokojny szum tylko na pustym ekranie.
+// Bez migających cząsteczek: kurz i losowe kreski na ekranie wyrzucone, zostaje stała plama światła z okna i spokojny szum tylko na pustym ekranie.
 import * as THREE from 'three';
 import { RM, loop } from './core';
 import { ps1, loadPSX } from './psx';
@@ -118,7 +118,7 @@ export function initMuzyka(host, A) {
   const P = ps1(room, lay.w, lay.h, { clear: 0x020308, fog: [3.2, 9] }), scene = P.scene, cam = P.cam; cam.fov = lay.fov; cam.near = .05; cam.far = 50; cam.updateProjectionMatrix();
   const R = rng(5);
   const tex = (w, h, fn, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = P.tex(c); if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; };
-  // tekstury: dywan z plamami, okrągły dywan, tapeta w pasy z zaciekami, drewno, miasto, rolety, paski światła, plakat
+  // tekstury: dywan z plamami, okrągły dywan, tapeta w pasy z zaciekami, drewno, rolety, plama światła z okna, plakat
   const carpet = tex(64, 64, (x, w, h) => { for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const weave = ((i >> 1) + (y >> 1)) % 2 ? 6 : -4, v = 22 + weave + (R() - .5) * 16; x.fillStyle = `rgb(${v * .78 | 0},${v * .74 | 0},${v * 1.18 | 0})`; x.fillRect(i, y, 1, 1); }
     for (let k = 0; k < 7; k++) { x.fillStyle = `rgba(0,0,0,${.15 + R() * .25})`; x.beginPath(); x.ellipse(R() * w, R() * h, 3 + R() * 10, 2 + R() * 7, R() * 3, 0, 7); x.fill(); } }, [6, 6]);
   const rug = tex(64, 64, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const d = Math.hypot(i - 32, y - 32) / 32; if (d > 1) continue; const ring = Math.floor(d * 6), v = (ring % 2 ? 44 : 28) + (R() - .5) * 12 + (((i >> 1) + (y >> 1)) % 2 ? 4 : 0), red = ring === 1 || ring === 4;
@@ -132,7 +132,11 @@ export function initMuzyka(host, A) {
   const okno = windowView(c => P.tex(c));
   // rolety podniesione: listwy zwinięte w pakiet u góry, niżej odsłonięta szyba
   const blindTex = tex(16, 64, (x, w, h) => { x.clearRect(0, 0, w, h); for (let y = 0; y < 21; y += 3) { x.fillStyle = '#4a423c'; x.fillRect(0, y, w, 3); x.fillStyle = '#6e655c'; x.fillRect(0, y, w, 1); x.fillStyle = '#1c1814'; x.fillRect(0, y + 2, w, 1); } x.fillStyle = '#2a2420'; x.fillRect(0, 20, w, 2); });
-  const beamTex = tex(8, 64, (x, w, h) => { for (let y = 0; y < h; y++) { x.fillStyle = (y % 8) < 4 ? 'rgba(255,255,255,1)' : 'rgba(0,0,0,0)'; x.fillRect(0, y, w, 1); } });
+  // plama światła z okna: dwie szyby przedzielone szprosem (jak w widoku za oknem), brzegi o teksel ciemniejsze (miękki półcień), u góry wąski cień pakietu rolet;
+  // v = 0 to dolna krawędź szyby, v = 1 górna (pod zwiniętymi roletami)
+  const beamTex = tex(48, 32, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(255,255,255,.45)'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.fillRect(1, 2, w - 2, h - 3);
+    x.clearRect(w / 2 - 1, 0, 2, h); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(w / 2 - 2, 0, 1, h); x.fillRect(w / 2 + 1, 0, 1, h);   // szpros
+    x.clearRect(0, 0, w, 1); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(0, 1, w, 1); });   // cień pakietu rolet
   const disc = tex(32, 32, (x, w, h) => { const g = x.createRadialGradient(16, 16, 1, 16, 16, 15); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(220,235,255,.55)'); g.addColorStop(1, 'rgba(220,235,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
   const poster = tex(32, 48, (x, w, h) => { x.fillStyle = '#1a1418'; x.fillRect(0, 0, w, h); x.fillStyle = '#5a1018'; x.fillRect(2, 2, w - 4, h - 4); x.fillStyle = '#14090a'; x.beginPath(); x.arc(16, 20, 9, 0, 7); x.fill(); x.fillStyle = '#d9cdb0'; x.fillRect(10, 16, 4, 3); x.fillRect(18, 16, 4, 3); x.fillRect(12, 26, 8, 2); x.fillRect(5, 38, 22, 2); x.fillRect(8, 42, 16, 1); });
   const box = (w, h, d, m, x0, y0, z0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, 2, 2, 2), m); b.position.set(x0, y0, z0); scene.add(b); return b; };
@@ -151,9 +155,14 @@ export function initMuzyka(host, A) {
   const frM = P.mat({ map: wood, color: 0x7a7a7a });
   box(WW + .12, .07, .07, frM, WX, WY + WH / 2 + .03, -1.66); box(WW + .12, .07, .07, frM, WX, WY - WH / 2 - .03, -1.66); box(.07, WH + .1, .07, frM, WX - WW / 2 - .03, WY, -1.66); box(.07, WH + .1, .07, frM, WX + WW / 2 + .03, WY, -1.66); box(WW + .2, .04, .14, frM, WX, WY - WH / 2 - .08, -1.62);
   const blindM = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH * .97), P.mat({ map: blindTex, transparent: true, alphaTest: .1, side: THREE.DoubleSide })); blindM.position.set(WX, WY + WH * .015, -1.65); scene.add(blindM);
-  const bMat = o => addBasic({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: o, color: 0xffa868 });
-  const fS = new THREE.Mesh(new THREE.PlaneGeometry(.95, 1.5), bMat(.1)); fS.rotation.x = -Math.PI / 2; fS.rotation.z = -.5; fS.position.set(.95, FY + .004, -.55); scene.add(fS);
-  const wS = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.2), bMat(.09)); wS.rotation.y = -Math.PI / 2; wS.position.set(2.69, FY + 1.1, -.3); scene.add(wS);
+  // światło z okna przy podniesionych roletach: jedna plama w kształcie szyb na podłodze, rzut równoległy odsłoniętej szyby (pod pakietem listew)
+  // wzdłuż kierunku światła z okna (z góry, w głąb pokoju i trochę w lewo, więc nie wchodzi na łóżko); dawne paski jak od listew żaluzji usunięte
+  const LD = new THREE.Vector3(-.26, -.8, 1), GT = WY + WH / 2 - WH * .97 * 22 / 64, GB = WY - WH / 2;   // GT: dolny brzeg pakietu rolet
+  const onFloor = (x0, y0) => [x0 - LD.x / LD.y * y0, FY + .004, -1.69 - LD.z / LD.y * y0];
+  const beamG = new THREE.BufferGeometry();
+  beamG.setAttribute('position', new THREE.Float32BufferAttribute([...onFloor(WX - WW / 2, GB), ...onFloor(WX + WW / 2, GB), ...onFloor(WX + WW / 2, GT), ...onFloor(WX - WW / 2, GT)], 3));
+  beamG.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); beamG.setIndex([0, 2, 1, 0, 3, 2]);   // rzut równoległy: odwzorowanie afiniczne, bez zniekształceń
+  const fS = new THREE.Mesh(beamG, addBasic({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .1, color: 0xffa868, side: THREE.DoubleSide })); scene.add(fS);
   // plakat
   const pl = new THREE.Mesh(new THREE.PlaneGeometry(.4, .6), P.mat({ map: poster })); pl.position.set(.05, 1.5, -1.68); pl.rotation.z = .04; scene.add(pl);
   // kable z listwą zasilającą za telewizorem i łóżko pod oknem (meble.js); łóżka nie ma w pionowym układzie telefonu
@@ -407,8 +416,7 @@ export function initMuzyka(host, A) {
         if (!crtSrc || !crt.draw(crtSrc[0], t, bb.width * d, zoom, crtSrc[1], bb.height * d)) crt.draw(ovTv.c, t, bb.width * d, zoom, null, bb.height * d); }
       glowL.intensity = scr; scrGlow.material.opacity = .12 + scr * .14;
       const Lw = okno.tick(t); ambL.color.setHex(Lw.amb); ambL.intensity = Lw.ambI; cityL.color.setHex(Lw.key); cityL.intensity = Lw.keyI; winL.color.setHex(Lw.win); blueL.intensity = Lw.blue;
-      fS.material.color.setHex(Lw.beam); wS.material.color.setHex(Lw.beam);
-      fS.material.opacity = Lw.beamO * (1 + Math.sin(t / 1700) * .15); wS.material.opacity = Lw.beamO * .9 * (1 + Math.sin(t / 2300) * .22); winL.intensity = Lw.winI * (1 + Math.sin(t / 3100) * .16); beamTex.offset.y = Math.sin(t / 4200) * .03;
+      fS.material.color.setHex(Lw.beam); fS.material.opacity = Lw.beamO * .75; winL.intensity = Lw.winI;   // stałe światło, bez pulsowania
       if (r0 >= 0) { const re = t - r0, up = re < 400 ? re / 400 : re < 750 ? 1 : 1 - (re - 750) / 450, u = clamp(up, 0, 1), eu = u * u * (3 - 2 * u);
         rem.position.lerpVectors(remRest, remUp, eu); rem.quaternion.copy(qRest).slerp(aimQ(), eu);
         if (re > 480 && state === 'play' && !rem.userData.sw) { rem.userData.sw = 1; clip = (clip + 1) % clipN(); playClip(clip); stopHiss(); V.switchNoise(); bootMs = 700; state = 'boot'; st0 = t; }
