@@ -467,7 +467,8 @@ body:has(.maszyn){background:#000}   /* bez niebieskiej poświaty u góry: tło 
 /* sekcja muzyki: pokój PSX w wyrwie wyciętej wprost w tle strony (engine/muzyka); bez tektury i bez własnego tła, dookoła widać prawdziwe tło */
 .k-sub.k-muzyka{display:block;background:none;box-shadow:none;transform:none;padding-left:0;padding-right:0;min-height:0}
 .k-sub.k-muzyka::before,.k-sub.k-muzyka::after{display:none}
-.mu-host{position:relative;width:100%;aspect-ratio:16/10;margin:8px 0 4px;container-type:inline-size}
+/* pokój zawsze mieści się w wysokości okna (niski laptop: 1366×650 z paskami przeglądarki), żeby przystanek przewijania pokazał go w całości */
+.mu-host{position:relative;width:min(100%,calc((100vh - 28px) * 1.6));aspect-ratio:16/10;margin:8px auto 4px;container-type:inline-size}
 .mu-view{position:absolute;inset:0;background:#020308}
 .mu-view canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 .mu-room{image-rendering:pixelated;z-index:1}
@@ -481,7 +482,7 @@ body:has(.maszyn){background:#000}   /* bez niebieskiej poświaty u góry: tło 
 .k-sub.k-muzyka{padding-top:0}
 .k-sub.k-persony{padding-top:14px}
 /* telefon: wariant „dwa piętra”: pionowa scena, telewizor u góry, dywan z kasetą i pilotem pod nim */
-@media (max-width:700px){.kp-part{min-height:46svh}.mu-host{aspect-ratio:288/480;margin-top:6px}}
+@media (max-width:700px){.kp-part{min-height:46svh}.mu-host{width:min(100%,calc((100svh - 16px) * .6));aspect-ratio:288/480;margin-top:6px}}
 
 /* ikonka dźwięku w lewym dolnym rogu (components/SoundIcon): oscyloskop, pod nim „dźwięk" i „wł/wył" */
 .snd-icon{all:unset;cursor:pointer;position:fixed;left:12px;bottom:10px;z-index:55;display:grid;justify-items:center;gap:1px;font-family:var(--f-dos);line-height:1;color:#8f94a6;-webkit-tap-highlight-color:transparent}
