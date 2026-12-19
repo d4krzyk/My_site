@@ -86,7 +86,33 @@ export function bed({ P, scene, x0 }) {
   bx(BW - .03, .14, L - .07, sheetM, CX, top - .07, CZ);
   // kołdra: siatka 6×9, zwisa po lewej krawędzi i ostatnim rzędem przez brzeg materaca w nogach, fałdy jako przesunięte wierzchołki (kanciaste trójkąty)
   const qc = [30, 33, 56];   // ciemny granat
-  const qTex = cv(16, 16, (x, w, h) => { for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const k = .88 + R() * .12 - ((i + y) % 8 === 0 ? .1 : 0); x.fillStyle = `rgb(${qc[0] * k | 0},${qc[1] * k | 0},${qc[2] * k | 0})`; x.fillRect(i, y, 1, 1); } });
+  // tekstura kołdry 160 (u: szerokość) × 80 (v: długość): w kadrze pokoju widać prawie tylko zwis z lewego boku (u od 0 do ok. 0,17, v od 0 do ok. 0,8),
+  // który zajmuje ok. 35–60 × 100 pikseli renderu, więc tam teksel ≈ 1,5 piksela renderu i gwiazdka z kilku tekseli zostaje czytelną sylwetką
+  // (przy tekselu ≈ pikselu renderu i ramionach po 1 px kształty się rwały)
+  const QW = 160, QH = 80, base = [];
+  for (let y = 0; y < 16; y++) for (let i = 0; i < 16; i++) base.push(.88 + R() * .12 - ((i + y) % 8 === 0 ? .1 : 0));   // dawny szum 16×16 (ta sama kolejność losowania)
+  // gwiazdki: wzory w układzie ekranu (wiersz 0 u góry); 'o' ciemniejszy złoty koniec ramienia, 'x' złoto, '+' jasny środek
+  const STAR = {
+    big: ['...o...', '...x...', 'oxx+xxo', '.xx+xx.', '..xxx..', '.xx.xx.', '.o...o.'],   // pięcioramienna
+    mid: ['...o...', '...x...', '..x+x..', 'ox+++xo', '..x+x..', '...x...', '...o...'],   // czteroramienny błysk z grubszym środkiem
+    spark: ['.x.', 'x+x', '.x.'],
+    dot: ['x'] };
+  const GOLD = { o: [116, 86, 36], x: [196, 150, 60], '+': [246, 214, 128] };
+  // zwis z lewego boku: [wzór, x wzdłuż kołdry (v w tekselach), y od brzegu materaca w dół zwisu (u w tekselach)]; zwis ma ok. 26 tekseli wysokości, w kadrze widać v do ok. 64
+  const SIDE = [['big', 10, 8], ['spark', 20, 17], ['mid', 29, 5], ['dot', 25, 22], ['big', 42, 14], ['dot', 36, 4], ['spark', 51, 5], ['dot', 49, 22],
+    ['mid', 60, 18], ['dot', 67, 8], ['spark', 72, 21]];
+  // wierzch: [wzór, v, u od brzegu materaca w głąb łóżka]; teksel u jest tu ok. 3× krótszy niż v, więc piksel wzoru ma 2 teksele w u (gwiazdka nie jest rozciągnięta)
+  const TOP = [['spark', 6, 9], ['spark', 14, 30], ['mid', 9, 52], ['dot', 4, 40], ['spark', 22, 12], ['big', 27, 42], ['dot', 19, 60], ['mid', 34, 20],
+    ['dot', 31, 4], ['spark', 41, 56], ['big', 47, 26], ['dot', 44, 10], ['mid', 55, 50], ['spark', 58, 14], ['dot', 52, 38], ['big', 66, 36], ['dot', 64, 58], ['spark', 69, 8]];
+  const UT = 25, starPx = [];   // UT: teksel u przy brzegu materaca; na zwisie ekranowe „w dół” to malejące u, na wierzchu rosnące
+  const put = (P0, at) => { const h = P0.length, w = P0[0].length; P0.forEach((row, r) => [...row].forEach((ch, c) => { if (GOLD[ch]) at(r - (h >> 1), c - (w >> 1), GOLD[ch]); })); };
+  SIDE.forEach(([k, sx, sy]) => put(STAR[k], (r, c, col) => starPx.push([UT - (sy + r), sx + c, col])));
+  TOP.forEach(([k, sx, sy]) => put(STAR[k], (r, c, col) => { const i = UT + 4 + (sy + r) * 2; if (i < QW - 4) starPx.push([i, sx + c, col], [i + 1, sx + c, col]); }));
+  const qTex = cv(QW, QH, (x, w, h) => { for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const k = base[((y * 16 / h) | 0) * 16 + ((i * 16 / w) | 0)];
+      x.fillStyle = `rgb(${qc[0] * k | 0},${qc[1] * k | 0},${qc[2] * k | 0})`; x.fillRect(i, y, 1, 1); }
+    starPx.forEach(([i, y, c]) => { x.fillStyle = `rgb(${c})`; x.fillRect(i, y, 1, 1); }); });
+  // lekka poświata tylko na gwiazdkach (emissiveMap), żeby w nocy nie ginęły; bez migania
+  const qEm = cv(QW, QH, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); starPx.forEach(([i, y, c]) => { x.fillStyle = `rgb(${c.map(v => v * .8 | 0)})`; x.fillRect(i, y, 1, 1); }); });
   const NX = 6, NZ = 9, hang = .16, qz0 = ZH + .5, qz1 = ZH + L - .03, qg = new THREE.PlaneGeometry(1, 1, NX, NZ), pa = qg.attributes.position;
   for (let i = 0; i < pa.count; i++) { const u = pa.getX(i) + .5, v = .5 - pa.getY(i), ix = Math.round(u * NX), iz = Math.round(v * NZ);
     const x = X0 - hang + u * (BW + hang - .02), onTop = x >= X0, foot = iz === NZ, z = foot ? qz1 + .012 : qz0 + iz / (NZ - 1) * (qz1 - qz0), f = onTop ? 0 : 1 - (x - (X0 - hang)) / hang;
@@ -95,9 +121,11 @@ export function bed({ P, scene, x0 }) {
     else if (onTop && ix > 0 && ix < NX) y += (Math.sin(iz * 2.1 + ix * 1.3) * .5 + .5) * .035 + R() * .012;   // fałdy
     if (iz === 0 && onTop) y += .015;                                                                      // wywinięty brzeg przy poduszce
     const dz = onTop ? 0 : Math.sin(iz * 2.6) * .05 * f;                                                   // fale na zwisie
-    pa.setXYZ(i, Math.max(x, X0 - .03) - .015 * f, y, z + dz + (ix === 0 ? (R() - .5) * .04 : 0)); }
+    const jz = dz + (ix === 0 ? (R() - .5) * .04 : 0);
+    pa.setXYZ(i, Math.max(x, X0 - .03) - .015 * f, y, z + jz);
+    if (!foot) qg.attributes.uv.setY(i, 1 - (iz + jz / (qz1 - qz0) * (NZ - 1)) / NZ); }   // wzór idzie za długością łóżka, a nie za falami zwisu (inaczej gwiazdki się ścinały)
   qg.computeVertexNormals();
-  add(qg, P.mat({ map: qTex, side: THREE.DoubleSide }));
+  add(qg, P.mat({ map: qTex, emissiveMap: qEm, emissive: 0xffffff, emissiveIntensity: .35, side: THREE.DoubleSide }));
   // biały wywinięty pas prześcieradła nad kołdrą
   const fold = bx(BW - .04, .015, .08, sheetM, CX + .01, top + .052, qz0 - .02); fold.rotation.x = -.15;
   // poduszka: zaokrąglona bryła low poly (sfera 10×6 przerobiona na „poduszkowy” kształt: zaokrąglone narożniki, pękaty środek,
