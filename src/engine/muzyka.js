@@ -7,6 +7,7 @@ import { ps1, loadPSX } from './psx';
 import { soundOn } from '../lib/sound';
 import * as V from './vhssound';
 import { crtScreen } from './crt';
+import { windowView } from './okno';
 
 // dwa układy sceny: komputer (poziomo 16:10) i telefon (pionowo: telewizor u góry, dywan z kasetą i pilotem pod nim, wariant „dwa piętra”)
 const PHONE = () => matchMedia('(max-width:700px)').matches;
@@ -87,9 +88,10 @@ export function initMuzyka(host, A) {
     for (let k = 0; k < 9; k++) { x.fillStyle = `rgba(8,6,4,${.15 + R() * .2})`; x.fillRect(R() * w, 0, 1 + R() * 2, h * (.2 + R() * .8)); }
     for (let k = 0; k < 5; k++) { x.fillStyle = 'rgba(40,28,14,.22)'; x.beginPath(); x.arc(R() * w, R() * h, 4 + R() * 9, 0, 7); x.fill(); } x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, h - 10, w, 10); }, [5, 1.4]);
   const wood = tex(32, 32, (x, w, h) => { for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const v = 22 + Math.sin(y * .9 + Math.sin(i * .3) * 2) * 4 + (R() - .5) * 7; x.fillStyle = `rgb(${v * 1.25 | 0},${v * .85 | 0},${v * .6 | 0})`; x.fillRect(i, y, 1, 1); } });
-  const city = tex(64, 64, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a1230'); g.addColorStop(.55, '#2c2040'); g.addColorStop(1, '#a85a32'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    for (let b = 0; b < 10; b++) { const bx = b * 6 + (R() * 3 | 0), bh = 14 + R() * 34; x.fillStyle = '#05060c'; x.fillRect(bx, h - bh, 6, bh); for (let k = 0; k < 18; k++) if (R() < .5) { x.fillStyle = R() < .65 ? '#ffbc66' : R() < .5 ? '#9fd0ff' : '#ff6a8a'; x.fillRect(bx + 1 + (R() * 4 | 0), h - bh + 2 + (R() * (bh - 4) | 0), 1, 1); } } });
-  const blindTex = tex(16, 64, (x, w, h) => { x.clearRect(0, 0, w, h); for (let y = 0; y < h; y += 4) { const br = (y === 28 || y === 32) ? 1 : 0; x.fillStyle = '#4a423c'; x.fillRect(0, y + br, w, 3); x.fillStyle = '#6e655c'; x.fillRect(0, y + br, w, 1); x.fillStyle = '#1c1814'; x.fillRect(0, y + 2 + br, w, 1); } x.fillStyle = '#2a2420'; x.fillRect(0, h - 3, w, 3); });
+  // widok za oknem (okno.js): wieś, drzewo, pora dnia i pogoda; tekstura przerysowuje się sama w pętli
+  const okno = windowView(c => P.tex(c));
+  // rolety podniesione: listwy zwinięte w pakiet u góry, niżej odsłonięta szyba
+  const blindTex = tex(16, 64, (x, w, h) => { x.clearRect(0, 0, w, h); for (let y = 0; y < 21; y += 3) { x.fillStyle = '#4a423c'; x.fillRect(0, y, w, 3); x.fillStyle = '#6e655c'; x.fillRect(0, y, w, 1); x.fillStyle = '#1c1814'; x.fillRect(0, y + 2, w, 1); } x.fillStyle = '#2a2420'; x.fillRect(0, 20, w, 2); });
   const beamTex = tex(8, 64, (x, w, h) => { for (let y = 0; y < h; y++) { x.fillStyle = (y % 8) < 4 ? 'rgba(255,255,255,1)' : 'rgba(0,0,0,0)'; x.fillRect(0, y, w, 1); } });
   const disc = tex(32, 32, (x, w, h) => { const g = x.createRadialGradient(16, 16, 1, 16, 16, 15); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(220,235,255,.55)'); g.addColorStop(1, 'rgba(220,235,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
   const poster = tex(32, 48, (x, w, h) => { x.fillStyle = '#1a1418'; x.fillRect(0, 0, w, h); x.fillStyle = '#5a1018'; x.fillRect(2, 2, w - 4, h - 4); x.fillStyle = '#14090a'; x.beginPath(); x.arc(16, 20, 9, 0, 7); x.fill(); x.fillStyle = '#d9cdb0'; x.fillRect(10, 16, 4, 3); x.fillRect(18, 16, 4, 3); x.fillRect(12, 26, 8, 2); x.fillRect(5, 38, 22, 2); x.fillRect(8, 42, 16, 1); });
@@ -103,9 +105,9 @@ export function initMuzyka(host, A) {
   const back = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.8, 32, 10), P.mat({ map: wall })); back.position.set(.4, FY + 1.4, -1.7); scene.add(back);
   const rightW = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.8, 20, 10), P.mat({ map: wall })); rightW.rotation.y = -Math.PI / 2; rightW.position.set(2.7, FY + 1.4, .6); scene.add(rightW);
   const leftW = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.8, 20, 10), P.mat({ map: wall })); leftW.rotation.y = Math.PI / 2; leftW.position.set(-1.9, FY + 1.4, .6); scene.add(leftW);
-  // okno z roletami po prawej, światło miasta
-  const WX = 1.3, WY = FY + 1.3, WW = .9, WH = 1.05;
-  const cityP = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), addBasic({ map: city })); cityP.position.set(WX, WY, -1.69); scene.add(cityP);
+  // okno z roletami po prawej (obniżone, żeby niebo nie chowało się pod brzegiem wyrwy), za nim wieś
+  const WX = 1.3, WY = FY + 1.2, WW = .9, WH = 1.05;
+  const cityP = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), addBasic({ map: okno.tex })); cityP.position.set(WX, WY, -1.69); scene.add(cityP);
   const frM = P.mat({ map: wood, color: 0x7a7a7a });
   box(WW + .12, .07, .07, frM, WX, WY + WH / 2 + .03, -1.66); box(WW + .12, .07, .07, frM, WX, WY - WH / 2 - .03, -1.66); box(.07, WH + .1, .07, frM, WX - WW / 2 - .03, WY, -1.66); box(.07, WH + .1, .07, frM, WX + WW / 2 + .03, WY, -1.66); box(WW + .2, .04, .14, frM, WX, WY - WH / 2 - .08, -1.62);
   const blindM = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH * .97), P.mat({ map: blindTex, transparent: true, alphaTest: .1, side: THREE.DoubleSide })); blindM.position.set(WX, WY + WH * .015, -1.65); scene.add(blindM);
@@ -119,8 +121,8 @@ export function initMuzyka(host, A) {
   cable([[-.25, .05, -.26], [-.4, .01, -.7], [-.55, .012, -1.2], [-.7, .2, -1.67], [-.7, .28, -1.68]], .009, 0x0c0c10);
   cable([[.15, .05, -.3], [.3, .012, -.8], [-.05, .012, -1.3], [-.68, .3, -1.68]], .007, 0x1a1210);
 
-  // światło: bardzo słabe otoczenie, światło miasta z okna, poświata ekranu
-  scene.add(new THREE.AmbientLight(0x2a3158, 1.25));
+  // światło: otoczenie i światło z okna w barwie pory dnia i pogody (okno.js; noc jak dawniej: bardzo słabe, ciepłe), poświata ekranu
+  const ambL = new THREE.AmbientLight(0x2a3158, 1.25); scene.add(ambL);
   const cityL = new THREE.DirectionalLight(0xff9a60, .22); cityL.position.set(2, 1.2, -2); scene.add(cityL);
   const blueL = new THREE.DirectionalLight(0x5a78ff, .3); blueL.position.set(-2, 1.5, 2); scene.add(blueL);
   const winL = new THREE.PointLight(0xffa060, .5, 3.6, 1.5); winL.position.set(WX, WY, -1.2); scene.add(winL);
@@ -157,7 +159,7 @@ export function initMuzyka(host, A) {
   fetch(A.clips).then(r => r.json()).then(d => { CLIPS = (d.clips || []).filter(c => c.f).map((c, i) => ['KLIP ' + String(i + 1).padStart(2, '0'), c.title.replace(/^krzyk\s*[-–]\s*/i, '').toUpperCase(), new URL(c.f, new URL(A.clips, location.href)).href]); }).catch(() => {});
 
   let alive = true;
-  const off = () => { alive = false; stopHiss(); removeEventListener('krzyk-sound', onSnd); try { if (yt) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
+  const off = () => { alive = false; okno.stop(); stopHiss(); removeEventListener('krzyk-sound', onSnd); try { if (yt) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
   const onKey = e => { if (e.key === 'Escape') { zin = false; zrem = false; } };
   let zin = false, zrem = false, zr = 0;   // zin: powiększony telewizor, zrem: powiększony pilot (z przyciskami)
   const tv = new THREE.Group(), vcr = new THREE.Group(), cas = new THREE.Group(), rem = new THREE.Group();
@@ -304,7 +306,9 @@ export function initMuzyka(host, A) {
           vfd((ytState === 2 ? 'II ' : '►') + fmt(yt && yt.getCurrentTime ? yt.getCurrentTime() : ts / 1000)); scr = 1.1; } }
       if (yt && yt.cv.style.visibility !== ytWrap.style.visibility) yt.cv.style.visibility = ytWrap.style.visibility;   // płótno filtra leżące płasko poza nakładką chowa się razem z filmem
       glowL.intensity = scr; scrGlow.material.opacity = .12 + scr * .14;
-      fS.material.opacity = .1 + Math.sin(t / 1700) * .015; wS.material.opacity = .09 + Math.sin(t / 2300) * .02; winL.intensity = .5 + Math.sin(t / 3100) * .08; beamTex.offset.y = Math.sin(t / 4200) * .03;
+      const Lw = okno.tick(t); ambL.color.setHex(Lw.amb); ambL.intensity = Lw.ambI; cityL.color.setHex(Lw.key); cityL.intensity = Lw.keyI; winL.color.setHex(Lw.win); blueL.intensity = Lw.blue;
+      fS.material.color.setHex(Lw.beam); wS.material.color.setHex(Lw.beam);
+      fS.material.opacity = Lw.beamO * (1 + Math.sin(t / 1700) * .15); wS.material.opacity = Lw.beamO * .9 * (1 + Math.sin(t / 2300) * .22); winL.intensity = Lw.winI * (1 + Math.sin(t / 3100) * .16); beamTex.offset.y = Math.sin(t / 4200) * .03;
       if (r0 >= 0) { const re = t - r0, up = re < 400 ? re / 400 : re < 750 ? 1 : 1 - (re - 750) / 450, u = clamp(up, 0, 1), eu = u * u * (3 - 2 * u);
         rem.position.lerpVectors(remRest, remUp, eu); rem.quaternion.copy(qRest).slerp(aimQ(), eu);
         if (re > 480 && state === 'play' && !rem.userData.sw) { rem.userData.sw = 1; clip = (clip + 1) % clipN(); playClip(clip); stopHiss(); V.loadWhirr(.6, 0); V.drumSpin(.1); state = 'boot'; st0 = t; }
