@@ -9,33 +9,50 @@ export const vnoise = (x, y, sc) => { const fx = x / sc, fy = y / sc, ix = Math.
   const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1); return a + (b - a) * s(u) + (c - a) * s(v) + (a - b - c + d) * s(u) * s(v); };
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
+// obrys korony (środek i półosie, względem podstawy pnia): spłaszczona elipsa, szersza niż wyższa, z dodatkowym płatem liści
+// wysuniętym w lewo (w stronę pochylenia drzewa)
+export const CROWN = { c: [-3, -38], r: [24, 15], lobe: { c: [-23, -34], r: [11, 8.5] } };
+// współrzędne bryły do cieniowania: jedna gładka bryła dla całej korony, po lewej rozciągnięta na płat (bez osobnego, ciemnego brzegu płata)
+const crownUV = (x, y) => { const L = CROWN.lobe, ext = CROWN.c[0] - (L.c[0] - L.r[0]) - 2;
+  if (x >= CROWN.c[0]) return [(x - CROWN.c[0]) / CROWN.r[0], (y - CROWN.c[1]) / CROWN.r[1]];
+  const t = Math.min(1, (CROWN.c[0] - x) / ext), k = t * t * (3 - 2 * t), cy = CROWN.c[1] + (L.c[1] - CROWN.c[1]) * k, ry = CROWN.r[1] + (L.r[1] + 2 - CROWN.r[1]) * k;
+  return [(x - CROWN.c[0]) / ext, (y - cy) / ry]; };   // płat ma własny pion światła: jego wierzch też jest jasny
+
+// faktura listowia: drobne kiście liści (komórki Voronoi ok. 3,4 px, każda jak mała kulka: jaśniejsza od słońca, ciemniejsza po drugiej
+// stronie, ciemniejsza szczelina między kiściami po stronie cienia), liczona we współrzędnych drzewa, więc przy kołysaniu jedzie z masą
+const leafTex = (x, y, lx, ly) => { const S = 3.4, gx = Math.floor(x / S), gy = Math.floor(y / S); let d1 = 1e9, d2 = 1e9, bx = 0, by = 0;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = (gx + i + .15 + hash(gx + i, gy + j) * .7) * S, cy = (gy + j + .15 + hash(gy + j + 31, gx + i + 7) * .7) * S, d = (x - cx) ** 2 + (y - cy) ** 2;
+    if (d < d1) { d2 = d1; d1 = d; bx = x - cx; by = y - cy; } else if (d < d2) d2 = d; }
+  const R = S * .75, dot = (bx * lx + by * ly) / R, gap = Math.sqrt(d2) - Math.sqrt(d1) < .7;
+  return Math.max(-1, Math.min(1, dot)) - (gap && dot < .2 ? .45 : 0); };
+
 // kształt: stały, z ziarna. Współrzędne względem podstawy pnia (0,0), y w górę ujemne
 export function buildTree(seed = 7, tseed = 3) {
   let r = rng(seed);
-  // pień: krzywa od podstawy do rozwidlenia, lekko ugięta (jak w ref. 8)
+  // pień: krzywa od podstawy do rozwidlenia; całe drzewo jest lekko pochylone w lewo (lean() niżej, jak w ref. 13)
   const fork = [-1, -17];
   const trunk = { p: [[0, 0], [2, -6], [1, -12], fork], r0: 3.3, r1: 2.3 };
-  // masy korony ułożone w kopułę: dolny rząd szeroki, wyżej węższy, na szczycie jedna; z = kolejność (dalsze najpierw)
-  const MASS = [
-    { c: [-16, -24], rx: 9, ry: 6.5, z: 0 },
-    { c: [16, -28], rx: 9.5, ry: 7, z: 0 },
-    { c: [-10, -37], rx: 10, ry: 7.5, z: 1 },
-    { c: [8, -41], rx: 11, ry: 8, z: 1 },
-    { c: [-2, -51], rx: 8, ry: 5.5, z: 2 },
-    { c: [1, -28], rx: 9, ry: 6, z: 3 },
-  ];
-  // kępy: w każdej masie kilka zaokrąglonych „chmurek” na łuku masy i jedna w środku
-  const clumps = [];
-  MASS.forEach((M, mi) => {
-    const n = mi === 4 ? 3 : 4;
-    for (let k = 0; k < n; k++) {
-      const a = Math.PI + (k / (n - 1)) * Math.PI + (r() - .5) * .3, d = .55 + r() * .15;
-      clumps.push({ m: mi, c: [M.c[0] + Math.cos(a) * M.rx * d, M.c[1] + Math.sin(a) * M.ry * d], r: 4.2 + r() * 2.2, ph: r() * 6.283, v: r() });
-    }
-    clumps.push({ m: mi, c: [M.c[0], M.c[1] + M.ry * .3], r: Math.min(M.rx, 7) * .85, ph: r() * 6.283, v: r() });
-  });
-  // kolejność: masy dalsze najpierw, w masie od dołu do góry (górna kępa zachodzi na dolną ciemnym spodem)
-  clumps.sort((a, b) => (MASS[a.m].z - MASS[b.m].z) * 1000 + (b.c[1] - a.c[1]));
+  // korona: pełna, zaokrąglona kopuła (nadelipsa CC/CR, najszersza w połowie wysokości, płaski spód nad pniem), zbudowana z kęp:
+  // pierścień kęp na obrysie (ich zewnętrzny brzeg dotyka obrysu, więc sylwetka jest okrągła i falista), rząd kęp na płaskim spodzie i kępy w środku
+  const clumps = [], CC = CROWN.c, CR = CROWN.r, pe = 2 / 2.15;
+  const ring = 13;
+  for (let k = 0; k < ring; k++) {
+    const th = Math.PI * (.86 + 1.28 * k / (ring - 1)) + (r() - .5) * .12, ct = Math.cos(th), st = Math.sin(th);
+    const ex = Math.sign(ct) * Math.abs(ct) ** pe, ey = Math.sign(st) * Math.abs(st) ** pe, rr = 5 + r() * 1.8;
+    clumps.push({ c: [CC[0] + ex * (CR[0] - rr * .8), CC[1] + ey * (CR[1] - rr * .75)], r: rr, ph: r() * 6.283, v: r() });
+  }
+  for (let k = 0; k < 5; k++) { const f = k / 4 - .5; clumps.push({ c: [CC[0] + f * CR[0] * 1.35 + (r() - .5) * 2, CC[1] + CR[1] * .55 + r()], r: 5 + r() * 1.2, ph: r() * 6.283, v: r() }); }
+  for (let y = -1; y <= 1; y++) for (let x = -1.5; x <= 1.5; x++) { if (Math.abs(x) > 1 && y) continue;
+    clumps.push({ c: [CC[0] + x * CR[0] * .36 + (r() - .5) * 3, CC[1] + y * CR[1] * .4 + (r() - .5) * 2], r: 5.5 + r() * 1.5, ph: r() * 6.283, v: r() }); }
+  // lewy płat: kępy na jego lewym, górnym i dolnym obrysie oraz dwie w środku
+  { const L = CROWN.lobe; for (let k = 0; k < 6; k++) { const th = Math.PI * (.55 + 1.05 * k / 5) + (r() - .5) * .15, rr = 4.6 + r() * 1.4;
+      clumps.push({ c: [L.c[0] + Math.cos(th) * (L.r[0] - rr * .8), L.c[1] + Math.sin(th) * (L.r[1] - rr * .75)], r: rr, ph: r() * 6.283, v: r() }); }
+    for (const f of [-.3, .35]) clumps.push({ c: [L.c[0] + f * L.r[0], L.c[1] + (r() - .5) * 2], r: 5 + r(), ph: r() * 6.283, v: r() }); }
+  // grupy kołysania (masy): lewa, prawa, wierzch, środek
+  clumps.forEach(K => { const dx = K.c[0] - CC[0], dy = K.c[1] - CC[1]; K.m = dx < -CR[0] * .38 ? 0 : dx > CR[0] * .38 ? 1 : dy < -CR[1] * .3 ? 2 : 3; });
+  const MASS = [0, 1, 2, 3].map(m => { const L = clumps.filter(K => K.m === m); return { c: [L.reduce((a, K) => a + K.c[0], 0) / L.length, L.reduce((a, K) => a + K.c[1], 0) / L.length] }; });
+  // kolejność: od dołu do góry (górna kępa zachodzi na dolną spodem), w rzędzie od środka na boki
+  clumps.sort((a, b) => (b.c[1] - a.c[1]) || (Math.abs(a.c[0] - CC[0]) - Math.abs(b.c[0] - CC[0])));
   // gołe gałęzie: drzewo binarne. Każda gałąź dzieli się na dwie (czasem trzy) cieńsze pod kątem ok. 25–45°, lekko falując i zawijając ku górze;
   // długość to część drogi do obrysu kopuły (CE, CER), więc końcówki układają się w zaokrągloną, wachlarzowatą sylwetkę
   const twigs = [], ends = []; r = rng(tseed);   // z osobnego ziarna: zmiana korony nie przestawia gałęzi
@@ -54,6 +71,9 @@ export function buildTree(seed = 7, tseed = 3) {
       grow(x, y, Math.max(-1.45, Math.min(1.45, a + f * spr * (n === 3 ? .9 : 1) + (r() - .5) * .15)), th * (n === 3 ? .5 : .6), d + 1, m); }
   };
   [[-.95, 2.2, 0], [-.05, 2.3, 2], [.9, 2.2, 1]].forEach(([a, th, m]) => grow(fork[0], fork[1], a, th, 1, m));
+  // pochylenie w lewo: pień przechyla się mocniej, korona i gałęzie przesuwają się już tylko trochę (ścinanie zależne od wysokości)
+  const lean = ([x, y]) => [x + (y > -17 ? .17 * y : -2.9 + .07 * (y + 17)), y];
+  trunk.p = trunk.p.map(lean); for (const tw of twigs) tw.p = tw.p.map(lean);
   return { trunk, MASS, clumps, twigs };
 }
 
@@ -73,7 +93,7 @@ export function renderTree(T, o) {
   const sw = o.sway || { amp: 0, lean: 0, t: 0 };
   const off = T.MASS.map((M, i) => { const hgt = -M.c[1] / 45; const s = Math.sin(sw.t / (2300 + i * 370) + i * 1.7) * sw.amp + Math.sin(sw.t / 900 + i) * sw.amp * .25 + sw.lean;
     return [Math.round(s * hgt), Math.round(Math.abs(s * hgt) * .25)]; });
-  const bare = o.kind === 'bare', sparse = o.kind === 'sparse', CC = [0, -37], CR = [26, 20];
+  const bare = o.kind === 'bare', sparse = o.kind === 'sparse', CC = CROWN.c, CR = CROWN.r;
   // konar/gałąź jako rura o zmiennym promieniu: cieniowanie w poprzek (ciemny bok, środek, jasny brzeg) i skręcone bruzdy kory
   const tube = (pts, r0, r1, groove) => {
     const put = set;
@@ -120,34 +140,38 @@ export function renderTree(T, o) {
       else if ((ul || ur) && (l || rr) && hash(x, y) < .5) snow.push([x, y - 1]); }
     for (const [x, y] of snow) set(x, y, 13); }
   if (bare) return buf;
-  // listopad: na gałęziach zostały pojedyncze kępki liści (3–5 px: jasny wierzch, ciemny spód)
-  if (sparse) { T.twigs.forEach((tw, k) => { if (tw.d < 2) return; const e = off[tw.m];
-      for (const pi of [tw.p.length - 1, 2]) { if (hash(k, pi * 5) < (pi === 2 ? .7 : .35)) continue; const p = tw.p[pi], h2 = hash(k, pi + 8); if (!p) continue;
-        const cx = Math.round(ox + p[0] + e[0] * (p[1] < -26 ? 1 : .5)), cy = Math.round(oy + p[1] + e[1]);
-        set(cx, cy, 3); set(cx + ls, cy, 2); set(cx - ls, cy, 4); set(cx, cy - 1, 4); if (h2 < .5) set(cx, cy + 1, 2); if (h2 > .7) set(cx - ls, cy - 1, 5); } });
-    return buf; }
   // korona
-  const Lx = ls * .55, Ly = -.62, Lz = .56, Ln = Math.hypot(Lx, Ly, Lz);
+  const nearWood = (X, Y) => { for (let j = -2; j <= 1; j++) for (let i = -2; i <= 2; i++) { const c = wood[(Y + j) * w + X + i]; if (c >= 6 && c <= 9) return true; } return false; };
+  const Lx = ls * .55, Ly = -.62, Lz = .56, Ln = Math.hypot(Lx, Ly, Lz), l2 = Math.hypot(Lx, Ly);
+  // światło bryły korony: strona od słońca tylko trochę jaśniejsza od przeciwnej (słabsza składowa pozioma), żeby brzeg po stronie
+  // cienia (zwłaszcza lewy płat) nie odstawał ciemną plamą; główna różnica to jasny wierzch i ciemniejszy spód
+  const gloF = (U, V, Wz) => Math.max(-.15, (U * Lx * .25 + V * Ly + (.45 + .55 * Wz) * Lz) / Ln);
+  // odcień liścia: bryła korony daje jasny wierzch od słońca i ciemniejszy spód (najciemniej płynnie w głębi nad pniem), kępa łagodny garb, a drobne kiście fakturę (bez pasów i kresek)
+  const leafShade = (xw, yw, glo, loc, U, V) => { const val = .62 * glo + .25 * loc - Math.max(0, V - .35) * (1 - Math.abs(U)) * .9 + .27 * leafTex(xw + .5, yw + .5, Lx / l2, Ly / l2) + (hash(xw, yw) - .5) * .08;
+    let c = val > .55 ? 5 : val > .25 ? 4 : val > -.12 ? 3 : val > -.45 ? 2 : 1;
+    return c; };
+  // wypełnienie bryły pod kępami: bez dziur z niebem między kępami (kołysze się ze środkową masą); w listopadzie bez niego
+  if (!sparse) for (const [B, m] of [[CROWN, 3], [CROWN.lobe, 0]]) { const e = off[m], bc = B.c, br = B.r;
+    for (let y = Math.floor(bc[1] - br[1]); y <= bc[1] + br[1]; y++) for (let x = Math.floor(bc[0] - br[0]); x <= bc[0] + br[0]; x++) {
+      const U = (x + .5 - bc[0]) / (br[0] - 4), V = (y + .5 - bc[1]) / (br[1] - 4); if (Math.abs(U) ** 2.15 + Math.abs(V) ** 2.15 > 1 || V > .75) continue;
+      const [gU, gV] = crownUV(x + .5, y + .5), gW = Math.sqrt(Math.max(0, 1 - Math.min(1, gU * gU + gV * gV)));
+      set(ox + x + e[0], oy + y + e[1], leafShade(x, y, gloF(gU, gV, gW), .3, gU, gV)); } }
   T.clumps.forEach((K, ci) => {
     const e = off[K.m], cx = K.c[0] + e[0], cy = K.c[1] + e[1], R = K.r, Ry = R * (.82 + K.v * .18);
-    const hc = hash(ci, 77), base = o.alt ? (hc < .18 ? 15 : hc > .88 ? 20 : 0) : 0;   // jesień: pojedyncze kępy czerwieńsze albo złotsze
+    const hc = hash(ci, 77), base = o.alt ? (hc > .8 ? 20 : 0) : 0;   // jesień: pojedyncze kępy złotsze
     for (let y = Math.floor(cy - Ry - 2); y <= Math.ceil(cy + Ry + 1); y++) for (let x = Math.floor(cx - R - 2); x <= Math.ceil(cx + R + 2); x++) {
       const u = (x + .5 - cx) / R, v = (y + .5 - cy) / Ry, th = Math.atan2(v, u), q = Math.hypot(u, v);
       const edge = 1 + (v < .2 ? .09 * Math.cos(th * 6 + K.ph) : -.04);   // falbanki liści na wierzchu, płaski spód
       const top = v < .3, hv = hash(x * 3 + 1, y * 5 + 2);
       if (q > edge + (top && hv < .22 ? .2 : 0)) continue;   // pojedyncze listki wystają z wierzchu kępy
       if (top && q > edge - .14 && hv > .7) continue;        // wcięcia w brzegu kępy
+      if (sparse && (vnoise(x * 1.4 + 5, y * 1.4, 2.6) < .5 || !nearWood(ox + x, oy + y))) continue;   // listopad: płaty liści przy gałęziach, w tym samym okrągłym obrysie
       const wz = Math.sqrt(Math.max(0, 1 - Math.min(1, q * q)));
-      const loc = (u * Lx + v * Ly + wz * Lz) / Ln;
-      const U = (x + .5 - CC[0]) / CR[0], V = (y + .5 - CC[1]) / CR[1], Wz = Math.sqrt(Math.max(0, 1 - Math.min(1, U * U + V * V)));
-      const glo = (U * Lx + V * Ly + Wz * Lz) / Ln;
-      const nz = (hash(x >> 1, y) - .5) * .22 + (hash(x, y >> 1) - .5) * .1;   // faktura listków: kreseczki 2×1
-      let val = .5 * loc + .5 * glo + nz;
-      let c = val > .62 ? 5 : val > .36 ? 4 : val > .08 ? 3 : 2;
-      if (v > .55 && q > edge - .2 && Math.abs(u) < .62) c = 1;   // ciemny spód kępy (cień wewnętrzny), tylko pośrodku: łuk, nie pozioma kreska
-      else if (v > .3 && q > edge - .36 && c > 2) c--;
-      if (V > .55 && c > 2) c--;                        // cień własny dołu korony
-      if (V > -.3 && V < .7 && q < .7 && vnoise(x + 7, y + 3, 3) < .13) c = 0;   // prześwit: widać w nim gałąź albo niebo
+      const loc = (u * Lx * .35 + v * Ly + wz * Lz) / Ln;
+      const [U, V] = crownUV(x + .5, y + .5), Wz = Math.sqrt(Math.max(0, 1 - Math.min(1, U * U + V * V)));
+      const glo = gloF(U, V, Wz);
+      let c = leafShade(x - e[0], y - e[1], glo, loc, U, V);
+      if (V > .15 && V < .7 && Math.abs(U) < .7 && q < .7 && vnoise(x + 7, y + 3, 3) < .12) c = 0;   // prześwit w dolnej połowie: widać w nim gałąź
       if (c) set(ox + x, oy + y, c + base); else { const wd = wood[(oy + y) * w + ox + x]; set(ox + x, oy + y, wd); }
     }
   });
