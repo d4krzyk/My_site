@@ -41,7 +41,7 @@ function palAt(min, sr, ss) {
 // pora roku (półkula północna): łąka (trawa: ciemna, średnia, jasna, akcent), pole (dwa pasy), las (cień, środek, światło), wzgórza,
 // liście drzewa (5 odcieni od cienia wewnętrznego do akcentu), rodzaj korony dla drzewo.js
 const SEASON = {
-  zima:     { grass: ['#4a4a3a', '#6a6650', '#8a8466', '#a09a7a'], field: ['#7a7262', '#6c6656'], forest: ['#16261e', '#24382e', '#3a5244'], hill: '#7d8ea4', kind: 'bare' },
+  zima:     { grass: ['#4a4a3a', '#6a6650', '#8a8466', '#a09a7a'], field: ['#766a58', '#685e4e'], forest: ['#16261e', '#24382e', '#3a5244'], hill: '#7d8ea4', kind: 'bare' },
   wiosna:   { grass: ['#2c5424', '#467c34', '#6aa444', '#9ccc5c'], field: ['#6a9a48', '#58883c'], forest: ['#173620', '#24502e', '#3c6e40'], hill: '#7a98a8', kind: 'bloom',
               leaf: ['#1c3e20', '#2c6230', '#46883a', '#6eae48', '#a8d468'], bloom: ['#f2b8cc', '#fff0f4'] },
   lato:     { grass: ['#3e5e22', '#5e8a30', '#86aa3e', '#b4c25a'], field: ['#b0a44c', '#c4b25c'], forest: ['#142e1c', '#1f4428', '#346238'], hill: '#7894a8', kind: 'leaf',
@@ -174,14 +174,14 @@ export function windowView(mkTex) {
     x.fillStyle = g(sea.hill, 1.9, .7); for (let i = 0; i < W; i++) { const top = HOR - 12 - Math.round(3 * Math.sin(i * .05 + 2.2) + 2 * Math.sin(i * .13)); px(i, top, 1, HOR + 2 - top); }
     x.fillStyle = g(sea.hill, 1.3, .7); for (let i = 0; i < W; i++) { const top = HOR - 8 - Math.round(3 * Math.sin(i * .07 + 1) + 1.5 * Math.sin(i * .19)); px(i, top, 1, HOR + 2 - top); }
     // świerki w dwóch rzędach: piętra gałęzi (każde piętro szersze ku dołowi, ciemny spód piętra), jasny bok od słońca, czubek 1 px;
-    // pod rzędem pas lasu bez prześwitów; dalszy rząd mniejszy, jaśniejszy i bardziej niebieski; zimą śnieg na wierzchu pięter
+    // pod rzędem pas lasu bez prześwitów; dalszy rząd mniejszy, jaśniejszy i bardziej niebieski; przy śniegu śnieg na wierzchu pięter
     const spruce = (cx, base, h, C, Cs) => { const tiers = Math.max(2, Math.round(h / 3.2)), th = h / tiers;
       for (let j = 0; j < h; j++) { const ti = Math.min(tiers - 1, Math.floor(j / th)), f = (j - ti * th) / th, hw = Math.round(.4 + ti * 1.05 + f * 1.3), y = base - h + j;
         x.fillStyle = C[1]; px(cx - hw, y, hw * 2 + 1, 1);
         x.fillStyle = C[2]; if (ls < 0) px(cx - hw, y, Math.max(1, hw), 1); else px(cx + 1, y, Math.max(1, hw), 1);
         if (f > .67 || j === h - 1) { x.fillStyle = C[0]; px(cx - hw, y, hw * 2 + 1, 1); }
         if (Cs && f < .34 && j > 0) { x.fillStyle = Cs; px(cx - hw + (ls < 0 ? 0 : 1), y, hw * 2, 1); } } };
-    for (const [row, dep, seed, hmin, hvar, step] of [[HOR, .9, 41, 5, 3, 3.5], [HOR + 2, .45, 59, 7, 5, 5]]) { const r = rng(seed), C = sea.forest.map(c => g(c, dep, .3)), Cs = snowy || sk === 'zima' && wx !== 'deszcz' ? css(mix(gv('#eef2f8', dep), gv(sea.forest[2], dep, .3), .3)) : null;   // śnieg na piętrach przygaszony dalą, bez białych kresek
+    for (const [row, dep, seed, hmin, hvar, step] of [[HOR, .9, 41, 5, 3, 3.5], [HOR + 2, .45, 59, 7, 5, 5]]) { const r = rng(seed), C = sea.forest.map(c => g(c, dep, .3)), Cs = snowy ? css(mix(gv('#eef2f8', dep), gv(sea.forest[2], dep, .3), .3)) : null;   // śnieg na piętrach tylko przy pogodzie „śnieg” (jak dach i komin), przygaszony dalą, bez białych kresek
       x.fillStyle = C[0]; px(0, row - 1, W, 1);
       let i = -2 + r() * 2; while (i < W + 4) { spruce(Math.round(i), row, hmin + (r() * hvar | 0), C, Cs); i += step + r() * 2.5; } }
     // pole za łąką w pasach: im bliżej, tym pasy szersze i wyraźniejsze, daleko zlewają się z horyzontem
