@@ -92,11 +92,11 @@ test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
     { timeout: 30_000 }).toBe(true);   // czas pokoju liczy się z klatek (krok najwyżej 100 ms), więc na wolnym CI (WebGL programowy, ok. 1–3 kl./s) rozruch 1,4 s trwa realnie kilkanaście sekund
   expect(await page.evaluate(() => window.__krzykTest.tape().state)).toBe('play');
   // w trakcie filmu: ▶ i czas „ile/na ile” (m:ss/m:ss)
-  await expect.poll(vfd, { timeout: 5_000 }).toMatch(/^▶\d+:\d{2}\/\d+:\d{2}$/);
+  await expect.poll(vfd, { timeout: 15_000 }).toMatch(/^▶\d+:\d{2}\/\d+:\d{2}$/);
   // pilot: klik odsyła go przed telewizor; „głośniej” przy wyłączonym dźwięku włącza dźwięk, „ciszej” ścisza film o kreskę
   const o = n => page.evaluate(n => window.__krzykTest.obj(n), n);
   let r = await o('remote'); await page.mouse.click(r.x, r.y);
-  await expect.poll(async () => (await o('remote')).zr, { timeout: 5_000 }).toBe(1);
+  await expect.poll(async () => (await o('remote')).zr, { timeout: 20_000 }).toBe(1);   // lot pilota też liczy się z klatek (wolne CI)
   const v0 = (await o('remote')).vol;
   r = await o('volup'); await page.mouse.click(r.x, r.y);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('krzyk-sound'))).toBe('on');
