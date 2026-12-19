@@ -77,6 +77,9 @@ test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
   await page.waitForTimeout(1500);
   await page.evaluate(() => document.getElementById('k-muzyka').scrollIntoView({ behavior: 'instant' }));
   await expect.poll(() => page.evaluate(() => window.__krzykTest.tape && window.__krzykTest.tape().ready), { timeout: 30_000 }).toBe(true);
+  // wyświetlacz VFD magnetowidu bez kasety pokazuje godzinę z zegara gościa
+  const vfd = () => page.evaluate(() => window.__krzykTest.vfd().text);
+  await expect.poll(vfd, { timeout: 5_000 }).toMatch(/^\d{1,2}:\d{2}$/);
   let at = null;
   await expect.poll(async () => { const t = await page.evaluate(() => window.__krzykTest.tape()); const same = at && Math.abs(t.x - at.x) < 1 && Math.abs(t.y - at.y) < 1; at = t; return same; },
     { timeout: 15_000, intervals: [400] }).toBe(true);
@@ -85,6 +88,8 @@ test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); return !!v && v.paused && window.__krzykTest.tape().state === 'in'; }), { timeout: 5_000 }).toBe(true);
   await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); return v && !v.paused && v.currentTime > 0; }), { timeout: 10_000 }).toBe(true);
   expect(await page.evaluate(() => window.__krzykTest.tape().state)).toBe('play');
+  // w trakcie filmu: ▶ i czas „ile/na ile” (m:ss/m:ss)
+  await expect.poll(vfd, { timeout: 5_000 }).toMatch(/^▶\d+:\d{2}\/\d+:\d{2}$/);
   // pilot: klik odsyła go przed telewizor; „głośniej” przy wyłączonym dźwięku włącza dźwięk, „ciszej” ścisza film o kreskę
   const o = n => page.evaluate(n => window.__krzykTest.obj(n), n);
   let r = await o('remote'); await page.mouse.click(r.x, r.y);
