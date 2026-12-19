@@ -135,7 +135,7 @@ const phoneLay = () => phonePort() ? { cw: 176, ch: 176, camZ: 2.05, tilt: 0, rz
 export function initRooms(root, { assets, go }) {
   const stop = [];
   const items = [...root.querySelectorAll('[data-room]')], room = { busy: false };
-  // pozostałe kafelki rozłamują się w mrok na trójkąty PS1 i wracają po powrocie do pola wyborów (rozpad.js); przy ograniczeniu animacji tylko przygaszenie w CSS
+  // pozostałe kafelki pękają falą na trójkąty PS1, spalają się czerwonym ogniem od krawędzi i wracają po powrocie do pola wyborów (rozpad.js); przy ograniczeniu animacji tylko przygaszenie w CSS
   const shat = initShatter(root, items); stop.push(() => shat.stop());
   const setRoomBusy = v => { room.busy = v; root.classList.toggle('rooms-busy', v); items.forEach(b => { if (v) b.setAttribute('aria-disabled', 'true'); else { b.removeAttribute('aria-disabled'); } }); shat.busy(v); if (!v) items.forEach(b => b.classList.remove('chosen')); };
   if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.rooms = (v, kind) => {    // hak testowy: blokada pola bez animacji przejścia
