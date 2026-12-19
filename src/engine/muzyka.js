@@ -8,6 +8,7 @@ import { soundOn, setSound } from '../lib/sound';
 import { tr } from '../lib/lang';
 import * as V from './vhssound';
 import { crtScreen } from './crt';
+import { makeHL } from './muhl';
 
 // dwa układy sceny: komputer (poziomo 16:10) i telefon (pionowo: telewizor u góry, dywan z kasetą i pilotem pod nim, wariant „dwa piętra”)
 const PHONE = () => matchMedia('(max-width:700px)').matches;
@@ -204,8 +205,9 @@ export function initMuzyka(host, A) {
     if (zrem && zr > .5) { const b = pickPad(e); if (b) press(b); else zrem = false; return; }          // w powiększeniu pilota: klik w przycisk albo poza pilotem (cofa)
     if (zin && zoom > .4) { zin = false; return; }
     const h = pick(e); if (h === 'tape') insert(); else if (h === 'vcr') eject(); else if (h === 'remote') { zrem = true; zin = false; if (RM) zr = 1; } else if (h === 'tv') { zin = true; zrem = false; if (RM) zoom = 1; } };
-  const onMove = e => { room.style.cursor = (zrem && zr > .5 ? (pickPad(e) ? 'pointer' : 'zoom-out') : zin ? 'zoom-out' : pick(e) ? 'pointer' : 'default'); };
-  room.addEventListener('click', onClick); room.addEventListener('pointermove', onMove); addEventListener('keydown', onKey);
+  let hov = '', hT = 0, hR = 0, HL = null;   // podświetlenie przedmiotu pod kursorem (muhl.js)
+  const onMove = e => { hov = zrem || zin ? '' : pick(e); room.style.cursor = (zrem && zr > .5 ? (pickPad(e) ? 'pointer' : 'zoom-out') : zin ? 'zoom-out' : pick(e) ? 'pointer' : 'default'); };
+  room.addEventListener('click', onClick); room.addEventListener('pointermove', onMove); room.addEventListener('pointerleave', () => { hov = ''; }); addEventListener('keydown', onKey);
   // tylko dla testów (tests/, window.__krzykTest ustawia skrypt testu): położenie kasety na ekranie, żeby test kliknął ją jak gość
   if (window.__krzykTest) window.__krzykTest.tape = () => { const p = new THREE.Box3().setFromObject(cas).getCenter(new THREE.Vector3()).project(cam), rc = room.getBoundingClientRect();
     return { x: rc.left + (p.x + 1) / 2 * rc.width, y: rc.top + (1 - p.y) / 2 * rc.height, ready: cas.children.length > 0 && cas.visible, state }; };
@@ -276,6 +278,7 @@ export function initMuzyka(host, A) {
     // na ekranie (pilot stoi czubkiem do góry, ekran ku kamerze): górny rząd poprzedni i następny, środkowy pauza i od początku, niżej (z odstępem) ciszej i głośniej
     mkPad('prev', 'prev', '#3ff0ff', .0112, .062); mkPad('next', 'next', '#3ff0ff', -.0112, .062); mkPad('pause', 'pause', '#38ff5c', .0112, .038); mkPad('again', 'again', '#ff5a6a', -.0112, .038);
     mkPad('voldn', 'voldn', '#d77bff', .0112, .008); mkPad('volup', 'volup', '#d77bff', -.0112, .008);
+    HL = makeHL({ scene, lay, disc, still: RM }); HL.add('tape', cas); HL.add('remote', ri);   // obrys pilota bez przycisków
     scene.add(rem);   // bez diody podczerwieni (czerwona kostka na czubku pilota usunięta na prośbę autora)
     const aimQ = () => { const o = new THREE.Object3D(); o.position.copy(remUp); o.lookAt(tvAim); return o.quaternion; };
 
@@ -334,6 +337,13 @@ export function initMuzyka(host, A) {
         rem.position.lerpVectors(remRest, remUp, eu); rem.quaternion.copy(qRest).slerp(aimQ(), eu);
         if (re > 480 && state === 'play' && !rem.userData.sw) { rem.userData.sw = 1; clip = (clip + 1) % clipN(); playClip(clip); stopHiss(); V.loadWhirr(.6, 0); V.drumSpin(.1); state = 'boot'; st0 = t; }
         if (re > 1200) { r0 = -1; rem.userData.sw = 0; rem.position.copy(remRest); rem.quaternion.copy(qRest); } }
+      // podświetlenie kasety i pilota (gość ma wiedzieć, że coś robią): po najechaniu biały obrys z poświatą; na dotyku bez najechania rzadki puls
+      // (raz na 6 s, kaseta i pilot na zmianę), a przy ograniczeniu animacji stały, słaby obrys; gaśnie, gdy przedmiot jest w ruchu albo w powiększeniu
+      if (HL) { const okT = state === 'idle' && cas.visible, okR = r0 < 0 && zr < .01 && !zrem && !zin;
+        let gT = hov === 'tape' ? 1 : 0, gR = hov === 'remote' ? 1 : 0;
+        if (matchMedia('(pointer:coarse)').matches) { const pu = o => { const x = ((t + o) % 6000) / 1400; return x < 1 ? Math.sin(x * Math.PI) * .8 : 0; }; gT = RM ? .4 : pu(0); gR = RM ? .4 : pu(3000); }
+        hT += (gT - hT) * (1 - Math.exp(-dt / 70)); hR += (gR - hR) * (1 - Math.exp(-dt / 70));
+        HL.update({ tape: okT ? hT : 0, remote: okR ? hR : 0 }, { tape: okT, remote: okR }, t, FY, lay); }
       P.render(); pin(ovTv.el, tv, tvC); pin(ovVfd.el, vcr, vfC);
     });
   }).catch(() => {});
