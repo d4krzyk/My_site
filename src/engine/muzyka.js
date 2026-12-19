@@ -8,6 +8,7 @@ import { soundOn, setSound } from '../lib/sound';
 import { tr } from '../lib/lang';
 import * as V from './vhssound';
 import { crtScreen } from './crt';
+import { cables, bed } from './meble';
 import { makeHL } from './muhl';
 import { windowView } from './okno';
 
@@ -120,12 +121,10 @@ export function initMuzyka(host, A) {
   const bMat = o => addBasic({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: o, color: 0xffa868 });
   const fS = new THREE.Mesh(new THREE.PlaneGeometry(.95, 1.5), bMat(.1)); fS.rotation.x = -Math.PI / 2; fS.rotation.z = -.5; fS.position.set(.95, FY + .004, -.55); scene.add(fS);
   const wS = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.2), bMat(.09)); wS.rotation.y = -Math.PI / 2; wS.position.set(2.69, FY + 1.1, -.3); scene.add(wS);
-  // plakat i kable do gniazdka
+  // plakat
   const pl = new THREE.Mesh(new THREE.PlaneGeometry(.4, .6), P.mat({ map: poster })); pl.position.set(.05, 1.5, -1.68); pl.rotation.z = .04; scene.add(pl);
-  box(.07, .1, .02, P.mat({ color: 0x2e2a24 }), -.7, .28, -1.69);
-  const cable = (pts, rad, col) => scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 20, rad, 5), P.mat({ color: col })));
-  cable([[-.25, .05, -.26], [-.4, .01, -.7], [-.55, .012, -1.2], [-.7, .2, -1.67], [-.7, .28, -1.68]], .009, 0x0c0c10);
-  cable([[.15, .05, -.3], [.3, .012, -.8], [-.05, .012, -1.3], [-.68, .3, -1.68]], .007, 0x1a1210);
+  // kable z listwą zasilającą za telewizorem i łóżko pod oknem (meble.js); łóżka nie ma w pionowym układzie telefonu
+  cables({ P, scene }); const bedG = bed({ P, scene, x0: WX + WW / 2 - .15 });
 
   // światło: otoczenie i światło z okna w barwie pory dnia i pogody (okno.js; noc jak dawniej: bardzo słabe, ciepłe), poświata ekranu
   const ambL = new THREE.AmbientLight(0x2a3158, 1.25); scene.add(ambL);
@@ -223,7 +222,7 @@ export function initMuzyka(host, A) {
     return { x: rc.left + (p.x + 1) / 2 * rc.width, y: rc.top + (1 - p.y) / 2 * rc.height, zr, vol, muted: yt ? yt.el.muted : null, v: yt ? yt.el.volume : null }; };
 
   // układ zależny od ekranu: rozmiar płótna, kamera, położenie kasety i pilota, zoom ekranu dopasowany do szerokości, zin w odpowiednich proporcjach
-  const applyLayout = () => { lay = LAYOUTS[PHONE() ? 'port' : 'land'];
+  const applyLayout = () => { lay = LAYOUTS[PHONE() ? 'port' : 'land']; bedG.visible = lay === LAYOUTS.land;
     P.resize(lay.w, lay.h); cam.fov = lay.fov; cam.updateProjectionMatrix();
     camBase.set(...lay.cam); lookBase.set(...lay.look); restP.set(lay.tape[0], FY + .017, lay.tape[1]); restRy = lay.tape[2];
     remRest.set(lay.rem[0], FY + .016, lay.rem[1]); remUp.set(...lay.remUp); remHold.set(...lay.remHold); remL.position.set(...lay.remL);
