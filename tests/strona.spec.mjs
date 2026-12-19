@@ -85,6 +85,15 @@ test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); return !!v && v.paused && window.__krzykTest.tape().state === 'in'; }), { timeout: 5_000 }).toBe(true);
   await expect.poll(() => page.evaluate(() => { const v = document.querySelector('.mu-yt video'); return v && !v.paused && v.currentTime > 0; }), { timeout: 10_000 }).toBe(true);
   expect(await page.evaluate(() => window.__krzykTest.tape().state)).toBe('play');
+  // pilot: klik odsyła go przed telewizor; „głośniej” przy wyłączonym dźwięku włącza dźwięk, „ciszej” ścisza film o kreskę
+  const o = n => page.evaluate(n => window.__krzykTest.obj(n), n);
+  let r = await o('remote'); await page.mouse.click(r.x, r.y);
+  await expect.poll(async () => (await o('remote')).zr, { timeout: 5_000 }).toBe(1);
+  const v0 = (await o('remote')).vol;
+  r = await o('volup'); await page.mouse.click(r.x, r.y);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('krzyk-sound'))).toBe('on');
+  r = await o('voldn'); await page.mouse.click(r.x, r.y);
+  await expect.poll(async () => (await o('remote')).v).toBeCloseTo((v0 - 1) / 10, 5);
   expect(errs).toEqual([]);
 });
 
