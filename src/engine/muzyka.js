@@ -163,20 +163,21 @@ export function initMuzyka(host, A) {
       pauseVideo() { v.pause(); }, seekTo(t) { v.currentTime = t; }, getCurrentTime() { return v.currentTime; }, mute() { v.muted = true; }, unMute() { v.muted = false; },
       cue(src) { v.src = src; v.load(); }, destroy() { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } };
     v.addEventListener('playing', () => st(1)); v.addEventListener('pause', () => { if (!v.ended) st(2); }); v.addEventListener('waiting', () => st(3));
-    v.addEventListener('ended', () => { ytState = 0; jump(1); }); v.addEventListener('error', () => { if (v.getAttribute('src')) { ytErr = true; stopHiss(); } });
+    v.addEventListener('ended', () => { ytState = 0; jump(1); }); v.addEventListener('error', () => { if (v.getAttribute('src')) { ytErr = true; stopHiss(); V.tapeError(); } });
     return p; };
   const playClip = i => { const c = CLIPS[i]; if (!c) return; ytErr = false; ytState = -1; ytAt = performance.now(); shown = false;
     yt = yt || mkLocal(); yt.cue(c[2]); applyMute(); if (state === 'play') startClip(); };
   const stopClip = () => { try { if (yt && yt.pauseVideo) yt.pauseVideo(); } catch (e) {} ytState = -1; };
   const onSnd = () => { applyMute(); if (!soundOn()) stopHiss(); }; addEventListener('krzyk-sound', onSnd);
   fetch(A.clips).then(r => r.json()).then(d => { CLIPS = (d.clips || []).filter(c => c.f).map((c, i) => ['KLIP ' + String(i + 1).padStart(2, '0'), c.title.replace(/^krzyk\s*[-–]\s*/i, '').toUpperCase(), new URL(c.f, new URL(A.clips, location.href)).href]); }).catch(() => {});
+  V.setBase(new URL('snd/', new URL(A.clips, location.href)).href);   // próbki dźwięków magnetowidu (public/krzyk/snd), wczytują się dopiero przy włączonym dźwięku
 
   let alive = true;
-  const off = () => { alive = false; stopHiss(); try { crt.dispose(); } catch (e) {} removeEventListener('krzyk-sound', onSnd); try { if (yt) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
+  const off = () => { alive = false; stopHiss(); V.noSignal(false); try { crt.dispose(); } catch (e) {} removeEventListener('krzyk-sound', onSnd); try { if (yt) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
   const onKey = e => { if (e.key === 'Escape') { zin = false; zrem = false; } };
   let zin = false, zrem = false, zr = 0;   // zin: powiększony telewizor, zrem: powiększony pilot (z przyciskami)
   const tv = new THREE.Group(), vcr = new THREE.Group(), cas = new THREE.Group(), rem = new THREE.Group();
-  let state = 'idle', st0 = 0, tNow = 0, clip = 0, r0 = -1, zoom = 0;
+  let state = 'idle', st0 = 0, tNow = 0, clip = 0, r0 = -1, zoom = 0, bootMs = 700, inSnd = false;   // bootMs: rozruch po wsunięciu kasety trwa dłużej (ładowanie taśmy w próbce), po zmianie utworu krócej
   let restRy = .6; const restP = new THREE.Vector3(), lift = new THREE.Vector3(-.108, .2, .62), front = new THREE.Vector3(-.108, .076, .3), inside = new THREE.Vector3(-.108, .076, .02);
   const remRest = new THREE.Vector3(), remUp = new THREE.Vector3(), tvAim = new THREE.Vector3(0, .42, .2); let qRest = null;
   const placeTape = k => { const p = new THREE.Vector3(); let ry = 0;
@@ -185,7 +186,7 @@ export function initMuzyka(host, A) {
     else { p.lerpVectors(front, inside, ease((k - .7) / .3)); }
     cas.position.copy(p); cas.rotation.set(0, ry, 0); };
   const resetCas = () => { cas.visible = true; placeTape(0); };
-  const insert = () => { if (state !== 'idle') return; if (RM) { state = 'play'; cas.visible = false; st0 = tNow; playClip(clip); return; } playClip(clip); state = 'in'; st0 = tNow; };
+  const insert = () => { if (state !== 'idle') return; if (RM) { state = 'play'; cas.visible = false; st0 = tNow; playClip(clip); return; } playClip(clip); state = 'in'; inSnd = false; st0 = tNow; };
   const eject = () => { if (state === 'idle' || state === 'out') return; stopClip(); stopHiss(); if (state === 'in') { resetCas(); state = 'idle'; return; } if (RM) { state = 'idle'; resetCas(); return; } V.ejectSeq(); state = 'out'; st0 = tNow; cas.visible = true; placeTape(1); };
   // przyciski pilota: poprzedni / następny utwór, pauza i wznowienie, od początku (działają, gdy kaseta jest w magnetowidzie; „play” przy pustym magnetowidzie wsuwa kasetę)
   const rbbC = new THREE.Vector3(), remHold = new THREE.Vector3(), qHold = new THREE.Quaternion().multiplyQuaternions(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), .2 + Math.PI), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2 + .785));   // czubek w górę, odchylony do tyłu o 45° tak, że przyciski patrzą na widza (ekran ku kamerze i w górę), lekko obrócony
@@ -193,9 +194,9 @@ export function initMuzyka(host, A) {
   const jump = d => { if (state !== 'play' && state !== 'boot') return;
     // poprzedni utwór milknie od razu, ekran wraca do niebieskiego, a nowy dostaje własny rozruch (szum śledzenia aż do startu, potem OSD) jak przy pierwszym wsunięciu kasety
     stopClip(); stopHiss(); shown = false; ytWrap.style.visibility = 'hidden'; osdLabel = d > 0 ? '▶▶ NEXT' : '◀◀ PREV';
-    clip = (clip + d + clipN()) % clipN(); playClip(clip); V.loadWhirr(.6, 0); V.drumSpin(.1); state = 'boot'; st0 = tNow; };
-  const togglePause = () => { if (state === 'idle') { insert(); return; } if (state !== 'play' || !yt) return; V.playClunk(); try { if (ytState === 2) yt.playVideo(); else if (ytState === 1) yt.pauseVideo(); } catch (e) {} };
-  const restart = () => { if (state !== 'play' || !yt) return; V.playClunk(); try { yt.seekTo(0, true); yt.playVideo(); } catch (e) {} vidAt = performance.now(); };
+    clip = (clip + d + clipN()) % clipN(); playClip(clip); V.switchNoise(); bootMs = 700; state = 'boot'; st0 = tNow; };
+  const togglePause = () => { if (state === 'idle') { insert(); return; } if (state !== 'play' || !yt) return; V.pauseClick(); try { if (ytState === 2) yt.playVideo(); else if (ytState === 1) yt.pauseVideo(); } catch (e) {} };
+  const restart = () => { if (state !== 'play' || !yt) return; V.pauseClick(); try { yt.seekTo(0, true); yt.playVideo(); } catch (e) {} vidAt = performance.now(); };
   const press = name => { V.remoteClick(); const pd = pads.find(q => q.name === name); if (pd) pd.t = tNow; if (name === 'prev') jump(-1); else if (name === 'next') jump(1); else if (name === 'pause') togglePause(); else if (name === 'again') restart(); else if (name === 'voldn') setVol(-1); else if (name === 'volup') setVol(1); };
   const pads = [];
   const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
@@ -296,9 +297,12 @@ export function initMuzyka(host, A) {
       if (er > .02) { rem.position.y += Math.sin(t / 650) * .011 * er; rem.rotateY(Math.sin(t / 1300) * .05 * er); }   // lewituje: delikatne unoszenie i kołysanie
       cam.lookAt(lk);
       for (const q of pads) q.m.position.y = q.y - (tNow - q.t < 150 ? .0022 : 0);   // wciśnięty przycisk
-      if (state === 'in') { const k = clamp(e / 2000, 0, 1); placeTape(k); if (k >= 1) { cas.visible = false; V.tapeThunk(); V.loadWhirr(.75, .14); V.drumSpin(.2); state = 'boot'; st0 = t; } }
-      if (state === 'boot' && e > 700) { state = 'play'; st0 = t; osdLabel = 'PLAY ▶'; V.playClunk(); stopHiss(); hiss = V.trackingHiss(); startClip(); }
-      if (state === 'out') { const k = clamp(e / 2000, 0, 1); placeTape(1 - k); if (k >= 1) { state = 'idle'; resetCas(); } }
+      if (state === 'in') { const k = clamp(e / 2000, 0, 1); placeTape(k); if (k >= .7 && !inSnd) { inSnd = true; V.tapeIn(); }   // dźwięk wsunięcia rusza, gdy kaseta dotyka klapki; zatrzask w próbce wypada przy końcu ruchu
+        if (k >= 1) { cas.visible = false; bootMs = 1400; state = 'boot'; st0 = t; } }
+      if (state === 'boot' && t - st0 > bootMs) { state = 'play'; st0 = t; osdLabel = 'PLAY ▶'; V.playStart(); stopHiss(); hiss = V.trackingHiss(); startClip(); }
+      if (state === 'out') { const k = clamp((e - V.EJ) / 2000, 0, 1); placeTape(1 - k); if (k >= 1) { state = 'idle'; resetCas(); } }   // kaseta czeka w środku, aż w dźwięku wysuwania silnik ją wypchnie (V.EJ)
+      // dźwięki tła pilnowane co klatkę (gdy pokój wyjedzie z okna, pętla nie woła keep i szum cichnie): syk śledzenia i szum pustego ekranu
+      if (hiss) hiss.keep(); V.noSignal(state === 'idle' || (state === 'in' && e <= 1750) || (state === 'out' && e >= 520) || (state === 'play' && ytErr));
       const ex = state === 'out' ? e : 1e9; let fb = false;   // fb: ekran pokazuje film (pasek głośności idzie wtedy przez OSD i filtr)
       if (state === 'out' && ex < 520) { const kq = ex / 520; sx.fillStyle = '#000'; sx.fillRect(0, 0, 192, 144); sx.fillStyle = '#fff';
         if (kq < .5) { const h = Math.max(2, 144 * (1 - kq / .5)); sx.fillRect(0, 72 - h / 2, 192, h); } else { const w = Math.max(2, 192 * (1 - (kq - .5) / .5)); sx.fillRect(96 - w / 2, 71, w, 2); } scr = .1; vfd('EJECT'); }
@@ -339,7 +343,7 @@ export function initMuzyka(host, A) {
       fS.material.opacity = .1 + Math.sin(t / 1700) * .015; wS.material.opacity = .09 + Math.sin(t / 2300) * .02; winL.intensity = .5 + Math.sin(t / 3100) * .08; beamTex.offset.y = Math.sin(t / 4200) * .03;
       if (r0 >= 0) { const re = t - r0, up = re < 400 ? re / 400 : re < 750 ? 1 : 1 - (re - 750) / 450, u = clamp(up, 0, 1), eu = u * u * (3 - 2 * u);
         rem.position.lerpVectors(remRest, remUp, eu); rem.quaternion.copy(qRest).slerp(aimQ(), eu);
-        if (re > 480 && state === 'play' && !rem.userData.sw) { rem.userData.sw = 1; clip = (clip + 1) % clipN(); playClip(clip); stopHiss(); V.loadWhirr(.6, 0); V.drumSpin(.1); state = 'boot'; st0 = t; }
+        if (re > 480 && state === 'play' && !rem.userData.sw) { rem.userData.sw = 1; clip = (clip + 1) % clipN(); playClip(clip); stopHiss(); V.switchNoise(); bootMs = 700; state = 'boot'; st0 = t; }
         if (re > 1200) { r0 = -1; rem.userData.sw = 0; rem.position.copy(remRest); rem.quaternion.copy(qRest); } }
       // podświetlenie kasety i pilota (gość ma wiedzieć, że coś robią): po najechaniu biały obrys z poświatą; na dotyku bez najechania rzadki puls
       // (raz na 6 s, kaseta i pilot na zmianę), a przy ograniczeniu animacji stały, słaby obrys; gaśnie, gdy przedmiot jest w ruchu albo w powiększeniu
