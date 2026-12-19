@@ -118,3 +118,21 @@ test('krzyk: przewijanie sekcjami', async ({ page }, info) => {
     expect(Math.abs(y - top)).toBeLessThan(4);
   }
 });
+
+test('muzyka: bez sieci okno bierze pogodę zapasową', async ({ page }) => {
+  const errs = watch(page);
+  await page.goto(BASE + '/krzyk/');
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => document.getElementById('k-muzyka').scrollIntoView({ behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => !!window.__krzykTest.pogodaStan), { timeout: 30_000 }).toBe(true);
+  // Open-Meteo jest zablokowane: po nieudanym zapytaniu zostaje pogoda losowana z ziarnem daty i wyliczony wschód/zachód słońca
+  await page.waitForTimeout(1000);
+  const s = await page.evaluate(() => window.__krzykTest.pogodaStan());
+  expect(s.src).toBe('los');
+  expect(['czysto', 'chmury', 'deszcz', 'snieg', 'mgla', 'burza']).toContain(s.wx);
+  expect(s.ss).toBeGreaterThan(s.sr);
+  // wymuszenie pory i pogody (hak testowy) nie psuje rysowania
+  for (const tod of ['swit', 'dzien', 'zachod', 'noc']) { await page.evaluate(tod => window.__krzykTest.pogoda({ tod, wx: 'burza', flash: 1 }), tod); await page.waitForTimeout(150); }
+  expect(errs).toEqual([]);
+  expect(await page.evaluate(() => window.__krzykTest.gl())).toBe(1);
+});
