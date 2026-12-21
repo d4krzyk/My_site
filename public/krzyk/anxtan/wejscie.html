@@ -32,6 +32,7 @@ fa.src=`ulica.html?w=${W}&h=${H}`; fb.src=`szyb.html?w=${W}&h=${H}&lang=${LANG}`
 // komora ładuje się w tle (ukryta, czas stoi), rusza dopiero po szybie: fc.contentWindow.go()
 fc.src=`komora.html?live&fit&hold&lang=${LANG}${innerWidth<=700?'&port':''}`;
 let room=false; const enterRoom=()=>{ if(room) return; const tryGo=()=>{ try{ if(fc.contentDocument.title.startsWith('ok')){ room=true; fc.contentWindow.go(); fc.classList.add('on'); fc.tabIndex=0; c.style.display='none'; kb.style.display='none'; fc.contentWindow.focus(); return; } }catch(e){} setTimeout(tryGo,100); }; tryGo(); };
+addEventListener('message',e=>{ try{ fc.contentWindow.postMessage(e.data,'*'); }catch(err){} });
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 const ss=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
 let A,B,SI,FD,ready=false;

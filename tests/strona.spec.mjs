@@ -197,5 +197,18 @@ test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) 
   const kom = () => page.frames().find(f => /komora\.html/.test(f.url()));
   const info = await kom().evaluate(() => window.__info());
   expect(info.items.map(i => i[0])).toEqual(expect.arrayContaining(['crt', 'phone', 'skeleton', 'drugs', 'reel']));
+  expect(info.items.map(i => i[0])).not.toContain('board');
+  // z klawiatury: Enter budzi maskę, Tab wybiera strefę, Enter przybliża, Esc wraca
+  const key = k => kom().evaluate(k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k })), k);
+  await key('Enter');
+  await page.waitForTimeout(500);
+  await key('Tab');
+  expect(await kom().evaluate(() => window.__info().S.hov)).toBeTruthy();
+  await key('Enter');
+  await expect.poll(() => kom().evaluate(() => window.__info().S.zone)).toBeTruthy();
+  await key('Escape');
+  // zmiana języka w trakcie dociera do komory
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('krzyk-lang', { detail: 'en' })));
+  await expect.poll(() => kom().evaluate(() => document.getElementById('back').textContent)).toBe('▾ BACK');
   expect(errs).toEqual([]);
 });

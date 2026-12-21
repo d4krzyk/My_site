@@ -6,4 +6,20 @@ niebo.png (tło ekranu wyboru person / persona select background)
   https://screamingbrainstudios.itch.io/
 
 
-Lokacja Anxtan (public/krzyk/anxtan/): modele i tekstury z paczek z itch.io (biuro, kanały, przemysł, miasto, leki), przerobione i pomniejszone; pełna lista autorów i licencji do uzupełnienia przed publikacją (paczki Torment Textures wymagają podpisu autora i zabraniają rozpowszechniania paczki, Screaming Brain Studios i Poly Haven są CC0). three.js (MIT).
+Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
+
+  Tekstury / textures
+  - Torment Textures by Bradley D. (https://strideh.itch.io): użyte, przerobione i pomniejszone tekstury ścian, metalu i cegły
+    (paczka nie jest rozpowszechniana, w repozytorium są tylko pojedyncze przetworzone pliki).
+  - Screaming Brain Studios (https://screamingbrainstudios.itch.io/), CC0 1.0: szum, dym i tekstury pomocnicze.
+  - Poly Haven (https://polyhaven.com), CC0 1.0: tekstury podłoża.
+
+  Modele / models (z paczek z itch.io, przerobione na .glb, zmniejszone; low poly, PS1)
+  - biuro (biurka, krzesła, szafy na akta, komputery, papiery), kanały i hydraulika (rury, pompa, turbina, przełączniki, bezpieczniki),
+    przemysł (beczka, skrzynia, szafka, wentylator), rekwizyty medyczne i leki, szkielet, szczur, monitor, radio.
+    Autorzy i licencje poszczególnych paczek: DO UZUPEŁNIENIA przez autora strony (nazwy paczek są w jego bibliotece itch.io); do tego czasu pliki są używane tylko w tej lokacji.
+
+  Oprogramowanie / software
+  - three.js (MIT), https://threejs.org
+
+  Postacie, logo FEAR CORP. / LĘK S.A. i napisy są fikcyjne.
