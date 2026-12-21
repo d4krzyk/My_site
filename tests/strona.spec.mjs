@@ -213,6 +213,7 @@ test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) 
   await expect(fr.locator('#fc.on')).toHaveCount(1, { timeout: 120_000 });
   await expect.poll(gui, { timeout: 60_000 }).toBe(false);
   const kom = () => page.frames().find(f => /komora\.html/.test(f.url()));
+  expect(await kom().evaluate(() => document.getElementById('back').textContent)).toBe(other === 'en' ? '▾ BACK' : '▾ WRÓĆ');   // język zmieniony na ulicy
   const info = await kom().evaluate(() => window.__info());
   expect(info.items.map(i => i[0])).toEqual(expect.arrayContaining(['crt', 'phone', 'skeleton', 'drugs', 'reel']));
   expect(info.items.map(i => i[0])).not.toContain('board');
