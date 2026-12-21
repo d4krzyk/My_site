@@ -118,7 +118,7 @@ export function initMuzyka(host, A) {
   const P = ps1(room, lay.w, lay.h, { clear: 0x020308, fog: [3.2, 9] }), scene = P.scene, cam = P.cam; cam.fov = lay.fov; cam.near = .05; cam.far = 50; cam.updateProjectionMatrix();
   const R = rng(5);
   const tex = (w, h, fn, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = P.tex(c); if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; };
-  // tekstury: dywan z plamami, okrągły dywan, tapeta w pasy z zaciekami, drewno, rolety, plama światła z okna, plakat
+  // tekstury: dywan z plamami, okrągły dywan, tapeta w pasy z zaciekami, drewno, rolety, plama światła z okna
   const carpet = tex(64, 64, (x, w, h) => { for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const weave = ((i >> 1) + (y >> 1)) % 2 ? 6 : -4, v = 22 + weave + (R() - .5) * 16; x.fillStyle = `rgb(${v * .78 | 0},${v * .74 | 0},${v * 1.18 | 0})`; x.fillRect(i, y, 1, 1); }
     for (let k = 0; k < 7; k++) { x.fillStyle = `rgba(0,0,0,${.15 + R() * .25})`; x.beginPath(); x.ellipse(R() * w, R() * h, 3 + R() * 10, 2 + R() * 7, R() * 3, 0, 7); x.fill(); } }, [6, 6]);
   const rug = tex(64, 64, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const d = Math.hypot(i - 32, y - 32) / 32; if (d > 1) continue; const ring = Math.floor(d * 6), v = (ring % 2 ? 44 : 28) + (R() - .5) * 12 + (((i >> 1) + (y >> 1)) % 2 ? 4 : 0), red = ring === 1 || ring === 4;
@@ -138,7 +138,6 @@ export function initMuzyka(host, A) {
     x.clearRect(w / 2 - 1, 0, 2, h); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(w / 2 - 2, 0, 1, h); x.fillRect(w / 2 + 1, 0, 1, h);   // szpros
     x.clearRect(0, 0, w, 1); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(0, 1, w, 1); });   // cień pakietu rolet
   const disc = tex(32, 32, (x, w, h) => { const g = x.createRadialGradient(16, 16, 1, 16, 16, 15); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(220,235,255,.55)'); g.addColorStop(1, 'rgba(220,235,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
-  const poster = tex(32, 48, (x, w, h) => { x.fillStyle = '#1a1418'; x.fillRect(0, 0, w, h); x.fillStyle = '#5a1018'; x.fillRect(2, 2, w - 4, h - 4); x.fillStyle = '#14090a'; x.beginPath(); x.arc(16, 20, 9, 0, 7); x.fill(); x.fillStyle = '#d9cdb0'; x.fillRect(10, 16, 4, 3); x.fillRect(18, 16, 4, 3); x.fillRect(12, 26, 8, 2); x.fillRect(5, 38, 22, 2); x.fillRect(8, 42, 16, 1); });
   const box = (w, h, d, m, x0, y0, z0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, 2, 2, 2), m); b.position.set(x0, y0, z0); scene.add(b); return b; };
   const addBasic = o => new THREE.MeshBasicMaterial(o);
 
@@ -163,8 +162,6 @@ export function initMuzyka(host, A) {
   beamG.setAttribute('position', new THREE.Float32BufferAttribute([...onFloor(WX - WW / 2, GB), ...onFloor(WX + WW / 2, GB), ...onFloor(WX + WW / 2, GT), ...onFloor(WX - WW / 2, GT)], 3));
   beamG.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); beamG.setIndex([0, 2, 1, 0, 3, 2]);   // rzut równoległy: odwzorowanie afiniczne, bez zniekształceń
   const fS = new THREE.Mesh(beamG, addBasic({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .1, color: 0xffa868, side: THREE.DoubleSide })); fS.renderOrder = 2; scene.add(fS);   // po dywanie (oba przezroczyste), żeby plama kładła się też na nim
-  // plakat
-  const pl = new THREE.Mesh(new THREE.PlaneGeometry(.4, .6), P.mat({ map: poster })); pl.position.set(.05, 1.5, -1.68); pl.rotation.z = .04; scene.add(pl);
   // kable z listwą zasilającą za telewizorem i łóżko pod oknem (meble.js); łóżka nie ma w pionowym układzie telefonu
   cables({ P, scene }); const bedG = bed({ P, scene, x0: WX + WW / 2 - .15 });
 
@@ -188,7 +185,7 @@ export function initMuzyka(host, A) {
   const clipN = () => Math.max(1, CLIPS.length);
   // zasilanie telewizora (przycisk na dolnej ramce obudowy): wyłączony kineskop jest ciemny, bez szumu i bez dźwięku pustego ekranu; film pauzuje
   // i rusza po włączeniu (pwWas). Stan pamiętany w przeglądarce, domyślnie włączony. pwAt: chwila przełączenia (gaśnięcie do kropki, rozgrzewanie)
-  let power = true, pwAt = -1e9, pwWas = false; try { power = localStorage.getItem('krzyk-tv-power') !== 'off'; } catch (e) {}
+  let power = false, pwAt = -1e9, pwWas = false;   // przy każdym wejściu telewizor jest wyłączony, żeby sam nie szumiał
   // głośność filmu (przyciski z głośnikiem na pilocie): 0–10 kresek, pamiętana w przeglądarce; przy wyłączonym dźwięku strony film i tak jest wyciszony
   let vol = 8, volAt = -1e9; try { const q = parseInt(localStorage.getItem('krzyk-tv-vol'), 10); if (q >= 0 && q <= 10) vol = q; } catch (e) {}
   const applyMute = () => { if (!yt) return; try { yt.el.volume = vol / 10; soundOn() ? yt.unMute() : yt.mute(); } catch (e) {} };
@@ -247,10 +244,13 @@ export function initMuzyka(host, A) {
     clip = (clip + d + clipN()) % clipN(); playClip(clip); V.switchNoise(); bootMs = 700; state = 'boot'; st0 = tNow; };
   const togglePause = () => { if (state === 'idle') { insert(); return; } if (state !== 'play' || !yt) return; V.pauseClick(); try { if (ytState === 2) yt.playVideo(); else if (ytState === 1) yt.pauseVideo(); } catch (e) {} };
   const restart = () => { if (state !== 'play' || !yt) return; V.pauseClick(); try { yt.seekTo(0, true); yt.playVideo(); } catch (e) {} vidAt = performance.now(); };
-  const setPower = on => { if (on === power) return; power = on; pwAt = tNow; try { localStorage.setItem('krzyk-tv-power', on ? 'on' : 'off'); } catch (e) {}
+  const setPower = on => { if (on === power) return; power = on; pwAt = tNow;
     if (!on) { V.pauseClick(); stopHiss(); V.noSignal(false); if (yt && ytState === 1) { pwWas = true; try { yt.pauseVideo(); } catch (e) {} } }
     else { V.switchNoise(); if (state === 'play' && !shown && !ytErr) hiss = V.trackingHiss(); if (pwWas && (state === 'play')) { pwWas = false; startClip(); } pwWas = false; } };
-  const press = name => { V.remoteClick(); if (!power && name !== 'voldn' && name !== 'volup') { setPower(true); return; }   /* pilot przy wyłączonym telewizorze najpierw go włącza */ const pd = pads.find(q => q.name === name); if (pd) pd.t = tNow; if (name === 'prev') jump(-1); else if (name === 'next') jump(1); else if (name === 'pause') togglePause(); else if (name === 'again') restart(); else if (name === 'voldn') setVol(-1); else if (name === 'volup') setVol(1); };
+  // dioda w okienku na czubku pilota: po kliknięciu przycisku dwa krótkie czerwone błyski i wygaszenie; w spoczynku zostaje ciemne okienko
+  let ledAt = -1e9; const rLed = new THREE.MeshBasicMaterial({ color: 0xff2a1e }), rGlow = new THREE.MeshBasicMaterial({ color: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), rLedG = new THREE.Group(); rLedG.visible = false;
+  const ledLum = a => a < 0 ? 0 : RM ? (a < 350 ? 1 : 0) : a < 110 ? 1 : a < 170 ? .25 : a < 300 ? 1 : a < 380 ? .55 : a < 460 ? .25 : 0;
+  const press = name => { V.remoteClick(); ledAt = tNow; if (!power && name !== 'voldn' && name !== 'volup') { setPower(true); return; }   /* pilot przy wyłączonym telewizorze najpierw go włącza */ const pd = pads.find(q => q.name === name); if (pd) pd.t = tNow; if (name === 'prev') jump(-1); else if (name === 'next') jump(1); else if (name === 'pause') togglePause(); else if (name === 'again') restart(); else if (name === 'voldn') setVol(-1); else if (name === 'volup') setVol(1); };
   const pads = [];
   const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
   const pick = e => { const rc = room.getBoundingClientRect(); mv.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1); ray.setFromCamera(mv, cam);
@@ -367,12 +367,15 @@ export function initMuzyka(host, A) {
     // na ekranie (pilot stoi czubkiem do góry, ekran ku kamerze): górny rząd poprzedni i następny, środkowy pauza i od początku, niżej (z odstępem) ciszej i głośniej
     mkPad('prev', 'prev', '#3ff0ff', .0112, .062); mkPad('next', 'next', '#3ff0ff', -.0112, .062); mkPad('pause', 'pause', '#38ff5c', .0112, .038); mkPad('again', 'again', '#ff5a6a', -.0112, .038);
     mkPad('voldn', 'voldn', '#d77bff', .0112, .008); mkPad('volup', 'volup', '#d77bff', -.0112, .008);
+    { const gc = document.createElement('canvas'); gc.width = gc.height = 16; const x = gc.getContext('2d'), g = x.createRadialGradient(8, 8, 1, 8, 8, 8); g.addColorStop(0, '#fff'); g.addColorStop(.4, '#666'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 16, 16); rGlow.map = P.tex(gc);
+      const pl = (w, h, mt, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mt); m.rotation.x = -Math.PI / 2; m.position.set(0, rbb.max.y + y, .0812); rLedG.add(m); return m; };
+      pl(.0137, .0046, rLed, .0006); pl(.046, .03, rGlow, .001).renderOrder = 3; }
     // obwiednie kasety i pilota w ich własnym układzie (do wycinania zasłoniętej części wyświetlacza VFD)
     const localBox = (g, o) => { const p = g.position.clone(), q = g.quaternion.clone(), s = g.scale.clone(); g.position.set(0, 0, 0); g.quaternion.identity(); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(o); g.position.copy(p); g.quaternion.copy(q); g.scale.copy(s); g.updateMatrixWorld(true); return b; };
     occ.push({ g: cas, b: localBox(cas, tapeM) }, { g: rem, b: localBox(rem, ri) });
     HL = makeHL({ scene, lay, disc, still: RM }); HL.add('tape', cas); HL.add('remote', ri); HL.add('power', pwBtn);   // obrys pilota bez przycisków
-    scene.add(rem);   // bez diody podczerwieni (czerwona kostka na czubku pilota usunięta na prośbę autora)
+    rem.add(rLedG); scene.add(rem);   // dioda świeci tylko po kliknięciu (stała czerwona kostka na czubku usunięta na prośbę autora)
     const aimQ = () => { const o = new THREE.Object3D(); o.position.copy(remUp); o.lookAt(tvAim); return o.quaternion; };
 
     loop(host, RM ? 6 : 25, (t, dt) => {
@@ -438,7 +441,7 @@ export function initMuzyka(host, A) {
           else { const q = (k - .18) / .82, h = 144 * Math.min(1, q * 3); pwX.clearRect(0, 0, 192, 144); pwX.drawImage(ovTv.c, 0, 0); sx.fillStyle = '#000'; sx.fillRect(0, 0, 192, 144);
             sx.drawImage(pwC, 0, 72 - h / 2, 192, h, 0, 72 - h / 2, 192, h); sx.fillStyle = `rgba(0,0,0,${.75 * (1 - q)})`; sx.fillRect(0, 0, 192, 144);
             sx.fillStyle = `rgba(255,255,255,${.22 * Math.sin(q * Math.PI)})`; sx.fillRect(0, 72 - h / 2, 192, h); scr *= q; } } }
-      pwLed.color.setHex(power ? 0x38ff5c : 0xff3a30);
+      pwLed.color.setHex(power ? 0x38ff5c : 0xff3a30); { const l = ledLum(t - ledAt); rLedG.visible = l > 0; rLed.color.setRGB(.25 + .75 * l, .16 * l, .1 * l); rGlow.color.setRGB(.8 * l, .1 * l, .06 * l); }
       // filtr kineskopu (szkło, linie, kratka, poświata, rogi, migotanie): film z OSD albo płótno 2D ekranu (szum, niebieski ekran, BŁĄD TAŚMY, gaśnięcie)
       pin(ovTv.el, tv, tvC); { const bb = ovTv.el.getBoundingClientRect(), d = devicePixelRatio || 1, fl = zoom >= 1, cv = crtCv;
         // po przybliżeniu płótno filtra leży płasko nad ekranem (poza nakładką 3D, piksel w piksel z ekranem urządzenia): w nakładce przeglądarka

@@ -8,7 +8,7 @@ const HREF = ['/', '/krzyk/', '/maszynologia/'];
 const FACE = ['brama', 'krzyk', 'maszynologia'];
 
 // ikonka trzech kart w prawym górnym rogu; po kliknięciu rozkład kart z drogami do działów
-export default function CardsNav({ current }) {
+export default function CardsNav({ current, hrefs }) {
   const ref = useRef(null);
   const router = useRouter();
   useEffect(() => {
@@ -21,11 +21,11 @@ export default function CardsNav({ current }) {
         minis: [0, 1, 2].map(i => asset(`/cards/mini-${i}.png`)),
         backs: [0, 1, 2].map(i => asset(`/cards/back-${i}.png`)),
         faces: FACE.map(k => asset(`/cards/face-${k}.png`)),
-        onGo: i => import('@/engine/veil').then(({ veilGo }) => veilGo(HREF[i], FACE[i], h => router.push(h))),   // po haśle celu spada kurtyna sigili
+        onGo: i => import('@/engine/veil').then(({ veilGo }) => veilGo(hrefs?.[i] || HREF[i], FACE[i], h => router.push(h))),   // po haśle celu spada kurtyna sigili
       });
     });
     return () => { alive = false; };
-  }, [current, router]);
+  }, [current, hrefs, router]);
   return (
     <div className="cards-nav" ref={ref}>
       <button type="button" className="deck" aria-label="Rozdziały"><canvas /></button>

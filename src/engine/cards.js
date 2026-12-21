@@ -1,5 +1,6 @@
 // nawigacja kartami IV · II · IV: ikonka (piorun, rozsunięcie), rozkład z awersami, szczelina i przejście do działu
 import { RM, clamp, loop, bth } from './core';
+import { guiBusy } from '../lib/gui';
 export function initCards(root, opts){
 function slitTo(stage, title, sub, back){
   const nw=document.createElement('div'); nw.className='pgnew';
@@ -74,7 +75,8 @@ function slitTo(stage, title, sub, back){
   // warstwa danego punktu: 0 = za lewą, 1 = przed lewą, 2 = za środkową, 3 = przed prawą, 4 = za prawą
   const layerOf=x=>x<-23?0:x<-8?1:x<=8?2:x<=23?3:4;
   // kliknięcie: piorun i jednorazowe rozsunięcie wachlarza, potem rozkład kart (ikonka wraca, gdy rozkład się zamknie)
-  btn.addEventListener('click',()=>{ if(spreadOpen) { closeSpread(); return; } bolt=RM?null:makeBolt(); hover=true; setTimeout(()=>openSpread(),RM?0:420); });
+  const onGui=e=>{ if(!st.isConnected){ removeEventListener('krzyk-gui-busy',onGui); return; } if(e.detail) btn.setAttribute('aria-disabled','true'); else btn.removeAttribute('aria-disabled'); }; addEventListener('krzyk-gui-busy',onGui);
+  btn.addEventListener('click',()=>{ if(guiBusy()) return; if(spreadOpen) { closeSpread(); return; } bolt=RM?null:makeBolt(); hover=true; setTimeout(()=>openSpread(),RM?0:420); });
   st.addEventListener('spread-closed',()=>{ hover=false; });
   function start(){
     loop(st,12,(t)=>{

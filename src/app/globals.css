@@ -148,6 +148,9 @@ button{-webkit-user-select:none;user-select:none}
 .lang-keys button:focus-visible{outline:2px dashed var(--acc);outline-offset:1px}
 .lang-keys.busy button{cursor:progress}.lang-keys.busy button[aria-disabled="true"]{opacity:.5}
 .cards-nav .deck{all:unset;pointer-events:auto;cursor:pointer;position:fixed;right:-19px;top:28px;z-index:6;width:136px;height:84px}   /* to samo miejsce na komputerze i telefonie, pod przełącznikiem języka */
+.lang-keys,.cards-nav .deck{transition:opacity .6s steps(6),filter .6s steps(6)}
+.gui-busy .lang-keys,.gui-busy .cards-nav .deck{opacity:.18;filter:grayscale(1);pointer-events:none}   /* trwa długa animacja (lib/gui) */
+@media (prefers-reduced-motion:reduce){.lang-keys,.cards-nav .deck{transition:none}}
 .cards-nav .deck canvas{width:100%;height:100%;display:block}
 .cards-nav .deck:focus-visible{outline:1px dashed var(--cyan);outline-offset:2px}
 /* rozkład: wygaszenie ditherem i karty z awersami */
@@ -194,7 +197,13 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
 .k-body :is(p,h1,h2){text-shadow:0 0 6px #000,0 0 14px #000,1px 1px 0 #000}
 @media (max-width:700px){
   .sec.krzyk{--toph:675cqw;--pad:285cqw}
-  .k-bgs{background-image:var(--btp),var(--bmp)}
+  /* szew górnego obrazu (kolaż) i tła środkowego: dół górnego obrazu rozpuszcza się ditherem Bayera (maska `--kdm` z KrzykFx, pas 96 px), a tło środkowe zaczyna się
+     o ten pas wcześniej i wyłania się spod niego, zamiast twardej kreski między ciemnym kolażem a lasem */
+  .k-bgs{background-image:var(--bmp);background-repeat:repeat-y;background-size:100% auto;background-position:center calc(var(--toph) - 120px)}   /* 120 = pas 96 px + ciemny pasek na początku kafelka tła środkowego (ok. 24 px, z twardą krawędzią), schowany pod kolażem */
+  .k-bgs::before{content:'';position:absolute;left:0;right:0;top:0;height:var(--toph);background:var(--btp) center top/100% auto no-repeat;
+    -webkit-mask-image:var(--kdm),linear-gradient(#000,#000);mask-image:var(--kdm),linear-gradient(#000,#000);
+    -webkit-mask-size:12px 96px,100% calc(100% - 96px);mask-size:12px 96px,100% calc(100% - 96px);
+    -webkit-mask-position:left bottom,left top;mask-position:left bottom,left top;-webkit-mask-repeat:repeat-x,no-repeat;mask-repeat:repeat-x,no-repeat}
   .k-foot{background-image:var(--bbp)}
   .k-body{width:92%}
   /* wydajność przewijania na telefonie: duże warstwy z maską, mieszaniem (screen), obrotem i podwójnym cieniem tekstu zostawiały puste bloki (rastrowanie nie nadążało) */
@@ -261,7 +270,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
 .k-pick-phone .k-pick-t{margin:0;white-space:nowrap}.k-pick-phone .k-pick-s{margin:0 0 0 auto;text-align:right}
 /* telefon: płyty jedna pod drugą (bez ściskania w rzędzie), pasek kontaktu na końcu */
 /* kafelek kontaktu na telefonie: taki sam jak pozostałe (kwadrat z pionowym telefonem, podpis pod spodem), tej samej szerokości */
-@media (max-width:700px){.k-choose{padding:6svh 0}.k-trio{grid-template-columns:1fr;gap:22px;width:min(78vw,340px)}.k-pick{padding:4% 6% 6%}.k-pick:nth-child(2){transform:rotate(.9deg)}
+@media (max-width:700px){.k-choose{padding:12px 0 6svh}.k-trio{grid-template-columns:1fr;gap:22px;width:min(78vw,340px,calc((100svh - 60px) / 2.3))}.k-pick{padding:4% 6% 6%}.k-pick:nth-child(2){transform:rotate(.9deg)}
 .k-pick-phone{width:min(78vw,340px);margin:22px auto 0;flex-direction:column;align-items:center;gap:0;padding:4% 6% 6%;transform:rotate(-.6deg)}.k-pick-phone canvas{width:100%;aspect-ratio:1}.k-pick-phone .k-pick-t{margin:4px 0 0}.k-pick-phone .k-pick-s{display:none}}
 
 /* podrozdziały: ciemna, gruba tektura z poszarpanym brzegiem i odsłoniętymi falami */
@@ -529,12 +538,10 @@ html.k-snap{scroll-snap-type:y mandatory}
 html.k-snap .k-motto,html.k-snap .k-choose,html.k-snap .k-sub{scroll-snap-align:start}
 html.k-snap .k-trio .k-pick:nth-child(3){scroll-snap-align:start;scroll-margin-top:12px}   /* telefon: kafelki parami (muzyka i persony, potem obraz i kontakt) */
 html.k-snap .k-foot{scroll-snap-align:end}
-html.k-snap .k-muzyka{scroll-snap-align:center}   /* pokój z telewizorem w całości, pośrodku ekranu */
+html.k-snap .k-sub.k-muzyka{scroll-snap-align:none}html.k-snap .mu-host{scroll-snap-align:center;scroll-margin:0}   /* pokój z telewizorem w całości, pośrodku ekranu */
 }
 
-/* lokacja Anxtan: czarna zaślepka (components/AnxtanSoon) */
-.anx-soon{min-height:100svh;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 16px;box-sizing:border-box;text-align:center}
-.anx-soon h1{margin:0;font:400 clamp(40px,8vw,84px)/1 "Special Elite K",monospace;color:#bff4ff;letter-spacing:.04em;text-shadow:3px 3px 0 #0b2a33}
-.anx-soon .anx-s{margin:0;font:17px/1.2 var(--f-dos);color:#8f94a6}
-.anx-soon .anx-back{font:17px/1.2 var(--f-dos);color:#3ff0ff;text-decoration:none;border:1px solid #0e7c8a;padding:6px 12px;margin-top:10px}
-.anx-soon .anx-back:hover,.anx-soon .anx-back:focus-visible{color:#000;background:#3ff0ff;outline:none}
+/* lokacja Anxtan (components/AnxtanEntry) */
+.anx-ent{position:fixed;inset:0;background:#000;overflow:hidden}
+.anx-ent .anx-h1{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.anx-ent .anx-fr{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:block}

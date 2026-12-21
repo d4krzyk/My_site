@@ -1,6 +1,6 @@
-import AnxtanSoon from '@/components/AnxtanSoon';
+import AnxtanEntry from '@/components/AnxtanEntry';
 
-export const metadata = { title: 'Anxtan — KRZYK', description: 'Anxtan: lokacja w budowie. / Anxtan: location under construction.' };
+export const metadata = { title: 'Anxtan — KRZYK', description: 'Anxtan: lokacja persony lękowej. / Anxtan: the anxious persona\'s location.' };
 
-// lokacja Anxtan: na razie czarna zaślepka (prototyp ekranu wyboru person prowadzi tutaj po ściemnieniu ekranu)
-export default function Anxtan() { return <AnxtanSoon />; }
+// lokacja Anxtan: wejście z ulicy, spadanie do kanału i komora (prototyp: wszystko w `public/krzyk/anxtan/`)
+export default function Anxtan() { return <AnxtanEntry />; }

@@ -1,4 +1,5 @@
 // język strony (pl / en): zapamiętany w przeglądarce, wspólny dla bramy i kart nawigacji
+import { guiBusy } from './gui';
 const KEY = 'krzyk-lang';
 export function getLang() {
   try { const v = localStorage.getItem(KEY); if (v === 'pl' || v === 'en') return v; } catch (e) {}
@@ -9,7 +10,7 @@ export function getLang() {
 const LANG_MS = 2600; let busy = false;
 export const langBusy = () => busy;
 export function setLang(l) {
-  if (busy || l === getLang()) return false;
+  if (busy || guiBusy() || l === getLang()) return false;
   try { localStorage.setItem(KEY, l); } catch (e) {}
   if (typeof document !== 'undefined') document.documentElement.lang = l;
   if (typeof window !== 'undefined') {

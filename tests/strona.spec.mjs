@@ -80,12 +80,13 @@ test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
   // wyświetlacz VFD magnetowidu bez kasety pokazuje godzinę z zegara gościa
   const vfd = () => page.evaluate(() => window.__krzykTest.vfd().text);
   await expect.poll(vfd, { timeout: 5_000 }).toMatch(/^\d{1,2}:\d{2}$/);
-  // włącznik telewizora: klik wyłącza (ekran ciemny, bez szumu „BRAK SYGNAŁU” i jego dźwięku), drugi klik włącza; stan zostaje w przeglądarce
+  // włącznik telewizora: na wejściu wyłączony (cisza, ciemny ekran), klik włącza, drugi klik wyłącza (bez szumu „BRAK SYGNAŁU” i jego dźwięku)
   const o = n => page.evaluate(n => window.__krzykTest.obj(n), n);
+  let pw = await o('power'); expect(pw.power).toBe(false); expect(pw.noise).toBe(false); expect(pw.lum).toBeLessThan(40);
+  await page.mouse.click(pw.x, pw.y);
   await expect.poll(async () => (await o('power')).noise, { timeout: 20_000 }).toBe(true);
-  let pw = await o('power'); await page.mouse.click(pw.x, pw.y);
+  pw = await o('power'); await page.mouse.click(pw.x, pw.y);
   await expect.poll(async () => { const s = await o('power'); return !s.power && !s.noise && s.lum < 40; }, { timeout: 30_000 }).toBe(true);   // gaśnięcie liczy się z klatek (wolne CI)
-  expect(await page.evaluate(() => localStorage.getItem('krzyk-tv-power'))).toBe('off');
   pw = await o('power'); await page.mouse.click(pw.x, pw.y);
   await expect.poll(async () => { const s = await o('power'); return s.power && s.noise && s.lum > 40; }, { timeout: 30_000 }).toBe(true);
   // wyłączony telewizor włącza się sam po kliknięciu kasety
@@ -177,6 +178,62 @@ test('persony: ekran wyboru (Anxtan prowadzi do lokacji, Stoir nie)', async ({ p
   const anx = hits.nth(0);
   if (phone) { await anx.tap(); await anx.tap(); } else { await anx.focus(); await page.keyboard.press('Enter'); }
   await page.waitForURL(/\/krzyk\/anxtan\/$/, { timeout: 15_000 });
-  await expect(page.locator('.anx-soon h1')).toHaveText('Anxtan');
+  await expect(page.locator('.anx-ent h1')).toHaveText('Anxtan');
+  expect(errs).toEqual([]);
+});
+
+test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' });   // bez animacji: klik od razu otwiera komorę (animacja wejścia sprawdzana ręcznie)
+  await page.goto(`${BASE}/krzyk/anxtan/`);
+  const fr = page.frameLocator('iframe.anx-fr');
+  const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url()));
+  await expect.poll(async () => await wej()?.evaluate(() => !!window.INFO).catch(() => false), { timeout: 120_000 }).toBe(true);
+  // stałe przyciski strony: język, karty (każda z trzech do wyboru) i dźwięk
+  const gui = () => page.evaluate(() => document.documentElement.classList.contains('gui-busy'));
+  await expect(page.locator('.lang-keys')).toBeVisible();
+  await expect(page.locator('.snd-icon')).toBeVisible();
+  expect(await gui()).toBe(false);
+  await page.locator('.cards-nav .deck').click();
+  await expect(page.locator('.scard:enabled .sr').nth(2)).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.spread')).toBeHidden();
+  // zmiana języka na ulicy podmienia ulicę (hasła w szybie) i wraca
+  const street = () => wej().evaluate(() => A.location.search);
+  const other = await page.evaluate(() => (document.documentElement.lang === 'en' ? 'pl' : 'en'));
+  await page.locator('.lang-keys button', { hasText: other.toUpperCase() }).click();
+  await expect.poll(street, { timeout: 60_000 }).toContain(`lang=${other}`);
+  // klawiatura: aktywny przycisk, Enter otwiera komorę
+  await wej().evaluate(() => document.getElementById('kb').click());
+  // w trakcie animacji język i karty są nieczynne, po pobudce wracają
+  await expect.poll(gui).toBe(true);
+  await expect(page.locator('.cards-nav .deck')).toHaveAttribute('aria-disabled', 'true');
+  await expect(fr.locator('#fc.on')).toHaveCount(1, { timeout: 120_000 });
+  await expect.poll(gui, { timeout: 60_000 }).toBe(false);
+  const kom = () => page.frames().find(f => /komora\.html/.test(f.url()));
+  expect(await kom().evaluate(() => document.getElementById('back').textContent)).toBe(other === 'en' ? '▾ BACK' : '▾ WRÓĆ');   // język zmieniony na ulicy
+  const info = await kom().evaluate(() => window.__info());
+  expect(info.items.map(i => i[0])).toEqual(expect.arrayContaining(['crt', 'phone', 'skeleton', 'drugs', 'reel']));
+  expect(info.items.map(i => i[0])).not.toContain('board');
+  // z klawiatury: Enter budzi maskę, Tab wybiera strefę, Enter przybliża, Esc wraca
+  const key = k => kom().evaluate(k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k })), k);
+  await key('Enter');
+  await page.waitForTimeout(500);
+  await key('Tab');
+  expect(await kom().evaluate(() => window.__info().S.hov)).toBeTruthy();
+  await key('Enter');
+  await expect.poll(() => kom().evaluate(() => window.__info().S.zone)).toBeTruthy();
+  await key('Escape');
+  // zmiana języka w trakcie dociera do komory
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('krzyk-lang', { detail: 'en' })));
+  await expect.poll(() => kom().evaluate(() => document.getElementById('back').textContent)).toBe('▾ BACK');
+  // karta Krzyk wraca na ekran wyboru person
+  await page.locator('.cards-nav .deck').click();
+  await expect(page.locator('.scard:enabled .sr').nth(2)).toBeVisible({ timeout: 15_000 });   // karty reagują dopiero po odwróceniu
+  await page.locator('.scard').nth(1).click();
+  await page.waitForURL(/\/krzyk\/#k-persony$/, { timeout: 30_000 });
+  await expect(page.locator('#k-persony .kp-sel')).toBeInViewport({ ratio: .8, timeout: 15_000 });
   expect(errs).toEqual([]);
 });
