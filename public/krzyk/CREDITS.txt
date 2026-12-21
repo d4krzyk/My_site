@@ -38,7 +38,9 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
   - walkman: Low poly Sony Walkman WM-22 by tactical-destruction (https://sketchfab.com/tactical-destruction), CC BY
   - telefon: Cell Phone by TymonG (https://sketchfab.com/TymonG), CC BY
   - kaseta miniDV: mini dv cassete low poly psx by DinixLowPoly (https://sketchfab.com/DinixGlasses), CC BY
-  - kamera: źródło do uzupełnienia
+  - kamera HC90E: własny model autora strony
+
+  Dźwięki magnetowidu (public/krzyk/snd/): darmowe nagrania z Pixabay / freesound, przycięte; użycie niekomercyjne
 
   Leki na półce w lokacji Anxtan (butelka z kroplami, fiolka, słój, blister): własne modele i tekstury.
 
