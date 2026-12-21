@@ -185,7 +185,7 @@ export function initMuzyka(host, A) {
   const clipN = () => Math.max(1, CLIPS.length);
   // zasilanie telewizora (przycisk na dolnej ramce obudowy): wyłączony kineskop jest ciemny, bez szumu i bez dźwięku pustego ekranu; film pauzuje
   // i rusza po włączeniu (pwWas). Stan pamiętany w przeglądarce, domyślnie włączony. pwAt: chwila przełączenia (gaśnięcie do kropki, rozgrzewanie)
-  let power = true, pwAt = -1e9, pwWas = false; try { power = localStorage.getItem('krzyk-tv-power') !== 'off'; } catch (e) {}
+  let power = false, pwAt = -1e9, pwWas = false;   // przy każdym wejściu telewizor jest wyłączony, żeby sam nie szumiał
   // głośność filmu (przyciski z głośnikiem na pilocie): 0–10 kresek, pamiętana w przeglądarce; przy wyłączonym dźwięku strony film i tak jest wyciszony
   let vol = 8, volAt = -1e9; try { const q = parseInt(localStorage.getItem('krzyk-tv-vol'), 10); if (q >= 0 && q <= 10) vol = q; } catch (e) {}
   const applyMute = () => { if (!yt) return; try { yt.el.volume = vol / 10; soundOn() ? yt.unMute() : yt.mute(); } catch (e) {} };
@@ -244,7 +244,7 @@ export function initMuzyka(host, A) {
     clip = (clip + d + clipN()) % clipN(); playClip(clip); V.switchNoise(); bootMs = 700; state = 'boot'; st0 = tNow; };
   const togglePause = () => { if (state === 'idle') { insert(); return; } if (state !== 'play' || !yt) return; V.pauseClick(); try { if (ytState === 2) yt.playVideo(); else if (ytState === 1) yt.pauseVideo(); } catch (e) {} };
   const restart = () => { if (state !== 'play' || !yt) return; V.pauseClick(); try { yt.seekTo(0, true); yt.playVideo(); } catch (e) {} vidAt = performance.now(); };
-  const setPower = on => { if (on === power) return; power = on; pwAt = tNow; try { localStorage.setItem('krzyk-tv-power', on ? 'on' : 'off'); } catch (e) {}
+  const setPower = on => { if (on === power) return; power = on; pwAt = tNow;
     if (!on) { V.pauseClick(); stopHiss(); V.noSignal(false); if (yt && ytState === 1) { pwWas = true; try { yt.pauseVideo(); } catch (e) {} } }
     else { V.switchNoise(); if (state === 'play' && !shown && !ytErr) hiss = V.trackingHiss(); if (pwWas && (state === 'play')) { pwWas = false; startClip(); } pwWas = false; } };
   const press = name => { V.remoteClick(); if (!power && name !== 'voldn' && name !== 'volup') { setPower(true); return; }   /* pilot przy wyłączonym telewizorze najpierw go włącza */ const pd = pads.find(q => q.name === name); if (pd) pd.t = tNow; if (name === 'prev') jump(-1); else if (name === 'next') jump(1); else if (name === 'pause') togglePause(); else if (name === 'again') restart(); else if (name === 'voldn') setVol(-1); else if (name === 'volup') setVol(1); };

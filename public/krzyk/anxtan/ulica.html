@@ -719,7 +719,7 @@ const BR=[[-6,-.8,0],[-9,1.2,1],[-13,-2.2,1],[-17,.9,0],[-24,-1.5,1],[-27,.4,0],
 const RC=.2;
 const BW=.3, BH=.24;                                                        // pół szerokości i pół wysokości otworu (m)
 const LIGHT=`uniform vec3 cp; uniform vec3 WA[${NW}]; uniform vec3 WB[${NW}]; uniform float WI[${NW}]; uniform float tm;
- float zoneB(float y){ float d=-y; return mix(.75,.3,smoothstep(3.,65.,d))*(1.-smoothstep(66.,86.,d)); }
+ float zoneB(float y){ float d=-y; return mix(.75,.3,smoothstep(3.,65.,d))*(1.-smoothstep(82.,102.,d)); }
  float reach(vec3 p){ return 1.-smoothstep(4.5,10.,length(p-cp)); }
  vec3 lit(vec3 alb, vec3 p, float sh){ float dc=length(p-cp);
    float zb=zoneB(p.y); float amb=(.12+.9*exp(-dc*.55))*reach(p)*zb*sh;
@@ -727,16 +727,20 @@ const LIGHT=`uniform vec3 cp; uniform vec3 WA[${NW}]; uniform vec3 WB[${NW}]; un
    vec3 wl=vec3(0.); for(int i=0;i<${NW};i++){ vec3 ab=WB[i]-WA[i]; float h=clamp(dot(p-WA[i],ab)/max(dot(ab,ab),1e-4),0.,1.); vec3 q=p-WA[i]-ab*h; wl+=vec3(.3,.8,.95)*WI[i]*exp(-dot(q,q)*2.); }
    return alb*(amb*.8+sky+wl*1.1*(.15+.85*zb)); }`;
 const HSH='float h1(float n){return fract(sin(n*91.345)*43758.5453);}';
+// gładki szum zamknięty dookoła szybu (n = liczba komórek w obwodzie), bez szwu; do plam wilgoci i zasięgu żył
+const PNS='float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float pn(vec2 p,float n){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=mod(i.x,n), b=mod(i.x+1.,n); return mix(mix(hh(vec2(a,i.y)),hh(vec2(b,i.y)),f.x),mix(hh(vec2(a,i.y+1.)),hh(vec2(b,i.y+1.)),f.x),f.y);}';
 const VS=`varying vec3 vW; varying vec2 vU; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; ${SNAP} }`;
 const ZT=['z1','z2','z3','z3m','vein','blot','veinb'].map(tx);
 { const g=new THREE.CylinderGeometry(SR,SR,SL,16,200,true); g.translate(0,-SL/2+.0137,0);   // rzędy wierzchołków nie mogą wypaść dokładnie na wysokości kamery
   const u={...LU, BRu:{value:BR.map(([y,a,k])=>new THREE.Vector3(y,a,k))}}; ZT.forEach((t,k)=>u['t'+k]={value:t});
   const m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:u,vertexShader:VS,
-  fragmentShader:`uniform sampler2D t0,t1,t2,t3,t4,t5,t6; uniform vec3 BRu[${BR.length}]; varying vec3 vW; ${BAY} ${HSH} ${LIGHT}
+  fragmentShader:`uniform sampler2D t0,t1,t2,t3,t4,t5,t6; uniform vec3 BRu[${BR.length}]; varying vec3 vW; ${BAY} ${HSH} ${PNS} ${LIGHT}
   void main(){ if(vW.y>-${NECK}) discard; float a=atan(vW.x,vW.z); float s=a/6.2831853; float d=-vW.y; vec2 uv=vec2(s*3.,vW.y*.5);
-   float w1=1.-smoothstep(20.,27.,d), w3=smoothstep(44.,51.,d), w2=max(0.,1.-w1-w3);
-   vec3 alb=texture2D(t0,uv).rgb*w1+texture2D(t1,uv).rgb*w2+texture2D(t2,uv).rgb*w3;
-   float bl=texture2D(t5,vec2(s*1.3+.3,vW.y*.08)).r; alb*=.72+.5*bl;                                   // duże plamy wilgoci
+   float w1=1.-step(20.,d), w3=step(40.,d), w2=1.-w1-w3;                                               // materiał zmienia się na wnęce poziomu (20 i 40 m), nic nie prześwituje
+   vec3 alb=d<20.?texture2D(t0,uv).rgb:d<40.?texture2D(t1,uv).rgb:texture2D(t2,uv).rgb;
+   vec2 tq=(floor(vec2(s*768.,vW.y*128.))+.5)/vec2(768.,128.);                                          // siatka teksturowa ścian: plamy mają te same piksele co cegła
+   float dn=pn(vec2(tq.x*5.,tq.y*.55),5.)*.62+pn(vec2(tq.x*18.,tq.y*2.6),18.)*.24+pn(vec2(tq.x*90.,tq.y*14.),90.)*.14;
+   float bl=smoothstep(.44,.62,dn); alb*=mix(vec3(1.08),vec3(.62,.68,.62),bl);                          // plamy wilgoci o poszarpanych brzegach
    float ry=mod(d,20.), ri=floor(d/20.), col=floor(s*300.);                                             // rdza spływa spod pierścieni
    float Ls=.3+1.5*h1(col+ri*17.); float st=step(.88,h1(col*3.1+ri*5.))*(1.-smoothstep(0.,Ls,ry))*step(19.5,d);
    alb=mix(alb,vec3(.3,.1,.035)*(.7+.5*bl),st*.8);
@@ -756,10 +760,11 @@ const ZT=['z1','z2','z3','z3m','vein','blot','veinb'].map(tx);
      float lip=step(abs(x),${BW+.03})*step(abs(dy),${BH+.03}); alb*=1.-.6*lip; }
    for(int i=0;i<${RINGS.length};i++){ if(abs(vW.y+20.-(-20.*float(i)))<${RH}) discard; }     // wnęka poziomu
    vec3 c=lit(alb,vW,1.);
-   float hm=smoothstep(.4,.65,texture2D(t3,uv).r)*smoothstep(.3,.6,texture2D(t5,vec2(s*2.1+.6,vW.y*.13)).r)*w3;                                                         // żyły w szczelinach blach: świecący rdzeń i poświata, puls płynie w dół
-   float core=smoothstep(.25,.55,texture2D(t4,uv*.9).r)*hm, halo=texture2D(t6,uv*.9).r*hm;
+   vec2 vv=vec2(s*5.,vW.y*.885);                                                                        // żyły: ta sama gęstość pikseli co blacha, bez szwu
+   float hm=smoothstep(.4,.65,texture2D(t3,uv).r)*smoothstep(.4,.56,pn(vec2(s*7.,vW.y*.8),7.))*smoothstep(41.,49.,d);   // świecący rdzeń i poświata w szczelinach blach, puls płynie w dół
+   float core=smoothstep(.25,.55,texture2D(t4,vv).r)*hm, halo=texture2D(t6,vv).r*hm;
    float pul=.35+.65*pow(max(0.,sin(tm*2.6+d*.9)),2.);
-   float vf=exp(-length(vW-cp)*.28)*(1.-smoothstep(84.,96.,d));
+   float vf=exp(-length(vW-cp)*.28)*(1.-smoothstep(100.,112.,d));
    c+=(vec3(.3,1.,.85)*core*(.45+.55*pul)+vec3(.02,.2,.17)*halo*(.2+.8*pul))*vf;
    ${OUTC} }`});
   sc.add(new THREE.Mesh(g,m)); }
@@ -818,16 +823,17 @@ const box=(gs,c,sz,B)=>{ const g=new THREE.BoxGeometry(...sz); g.applyMatrix4(ne
 function glyph(ch,font='"Special Elite K"',px=21,W=20,H=26,by=20){ const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.fillStyle='#fff'; x.font=px+'px '+font;
   x.textAlign='center'; x.textBaseline='alphabetic'; x.fillText(ch,W/2,by); const t=new THREE.CanvasTexture(cv); t.magFilter=t.minFilter=THREE.NearestFilter; return t; }
 const GX=3, GY=4, LW=.36, LH=.47;
-const lmat=tex=>new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:false,uniforms:{tex:{value:tex},lit:{value:1},cy:{value:0}},
+const lmat=tex=>new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:false,uniforms:{fd:{value:1},tex:{value:tex},lit:{value:1},cy:{value:0}},
   vertexShader:`varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; ${SNAP} }`,
-  fragmentShader:`uniform sampler2D tex; uniform float lit; uniform float cy; varying vec2 vU; varying vec3 vW; ${BAY}
-  void main(){ float a=texture2D(tex,vU).a; if(a<.5) discard; vec3 c=mix(vec3(.25,.75,.85),vec3(.9,1.,1.),lit);
+  fragmentShader:`uniform sampler2D tex; uniform float fd; uniform float lit; uniform float cy; varying vec2 vU; varying vec3 vW; ${BAY}
+  void main(){ float a=texture2D(tex,vU).a; if(a<.5||bay(gl_FragCoord.xy)>fd) discard; vec3 c=mix(vec3(.25,.75,.85),vec3(.9,1.,1.),lit);
    float fog=smoothstep(4.,16.,abs(vW.y-cy)); c=mix(c,vec3(.01,.012,.02),fog); ${OUTC} }`});
 // zdania nadlatują z góry z różnych stron szybu (tylko z lewej połowy obrazu, góry i dołu: tam napis czyta się od lewej do prawej albo jak grzbiet książki);
 // ostatnie oglądamy po obrocie w dół, potem z ciemności pod nami składa się ANXTAN i spadamy na podłogę
 const EN=new URLSearchParams(location.search).get('lang')==='en';
 const ANG=[Math.PI,Math.PI*.62,Math.PI*1.3,Math.PI*.85,Math.PI];
 const WORDS=(EN?['WHAT IF…',"EVERYONE'S WATCHING",'DEADLINE: YESTERDAY','ARE YOU SURE?','WHAT IF…']:['CO JEŚLI…','WSZYSCY PATRZĄ','TERMIN: WCZORAJ','CZY NA PEWNO?','CO JEŚLI…']).map((w,i)=>[w,ANG[i]]);
+const RV=2.2, WAITL=1.75;   // słowa zawsze o RV szybciej od nas, więc czyta się je tak samo; ostatnie zdanie czeka (s), aż kamera się obróci i uspokoi
 const SP=5.6, LAST=WORDS.length-1; const L=[]; const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(7);
 function letter(ch,gl,gx=GX,gy=GY){ const geo=new THREE.BufferGeometry(), pos=[], uv=[], tri=[];
   for(let j=0;j<gy;j++) for(let i=0;i<gx;i++){ const x0=i/gx, x1=(i+1)/gx, y0=j/gy, y1=(j+1)/gy;
@@ -845,18 +851,18 @@ function glowMat(tex){ const src=tex.image, cv=document.createElement('canvas');
   return new THREE.ShaderMaterial({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,uniforms:{tx:{value:t},k:{value:0}},
     vertexShader:`varying vec2 vU; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); ${SNAP} }`,
     fragmentShader:`uniform sampler2D tx; uniform float k; varying vec2 vU; ${BAY} void main(){ float a=texture2D(tx,vU).a; vec3 v=vec3(.25,.85,1.)*a*a*k*.85; gl_FragColor=vec4(floor(v*31.+bay(gl_FragCoord.xy))/31.,1.); }`}); }
-WORDS.forEach(([w,phi],wi)=>{ [...w].forEach((ch,k)=>{ if(ch===' ') return; L.push({...letter(ch),phi,k,wi,y0:2.6+wi*SP+k*.32}); }); });
+WORDS.forEach(([w,phi],wi)=>{ [...w].forEach((ch,k)=>{ if(ch===' ') return; L.push({...letter(ch),phi,k,wi,y0:2.6+wi*SP+k*.32+(wi===LAST?WAITL*RV:0)}); }); });
 const AW=EN?'YOU DIE?':'UMRZESZ?';   // dokończenie ostatniego „CO JEŚLI…” / „WHAT IF…”
 const AX=[...AW].map((ch,k)=>ch===' '?null:({...letter(ch,glyph(ch,'"'+UF+'"',30,32,42,31),7,9),k})).filter(Boolean);
 { const mx=document.createElement('canvas').getContext('2d'); mx.font='30px "'+UF+'"';   // odstępy wg prawdziwej szerokości liter (stały krok rozjeżdżał „UMRZE S Z ?”)
   const adv=[...AW].map(ch=>(mx.measureText(ch).width/32*LW+.03)*.8); let x=0; const cx=adv.map(w=>{ const c=x+w/2; x+=w; return c; });
   for(const l of AX) l.x=cx[l.k]-x/2; }   // drobna siatka: rozpada się na drobne trójkąty
 
-const RV=2.2;                                  // słowa zawsze o RV szybciej od nas, więc czyta się je tak samo
 const ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
-const TS=(2.6+LAST*SP)/RV, TE=(2.6+LAST*SP+(WORDS[LAST][0].length-1)*.32)/RV;   // ostatnie zdanie mija kamerę
+const TS=(2.6+LAST*SP)/RV+WAITL, TE=TS+(WORDS[LAST][0].length-1)*.32/RV;   // ostatnie zdanie mija kamerę
 // koniec: UMRZESZ wyłania się z ciemności pod nami i spada razem z nami (stała odległość), rozpada się na drobne trójkąty, wpadamy w czarną mgłę
-const T0=TE+.2, TX=T0+4.3, TEND=TX+2.6;
+const LF=(k,t)=>1-ss((t-TE-.7-k*.07)/.5);   // ostatnie zdanie gaśnie w mgle od najdalszych liter; UMRZESZ dopiero po chwili ciemności
+const T0=TE+2.2, TX=T0+4.3, TEND=TX+2.6;
 const DF=9, DH=2.3, wD=t=>DH+(DF-DH)*(1-ss((t-T0)/2.4))-.4*ss((t-T0-2.4)/2.2);       // odległość słowa pod kamerą: dogania nas z dołu, potem leci z nami
 const mist=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:false,depthTest:false,depthWrite:false,uniforms:{k:{value:0},t:{value:0}},
   vertexShader:`void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -887,7 +893,7 @@ const words=(t)=>{ const cy=cam.position.y;
     if(asm>.95){ m.translateX((hs(tk)-.5)*.05); m.translateY((hs(tk+.5)-.5)*.05); }
     const dup=asm>.95&&spin<.01&&hs(Math.floor(t*6)+.25)<.16; l.g2.visible=dup&&m.visible!==false;
     if(dup){ l.g2.position.copy(m.position); l.g2.quaternion.copy(m.quaternion); l.g2.translateX((hs(tk+.75)<.5?-1:1)*LW*.55); l.g2.translateY((hs(tk+.3)-.5)*.08); }
-    m.visible=asm>0&&(dn?d<.2:d>-1.5)&&!(t>TX+1); if(!m.visible) l.g2.visible=false; l.gw.material.uniforms.k.value=asm*asm*(.45+.55*(dn?ss((11-dd)/3):ss((5-d)/3))); m.material.uniforms.cy.value=cy; m.material.uniforms.lit.value=dn?ss((11-dd)/3):ss((5-d)/3); }
+    const fd=dn?LF(l.k,t):1; l.m.material.uniforms.fd.value=fd; m.visible=asm>0&&fd>0&&(dn?d<.2:d>-1.5)&&!(t>TX+1); if(!m.visible) l.g2.visible=false; l.gw.material.uniforms.k.value=fd*asm*asm*(.45+.55*(dn?ss((11-dd)/3):ss((5-d)/3))); m.material.uniforms.cy.value=cy; m.material.uniforms.lit.value=dn?ss((11-dd)/3):ss((5-d)/3); }
   // UMRZESZ: spada razem z nami, składa się z trójkątów, litery zatrzymują się po kolei
   const D=wD(t), u=t-T0;
   for(const l of AX){ const m=l.m, asm=ss((u-.1)/1.7), spin=Math.max(0,1.5+l.k*.18-u)*1.7, ex=t>TX?(t-TX)/1.3:null;
@@ -899,23 +905,23 @@ const words=(t)=>{ const cy=cam.position.y;
   LU.cp.value.copy(cam.position); LU.tm.value=t+DL;
   for(let w=0;w<NW;w++){ LU.WI.value[w]=0; }
   for(let w=0;w<=LAST;w++){ let lo=1e9,hi=-1e9,n=0,x=0,z=0; for(const l of L){ if(l.wi!==w||!l.m.visible) continue; const p=l.m.position; lo=Math.min(lo,p.y); hi=Math.max(hi,p.y); x=p.x; z=p.z; n++; }
-    if(n){ LU.WA.value[w].set(x,lo,z); LU.WB.value[w].set(x,hi,z); LU.WI.value[w]=Math.min(1,n/4)*.8; } }
+    if(n){ LU.WA.value[w].set(x,lo,z); LU.WB.value[w].set(x,hi,z); LU.WI.value[w]=Math.min(1,n/4)*.8*(w===LAST?LF(0,t):1); } }
   { const ok=AX.filter(l=>l.m.visible); if(ok.length){ const y=ok[0].m.position.y; LU.WA.value[NW-1].set(-.6,y,0); LU.WB.value[NW-1].set(.6,y,0); LU.WI.value[NW-1]=.1; } }
 };
 // kamera spadania: przejmuje pęd od łapy (ta sama wysokość i prędkość), kładzie „górę” obrazu, koziołkuje, na końcu obraca się w dół
-// obrót w dół przed ostatnim hasłem: ciało przeważa się powoli, rozpędza i ciężko osiada
-const FLIP=t=>{ const x=Math.max(0,Math.min(1,(t-(TS-1))/2)); return x*x*x*(x*(x*6-15)+10); };
+// obrót w dół przed ostatnim hasłem: głowa powoli się odchyla, bark ciągnie ciało po skosie, w połowie pęd, na końcu minimalny przelot i miękki powrót
+const FL0=TS-2.6, FLIP=t=>{ const x=(t-FL0)/2.05; if(x<=0) return 0; if(x<1) return 1.03*(x*x*x*(x*(x*6-15)+10)); const u=(x-1)*2.05; return 1+.03*Math.exp(-u*3.2)*(1+3.2*u)*Math.cos(Math.min(u*2.6,Math.PI/2)); };
 const QH=new THREE.Quaternion(), YJ=-1.908, VJ=4.46, V1=1.6, TJ=.7, G2=.15,   // od SJ: prędkość z łapy, krótki, mocny przyrost pędu, potem powolny
   yOf=ts=>{ const u=ts-(SJ-SF); return YJ-VJ*u-V1*(u-TJ*(1-Math.exp(-u/TJ)))-.5*G2*u*u; }, FV=fovFor(72,60);
 const camAt=(s,psi,fov0)=>{ const ts=s-SF, t=ts-DL, y0=cam.position.y; QH.copy(cam.quaternion); const px=cam.position.x, pz=cam.position.z;
   const k=ss((s-6.8)/.95), y=s<SJ?y0:yOf(ts), kx=ss((s-SJ)/1.5);
   // spadamy plecami w dół: jeden bezwładny przechył po szarpnięciu, który wygasa (bez wirowania), i drżenie rosnące z pędem
-  const e=ss(ts/.7)*Math.pow(Math.max(0,1-ts/5),1.6), a=Math.PI*FLIP(t), A=a/Math.PI, sw=kx*(1-A);
-  const ra=psi*(1-ss(ts/5))-e*.3*Math.sin(ts*1.35)+.05*Math.sin(ts*.7)*sw+.16*Math.sin(a);
-  const vb=kx*(.018+.022*ss(ts/8)), vx=vb*(Math.sin(ts*37)+.6*Math.sin(ts*61+1)), vz=vb*(Math.sin(ts*43+2)+.6*Math.sin(ts*53));
+  const e=ss(ts/.7)*Math.pow(Math.max(0,1-ts/5),1.6), a=Math.PI*FLIP(t), A=Math.min(1,a/Math.PI), a2=Math.PI*Math.min(1,FLIP(t-.12)), bk=.42*Math.sin(Math.min(Math.PI,a)), sw=kx*(1-A);
+  const ra=psi*(1-ss(ts/5))-e*.3*Math.sin(ts*1.35)+.05*Math.sin(ts*.7)*sw+.34*Math.sin(a2);
+  const vb=kx*(.006+.007*ss(ts/8)), vx=vb*(Math.sin(ts*37)+.6*Math.sin(ts*61+1)), vz=vb*(Math.sin(ts*43+2)+.6*Math.sin(ts*53));
   cam.position.set(px*(1-k)+.06*Math.sin(ts*1.1)*kx,y,pz*(1-k)+.05*Math.sin(ts*.9)*kx);
-  const fx=Math.sin(a), fy=Math.cos(a), p=cam.position; cam.up.set(Math.sin(ra),0,Math.cos(ra));
-  cam.lookAt(p.x+fx*5+.12*Math.sin(ts*.9)*sw+e*.7*Math.sin(ts*1.35)+vx, p.y+fy*5, p.z+.1*Math.sin(ts*.7)*sw-e*.8*Math.sin(ts*1.1)+vz);
+  const fx=Math.sin(a)*Math.cos(bk), fz=Math.sin(a)*Math.sin(bk), fy=Math.cos(a), p=cam.position; cam.up.set(Math.sin(ra),0,Math.cos(ra));
+  cam.lookAt(p.x+fx*5+.12*Math.sin(ts*.9)*sw+e*.7*Math.sin(ts*1.35)+vx, p.y+fy*5, p.z+fz*5+.1*Math.sin(ts*.7)*sw-e*.8*Math.sin(ts*1.1)+vz);
   cam.up.set(0,1,0); if(k<1){ const q=cam.quaternion.clone(); cam.quaternion.copy(QH).slerp(q,k); }
   setFov(fov0+(FV-fov0)*ss((s-6.3)/1.5)); };
 await Promise.all(TXP);

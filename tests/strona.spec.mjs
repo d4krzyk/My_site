@@ -80,12 +80,13 @@ test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
   // wyświetlacz VFD magnetowidu bez kasety pokazuje godzinę z zegara gościa
   const vfd = () => page.evaluate(() => window.__krzykTest.vfd().text);
   await expect.poll(vfd, { timeout: 5_000 }).toMatch(/^\d{1,2}:\d{2}$/);
-  // włącznik telewizora: klik wyłącza (ekran ciemny, bez szumu „BRAK SYGNAŁU” i jego dźwięku), drugi klik włącza; stan zostaje w przeglądarce
+  // włącznik telewizora: na wejściu wyłączony (cisza, ciemny ekran), klik włącza, drugi klik wyłącza (bez szumu „BRAK SYGNAŁU” i jego dźwięku)
   const o = n => page.evaluate(n => window.__krzykTest.obj(n), n);
+  let pw = await o('power'); expect(pw.power).toBe(false); expect(pw.noise).toBe(false); expect(pw.lum).toBeLessThan(40);
+  await page.mouse.click(pw.x, pw.y);
   await expect.poll(async () => (await o('power')).noise, { timeout: 20_000 }).toBe(true);
-  let pw = await o('power'); await page.mouse.click(pw.x, pw.y);
+  pw = await o('power'); await page.mouse.click(pw.x, pw.y);
   await expect.poll(async () => { const s = await o('power'); return !s.power && !s.noise && s.lum < 40; }, { timeout: 30_000 }).toBe(true);   // gaśnięcie liczy się z klatek (wolne CI)
-  expect(await page.evaluate(() => localStorage.getItem('krzyk-tv-power'))).toBe('off');
   pw = await o('power'); await page.mouse.click(pw.x, pw.y);
   await expect.poll(async () => { const s = await o('power'); return s.power && s.noise && s.lum > 40; }, { timeout: 30_000 }).toBe(true);
   // wyłączony telewizor włącza się sam po kliknięciu kasety
