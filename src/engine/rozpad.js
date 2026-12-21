@@ -129,7 +129,7 @@ export function initShatter(root, items) {
   if (RM) return { busy() {}, stop() {}, phase: 'idle' };
   const nav = items[0] && items[0].closest('.k-choose');
   let ov = null, x = null, W = 0, H = 0, raf = 0, tiles = [], ch = null, phase = 'idle', pending = false, inView = true, chosen = null, T = 2;
-  const io = nav && new IntersectionObserver(es => { inView = es[0].isIntersecting && es[0].intersectionRatio > .2; if (inView && pending && phase === 'gone') assemble(); }, { threshold: [0, .2, .4] });
+  const io = nav && new IntersectionObserver(es => { const e = es[es.length - 1]; inView = e.isIntersecting && e.intersectionRatio > .2;   /* liczy się najnowszy wpis: pod obciążeniem przychodzi kilka naraz */ if (inView && pending && phase === 'gone') assemble(); }, { threshold: [0, .2, .4] });
   if (io) io.observe(nav);
 
   const ensure = () => {

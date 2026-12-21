@@ -15,6 +15,7 @@ iframe{position:absolute;left:-4000px;top:0;width:400px;height:300px;border:0;vi
 <button id=kb class=sr aria-disabled=true></button>
 <p id=live class=sr aria-live=polite></p>
 <iframe id=fa title="" aria-hidden=true tabindex=-1></iframe>
+<script src=iskry.js></script>
 <script>
 // Wejście do lokacji Anxtan (prototyp interaktywny).
 // Stały kadr nocnej ulicy w czarnej mgle; co kilka sekund twarz wypycha pokrywę włazu. Klik (dotyk, Enter) w twarz, gdy jest widoczna:
@@ -56,7 +57,7 @@ function loadScr(u){ const w=LG==='en'?'Loading':'Ładowanie', fs=Math.max(14,Ma
   if(!RM){ const all=x.getImageData(0,0,W,H); grain(all,k); x.putImageData(all,0,0); } }
 const enterRoom=()=>{ if(ldT!==null) return; ldT=performance.now(); live.textContent=LG==='en'?'Loading':'Ładowanie';
   document.fonts.load('20px "Special Elite K"','Ł').catch(()=>{}).then(()=>{ const step=()=>{ const u=(performance.now()-ldT)/1000;
-    if(u>(RM?.6:LMIN)&&roomOk()){ room=true; live.textContent=''; fc.contentWindow.setLang(LG); /* wiadomość o języku sprzed wczytania komory mogła przepaść */ fc.contentWindow.go(); fc.classList.add('on'); fc.tabIndex=0; c.style.display='none'; kb.style.display='none'; fc.contentWindow.focus(); return; }
+    if(u>(RM?.6:LMIN)&&roomOk()){ room=true; live.textContent=''; fc.contentWindow.setLang(LG); /* wiadomość o języku sprzed wczytania komory mogła przepaść */ fc.contentWindow.go(); fc.classList.add('on'); fc.tabIndex=0; c.style.display='none'; isk.remove(); kb.style.display='none'; fc.contentWindow.focus(); return; }
     loadScr(u); setTimeout(step,80); }; step(); }); };
 addEventListener('message',e=>{ if(e.source!==parent||!e.data||!e.data.lang) return; LG=e.data.lang==='en'?'en':'pl'; setStreet(LG); try{ fc.contentWindow.postMessage(e.data,'*'); }catch(err){} });
 // zmiana języka na ulicy: hasła w szybie są teksturami, więc druga ulica (w nowym języku) wczytuje się w tle i podmienia bez przerwy w obrazie; po kliknięciu w twarz już nie
@@ -130,9 +131,11 @@ const toC=e=>{ const b=c.getBoundingClientRect(); return [(e.clientX-b.left)/PX,
 let T0=null; const now=()=>(performance.now()-T0)/1000;
 c.addEventListener('pointerleave',()=>{ ptr=null; });
 c.addEventListener('pointermove',e=>{ const [px,py]=toC(e); if(e.pointerType!=='touch') ptr=[px,py]; overCover=inRect(px,py,6); c.classList.toggle('hot',overCover&&lastHot===true); });
-c.addEventListener('pointerdown',e=>{ if(TEST||T0===null) return; const [px,py]=toC(e); if(!inRect(px,py,e.pointerType==='touch'?20:8)) return; const t=now();
-  if(e.pointerType==='touch'&&!RM){ if(!clickable(t)) return; if(touchArm&&t-touchArm.t<4) trigger(t,px,py); else touchArm={t,px,py}; }   // dotyk: pierwsze dotknięcie = twarz zwraca się do palca, drugie = wybór
-  else trigger(t,px,py); });
+// każdy klik sypie iskrami: z pokrywy metalowe, z asfaltu szary pył, z twarzy cyjanowe. Stuknięcie w zamkniętą pokrywę budzi twarz (wypycha metal po ok. pół sekundy).
+const isk=Iskry(c,()=>({W,H,PX}));
+const knock=t=>{ if(RM||faceAt(t)!==null||faces.some(f=>f>t&&f-t<=.5)) return; faces=faces.filter(f=>f<=t); faces.push(Math.max(t+.45,FADE)); };
+c.addEventListener('pointerdown',e=>{ if(TEST||T0===null||clickT!==null||rmGo) return; const [px,py]=toC(e), t=now(), on=inRect(px,py,e.pointerType==='touch'?20:8), hot=on&&clickable(t);
+  isk.hit(px,py,hot?'hit':on?'metal':'miss'); if(!on) return; if(e.pointerType==='touch') touchArm={t,px,py}; if(hot) trigger(t,px,py); else knock(t); });
 kb.addEventListener('focus',()=>kbFocus=true); kb.addEventListener('blur',()=>kbFocus=false);
 kb.addEventListener('click',()=>{ if(!TEST&&T0!==null) trigger(now()); });
 // --- start
@@ -148,5 +151,5 @@ window.view=t=>{ window._t=t; render(t); };
 window.loadScr=loadScr;
 window.click=()=>{ const t=window._t; const r=A.coverRect(); return trigger(t,(r[0]+r[2])/2,(r[1]*.4+r[3]*.6)); };
 // zmiana szerokości okna (obrót telefonu) przelicza siatkę od nowa
-let rw=innerWidth; addEventListener('resize',()=>{ if(!TEST&&Math.abs(innerWidth-rw)>40){ location.reload(); } });
+let rw=innerWidth; addEventListener('resize',()=>{ if(TEST) return; const big=(rw<=700)!==(innerWidth<=700); if(room?big:Math.abs(innerWidth-rw)>40) location.reload(); });
 </script>

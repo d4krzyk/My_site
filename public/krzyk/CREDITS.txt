@@ -1,8 +1,9 @@
 Podziękowania / Credits
 
 niebo.png (tło ekranu wyboru person / persona select background)
-  Screaming Brain Studios, paczka „Sky” (Wispy Sky: Blue 01, Night 02, Blue 03), licencja CC0 1.0 (domena publiczna).
-  Przerobione: zmniejszone do 256×96 i sprowadzone do jednej rampy 32 indeksów (barwy nadaje strona).
+  Screaming Brain Studios, paczka „Noise Texture Pack” (128×128: Melt 14, Melt 06, Super Perlin 14, Turbulence 11),
+  licencja CC0 1.0 (domena publiczna).
+  Przerobione: cztery kafle 128×128 w jednym pasie 128×512, skala szarości z rozciągniętymi poziomami, 64 poziomy (barwy nadaje strona).
   https://screamingbrainstudios.itch.io/
 
 
