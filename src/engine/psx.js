@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RM, loop, clamp, makeGlyph, drawGlyph } from './core';
 import { drawLCD, bay, hash, T_NOISE } from './nokia';
+import { initShatter } from './rozpad';
 import { sharedRenderer } from './glbudget';
 
 const ease = k => k * k * (3 - 2 * k), easeOut = k => 1 - Math.pow(1 - k, 3);
@@ -134,7 +135,11 @@ const phoneLay = () => phonePort() ? { cw: 176, ch: 176, camZ: 2.05, tilt: 0, rz
 export function initRooms(root, { assets, go }) {
   const stop = [];
   const items = [...root.querySelectorAll('[data-room]')], room = { busy: false };
-  const setRoomBusy = v => { room.busy = v; root.classList.toggle('rooms-busy', v); items.forEach(b => { if (v) b.setAttribute('aria-disabled', 'true'); else { b.removeAttribute('aria-disabled'); b.classList.remove('chosen'); } }); };
+  // pozostałe kafelki pękają falą od wybranego na trójkąty PS1, które zanikają przez kanał alfa, i wracają po powrocie do pola wyborów (rozpad.js); przy ograniczeniu animacji tylko przygaszenie w CSS
+  const shat = initShatter(root, items); stop.push(() => shat.stop());
+  const setRoomBusy = v => { room.busy = v; root.classList.toggle('rooms-busy', v); items.forEach(b => { if (v) b.setAttribute('aria-disabled', 'true'); else { b.removeAttribute('aria-disabled'); } }); shat.busy(v); if (!v) items.forEach(b => b.classList.remove('chosen')); };
+  if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.rooms = (v, kind) => {    // hak testowy: blokada pola bez animacji przejścia
+    if (v && kind) items.forEach(b => b.classList.toggle('chosen', b.dataset.room === kind)); setRoomBusy(v); return shat.phase; };
   items.forEach(btn => {
     const kind = btn.dataset.room, cv = btn.querySelector('canvas');
     const L0 = kind === 'phone' ? phoneLay() : null, P = ps1(cv, L0 ? L0.cw : 176, L0 ? L0.ch : 176);     // telefon: niski pasek (komputer) albo kwadratowy kafelek (telefon)

@@ -12,11 +12,12 @@ body.fit #wrap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%)} b
 #cap .nm{font-family:KDos,monospace;font-size:calc(34px*var(--u,1));letter-spacing:.14em;text-transform:uppercase;font-weight:400}
 #cap .ds{font-family:KDos,monospace;font-size:calc(19px*var(--u,1));letter-spacing:.06em;color:#9aa6a2;font-weight:400;margin-top:6px}
 #cap .ps{min-height:0}
-#back{position:absolute;left:0;right:0;bottom:0;height:14%;pointer-events:none;opacity:0;font-family:Martian,monospace;font-size:calc(11px*var(--u,1));letter-spacing:.3em;color:#b8c2be;
+#back{position:absolute;left:0;right:0;bottom:0;height:14%;pointer-events:none;opacity:0;font-family:Martian,monospace;font-size:calc(11px*var(--u,1)*var(--bk,1));letter-spacing:.3em;color:#b8c2be;
  display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;box-sizing:border-box;background:linear-gradient(transparent,rgba(0,0,0,.45))}
 </style>
 <div id=wrap><canvas id=c style="image-rendering:pixelated;display:block"></canvas>
 <div id=cap><div class=inv></div><div class=nm></div><div class=ds></div><div class=ps></div></div><div id=back></div></div><div id=sr role=status aria-live=polite style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
+<script src=iskry.js></script>
 <script type=importmap>{"imports":{"three":"./three/build/three.module.js"}}</script>
 <script type=module>
 import * as THREE from 'three';
@@ -28,15 +29,19 @@ const Q = new URLSearchParams(location.search); let LANG = Q.get('lang') === 'en
 
 const RES = +(Q.get("res") || 640); let PX = 1200 / RES;   // szerokość sceny w pikselach (wybrane C: 640×360)
 const OS = Math.max(1, Math.round(RES / 400));          // grubość obrysu, poświaty i pyłu w pikselach sceny
-const SNW = PORT ? 90 : 200, SNH = PORT ? 195 : 112.5;   // siatka drżenia wierzchołków jak dotąd
-const W = PORT ? Math.round(RES * .45) : RES, H = PORT ? Math.round(RES * .45 * 390 / 180) : Math.round(RES * 9 / 16);
+const SNW0 = PORT ? 90 : 200, SNH0 = PORT ? 195 : 112.5; let SNW = SNW0, SNH = SNH0;   // siatka drżenia wierzchołków jak dotąd
+const W0 = PORT ? Math.round(RES * .45) : RES, H0 = PORT ? Math.round(RES * .45 * 390 / 180) : Math.round(RES * 9 / 16); let W = W0, H = H0;
 const cv = document.getElementById('c'); cv.style.width = W * PX + 'px'; cv.style.height = H * PX + 'px';
-// tryb strony (?fit): obraz 16:9 (na telefonie pionowy) wpasowany w okno, piksele kwadratowe (jedna skala), napisy skalują się razem z obrazem
+// tryb strony (?fit): obraz wypełnia całe okno bez pasów po bokach. Kadr podstawowy W0×H0 (640×360, telefon 288×624) zawsze się mieści, a gdy okno ma inne
+// proporcje, płótno dostaje więcej pikseli w szerz albo w pionie (szerszy kadr, ta sama skala piksela i ten sam kąt na kadr podstawowy); napisy skalują się razem z obrazem
 const FIT = Q.has('fit'); if (FIT) document.body.classList.add('fit');
-const fit = () => { if (!FIT) return; PX = Math.min(innerWidth / W, innerHeight / H); cv.style.width = W * PX + 'px'; cv.style.height = H * PX + 'px'; document.getElementById('wrap').style.setProperty('--u', PX / 1.875); }; fit(); addEventListener('resize', fit);
+const dims = () => { PX = Math.min(innerWidth / W0, innerHeight / H0); W = Math.max(W0, Math.ceil(innerWidth / PX - .01)); H = Math.max(H0, Math.ceil(innerHeight / PX - .01)); SNW = SNW0 * W / W0; SNH = SNH0 * H / H0; }; if (FIT) dims();
+const fovy = f => 2 * Math.atan(Math.tan(f * Math.PI / 360) * H / H0) * 180 / Math.PI, RESV = [];
+const CX = () => (W / W0 - 1) * (PORT ? .435 : 1.084), CY = () => (H / H0 - 1) * (PORT ? .942 : .61);   // o tyle dalej od środka jest róg kadru (maska i imię w rogu)
+const fit = () => { if (!FIT) return; cv.style.width = W * PX + 'px'; cv.style.height = H * PX + 'px'; document.getElementById('wrap').style.setProperty('--u', PX / 1.875); }; fit();
 const r = new THREE.WebGLRenderer({ canvas: cv, preserveDrawingBuffer: true, antialias: false }); r.setPixelRatio(1); r.setSize(W, H, false);
 const rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-const sc = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(PORT ? 74 : 52, W / H, .04, 60);
+const sc = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(fovy(PORT ? 74 : 52), W / H, .04, 60);
 const BAY = 'float bay(vec2 q){int x=int(mod(q.x,4.)),y=int(mod(q.y,4.));int b[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(b[y*4+x])+.5)/16.;}';
 const NL = 16;
 const U = {
@@ -686,7 +691,7 @@ const RIB = { sc: new THREE.Scene(), L: [], tex: null };
   document.fonts.load('34px "Special Elite K"').then(paint, paint);
   [[450, .06], [360, .1], [270, .16], [180, .25], [90, .42], [0, 1]].forEach(([dt, a]) => {
     const geo = new THREE.PlaneGeometry(1, 1, 7, 1); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3)); const base = geo.attributes.position.array.slice();
-    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: null }, tint: { value: tint }, gain: { value: 0 }, res: { value: new THREE.Vector2(W, H) } }, side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false,
+    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: null }, tint: { value: tint }, gain: { value: 0 }, res: { value: RESV[RESV.push(new THREE.Vector2(W, H)) - 1] } }, side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       vertexShader: `uniform vec2 res; varying vec3 vUW; varying vec3 vCol; attribute vec3 color;
         void main(){ vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); vec2 n = p.xy / p.w; n = floor(n * res * .5 + .5) / (res * .5); gl_Position = vec4(n * p.w, p.z, p.w); vUW = vec3(uv * p.w, p.w); vCol = color; }`,
@@ -705,7 +710,7 @@ const RIB = { sc: new THREE.Scene(), L: [], tex: null };
 function ribFrame(t, life) {   // life 0..1: wynurza się jako pognieciona kreska i prostuje
   const ss = x => x * x * (3 - 2 * x), on = life > .002 && RIB.tex; RIB.sc.visible = !!on; if (!on) return;
   const cr = 1 + 2.2 * (1 - ss(life)), g = ss(life), sw = PORT ? .3 : .44;
-  const P = cam.localToWorld(PORT ? V(-.3 + .09 + sw * .5, .78 - .01, -1.25) : V(-.86 + .095 + sw * .5, .43 - .01, -1.25));
+  const P = cam.localToWorld(PORT ? V(-.3 + .09 + sw * .5 - CX(), .78 - .01 + CY(), -1.25) : V(-.86 + .095 + sw * .5 - CX(), .43 - .01 + CY(), -1.25));
   RIB.L.forEach(l => { const tq = Math.floor(Math.max(0, t * 1000 - l.dt) / 90) * 90 / 1000; RIB.shape(l, tq, .4 * cr);
     l.m.position.copy(P); l.m.quaternion.copy(cam.quaternion); l.m.rotateY(Math.sin(t / 2.6) * .08 - .1); l.m.scale.setScalar(sw / 6.4); l.mat.uniforms.gain.value = g * l.a * (l.a < 1 ? 1.4 : .95); });
 }
@@ -979,7 +984,7 @@ const kv = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.l
 const lidAt = t => 1 - kv(KL, t);
 const SEAT = { p: V(.15, 1.08, 2.35), c: V(-.55, 1.35, -8) };
 const LIE = { p: V(.12, .42, 2.25), c: V(.1, 6, 1.4) };
-let YAW = 0, PITCH = 0;
+let YAW = 0, PITCH = 0, ZYAW = 0;   // ZYAW: rozglądanie się palcem w strefie
 function camAt(t) {
   const k = seg(t, T_.sit, T_.seated); const P = LIE.p.clone().lerp(SEAT.p, k);
   const C = LIE.c.clone().lerp(V(.15, 1.2, -2), sm(cl(k * 1.4))).lerp(V(.12, .05, 1.05), seg(t, T_.down, T_.down + 1.0)).lerp(SEAT.c, seg(t, T_.up, T_.up + 1.1));
@@ -1011,7 +1016,7 @@ window.ptrY = y => { S.ptrY = y; };
 window.drag = (dx, dy) => { S.ry += dx; S.rx = cl(S.rx + dy, -1.1, 1.1); };
 
 // ================= oglądanie przedmiotu: osobna scena z własnym światłem, obrót przeciąganiem =================
-const isc = new THREE.Scene(), icam = new THREE.PerspectiveCamera(PORT ? 34 : 30, W / H, .05, 20); icam.position.set(0, PORT ? -.05 : .04, 2.7); icam.lookAt(0, PORT ? -.05 : .04, 0);
+const isc = new THREE.Scene(), icam = new THREE.PerspectiveCamera(fovy(PORT ? 34 : 30), W / H, .05, 20); icam.position.set(0, PORT ? -.05 : .04, 2.7); icam.lookAt(0, PORT ? -.05 : .04, 0);
 const IL = { lp: { value: Array.from({ length: NL }, () => new THREE.Vector3()) }, lc: { value: Array.from({ length: NL }, () => new THREE.Vector3()) }, lr: { value: new Array(NL).fill(1) }, amb: { value: V(.2, .21, .22) }, fogD: { value: 0 }, PI: { value: 0 }, dkK: { value: 0 } };
 [[V(1.6, 1.5, 2.2), V(1.6, 1.52, 1.4), 9], [V(-1.9, .7, -1.2), V(.25, .7, .8), 7], [V(0, -1.8, 1.6), V(.18, .2, .22), 6], [V(-1.4, .4, 2.0), V(.3, .34, .38), 6]].forEach(([p, c, R], i) => { IL.lp.value[i].copy(p); IL.lc.value[i].copy(c); IL.lr.value[i] = R; });
 let IOBJ = null, IPIV = new THREE.Group(); isc.add(IPIV);
@@ -1049,8 +1054,8 @@ function hlPass(objs) {
 // ================= klatka =================
 const _p = V(0, 0, 0), _q = new THREE.Quaternion(), FACEUP = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + .45, 0, 0));
 window.setLook = (y, p = 0) => { YAW = y; PITCH = p; };
-window.hoverMask = (on, t) => { if (!!S.mhOn !== !!on) { S.mhV0 = maskHov(t); S.mhOn = !!on; S.mhT = t; } };
-const maskHov = t => { const e = t - (S.mhT || 0); return S.mhOn ? lerp(S.mhV0 ?? 0, 1, seg(e, 0, .6)) : lerp(S.mhV0 ?? 0, 0, seg(e, 0, .5)); };
+window.hoverMask = (v, t) => { v = +v; if (Math.abs((S.mhV || 0) - v) > .004) { S.mhV0 = maskHov(t); S.mhV = v; S.mhT = t; } };   // v 0..1: bliskość kursora
+const maskHov = t => { const v = S.mhV || 0; return v + ((S.mhV0 || 0) - v) * Math.exp(-Math.max(0, t - (S.mhT || 0)) * 5); };
 window.activate = t => { if (!isFinite(ACT)) ACT = t; };
 const zc = (.4 + ZB) / 2, wave = (x, z, t) => Math.sin(x * 3 + t * 1.2 - (z - zc) * .7) * .018 + Math.sin(-(z - zc) * 1.7 - t * .9) * .013;
 const SWARM0 = 9.8;
@@ -1062,7 +1067,7 @@ window.view = function (t) {
   U.tm.value = t; PU.tm.value = t;
   // kamera: widok główny albo strefa, płynne przejście 1,3 s
   const kz = sm(cl((t - S.zt) / 1.3)), A = poseOf(S.prev, t), B = poseOf(S.zone, t), kk = S.zone === S.prev ? 1 : kz;
-  cam.position.copy(A.p).lerp(B.p, kk); cam.quaternion.copy(A.q).slerp(B.q, kk); const dz = lerp(A.dz, B.dz, kk); cam.updateMatrixWorld();
+  cam.position.copy(A.p).lerp(B.p, kk); cam.quaternion.copy(A.q).slerp(B.q, kk); if (ZYAW) cam.rotateY(ZYAW); const dz = lerp(A.dz, B.dz, kk); cam.updateMatrixWorld();
   const a = t - ACT, on = x => isFinite(ACT) ? x : 0;
   const mo = .9 + .1 * Math.sin(t * .6); setL('moon', mo); setL('moonV', mo); setL('shaft', .85 + .15 * Math.sin(t * .7)); setL('bed', (1 - .5 * seg(t, T_.up, T_.up + 3)) * (1 + .9 * seg(t, T_.down, T_.down + 1) * (1 - seg(t, T_.up, T_.up + 1.5))));   // przy spojrzeniu na materac jaśniej
   beamG.material.uniforms.k.value = mo * .85; beamS.material.uniforms.k.value = .8 * cl((Math.hypot(cam.position.x - SHAFT.x, cam.position.z - SHAFT.z + .1) - .9) / .6);   // od środka snopu (pobudka, widok główny) go nie widać, zostaje kurz i światło
@@ -1086,7 +1091,7 @@ window.view = function (t) {
   LED.material.uniforms.emis.value.setRGB((t % 1.3) < .14 ? .9 : .05, 0, 0);
   if (FAN) FAN.quaternion.setFromAxisAngle(FAN.userData.ax, t * .9);
   // maska: dryfuje na wodzie twarzą do góry; po kliknięciu wstaje i leci do lewego górnego rogu
-  const corner = cam.localToWorld(PORT ? V(-.3, .78, -1.25) : V(-.86, .43, -1.25));
+  const corner = cam.localToWorld(PORT ? V(-.3 - CX(), .78 + CY(), -1.25) : V(-.86 - CX(), .43 + CY(), -1.25));
   _p.set(MASK0.x + Math.sin(t * .23) * .05, 0, MASK0.z + Math.sin(t * .17) * .06); _p.y = WL + wave(_p.x, _p.z, t) - .075;
   const gx = (wave(_p.x + .05, _p.z, t) - wave(_p.x - .05, _p.z, t)) * 10, gz = (wave(_p.x, _p.z + .05, t) - wave(_p.x, _p.z - .05, t)) * 10;
   const t12 = Math.floor(t * 12) / 12; mask.quaternion.copy(FACEUP); mask.rotateZ(t12 * .05 + Math.sin(t12 * .4) * .12);   // maska rusza się w 12 kl./s, świat w 25
@@ -1098,15 +1103,15 @@ window.view = function (t) {
   if (a > 4.4) _p.y += Math.sin(t12 * 2.1) * .012;
   if (rise > 0) mask.rotateZ(Math.sin(t * 19) * .025 * rise);
   mask.position.copy(_p); const sz = lerp(.3, .085, fly); mask.scale.setScalar(sz); mask.updateMatrixWorld();
-  const mh = maskHov(t), pre = (isFinite(ACT) && a > 0) ? 0 : seg(t, 2.5, 5) * (.1 + .05 * Math.sin(t * 1.6)) + mh * (.7 + .3 * Math.sin(t * 5));   // przed kliknięciem ledwo tli się, po najechaniu rozjaśnia
+  const mh = maskHov(t), mg = mh * (1 - on(seg(a, .5, 1.3))), pre = (seg(t, 2.5, 5) * (.06 + .03 * Math.sin(t * 1.6)) + mh * (.78 + .12 * Math.sin(t * 5))) * (1 - on(seg(a, .5, 1.3)));   // przed kliknięciem ledwo tli się, świeci tym mocniej, im bliżej kursor; po kliknięciu jasność przechodzi bez przygaśnięcia w pełne światło
   const eyeK = Math.max(pre * .8, on(seg(a, 0, .8)));
-  EYES.forEach(e => e.material.uniforms.emis.value.setRGB(.75 * eyeK, 1 * eyeK, 1 * eyeK)); HALOS.forEach(h => h.material.uniforms.k.value = eyeK * (.85 + .15 * Math.sin(t * 3.1)) * (1 - .35 * fly));
-  L.mask.p.copy(mask.localToWorld(V(0, .2, 2.4))); U.lr.value[L.mask.i] = lerp(3.2, .9, fly); setL('mask', Math.max(pre * 1.25, on(seg(a, 0, .8)) * 1.15) * (1 - .55 * fly));
-  mask.material.uniforms.emis.value.setRGB(.06 + .3 * fly, .07 + .32 * fly, .07 + .32 * fly);
+  EYES.forEach(e => e.material.uniforms.emis.value.setRGB(.75 * eyeK, 1 * eyeK, 1 * eyeK)); HALOS.forEach(h => h.material.uniforms.k.value = eyeK * (.85 + .15 * Math.sin(t * 3.1)) * (1 - .35 * fly) * (1 + .6 * mg + 1.3 * on(seg(a, 0, .35)) * (1 - on(seg(a, .5, 2)))));   // klik: aura rozbłyska i opada do stałej poświaty
+  L.mask.p.copy(mask.localToWorld(V(0, .2, 2.4))); U.lr.value[L.mask.i] = lerp(3.2, .9, fly); setL('mask', Math.max(pre * 1.6, on(seg(a, 0, .8)) * 1.15) * (1 - .55 * fly));
+  mask.material.uniforms.emis.value.setRGB(.03 + .2 * mg + .33 * fly, .035 + .26 * mg + .355 * fly, .035 + .27 * mg + .355 * fly);
   const wet = 1 - on(seg(a, 1.6, 3.5)); mask.material.uniforms.tint.value.setRGB(1 - .2 * wet, 1 - .12 * wet, 1 - .08 * wet);
   const inC = fly > .6; mask.material.depthTest = !inC; mask.renderOrder = inC ? 99 : 0; mask.material.transparent = inC; EYES.forEach(e => { e.material.depthTest = !inC; e.renderOrder = inC ? 99 : 0; e.material.transparent = inC; });
   HALOS.forEach(h => { h.material.depthTest = !inC; h.renderOrder = inC ? 100 : 5; });
-  setL('glow', on(seg(a, 0, .6)) * (1 - on(seg(a, 1.8, 3.2))) * 1.4);
+  setL('glow', Math.max(mg * .8, on(seg(a, 0, .6)) * (1 - on(seg(a, 1.8, 3.2))) * 1.5));
   WU.ringP.value.copy(MASK0); WU.ringT.value = isFinite(ACT) ? a : -1; WU.ringK.value = on(1 - seg(a, 3, 5));
   WU.hintT.value = (!isFinite(ACT) || a < 0) && t > T_.hint ? ((t - T_.hint) % 4) : -1;
   { const p = water.geometry.attributes.position, b = water.userData.base; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(b[i * 3] * 3 + t * 1.2 + b[i * 3 + 1] * .7) * .018 + Math.sin(b[i * 3 + 1] * 1.7 - t * .9) * .013); p.needsUpdate = true; }
@@ -1132,7 +1137,7 @@ window.view = function (t) {
   }
   r.setRenderTarget(rt); r.setClearColor(0); r.clear(); r.render(sc, cam);
   ribFrame(t, on(seg(a, 4.5, 5.4))); r.autoClear = false; r.render(RIB.sc, cam); r.autoClear = true;   // imię persony obok maski w rogu
-  { const sp = _p.clone().project(cam); MASKSCR = [(sp.x + 1) / 2 * W, (1 - sp.y) / 2 * H, Math.max(8, sz * 60 * W / 400 / Math.max(.3, cam.position.distanceTo(_p)))]; }
+  { const sp = _p.clone().project(cam); MASKSCR = [(sp.x + 1) / 2 * W, (1 - sp.y) / 2 * H, Math.max(8, sz * 60 * W0 / 400 / Math.max(.3, cam.position.distanceTo(_p)))]; }
   // oglądanie przedmiotu: przyciemnienie sceny i przedmiot na całym ekranie
   const ki = S.insp ? seg(t, S.it, S.it + .5) : 1 - seg(t, S.iout, S.iout + .35), kis = Math.floor(ki * 6) / 6;
   ICAP.style.opacity = S.insp ? Math.floor(seg(t, S.it + .35, S.it + .9) * 5) / 5 : 0;
@@ -1149,7 +1154,7 @@ window.view = function (t) {
   const hv = S.insp || (t - S.zt < 1.3 && S.zone !== S.prev) ? null : S.hov;
   const ho = hv && ZONES[hv] ? [] : hovObjs(hv);
   let hlK = 0; if (ho.length) { hlPass(ho); const e = t - S.ht; hlK = e < .5 ? ([1, .25, 1, .4, 1][Math.floor(e * 10)] ?? 1) : .8; }
-  DOM.back.style.opacity = (S.zone || S.insp) && S.ptrY > .86 ? .85 : 0;
+  DOM.back.style.opacity = (S.zone || S.insp) && (S.touch || S.ptrY > .86) ? .85 : 0;   // na dotyku „wróć” widać stale
   post({ lid: lidAt(t), dz: (S.zone ? 0 : dz) * .8, fade: seg(t, .2, 1.4), vig: 1, hlK, hlT: t - S.ht });
 };
 await loadAll(); build(); await Promise.all(WAIT); concepts();
@@ -1157,10 +1162,13 @@ window.shot = () => cv.toDataURL();
 window.__IO = () => IOBJ; window.__IL = IL; window.__I = ITEMS; window.__T = THREE; window.__B = () => beamS; window.__SC = sc;
 window.__info = () => ({ items: ITEMS.map(i => { const b = new THREE.Box3().setFromObject(i.obj), c = b.getCenter(V(0, 0, 0)).project(cam); return [i.id, i.zone, +((c.x + 1) / 2 * W).toFixed(0), +((1 - c.y) / 2 * H).toFixed(0)]; }), mask: MASKSCR, S: { zone: S.zone, insp: S.insp && S.insp.id, hov: S.hov } });
 // ===== sterowanie na żywo: najechanie, klik, dotyk (najpierw wyróżnienie, drugie dotknięcie otwiera), powrót dolnym pasem albo Esc =====
-const NOPICK = new Set();
+const NOPICK = new Set(); let PICKS = null;
 function pick(cx, cy) {
   const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(cx / W * 2 - 1, -(cy / H * 2 - 1)), cam);
-  const hits = ray.intersectObjects(sc.children, true).filter(h => h.object.visible && !NOPICK.has(h.object) && !h.object.material.blending);
+  // tylko zwykłe siatki: bez pyłu, smug światła (mieszanie addytywne), wody i maski-przewodnika
+  const vis = o => { for (; o; o = o.parent) if (!o.visible || o === mask) return false; return true; };
+  if (!PICKS) { PICKS = []; sc.traverse(o => { if (o.isMesh && !NOPICK.has(o) && o.material.blending !== THREE.AdditiveBlending) PICKS.push(o); }); }
+  const hits = ray.intersectObjects(PICKS, false).filter(h => vis(h.object));
   for (const h of hits) { let o = h.object; while (o && !o.userData.item) o = o.parent; if (o) { const it = ITEMS.find(i => i.obj === o); if (allowed(it)) return it.id; if (!S.zone) return it.zone !== 'mid' ? it.zone : null; return null; }
     if (S.zone) return null; const p = h.point;
     if (h.object === SHEETF || (p.x > 1.3 && p.z < -5.6 && p.z > -8.2 && p.y > .25)) return 'screen';
@@ -1169,24 +1177,37 @@ function pick(cx, cy) {
     return null; }
   return null;
 }
-const DOM = { back: document.getElementById('back') }; DOM.back.textContent = LANG === 'en' ? '▾ BACK' : '▾ WRÓĆ';
+const DOM = { back: document.getElementById('back') }; if (PORT) DOM.back.style.setProperty('--bk', 1.7);   /* telefon: większe „wróć” */ DOM.back.textContent = LANG === 'en' ? '▾ BACK' : '▾ WRÓĆ';
 if (LIVE) {
   let t0 = Q.has('hold') ? null : performance.now(); window.go = () => { if (t0 === null) t0 = performance.now(); }; const now = () => t0 === null ? 0 : (performance.now() - t0) / 1000;
   window.__busy = () => { const t = now(); return t < T_.hint || (isFinite(ACT) && t - ACT < 5); };   // pobudka i zapalanie świateł: strona przygasza wtedy język i karty
   let lx = 0, dn = null;
   [...BEAMS, beamP, DUST, ...WATERS, water2, ...HALOS].forEach(o => o && NOPICK.add(o));
-  const pos = e => [e.offsetX / PX, e.offsetY / PX];
+  const pos = e => [e.offsetX / PX, e.offsetY / PX], isk = Iskry(cv, () => ({ W, H, PX })); window.__isk = isk;
+  // zmiana rozmiaru okna: kadr liczy się od nowa bez przeładowania
+  addEventListener('resize', () => { if (!FIT) return; dims(); fit(); r.setSize(W, H, false); rt.setSize(W, H); hlRT.setSize(W, H); PU.R.value.set(W, H); RESV.forEach(v => v.set(W, H)); U.uSnap.value.set(SNW, SNH);
+    cam.fov = fovy(PORT ? 74 : 52); icam.fov = fovy(PORT ? 34 : 30); [cam, icam].forEach(c => { c.aspect = W / H; c.updateProjectionMatrix(); }); });
+  // dotyk: palec przesuwa widok 1:1 (kamera stoi, gdy palca nie ma, więc cel nie ucieka spod palca), puknięcie od razu wyróżnia cel i po chwili go otwiera
+  let look = 0, zlook = 0, pan = null, vel = 0; const HF = () => 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * W / H), LIM = [-.55, .95], ZLIM = .6;
+  const turn = d => { if (S.insp) return; if (S.zone) zlook = cl(zlook + d, -ZLIM, ZLIM); else look = cl(look + d, LIM[0], LIM[1]); };
+  const near = (x, y, RS = [7, 14, 21]) => { let id = pick(x, y); for (const R of RS) { if (id) break; for (let k = 0; k < 8 && !id; k++) { const a = k * Math.PI / 4; id = pick(x + Math.cos(a) * R, y + Math.sin(a) * R); } } return id; };   // palec jest gruby: szukamy też dookoła
   const act = (id, t) => { if (!id) return; if (ZONES[id]) zoomTo(id, t); else inspect(id, t); };
-  cv.addEventListener('pointermove', e => { lx = (e.clientX / innerWidth - .5) * 2; const [x, y] = pos(e); ptrY(y / H);
+  // w ciemności maska świeci tym mocniej, im bliżej niej jest kursor albo przytrzymany palec (liczone co klatkę, bo widok obraca się za kursorem)
+  let mp = null; const maskNear = () => { if (isFinite(ACT) || !MASKSCR) return; const R = MASKSCR[2] * 1.4, far = Math.max(150, W * .42); hoverMask(mp ? Math.pow(1 - cl((Math.hypot(mp[0] - MASKSCR[0], mp[1] - MASKSCR[1]) - R) / far), 1.8) : 0, now()); };
+  cv.addEventListener('pointerleave', () => { mp = null; });
+  cv.addEventListener('pointermove', e => { const [x, y] = pos(e), T = e.pointerType === 'touch'; S.touch = T; if (T && mp) mp = [x, y]; if (!T) { lx = (e.clientX / innerWidth - .5) * 2; ptrY(y / H); }
+    if (T && pan && !S.insp) { const dx = x - pan.x; if (!pan.on && Math.hypot(x - pan.x0, y - pan.y0) > 9) pan.on = true; if (pan.on) { const d = dx / W * HF() * 1.15; turn(d); vel = vel * .5 + d / Math.max(.008, (e.timeStamp - pan.t) / 1000) * .5; } pan.x = x; pan.t = e.timeStamp; return; }
     if (dn && S.insp) { drag((x - dn[0]) * .03, (y - dn[1]) * .03); dn = [x, y]; S.drag = true; return; }
-    if (e.pointerType !== 'touch' && !isFinite(ACT)) { const near = MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < MASKSCR[2] * 1.8; hoverMask(near, now()); cv.style.cursor = near ? 'pointer' : 'default'; }
-    if (e.pointerType !== 'touch' && isFinite(ACT)) { const id = y / H > .86 && (S.zone || S.insp) ? null : pick(x, y); hover(id, now()); cv.style.cursor = id || ((S.zone || S.insp) && y / H > .86) ? 'pointer' : 'default'; } });
-  cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); dn = [x, y]; S.drag = false; });
-  cv.addEventListener('pointerup', e => { const [x, y] = pos(e), t = now(), was = S.drag; dn = null; if (was) { S.ry -= (t - S.it) * .32 * 0; return; }
-    if (!isFinite(ACT)) { if (MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < MASKSCR[2] * 1.8) activate(t); return; }
-    if ((S.zone || S.insp) && y / H > .86) { back(t); return; }
-    if (S.insp) return;
-    const id = pick(x, y); if (e.pointerType === 'touch' && id !== S.hov) { hover(id, t); return; } act(id, t); });
+    if (e.pointerType !== 'touch' && !isFinite(ACT)) { mp = [x, y]; cv.style.cursor = MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < MASKSCR[2] * 1.8 ? 'pointer' : 'default'; }
+    if (e.pointerType !== 'touch' && isFinite(ACT)) { const id = y / H > .86 && (S.zone || S.insp) ? null : near(x, y, [4]); hover(id, now()); cv.style.cursor = id || ((S.zone || S.insp) && y / H > .86) ? 'pointer' : 'default'; } });
+  cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); dn = [x, y]; S.drag = false; S.touch = e.pointerType === 'touch'; vel = 0; if (S.touch) { try { cv.setPointerCapture(e.pointerId); } catch (err) {} mp = [x, y]; if (e.isPrimary) pan = { x, x0: x, y0: y, t: e.timeStamp, on: false }; } });
+  cv.addEventListener('pointercancel', () => { mp = null; dn = null; pan = null; S.drag = false; });
+  cv.addEventListener('pointerup', e => { const [x, y] = pos(e), t = now(), was = S.drag, T = e.pointerType === 'touch', slid = pan && pan.on; if (T) mp = null; if (pan && e.timeStamp - pan.t > 80) vel = 0; dn = null; pan = null; if (slid) return; if (was) { S.ry -= (t - S.it) * .32 * 0; return; }
+    if (!isFinite(ACT)) { const on = MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < Math.max(T ? 34 : 0, MASKSCR[2] * 1.8); isk.hit(x, y, on ? 'hit' : 'miss'); if (on) activate(t); return; }
+    if ((S.zone || S.insp) && y / H > .86) { isk.hit(x, y); back(t); return; }
+    if (S.insp) { isk.hit(x, y, 'miss'); return; }
+    const id = T ? near(x, y) : S.hov || near(x, y, [4]); isk.hit(x, y, id ? 'hit' : 'miss'); if (!T) { act(id, t); return; }
+    hover(id, t); if (id) setTimeout(() => { if (S.hov === id && !S.insp) act(id, now()); }, 260); });
   // klawiatura: Enter budzi maskę, Tab i strzałki wybierają cel (strefy, potem przedmioty w strefie), Enter otwiera, Esc wraca, strzałki obracają oglądany przedmiot
   const ZN = { office: ['Biuro', 'Office'], tech: ['Pomieszczenie techniczne', 'Technical room'], screen: ['Ekran projekcyjny', 'Projector screen'] }, SR = document.getElementById('sr'), say = s => { SR.textContent = ''; setTimeout(() => SR.textContent = s, 30); };
   const targets = () => S.insp ? [] : S.zone ? ITEMS.filter(i => i.zone === S.zone).map(i => i.id) : [...Object.keys(ZONES), ...ITEMS.filter(i => i.zone === 'mid').map(i => i.id)];
@@ -1200,8 +1221,10 @@ if (LIVE) {
     else if (isFinite(ACT) && S.insp && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); drag((e.key === 'ArrowLeft' ? -1 : 1) * .35, 0); }
     else if (isFinite(ACT) && (e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const l = targets(); if (!l.length) return; e.preventDefault();
       const dir = (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) ? -1 : 1, i = l.indexOf(S.hov), id = l[(i < 0 ? (dir > 0 ? 0 : l.length - 1) : (i + dir + l.length) % l.length)]; hover(id, t); say(nameOf(id)); } });
-  let yaw = 0, lf = -1; const loop = () => { requestAnimationFrame(loop); if (t0 === null) return; const fr = Math.floor(now() * 25); if (fr === lf) return; lf = fr;   // cała komora 25 kl./s
-    yaw += ((S.zone ? 0 : -lx * (PORT ? .55 : .22)) - yaw) * .138; setLook(yaw); view(now()); }; loop();
+  let yaw = 0, zy = 0, lf = -1; const loop = () => { requestAnimationFrame(loop); if (t0 === null) return; const fr = Math.floor(now() * 25); if (fr === lf) return; lf = fr;   // cała komora 25 kl./s
+    if (!pan && Math.abs(vel) > .02) { turn(vel / 25); vel *= .82; }                  // po puszczeniu widok jeszcze chwilę dojeżdża
+    if (!S.zone) zlook = 0; const go = S.touch || look ? look : -lx * (PORT ? .55 : .22), k = S.touch ? .6 : .138; if (!S.touch) look = 0;
+    if (!S.zone) yaw += (go - yaw) * k; zy += (zlook - zy) * k; ZYAW = Math.abs(zy) < 1e-4 ? 0 : zy; setLook(yaw); maskNear(); view(now()); }; loop();
 } else if (!Q.has('noview')) window.view(+(Q.get('t') || 24));
 document.title = 'ok';
 </script>

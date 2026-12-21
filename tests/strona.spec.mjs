@@ -237,3 +237,69 @@ test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) 
   await expect(page.locator('#k-persony .kp-sel')).toBeInViewport({ ratio: .8, timeout: 15_000 });
   expect(errs).toEqual([]);
 });
+
+test('anxtan: stuknięcie we właz budzi twarz i sypie iskrami', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto(`${BASE}/krzyk/anxtan/`);
+  const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url()));
+  await expect.poll(async () => await wej()?.evaluate(() => T0 !== null && now() > FADE).catch(() => false), { timeout: 120_000 }).toBe(true);
+  // twarz odsunięta daleko w przyszłość: stuknięcie w zamkniętą pokrywę ma ją wywołać od razu
+  const r = await wej().evaluate(() => {
+    faces = [now() + 60]; const m = rect, b = c.getBoundingClientRect(), t = now();
+    const at = (px, py) => c.dispatchEvent(new PointerEvent('pointerdown', { clientX: b.left + px * PX, clientY: b.top + py * PX, pointerType: 'touch' }));
+    at(2, 2); const miss = isk.n, f1 = faces[0] - t; at((m[0] + m[2]) / 2, (m[1] + m[3]) / 2);
+    return { miss, hit: isk.n, f1, f2: faces[0] - t };
+  });
+  expect(r.miss).toBe(1); expect(r.hit).toBe(2);
+  expect(r.f1).toBeGreaterThan(50); expect(r.f2).toBeLessThan(1);
+  // sama bliskość kursora też wypycha twarz, a oddalenie ją chowa
+  const near = k => wej().evaluate(k => { faces = [now() + 60]; touchArm = null; const b = c.getBoundingClientRect(), m = rect; c.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: b.left + (k ? (m[0] + m[2]) / 2 : 1) * PX, clientY: b.top + (k ? m[1] * .4 + m[3] * .6 : 1) * PX })); }, k);
+  await near(true); await expect.poll(() => wej().evaluate(() => NEAR > .8 && clickable(now())), { timeout: 20_000 }).toBe(true);
+  await near(false); await expect.poll(() => wej().evaluate(() => NEAR), { timeout: 20_000 }).toBeLessThan(.1);
+});
+
+test('anxtan: komora na dotyk (pełny kadr, przesuwanie, strefa, przedmiot, wróć)', async ({ page }) => {
+  test.setTimeout(200_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${BASE}/krzyk/anxtan/`);
+  const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url())), kom = () => page.frames().find(f => /komora\.html/.test(f.url()));
+  await expect.poll(async () => await wej()?.evaluate(() => !!window.INFO).catch(() => false), { timeout: 120_000 }).toBe(true);
+  await wej().evaluate(() => document.getElementById('kb').click());
+  await expect.poll(() => wej().evaluate(() => !!room && !busyNow()), { timeout: 120_000 }).toBe(true);
+  // kadr wypełnia okno, a środek obrazu jest w środku okna (nic nie ucięte z jednego boku)
+  const k = await kom().evaluate(() => { const c = document.getElementById('c'), b = c.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, s: b.width / c.width, sy: b.height / c.height, W: innerWidth, H: innerHeight }; });
+  expect(k.w).toBeGreaterThanOrEqual(k.W - 1); expect(k.w).toBeLessThan(k.W + 2 * k.s); expect(k.h).toBeGreaterThanOrEqual(k.H - 1); expect(k.h).toBeLessThan(k.H + 2 * k.s);
+  expect(Math.abs(k.l + k.w / 2 - k.W / 2)).toBeLessThan(1.5); expect(Math.abs(k.s - k.sy)).toBeLessThan(.01);
+  const fire = (type, x, y) => kom().evaluate(([type, x, y]) => document.getElementById('c').dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true })), [type, x, y]);
+  const tap = async (x, y) => { await fire('pointerdown', x, y); await fire('pointerup', x, y); };
+  const drag = async dx => { const x = k.W / 2, y = k.H * .55; await fire('pointerdown', x, y); for (let i = 1; i <= 8; i++) await fire('pointermove', x + dx * i / 8, y); await page.waitForTimeout(150); await fire('pointerup', x + dx, y); await page.waitForTimeout(700); };
+  const at = id => kom().evaluate(id => window.__info().items.find(i => i[0] === id).slice(2), id), S = () => kom().evaluate(() => [window.S.zone, window.S.insp && window.S.insp.id]);
+  const scr = ([x, y]) => [x * k.s + k.l, y * k.s + k.t];
+  await kom().evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })));
+  await page.waitForTimeout(600);
+  await expect.poll(() => wej().evaluate(() => busyNow()), { timeout: 60_000 }).toBe(false);
+  const x0 = (await at('crt'))[0]; await drag(k.W * .35); const x1 = (await at('crt'))[0];
+  expect(x1 - x0).toBeGreaterThan(20);                         // przeciągnięcie w prawo odsłania biuro po lewej
+  expect(await S()).toEqual([null, null]);                     // i niczego nie klika
+  await tap(...scr(await at('crt')));
+  await expect.poll(async () => (await S())[0], { timeout: 15_000 }).toBe('office');   // jedno puknięcie wystarcza
+  await page.waitForTimeout(2000);
+  await tap(...scr(await at('crt')));
+  await expect.poll(async () => (await S())[1], { timeout: 15_000 }).toBe('crt');
+  expect(await kom().evaluate(() => +getComputedStyle(document.getElementById('back')).opacity)).toBeGreaterThan(.5);
+  await tap(k.W / 2, k.H - 12);
+  await expect.poll(S, { timeout: 15_000 }).toEqual(['office', null]);
+});
+
+test('krzyk: kafelki rozpadają się i wracają', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto(`${BASE}/krzyk/`);
+  await page.waitForFunction(() => window.__krzykTest?.rooms, null, { timeout: 30_000 });
+  await page.evaluate(() => document.querySelector('[data-room]').scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForTimeout(1500);
+  const n = await page.locator('[data-room]').count(), gone = page.locator('[data-room].k-gone');
+  await page.evaluate(() => window.__krzykTest.rooms(true, document.querySelector('[data-room]').dataset.room));
+  await expect(gone).toHaveCount(n - 1, { timeout: 20_000 });
+  await page.evaluate(() => window.__krzykTest.rooms(false));
+  await expect(gone).toHaveCount(0, { timeout: 30_000 });
+});

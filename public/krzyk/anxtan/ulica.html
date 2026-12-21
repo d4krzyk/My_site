@@ -658,6 +658,9 @@ const FIX={p:[lerp(1.75,.75,kP),1.62,lerp(4.6,3.5,kP)], yaw:lerp(.11,.07,kP), pi
 const CB={p:[0,2.22,4.2],pitch:-Math.atan2(2.22-.3,4.2-.2)}, FOVH=fovFor(38,44);
 const FD=(VA.length+VC.length)/12;           // czas jednego pojawienia się twarzy (wypchnięcie + schowanie)
 const faceRow=ft=>(ft==null||ft<0||ft>=FD)?VA[0]:(ft<VA.length/12?sampleV(VA,ft*12):sampleV(VC,(ft-VA.length/12)*12));
+// twarz wywołana bliskością kursora: near 0 (daleko, pokrywa płaska) … 1 (tuż przy włazie, twarz w pełni wypchnięta); w pełni wyłoniona wierci się jak w fazie trzymania
+const mixRow=(row,near,t)=>{ row=row.slice(); row[12]=t; if(near<=.002) return row; const q=(t/2.4)%2, h=sampleV(VA,(3.5+2.4*(q>1?2-q:q))*12), p=1.3*near, w=p/(p+row[0]+1e-6);
+  for(const i of [8,9,10]) row[i]=lerp(row[i],h[i]*near,w); row[0]=Math.max(row[0],p); row[11]=Math.max(row[11],c01((near-.55)/.45)); return row; };
 let rowK=''; const setRow=(v,sz=0)=>{ const key=v.join()+sz; if(key===rowK) return; rowK=key;   // siatka pokrywy liczy się tylko, gdy twarz się rusza (12 kl./s)
   const [p,,,,,,,clay,yaw,roll,sx,lift,tt]=v; coverU.t.value=tt; coverU.P.value=p; Object.assign(FP,{yaw,roll,sx,lift,sz}); push(p); coverU.clay.value=0; };
 const setFov=f=>{ if(Math.abs(cam.fov-f)>1e-4||cam.aspect!==ASP){ cam.fov=f; cam.aspect=ASP; cam.updateProjectionMatrix(); } };
@@ -667,7 +670,7 @@ const e3=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 window.street=(o)=>{
   const t=o.t; U.t.value=t; resetArm(); root.visible=false; world.visible=true; GRP.visible=false; U.GY.value=0;
   cover.rotation.set(0,0,0); cover.position.set(0,.047,0);
-  let row=faceRow(o.ft);
+  let row=mixRow(faceRow(o.ft),o.near||0,t);
   let sz=0;
   // twarz wodzi za wskaźnikiem: o.look = {x,z (punkt na płaszczyźnie pokrywy), k (0 daleko … 1 tuż przy pokrywie)}
   if(o.look&&!o.yr){ const L=o.look, g=ss(row[0]/.3), k=L.k*g, d=Math.hypot(L.x,L.z)||1e-6, ux=L.x/d, uz=L.z/d, fr=Math.floor(t*12);
@@ -690,7 +693,7 @@ window.coverRect=()=>{ cam.updateMatrixWorld(); let x0=1e9,y0=1e9,x1=-1e9,y1=-1e
   return [x0,y0,x1,y1]; };
 window.planeAt=(px,py)=>{ cam.updateMatrixWorld(); const v=new THREE.Vector3(px/W*2-1,1-py/H*2,.5).unproject(cam).sub(cam.position).normalize(); if(v.y>-1e-3) return null; const k=(.06-cam.position.y)/v.y; return [cam.position.x+v.x*k,cam.position.z+v.z*k]; };
 window.CAMXZ=[FIX.p[0],FIX.p[2]];
-window.FACEP=ft=>faceRow(ft)[0]; window.faceRow=ft=>faceRow(ft).slice();
+window.FACEP=ft=>faceRow(ft)[0]; window.faceRow=(ft,near=0,t=0)=>mixRow(faceRow(ft),near,t);
 
 // ===== SZYB: wisi pod włazem w tej samej scenie co ulica (jedna kamera, jedno ujęcie) =====
 // Kamera spada i patrzy w górę na malejący otwór z niebem; hasła lecą szybciej od nas, na końcu obrót w dół i UMRZESZ?
