@@ -4,7 +4,7 @@
 window.Iskry = (after, dims) => {
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.setAttribute('aria-hidden', 'true');
-  c.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none'; after.after(c);
+  c.style.cssText = 'position:absolute;image-rendering:pixelated;pointer-events:none'; after.after(c);
   const KIND = { hit: { n: 18, v: 74, c: ['#ffffff', '#9ff6ff', '#3ff0ff', '#0e7c8a'], ring: 9 }, miss: { n: 7, v: 34, c: ['#aeb6ba', '#7d868b', '#4b5257', '#2c3134'], ring: 0 } };
   let P = [], rings = [], raf = 0, last = 0;
   const step = now => { const dt = (now - last) / 1000; if (dt < 1 / 26) { raf = requestAnimationFrame(step); return; } last = now; const d = Math.min(dt, .1);   // 25 kl./s jak scena
@@ -14,7 +14,7 @@ window.Iskry = (after, dims) => {
     P = P.filter(p => (p.t += d) < p.l); P.forEach(p => { p.vy += 150 * d; p.x += p.vx * d; p.y += p.vy * d; const u = p.t / p.l; x.fillStyle = p.c[Math.min(3, Math.floor(u * 4))]; const s = u < .35 ? 2 + p.s : u < .75 ? 1 + p.s : 1; x.fillRect(Math.round(p.x), Math.round(p.y), s, s); });
     if (P.length || rings.length) raf = requestAnimationFrame(step); else raf = 0; };
   return { hit(px, py, kind = 'hit') { const K = KIND[kind], { W, H, PX } = dims();
-      if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.style.width = W * PX + 'px'; c.style.height = H * PX + 'px';
+      if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.style.width = W * PX + 'px'; c.style.left = after.style.left || 0; c.style.top = after.style.top || 0; c.style.height = H * PX + 'px';
       const X = Math.round(px), Y = Math.round(py); if (K.ring || RM) rings.push({ x: X, y: Y, t: 0, r: K.ring, c: K.c });
       if (!RM) for (let i = 0; i < K.n; i++) { const a = Math.random() * Math.PI * 2, v = K.v * (.35 + .65 * Math.random()); P.push({ x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .8 - K.v * .35, t: 0, l: .4 + Math.random() * .4, s: Math.random() < .4 ? 1 : 0, c: K.c }); }
       this.n = (this.n || 0) + 1; if (!raf) { last = performance.now() - 40; raf = requestAnimationFrame(step); } },

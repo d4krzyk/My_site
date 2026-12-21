@@ -28,8 +28,10 @@ const TXTS={pl:{on:'Dotknij twarzy w pokrywie włazu',off:'Pokrywa włazu na uli
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches||QS.has('rm');
 const TEST=QS.has('test');                                     // nagrywanie: czas z view(t), twarze i klik z window.TESTCFG
 // jedna rozdzielczość w całej lokacji: ten sam rozmiar piksela co w komorze (640×360, telefon 288×624), tu obraz wypełnia całe okno
-const PORT=innerWidth<=700, PX=PORT?Math.min(innerWidth/288,innerHeight/624):Math.min(innerWidth/640,innerHeight/360), W=Math.ceil(innerWidth/PX-.01), H=Math.ceil(innerHeight/PX-.01);
-c.width=W; c.height=H; c.style.width=W*PX+'px'; c.style.height=H*PX+'px';
+// piksel sceny = całkowita liczba pikseli urządzenia, żeby wszystkie kolumny i wiersze były równe; w górę tylko wtedy, gdy przytnie to kadr najwyżej o 12%
+const DPR=devicePixelRatio||1, evenPx=p=>{ const n=p*DPR, up=Math.round(n); return Math.max(1,up<=n*1.12?up:Math.floor(n))/DPR; };
+const PORT=innerWidth<=700, PX=evenPx(PORT?Math.min(innerWidth/288,innerHeight/624):Math.min(innerWidth/640,innerHeight/360)), W=Math.ceil(innerWidth/PX-.01), H=Math.ceil(innerHeight/PX-.01);
+c.width=W; c.height=H; c.style.width=W*PX+'px'; c.style.height=H*PX+'px'; c.style.transform='none'; c.style.left=Math.floor((innerWidth-W*PX)/2*DPR)/DPR+'px'; c.style.top=Math.floor((innerHeight-H*PX)/2*DPR)/DPR+'px';
 const x=c.getContext('2d'); x.imageSmoothingEnabled=false; x.fillStyle='#000'; x.fillRect(0,0,W,H);
 fa.src=`ulica.html?w=${W}&h=${H}&lang=${LANG}`;
 // komora ładuje się w tle (ukryta, czas stoi), rusza dopiero po szybie: fc.contentWindow.go()
@@ -55,7 +57,8 @@ function loadScr(u){ const w=LG==='en'?'Loading':'Ładowanie', fs=Math.max(14,Ma
   const im=q.createImageData(W,bh), d=im.data; for(let i=0;i<L.length;i++){ const X=i%W, Y=(i/W)|0, v=Math.floor(L[i]*6+(BAY[(Y&3)*4+(X&3)]+.5)/16)/6; d[i*4]=200*v; d[i*4+1]=214*v; d[i*4+2]=208*v; d[i*4+3]=255; }
   x.fillStyle='#000'; x.fillRect(0,0,W,H); x.putImageData(im,0,Math.round(H/2-fs*2));
   if(!RM){ const all=x.getImageData(0,0,W,H); grain(all,k); x.putImageData(all,0,0); } }
-const enterRoom=()=>{ if(ldT!==null) return; ldT=performance.now(); live.textContent=LG==='en'?'Loading':'Ładowanie';
+const enterRoom=()=>{ if(ldT!==null) return; ldT=performance.now(); if(!TEST){ try{ A.freeGL(); }catch(e){} street.remove(); if(fa2){ fa2.remove(); fa2=null; } }   // ulica i szyb już niepotrzebne: oddają kontekst WebGL i pamięć
+  live.textContent=LG==='en'?'Loading':'Ładowanie';
   document.fonts.load('20px "Special Elite K"','Ł').catch(()=>{}).then(()=>{ const step=()=>{ const u=(performance.now()-ldT)/1000;
     if(u>(RM?.6:LMIN)&&roomOk()){ room=true; live.textContent=''; fc.contentWindow.setLang(LG); /* wiadomość o języku sprzed wczytania komory mogła przepaść */ fc.contentWindow.go(); fc.classList.add('on'); fc.tabIndex=0; c.style.display='none'; isk.remove(); kb.style.display='none'; fc.contentWindow.focus(); return; }
     loadScr(u); setTimeout(step,80); }; step(); }); };

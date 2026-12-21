@@ -212,7 +212,11 @@ test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) 
   await expect(page.locator('.cards-nav .deck')).toHaveAttribute('aria-disabled', 'true');
   await expect(fr.locator('#fc.on')).toHaveCount(1, { timeout: 120_000 });
   await expect.poll(gui, { timeout: 60_000 }).toBe(false);
+  expect(page.frames().filter(f => /ulica\.html/.test(f.url()))).toHaveLength(0);   // ulica oddała pamięć i kontekst WebGL
   const kom = () => page.frames().find(f => /komora\.html/.test(f.url()));
+  // równe piksele: jeden piksel sceny to całkowita liczba pikseli urządzenia
+  const px = await kom().evaluate(() => { const c = document.getElementById('c'); return c.getBoundingClientRect().width / c.width * devicePixelRatio; });
+  expect(Math.abs(px - Math.round(px))).toBeLessThan(.01);
   expect(await kom().evaluate(() => document.getElementById('back').textContent)).toBe(other === 'en' ? '▾ BACK' : '▾ WRÓĆ');   // język zmieniony na ulicy
   const info = await kom().evaluate(() => window.__info());
   expect(info.items.map(i => i[0])).toEqual(expect.arrayContaining(['crt', 'phone', 'skeleton', 'drugs', 'reel']));

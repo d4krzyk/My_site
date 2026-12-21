@@ -29,16 +29,19 @@ const Q = new URLSearchParams(location.search); let LANG = Q.get('lang') === 'en
 
 const RES = +(Q.get("res") || 640); let PX = 1200 / RES;   // szerokość sceny w pikselach (wybrane C: 640×360)
 const OS = Math.max(1, Math.round(RES / 400));          // grubość obrysu, poświaty i pyłu w pikselach sceny
-const SNW0 = PORT ? 90 : 200, SNH0 = PORT ? 195 : 112.5; let SNW = SNW0, SNH = SNH0;   // siatka drżenia wierzchołków jak dotąd
+const SNW0 = PORT ? 72 : 160, SNH0 = PORT ? 156 : 90; let SNW = SNW0, SNH = SNH0;   // siatka drżenia wierzchołków: co 2 piksele sceny, jak na ulicy
 const W0 = PORT ? Math.round(RES * .45) : RES, H0 = PORT ? Math.round(RES * .45 * 390 / 180) : Math.round(RES * 9 / 16); let W = W0, H = H0;
 const cv = document.getElementById('c'); cv.style.width = W * PX + 'px'; cv.style.height = H * PX + 'px';
 // tryb strony (?fit): obraz wypełnia całe okno bez pasów po bokach. Kadr podstawowy W0×H0 (640×360, telefon 288×624) zawsze się mieści, a gdy okno ma inne
 // proporcje, płótno dostaje więcej pikseli w szerz albo w pionie (szerszy kadr, ta sama skala piksela i ten sam kąt na kadr podstawowy); napisy skalują się razem z obrazem
 const FIT = Q.has('fit'); if (FIT) document.body.classList.add('fit');
-const dims = () => { PX = Math.min(innerWidth / W0, innerHeight / H0); W = Math.max(W0, Math.ceil(innerWidth / PX - .01)); H = Math.max(H0, Math.ceil(innerHeight / PX - .01)); SNW = SNW0 * W / W0; SNH = SNH0 * H / H0; }; if (FIT) dims();
+// piksel sceny = całkowita liczba pikseli urządzenia, żeby wszystkie kolumny i wiersze były równe; w górę tylko wtedy, gdy przytnie to kadr najwyżej o 12%
+const evenPx = p => { const q = devicePixelRatio || 1, n = p * q, up = Math.round(n); return Math.max(1, up <= n * 1.12 ? up : Math.floor(n)) / q; };
+const dims = () => { PX = evenPx(Math.min(innerWidth / W0, innerHeight / H0)); W = Math.ceil(innerWidth / PX - .01); H = Math.ceil(innerHeight / PX - .01); SNW = SNW0 * W / W0; SNH = SNH0 * H / H0; }; if (FIT) dims();
 const fovy = f => 2 * Math.atan(Math.tan(f * Math.PI / 360) * H / H0) * 180 / Math.PI, RESV = [];
 const CX = () => (W / W0 - 1) * (PORT ? .435 : 1.084), CY = () => (H / H0 - 1) * (PORT ? .942 : .61);   // o tyle dalej od środka jest róg kadru (maska i imię w rogu)
-const fit = () => { if (!FIT) return; cv.style.width = W * PX + 'px'; cv.style.height = H * PX + 'px'; document.getElementById('wrap').style.setProperty('--u', PX / 1.875); }; fit();
+const fit = () => { if (!FIT) return; cv.style.width = W * PX + 'px'; cv.style.height = H * PX + 'px'; document.getElementById('wrap').style.setProperty('--u', Math.min(innerWidth / W0, innerHeight / H0) / 1.875);
+  const q = devicePixelRatio || 1, w = document.getElementById('wrap').style; w.transform = 'none'; w.left = Math.floor((innerWidth - W * PX) / 2 * q) / q + 'px'; w.top = Math.floor((innerHeight - H * PX) / 2 * q) / q + 'px'; }; fit();
 const r = new THREE.WebGLRenderer({ canvas: cv, preserveDrawingBuffer: true, antialias: false }); r.setPixelRatio(1); r.setSize(W, H, false);
 const rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
 const sc = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(fovy(PORT ? 74 : 52), W / H, .04, 60);
@@ -61,7 +64,7 @@ vec3 fog(vec3 c, vec3 p){ return mix(fogC,c,exp(-length(p-cameraPosition)*fogD))
 const VS = `uniform vec2 uSnap; uniform vec2 rep; uniform vec2 scroll; varying vec2 vU; varying vec3 vUW; varying vec3 vW; varying vec3 vN;
 void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal);
  vec4 p=projectionMatrix*viewMatrix*w; if(p.w>.02) p.xy=floor(p.xy/p.w*uSnap+.5)/uSnap*p.w; gl_Position=p; vec2 uu=uv*rep+scroll; vU=uu; vUW=vec3(uu*p.w,p.w); }`;
-const FS = `uniform sampler2D map; uniform vec3 tint; uniform vec3 emis; uniform float aT; uniform float uAff; uniform float hasMap; uniform float alpha; uniform float pRecv; uniform float blend; uniform float eT; uniform float gr; uniform float dkK;
+const FS = `uniform sampler2D map; uniform vec3 tint; uniform vec3 emis; uniform float aT; uniform float uAff; uniform float hasMap; uniform float alpha; uniform float pRecv; uniform float blend; uniform float eT; uniform float gr; uniform float dkK; uniform float stu;
 varying vec2 vU; varying vec3 vUW; varying vec3 vW; varying vec3 vN; ${LDECL} ${BAY}
 float h3(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
 float vn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -75,14 +78,18 @@ void main(){ vec2 uv=mix(vU, vUW.xy/vUW.z, uAff); vec4 tx=hasMap>.5?texture2D(ma
    float d=gr*(.3*n+.4*low); d=floor(d*6.+bay(gl_FragCoord.xy))/6.; al*=1.-d;
    float rs=smoothstep(.62,.8,m*.7+n*.4)*gr; rs=step(bay(gl_FragCoord.xy),rs); al=mix(al,vec3(.32,.18,.1)*(.6+dot(al,vec3(.4))),rs*.8); }
  vec3 c=al*lite(vW,n)+proj(vW,n)*(al*.8+.12)*pRecv+emis*mix(vec3(1.),tx.rgb,eT);
- gl_FragColor=vec4(fog(c,vW),blend>.5?alpha:1.); }`;
+ vec3 o=fog(c,vW);
+ if(stu>0.){ vec3 q=normalize((viewMatrix*vec4(n,0.)).xyz);   // maska w rogu: te same światła co na ekranie wyboru person (lights() w psx.js), liczone względem kamery
+   vec3 s=vec3(.407,.423,.507)+vec3(.9,.855,.776)*max(dot(q,vec3(.384,.512,.768)),0.)+vec3(.123,.47,.5)*max(dot(q,vec3(-.905,.302,-.302)),0.)+vec3(.26,.03,.045)*max(dot(q,vec3(.802,-.267,-.535)),0.);
+   o=mix(o,tx.rgb*s*.72,stu); }
+ gl_FragColor=vec4(o,blend>.5?alpha:1.); }`;
 const TL = new THREE.TextureLoader(), WAIT = [];
 const nearest = t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 const tx = n => { const t = TL.load('tex/' + n + '.png'); WAIT.push(new Promise(res => { const iv = setInterval(() => { if (t.image && t.image.complete && t.image.naturalWidth) { clearInterval(iv); res(); } }, 10); })); return nearest(t); };
 const ctex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); f(x, w, h); return nearest(new THREE.CanvasTexture(c)); };
 const mk = (map, o = {}) => new THREE.ShaderMaterial({
   uniforms: { ...U, map: { value: map }, hasMap: { value: map ? 1 : 0 }, tint: { value: new THREE.Color(o.tint ?? 0xffffff) }, emis: { value: new THREE.Color(o.emis ?? 0) },
-    rep: { value: new THREE.Vector2(...(o.rep || [1, 1])) }, scroll: { value: new THREE.Vector2() }, aT: { value: o.aT ?? 0 }, alpha: { value: o.alpha ?? 1 }, pRecv: { value: o.pRecv ?? 1 }, blend: { value: o.blend ? 1 : 0 }, eT: { value: o.eT ?? .6 }, gr: { value: o.gr ?? 0 } },
+    rep: { value: new THREE.Vector2(...(o.rep || [1, 1])) }, scroll: { value: new THREE.Vector2() }, aT: { value: o.aT ?? 0 }, alpha: { value: o.alpha ?? 1 }, pRecv: { value: o.pRecv ?? 1 }, blend: { value: o.blend ? 1 : 0 }, eT: { value: o.eT ?? .6 }, gr: { value: o.gr ?? 0 }, stu: { value: 0 } },
   vertexShader: VS, fragmentShader: FS, side: o.side ?? THREE.FrontSide, transparent: !!o.blend, depthWrite: !o.blend,
 });
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -143,7 +150,7 @@ const pq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateria
    c*=step(b,k)*mix(.35,1.,k); c*=fade;
    float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,.84); c=c*.96+vec3(.006,.008,.011)*fade;
    vec2 gq=mod(gl_FragCoord.xy+floor(tm*12.)*vec2(17.,9.),vec2(911.,787.)); float gn=fract(sin(dot(gq,vec2(12.9898,78.233)))*43758.5453)-.5;   // lekkie ziarno 12 kl./s, jak w wejściu
-   gl_FragColor=vec4(floor(c*63.+.5+(b-.5)*.22)/63.+gn*${GRN},1.); }` }));
+   gl_FragColor=vec4(floor(c*31.+b)/31.+gn*${GRN},1.); }` }));
 const ps = new THREE.Scene(); ps.add(pq); const pcam = new THREE.Camera();
 function post(o) { Object.entries(o).forEach(([k, v]) => PU[k].value = v); r.setRenderTarget(null); r.render(ps, pcam); }
 
@@ -165,10 +172,10 @@ const setL = (name, k, p) => { const l = L[name]; if (p) { l.p.copy(p); } U.lp.v
 const WATERS = [];
 
 function architecture() {
-  const mV = mk(TEX.vault, { rep: [8, 3], tint: 0xb8b0a8 }), mF = mk(TEX.walk, { rep: [3, 6] }), mC = mk(TEX.chan, { rep: [8, 1] }), mM = mk(TEX.mud, { rep: [2, 8], tint: 0x5a5444 });
-  const D = ZF - ZB;
+  const D = ZF - ZB;   // TD: powtórzenia tekstury posadzki na metr, te same w obu osiach (bez rozciągania)
+  const mV = mk(TEX.vault, { rep: [8, 3], tint: 0xb8b0a8 }), TD = 3 / (X1 - CW), mF = mk(TEX.walk, { rep: [3, (D + .4) * TD] }), mC = mk(TEX.chan, { rep: [8, 1] }), mM = mk(TEX.mud, { rep: [2, 8], tint: 0x5a5444 });
   [[X0, -CW], [CW, X1]].forEach(([a, b]) => { const p = plane(b - a, D + .4, 4, 18, mF); p.rotation.x = -Math.PI / 2; add(p, (a + b) / 2, 0, (ZF + ZB) / 2 - .2); });
-  { const p = plane(2 * CW, ZF - .4, 3, 4, mk(TEX.walk, { rep: [1.4, 1.6], tint: 0x9a968a })); p.rotation.x = -Math.PI / 2; add(p, 0, 0, (ZF + .4) / 2); }
+  { const p = plane(2 * CW, ZF - .4, 3, 4, mk(TEX.walk, { rep: [2 * CW * TD, (ZF - .4) * TD], tint: 0x9a968a })); p.rotation.x = -Math.PI / 2; add(p, 0, 0, (ZF + .4) / 2); }
   // ściany kanału (beton z pasem mchu przy linii wody), dno z mułu, czoło pod podestem
   [-1, 1].forEach(s => { const p = plane(D - 3, -CB, 16, 2, mC); p.rotation.y = -s * Math.PI / 2; add(p, s * CW, CB / 2, (.4 + ZB) / 2); });
   { const p = plane(2 * CW, D - 3, 3, 16, mM); p.rotation.x = -Math.PI / 2; add(p, 0, CB, (.4 + ZB) / 2); }
@@ -269,7 +276,7 @@ function convert(o, opt = {}) {
 }
 async function lib(key, url) { LIB[key] = (await GL.loadAsync(url)).scene; LIB[key].updateMatrixWorld(true); }
 // kawałek rury: środek obwiedni w pos; off = przesunięcie osi głównej względem środka obwiedni (w układzie kawałka, przed skalą)
-function piece(node, pos, rot, s, off = [0, 0, 0], tint = 0xd0c8b8) {
+function piece(node, pos, rot, s, off = [0, 0, 0], tint = 0xd49a72) {
   const src = LIB.sew.getObjectByName(node), c = src.clone(true); c.position.set(0, 0, 0);
   const inner = new THREE.Group(); inner.add(c); const bb = new THREE.Box3().setFromObject(inner), ce = bb.getCenter(V(0, 0, 0));
   const sv = Array.isArray(s) ? s : [s, s, s]; inner.scale.set(...sv); inner.position.set((-ce.x - off[0]) * sv[0], (-ce.y - off[1]) * sv[1], (-ce.z - off[2]) * sv[2]);
@@ -719,6 +726,10 @@ const labelTex = (w, h, f) => ctex(w, h, x => { f(x, w, h); });
 const FLOAT = [];
 let FAN, LED, CAGE;
 function dress() {
+  // pachołki jak te z ulicy (wpadły tu z góry): jedyny pomarańczowy akcent po lewej stronie
+  { const cm = mk(ctex(16, 24, x => { x.fillStyle = '#d2591c'; x.fillRect(0, 0, 16, 24); x.fillStyle = '#b9b7bd'; x.fillRect(0, 6, 16, 4); x.fillRect(0, 14, 16, 4); for (let i = 0; i < 60; i++) { x.fillStyle = rnd() < .6 ? 'rgba(20,14,10,.35)' : 'rgba(255,200,160,.12)'; x.fillRect(Math.floor(rnd() * 16), Math.floor(rnd() * 24), 1 + Math.floor(rnd() * 2), 1); } })), bm = mk(null, { tint: 0x7a3014 });
+    const cone = (x, z, ry, tip) => { const g = new THREE.Group(), k = new THREE.Mesh(new THREE.CylinderGeometry(.028, .13, .46, 8, 3, false), cm); k.position.y = .27; g.add(k); box(.34, .04, .34, bm, 0, .02, 0, g); g.rotation.set(0, ry, 0); if (tip) { g.rotation.set(0, ry, Math.PI / 2 - .27); } add(g, x, tip ? .165 : 0, z); };
+    cone(-2.05, -6.7, .4, false); cone(-2.5, -7.35, 2.2, true); }
   // ===== biuro we wnęce: biurko plecami do tylnej ściany, monitor patrzy na kanał, krzesło między biurkiem a przejściem =====
   const DXw = NX + .5, DZ = -4.85;
   put('floor_3x3', { x: (X0 + NX) / 2, y: .006, z: DZ, l: 1.9, tint: 0x8a8478 });
@@ -902,7 +913,7 @@ function build() {
   light('glow', MASK0.x, WL + .15, MASK0.z, [.1, .6, .68], 4.0);
   tube('f1', -5.7, 2.02, -3.75, 1.25, NH); tube('f2', -5.7, 2.02, -5.75, 1.25, NH);
   light('crt', NX + 1.0, 1.0, -5.0, [.25, .5, .6], 2.2); light('zhl', 0, 0, 0, [.75, 1.0, 1.05], 4.6); setL('zhl', 0); light('dlamp', NX + .45, 1.05, -5.5, [1.0, .78, .45], 2.0);
-  light('cage', -4.55, 1.95, -10.45, [1.0, 1.75, 2.0], 7.5);   // zimna lampa nad drzwiami w głębi
+  light('cage', -4.55, 1.95, -10.45, [1.0, 1.66, 1.86], 6.3);   // zimna lampa nad drzwiami w głębi
   light('ledge', 0, 1.4, -2.4, [.3, .36, .44], 8.5);           // słaba poświata nad kanałem po zapaleniu świateł (półki, szczury)
   vegetation(); dress();
   mask = makeMask(); mask.material.uniforms.eT.value = 1; sc.add(mask); maskEyes();
@@ -1107,7 +1118,7 @@ window.view = function (t) {
   const eyeK = Math.max(pre * .8, on(seg(a, 0, .8)));
   EYES.forEach(e => e.material.uniforms.emis.value.setRGB(.75 * eyeK, 1 * eyeK, 1 * eyeK)); HALOS.forEach(h => h.material.uniforms.k.value = eyeK * (.85 + .15 * Math.sin(t * 3.1)) * (1 - .35 * fly) * (1 + .6 * mg + 1.3 * on(seg(a, 0, .35)) * (1 - on(seg(a, .5, 2)))));   // klik: aura rozbłyska i opada do stałej poświaty
   L.mask.p.copy(mask.localToWorld(V(0, .2, 2.4))); U.lr.value[L.mask.i] = lerp(3.2, .9, fly); setL('mask', Math.max(pre * 1.6, on(seg(a, 0, .8)) * 1.15) * (1 - .55 * fly));
-  mask.material.uniforms.emis.value.setRGB(.03 + .2 * mg + .33 * fly, .035 + .26 * mg + .355 * fly, .035 + .27 * mg + .355 * fly);
+  mask.material.uniforms.emis.value.setRGB(.03 + .2 * mg, .035 + .26 * mg, .035 + .27 * mg); mask.material.uniforms.stu.value = fly;
   const wet = 1 - on(seg(a, 1.6, 3.5)); mask.material.uniforms.tint.value.setRGB(1 - .2 * wet, 1 - .12 * wet, 1 - .08 * wet);
   const inC = fly > .6; mask.material.depthTest = !inC; mask.renderOrder = inC ? 99 : 0; mask.material.transparent = inC; EYES.forEach(e => { e.material.depthTest = !inC; e.renderOrder = inC ? 99 : 0; e.material.transparent = inC; });
   HALOS.forEach(h => { h.material.depthTest = !inC; h.renderOrder = inC ? 100 : 5; });
