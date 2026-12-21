@@ -765,15 +765,17 @@ const ZT=['z1','z2','z3','z3m'].map(tx);
    vec3 c=lit(alb,vW,1.);
    // żyły: grube pnie i ledwo widoczne odnogi (linie wygiętego szumu, grubość w metrach), nierówne, miejscami giną pod blachą; piksele ściany, bez szwu
    vec3 gl=vec3(0.); if(d>40.&&d<112.){
-     float fr=pn(vec2(tq.x*90.,tq.y*16.),90.), lv=smoothstep(.26,.55,pn(vec2(tq.x*5.,tq.y*.6+20.),5.));    // strzępy brzegu; gdzie żyła żyje
-     vec2 e=vec2(.004,.0226); float a0=nv1(tq), b0=nv2(tq);                                                 // krok 2,3 cm w obie strony
-     float g1=length(vec2(nv1(tq+vec2(e.x,0.)),nv1(tq+vec2(0.,e.y)))-a0)/.0226, g2=length(vec2(nv2(tq+vec2(e.x,0.)),nv2(tq+vec2(0.,e.y)))-b0)/.0226;
-     float wd=.6+.9*pn(vec2(tq.x*8.,tq.y*1.3+7.),8.);                                                     // żyła raz grubsza, raz cieńsza
-     float r1=abs(a0-.5)/max(g1,.35)/wd+(fr-.5)*.03, r2=abs(b0-.5)/max(g2,.6)/wd+(fr-.5)*.025, near=1.-smoothstep(.1,.5,r1);
-     float hm=lv*smoothstep(41.,49.,d)*(.4+.6*smoothstep(.2,.6,texture2D(t3,uv).r))*clamp(.15+dot(alb,vec3(2.4)),.25,1.2);   // światło przebija przez fakturę ściany
-     float pul=.35+.65*pow(max(0.,sin(tm*2.6+d*.9)),2.), vf=exp(-length(vW-cp)*.28)*(1.-smoothstep(100.,112.,d));             // puls płynie w dół
-     float core=((1.-smoothstep(0.,.03,r1))*.55+(1.-smoothstep(0.,.018,r2))*.3*near)*hm, halo=((1.-smoothstep(.0,.13,r1))*.9+(1.-smoothstep(0.,.07,r2))*.35*near)*hm;
-     gl=floor((vec3(.3,1.,.85)*core*(.4+.5*pul)+vec3(.02,.24,.2)*halo*(.35+.75*pul))*vf*14.+bay(gl_FragCoord.xy))/14.; }                         // mało stopni jasności, jak w teksturze z PS1
+     vec2 vi=floor(vec2(s*270.,vW.y*48.)), vq=(vi+.5)/vec2(270.,48.), vu=vec2(vq.x*3.,vq.y*.5);              // duże teksele (ok. 2 cm), jak tekstura 96x96 z PS1
+     float fr=pn(vec2(vq.x*90.,vq.y*16.),90.), lv=smoothstep(.26,.55,pn(vec2(vq.x*5.,vq.y*.6+20.),5.));    // strzępy brzegu; gdzie żyła żyje
+     vec2 e=vec2(.004,.0226); float a0=nv1(vq), b0=nv2(vq);                                                 // krok 2,3 cm w obie strony
+     float g1=length(vec2(nv1(vq+vec2(e.x,0.)),nv1(vq+vec2(0.,e.y)))-a0)/.0226, g2=length(vec2(nv2(vq+vec2(e.x,0.)),nv2(vq+vec2(0.,e.y)))-b0)/.0226;
+     float wd=.6+.9*pn(vec2(vq.x*8.,vq.y*1.3+7.),8.);                                                     // żyła raz grubsza, raz cieńsza
+     float r1=abs(a0-.5)/max(g1,.13)/wd+(fr-.5)*.03, r2=abs(b0-.5)/max(g2,.25)/wd+(fr-.5)*.025, near=1.-smoothstep(.1,.5,r1);
+     float hm=lv*smoothstep(41.,49.,d)*(.4+.6*smoothstep(.2,.6,texture2D(t3,vu).r))*clamp(.15+dot(texture2D(t2,vu).rgb,vec3(2.4)),.25,1.2);   // światło przebija przez fakturę ściany
+     float pul=.35+.65*pow(max(0.,sin(tm*2.6-vq.y*.9)),2.), vf=exp(-length(vW-cp)*.28)*(1.-smoothstep(100.,112.,d));             // puls płynie w dół
+     float core=((1.-smoothstep(0.,.045,r1))*.55+(1.-smoothstep(0.,.03,r2))*.3*near)*hm, halo=((1.-smoothstep(.0,.13,r1))*.9+(1.-smoothstep(0.,.07,r2))*.35*near)*hm;
+     float q=floor(clamp(halo*.55+core*.95,0.,1.)*5.+(bay(vi)-.5)*.7+(fr-.5)*2.2*step(.04,halo)+.2);                                  // 5 stałych odcieni, dither wpieczony w teksele
+     gl=(q<.5?vec3(0.):q<1.5?vec3(.012,.075,.065):q<2.5?vec3(.02,.17,.145):q<3.5?vec3(.05,.33,.28):vec3(.13,.55,.46))*(.45+.75*pul)*vf*1.15; }
    c+=gl;
    ${OUTC} }`});
   sc.add(new THREE.Mesh(g,m)); }
