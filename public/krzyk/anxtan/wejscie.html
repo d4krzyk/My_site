@@ -8,36 +8,52 @@ iframe{position:absolute;left:-4000px;top:0;width:400px;height:300px;border:0;vi
 #fc{position:fixed;left:0;top:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;background:#000}
 #fc.on{opacity:1;pointer-events:auto}
 .sr{position:fixed;left:0;top:0;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@font-face{font-family:"Special Elite K";src:url(fonts/special-elite.woff2) format("woff2")}
 </style>
 <iframe id=fc title="Anxtan" tabindex=-1></iframe>
 <canvas id=c width=1 height=1></canvas>
 <button id=kb class=sr aria-disabled=true></button>
 <p id=live class=sr aria-live=polite></p>
-<iframe id=fa title="" aria-hidden=true tabindex=-1></iframe><iframe id=fb title="" aria-hidden=true tabindex=-1></iframe>
+<iframe id=fa title="" aria-hidden=true tabindex=-1></iframe>
 <script>
 // Wejście do lokacji Anxtan (prototyp interaktywny).
 // Stały kadr nocnej ulicy w czarnej mgle; co kilka sekund twarz wypycha pokrywę włazu. Klik (dotyk, Enter) w twarz, gdy jest widoczna:
-// kamera szarpie się do włazu, łapa łapie i wciąga (street4.html), potem spadanie szybem z hasłami (s1w.html), na końcu czarna mgła.
+// łapa łapie i wciąga, spadamy szybem z hasłami (ulica i szyb to jedna scena i jedno ujęcie, `ulica.html`), na końcu czarna mgła.
+// Jedyne cięcie: po upadku plansza „Ładowanie...” i komora (`komora.html`).
 const QS=new URLSearchParams(location.search);
 const LANG=(QS.get('lang')||(navigator.language||'pl').slice(0,2))==='en'?'en':'pl'; document.documentElement.lang=LANG;
 const TXT={pl:{on:'Dotknij twarzy w pokrywie włazu',off:'Pokrywa włazu na ulicy. Poczekaj, aż coś się poruszy.',rm:'Pokrywa włazu na ulicy. Otwórz, żeby wejść.',seen:'Coś wypycha pokrywę włazu.'},
           en:{on:'Touch the face in the manhole cover',off:'A manhole cover on the street. Wait until something moves.',rm:'A manhole cover on the street. Open it to enter.',seen:'Something is pushing the manhole cover.'}}[LANG];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches||QS.has('rm');
 const TEST=QS.has('test');                                     // nagrywanie: czas z view(t), twarze i klik z window.TESTCFG
-// piksele kwadratowe: płótno = okno / piksel, rozmiar CSS = płótno × piksel
-const PX=Math.max(2,Math.ceil(Math.max(innerWidth,innerHeight)/320)), W=Math.floor(innerWidth/PX), H=Math.floor(innerHeight/PX);
+// jedna rozdzielczość w całej lokacji: ten sam rozmiar piksela co w komorze (640×360, telefon 288×624), tu obraz wypełnia całe okno
+const PORT=innerWidth<=700, PX=PORT?Math.min(innerWidth/288,innerHeight/624):Math.min(innerWidth/640,innerHeight/360), W=Math.ceil(innerWidth/PX-.01), H=Math.ceil(innerHeight/PX-.01);
 c.width=W; c.height=H; c.style.width=W*PX+'px'; c.style.height=H*PX+'px';
 const x=c.getContext('2d'); x.imageSmoothingEnabled=false; x.fillStyle='#000'; x.fillRect(0,0,W,H);
-fa.src=`ulica.html?w=${W}&h=${H}`; fb.src=`szyb.html?w=${W}&h=${H}&lang=${LANG}`;
+fa.src=`ulica.html?w=${W}&h=${H}&lang=${LANG}`;
 // komora ładuje się w tle (ukryta, czas stoi), rusza dopiero po szybie: fc.contentWindow.go()
 fc.src=`komora.html?live&fit&hold&lang=${LANG}${innerWidth<=700?'&port':''}`;
-let room=false; const enterRoom=()=>{ if(room) return; const tryGo=()=>{ try{ if(fc.contentDocument.title.startsWith('ok')){ room=true; fc.contentWindow.go(); fc.classList.add('on'); fc.tabIndex=0; c.style.display='none'; kb.style.display='none'; fc.contentWindow.focus(); return; } }catch(e){} setTimeout(tryGo,100); }; tryGo(); };
-addEventListener('message',e=>{ try{ fc.contentWindow.postMessage(e.data,'*'); }catch(err){} });
+let room=false, ldT=null, LG=LANG; const roomOk=()=>{ try{ return fc.contentDocument.title.startsWith('ok'); }catch(e){ return false; } };
+// plansza ładowania po upadku: maszynowe „Ładowanie...” z biegnącymi kropkami, co najmniej LMIN s i tak długo, aż komora będzie gotowa
+const LMIN=2.4, LDC=document.createElement('canvas');
+function loadScr(u){ const w=LG==='en'?'Loading':'Ładowanie', fs=Math.max(14,Math.round(Math.min(W,H*1.6)/13)), k=Math.floor(u*8), h=q=>{ const v=Math.sin(k*12.9898+q*78.233)*43758.5453; return v-Math.floor(v); };
+  LDC.width=W; LDC.height=fs*2; const q=LDC.getContext('2d',{willReadFrequently:true}); q.font=fs+'px "Special Elite K"'; q.textBaseline='alphabetic'; q.fillStyle='#fff';
+  const ww=q.measureText(w).width, dw=q.measureText('.').width*1.15, x0=Math.round((W-ww-dw*3)/2), by=Math.round(fs*1.35); let xx=x0;
+  for(const [i,ch] of [...w].entries()){ q.fillText(ch,Math.round(xx),by+(RM?0:h(Math.floor(i+3))>.93?1:0)); xx+=q.measureText(ch).width; }
+  const n=RM?3:Math.floor(u/.4)%4; for(let i=0;i<n;i++) q.fillText('.',Math.round(x0+ww+i*dw),by);
+  const im=q.getImageData(0,0,W,fs*2), d=im.data, a=Math.min(1,Math.floor(u*10)/4), m=RM||u>.4?1:a;
+  for(let y=0;y<fs*2;y++) for(let z=0;z<W;z++){ const o=(y*W+z)*4, g=Math.sin((z>>1)*127.1+(y>>1)*311.7)*43758.5453, wear=(g-Math.floor(g))<.09?.35:1, v=d[o+3]>120?m*wear*(RM?1:.92+.08*h(9)):0; d[o]=200*v; d[o+1]=214*v; d[o+2]=208*v; d[o+3]=255; }   // twardy brzeg liter i starta farba taśmy
+  x.fillStyle='#000'; x.fillRect(0,0,W,H); x.putImageData(im,0,Math.round(H/2-fs)); }
+const enterRoom=()=>{ if(ldT!==null) return; ldT=performance.now(); live.textContent=LG==='en'?'Loading':'Ładowanie';
+  document.fonts.load('20px "Special Elite K"','Ł').catch(()=>{}).then(()=>{ const step=()=>{ const u=(performance.now()-ldT)/1000;
+    if(u>(RM?.6:LMIN)&&roomOk()){ room=true; live.textContent=''; fc.contentWindow.go(); fc.classList.add('on'); fc.tabIndex=0; c.style.display='none'; kb.style.display='none'; fc.contentWindow.focus(); return; }
+    loadScr(u); setTimeout(step,80); }; step(); }); };
+addEventListener('message',e=>{ if(e.data&&e.data.lang) LG=e.data.lang==='en'?'en':'pl'; try{ fc.contentWindow.postMessage(e.data,'*'); }catch(err){} });
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 const ss=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
-let A,B,SI,FD,ready=false;
+let A,FD,ready=false;
 // --- stan
-const FADE=1.6, YANK=.5, HB0=72/12, HB1=80/12;   // wyłonienie z czerni; szarpnięcie kamery; przenikanie łapa → szyb
+const FADE=1.6, YANK=.5, HF=97;   // wyłonienie z czerni; szarpnięcie kamery; klatka, od której zostaje samo spadanie (łapy już nie widać)
 let seed=(QS.get('seed')|0)||((Math.random()*1e9)|0); const rnd=()=>{ seed=(seed+0x6D2B79F5)|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
 let faces=[], clickT=null, clickRow=null, clickXY=null, lastF=-1, done=false, rmGo=false, kbFocus=false;
 const nextFace=()=>{ const last=faces.length?faces[faces.length-1]+FD:0; faces.push(last+(faces.length?5+rnd()*4:FADE+6+rnd()*2)); };
@@ -47,7 +63,7 @@ const clickable=t=>{ if(ready!==true||clickT!==null||rmGo) return false; if(RM) 
 // --- obraz
 const grab=w=>{ x.drawImage(w.document.getElementById('c'),0,0,W,H); return x.getImageData(0,0,W,H); };
 const darken=(img,k)=>{ if(k<=0) return; const d=img.data, m=(1-k)*31/255; for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++){ const b=(BAY[(y&3)*4+(xx&3)]+.5)/16, i=(y*W+xx)*4; for(let q=0;q<3;q++) d[i+q]=Math.floor(d[i+q]*m+b)/31*255; } };
-const grain=(img,fr)=>{ const d=img.data; let h=(fr*2654435761)>>>0; for(let i=0;i<d.length;i+=4){ h^=h<<13; h^=h>>>17; h^=h<<5; const n=((h>>>0)&15)-6; for(let q=0;q<3;q++){ const v=d[i+q]+n; d[i+q]=v<0?0:v>255?255:v; } } };
+const grain=(img,fr,g=1)=>{ if(g<=0) return; const d=img.data; let h=(fr*2654435761)>>>0; for(let i=0;i<d.length;i+=4){ h^=h<<13; h^=h>>>17; h^=h<<5; const n=(((h>>>0)&15)-6)*g; for(let q=0;q<3;q++){ const v=d[i+q]+n; d[i+q]=v<0?0:v>255?255:v; } } };
 let rect=null, ptr=null, touchArm=null; const LK={x:0,z:0,k:0};
 // twarz wodzi za wskaźnikiem: cel = punkt wskaźnika na płaszczyźnie pokrywy, siła rośnie, im bliżej pokrywy (na ekranie)
 const ptrAt=t=>{ if(!TEST) return ptr; const P=(window.TESTCFG||{}).path; if(!P) return null; let a=null,b=null; for(const q of P){ if(q[0]<=t) a=q; else { b=q; break; } }
@@ -61,7 +77,7 @@ function lookStep(t){ let tx=LK.x,tz=LK.z,tk=0;
 function render(t){
   if(!ready){ return; }
   const fr=Math.floor(t*12);
-  if(done||rmGo){ x.fillStyle='#000'; x.fillRect(0,0,W,H); return; }
+  if(done||rmGo) return;
   let img;
   if(clickT===null||t-clickT<YANK){
     const ft=faceAt(t), y=clickT===null?0:(t-clickT)/YANK;
@@ -70,13 +86,10 @@ function render(t){
     darken(img,RM?0:1-Math.floor(Math.min(1,t/FADE)*10)/10);              // wyłonienie z czerni skokami 10 kl./s (jak gaszenie palety na ekranie wyboru, tylko wstecz)
     if(!RM) grain(img,fr);
   } else {
-    const h=t-clickT-YANK, f=Math.floor(h*12); let ia=null, ib=null;
-    if(h<HB1){ for(let k=Math.max(0,lastF+1);k<=f;k++) A.hand(k,clickT+YANK+k/12,YANK+k/12); lastF=Math.max(lastF,f); ia=grab(A); grain(ia,fr); }
-    if(h>=HB0){ const ts=h-HB0; if(ts>=SI.TEND){ done=true; enterRoom(); x.fillStyle='#000'; x.fillRect(0,0,W,H); return; }
-      B.view(ts); ib=grab(B); darken(ib,.6*(1-ss(ts/1.2))); }   /* ściany szybu wyłaniają się z mroku */
-    if(ia&&ib){ const w=ss((h-HB0)/(HB1-HB0-1/12)), d=ia.data, e=ib.data;
-      for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++){ if((BAY[((y+1)&3)*4+((xx+2)&3)]+.5)/16<w){ const i=(y*W+xx)*4; d[i]=e[i]; d[i+1]=e[i+1]; d[i+2]=e[i+2]; } } }
-    img=ia||ib;
+    const h=t-clickT-YANK, f=Math.floor(h*12+1e-6);      // jedno ujęcie: łapa wciąga, przelot przez właz, spadanie szybem
+    if(h>=A.SEND){ done=true; enterRoom(); return; }
+    if(f<HF){ for(let k=Math.max(0,lastF+1);k<=f;k++) A.hand(k,clickT+YANK+k/12,YANK+k/12); lastF=Math.max(lastF,f); } else A.fall(h,t);
+    img=grab(A); grain(img,fr,1-ss((h-6.5)/3));
   }
   x.putImageData(img,0,0);
   const hot=clickable(t);
@@ -96,22 +109,23 @@ const inRect=(px,py,m)=>rect&&px>=rect[0]-m&&px<=rect[2]+m&&py>=rect[1]-m&&py<=r
 const toC=e=>{ const b=c.getBoundingClientRect(); return [(e.clientX-b.left)/PX,(e.clientY-b.top)/PX]; };
 let T0=null; const now=()=>(performance.now()-T0)/1000;
 c.addEventListener('pointerleave',()=>{ ptr=null; });
-c.addEventListener('pointermove',e=>{ const [px,py]=toC(e); if(e.pointerType!=='touch') ptr=[px,py]; overCover=inRect(px,py,3); c.classList.toggle('hot',overCover&&lastHot===true); });
-c.addEventListener('pointerdown',e=>{ if(TEST||T0===null) return; const [px,py]=toC(e); if(!inRect(px,py,e.pointerType==='touch'?10:4)) return; const t=now();
+c.addEventListener('pointermove',e=>{ const [px,py]=toC(e); if(e.pointerType!=='touch') ptr=[px,py]; overCover=inRect(px,py,6); c.classList.toggle('hot',overCover&&lastHot===true); });
+c.addEventListener('pointerdown',e=>{ if(TEST||T0===null) return; const [px,py]=toC(e); if(!inRect(px,py,e.pointerType==='touch'?20:8)) return; const t=now();
   if(e.pointerType==='touch'&&!RM){ if(!clickable(t)) return; if(touchArm&&t-touchArm.t<4) trigger(t,px,py); else touchArm={t,px,py}; }   // dotyk: pierwsze dotknięcie = twarz zwraca się do palca, drugie = wybór
   else trigger(t,px,py); });
 kb.addEventListener('focus',()=>kbFocus=true); kb.addEventListener('blur',()=>kbFocus=false);
 kb.addEventListener('click',()=>{ if(!TEST&&T0!==null) trigger(now()); });
 // --- start
-const iv=setInterval(()=>{ try{ if(!(fa.contentDocument.title.startsWith('ok')&&fb.contentDocument.title.startsWith('ok'))) return; }catch(e){ return; }
-  clearInterval(iv); A=fa.contentWindow; B=fb.contentWindow; SI=B.INFO; FD=A.INFO.FD; ready=true;
-  window.INFO={W,H,PX,FD,TEND:SI.TEND,RM,LANG};
+const iv=setInterval(()=>{ try{ if(!fa.contentDocument.title.startsWith('ok')) return; }catch(e){ return; }
+  clearInterval(iv); A=fa.contentWindow; FD=A.INFO.FD; ready=true;
+  window.INFO={W,H,PX,FD,TEND:A.SEND,RM,LANG};
   if(TEST){ const C=window.TESTCFG||{}; faces=C.faces||[4,20]; document.title='ok'; return; }
   T0=performance.now(); let lf=-1;
   const loop=()=>{ const t=now(), fr=Math.floor(t*12); if(fr!==lf){ lf=fr; render(fr/12); } if(done||rmGo){ render(t); return; } requestAnimationFrame(loop); };
   requestAnimationFrame(loop); },50);
 // hak testowy: deterministyczny obraz w chwili t (wywoływać po kolei); click() klika w środek pokrywy w bieżącej chwili
 window.view=t=>{ window._t=t; render(t); };
+window.loadScr=loadScr;
 window.click=()=>{ const t=window._t; const r=A.coverRect(); return trigger(t,(r[0]+r[2])/2,(r[1]*.4+r[3]*.6)); };
 // zmiana szerokości okna (obrót telefonu) przelicza siatkę od nowa
 let rw=innerWidth; addEventListener('resize',()=>{ if(!TEST&&Math.abs(innerWidth-rw)>40){ location.reload(); } });

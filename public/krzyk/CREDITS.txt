@@ -31,11 +31,14 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
   Pokój z muzyką (public/krzyk/3d/):
   - telewizor: własny model i tekstura
   - PSX VHS Player & Tape by Tomitos (https://sketchfab.com/Tomitos_), CC BY (magnetowid i kaseta)
-  - pilot: źródło do uzupełnienia
+  - pilot: model mocno przerobiony, autor pierwowzoru nieustalony
 
   Pole wyboru w Krzyku (public/krzyk/3d/):
   - g_walkman.glb: PSX Low-Poly Retro Gadgets by INT (https://sketchfab.com/Cyber_Int), CC BY
-  - walkman, telefon, kamera, kaseta miniDV: źródła do uzupełnienia
+  - walkman: Low poly Sony Walkman WM-22 by tactical-destruction (https://sketchfab.com/tactical-destruction), CC BY
+  - telefon: Cell Phone by TymonG (https://sketchfab.com/TymonG), CC BY
+  - kaseta miniDV: mini dv cassete low poly psx by DinixLowPoly (https://sketchfab.com/DinixGlasses), CC BY
+  - kamera: źródło do uzupełnienia
 
   Leki na półce w lokacji Anxtan (butelka z kroplami, fiolka, słój, blister): własne modele i tekstury.
 

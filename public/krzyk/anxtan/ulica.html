@@ -1,10 +1,10 @@
 <!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><canvas id=c style="width:720px;height:540px;image-rendering:pixelated;display:block"></canvas>
 <script type=importmap>{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
 <script type=module>
-import * as THREE from 'three'; import {GLTFLoader} from './three/examples/jsm/loaders/GLTFLoader.js'; import {SimplifyModifier} from 'three/addons/modifiers/SimplifyModifier.js';
+import * as THREE from 'three'; import {GLTFLoader} from './three/examples/jsm/loaders/GLTFLoader.js'; import { BufferGeometryUtils as BGU } from './three/examples/jsm/utils/BufferGeometryUtils.js'; import {SimplifyModifier} from 'three/addons/modifiers/SimplifyModifier.js';
 const QS=new URLSearchParams(location.search), W=+QS.get('w')||240, H=+QS.get('h')||180; const r=new THREE.WebGLRenderer({canvas:c,preserveDrawingBuffer:true,antialias:false}); r.setPixelRatio(1); r.setSize(W,H,false);
 const sc=new THREE.Scene();
-const U={GY:{value:-99},DBG:{value:+(window.DBG||0)},t:{value:0},res:{value:new THREE.Vector2(W,H)},L:{value:new THREE.Vector3(-.5,.7,.6).normalize()}};
+const U={GY:{value:-99},DBG:{value:+(window.DBG||0)},t:{value:0},res:{value:new THREE.Vector2(W/2,H/2)},L:{value:new THREE.Vector3(-.5,.7,.6).normalize()}};
 const vs=`attribute float bulge; attribute vec3 rp; varying vec3 vR; uniform vec2 res; uniform vec3 L; varying vec3 vW; varying float vB; varying float vLit; varying vec3 vN; varying vec3 vV;
 void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec3 n=normalize(mat3(modelMatrix)*normal); vN=n; vV=normalize(cameraPosition-w.xyz);
  float d=max(dot(n,L),0.); float fill=max(dot(n,normalize(vec3(.6,-.2,.5))),0.)*.25+max(dot(n,normalize(vec3(.3,.4,-1.))),0.)*.35; float rim=pow(1.-max(dot(n,vV),0.),2.)*.35;
@@ -189,15 +189,15 @@ const HR=.6;
 { const sh=new THREE.Shape([new THREE.Vector2(-14,-14),new THREE.Vector2(14,-14),new THREE.Vector2(14,14),new THREE.Vector2(-14,14)]); sh.holes.push(new THREE.Path(hex(HR).reverse()));
   const g=new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI/2); const m=new THREE.Mesh(g,WM(0));   /* dawny pusty asfalt: zastąpiony miastem */
   const fr=new THREE.Shape(hex(.78)); fr.holes.push(new THREE.Path(hex(HR).reverse())); const fg=new THREE.ShapeGeometry(fr); fg.rotateX(-Math.PI/2); fg.translate(0,.012,0); world.add(new THREE.Mesh(fg,WM(1)));
-  const sg=new THREE.CylinderGeometry(HR,HR,6,6,1,true); sg.translate(0,-3,0); world.add(new THREE.Mesh(sg,WM(2))); }
-const skyU={moon:{value:.05},res:U.res};
+  }
+const skyU={moon:{value:.05},md0:{value:new THREE.Vector3(.12,.97,-.2)},res:U.res};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(40,24,12),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`uniform float moon; varying vec3 v; ${BAY}
+ fragmentShader:`uniform float moon; uniform vec3 md0; varying vec3 v; ${BAY}
  float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
  void main(){ vec3 d=normalize(v); vec3 c=mix(vec3(.012,.014,.03),vec3(.03,.035,.075),smoothstep(-.05,.9,d.y));
   vec3 q=d*150.; vec3 i=floor(q); float st=h3(i); vec3 f=fract(q)-.5; float pt=step(length(f),.32);
   c+=vec3(.75,.78,.9)*step(.985,st)*pt*(.35+.65*h3(i+3.))*smoothstep(0.,.15,d.y);
-  vec3 md=normalize(vec3(.12,.97,-.2)); float a=acos(clamp(dot(d,md),-1.,1.));
+  vec3 md=normalize(md0); float a=acos(clamp(dot(d,md),-1.,1.));
   vec3 ax=normalize(cross(md,vec3(1,0,0))), ay=cross(md,ax); vec2 mp=vec2(dot(d,ax),dot(d,ay))/moon;
   float cr=h3(floor(vec3(mp*5.,1.)))*.25+(.5+.5*sin(mp.x*7.+mp.y*4.))*.12;
   c=mix(c,vec3(.86,.85,.74)*(1.-cr)*(.75+.25*(-mp.x+mp.y*.5)),step(a,moon));
@@ -587,7 +587,7 @@ window.frame=(mode,f,n)=>{ const u=f/n; U.t.value=f/12; resetArm(); world.visibl
   // stopy i głowa (kamera)
   const FZ0=HR_.D, BH=HR_.BH; let FZ=FZ0-.35*fall-(FZ0-.35)*drag;
   let E=-2.1+1.55*em+.55*ss((s-1.9)/.4)+sch*.2*Math.sin(ph*.5+.7);
-  const Egr=FZ0-RA-1.05; if(s>4.5) E=E*(1-sl)+Egr*sl; if(s>4.74) E=FZ-RA-1.05-(dn>0?dn*dn*3:0);
+  const Egr=FZ0-RA-1.05; if(s>4.5) E=E*(1-sl)+Egr*sl; if(s>4.74) E=FZ-RA-1.05-(dn>0?dn*dn*3+Math.pow(Math.max(0,s-6.45),1.6)*7:0);
   const head=sg=>HR_.psi+thc*(1-sg*.35)+.25*Math.sin(ph*.5+sg*2.2)*sch;
   layArm(armPath(E,head)); const phw=cl((E+RA*Math.PI/2)/(RA*Math.PI/2))*Math.PI/2; // dopóki nadgarstek jest w łuku, dłoń zgina się do poziomu (wychodzi płasko spod pokrywy)
   // dłoń płasko, palce macają; przed skokiem nastroszona, przy chwycie w górę i w pięść
@@ -616,7 +616,7 @@ window.frame=(mode,f,n)=>{ const u=f/n; U.t.value=f/12; resetArm(); world.visibl
   const thumps=[.2,.45,.7]; let bump=0,tilt=0; thumps.forEach((t0,i)=>{ if(s>t0){ const e=Math.exp(-(s-t0)*16); bump+=e*.05; tilt+=e*(i%2?1:-1)*.07; } });
   const hd=head(0); const ca=(.4+.05*Math.sin(s*9)*sch)*ss((s-.75)/.55)+.02*Math.sin(s*30)*(sl>0&&sl<1);
   const fl=0;   // pokrywa nie wylatuje: zsuwa się na bok i leży (w parze)
-  const e2=ss((s-.75)/.9); CV.x=-.8*e2; CV.z=0; CV.flat=(s>2.1&&fl<=0)?1:0; CV.tilt=tilt; CV.bump=bump; CV.fl=fl; CV.s=s;
+  const e2=ss((s-.75)/.9); CV.x=-.8*e2-.55*ss((s-5.5)/.6); CV.z=0; CV.flat=(s>2.1&&fl<=0)?1:0; CV.tilt=tilt; CV.bump=bump; CV.fl=fl; CV.s=s;
   if(fl<=0){ cover.rotation.order='XYZ'; cover.rotation.set(tilt,0,tilt*.5); cover.position.set(CV.x,.047+bump,0); }
   else { const land=Math.max(0,s-5.3); cover.rotation.order='XYZ'; cover.position.set(-.85-1.6*eo(fl),.047+Math.sin(Math.PI*fl)*.9+.03*Math.exp(-land*6)*Math.abs(Math.sin(land*30)),-1.1*eo(fl)); cover.rotation.set(Math.exp(-land*5)*Math.sin(land*26)*.15*(fl>=1),.4,Math.PI*ss(fl)); }
   window._cv=[cover.position.toArray().map(v=>+v.toFixed(2)),[cover.rotation.x,cover.rotation.y,cover.rotation.z].map(v=>+v.toFixed(2)),cover.rotation.order,+fl.toFixed(2)];
@@ -633,10 +633,12 @@ window.frame=(mode,f,n)=>{ const u=f/n; U.t.value=f/12; resetArm(); world.visibl
   cam.rotation.order='YXZ';
   cam.position.set(lx*cp+cz*sp+Math.sin(TQ*.43)*.025*br, cy+Math.cos(s*57)*shk+Math.sin(TQ*.71)*.014*br, -lx*sp+cz*cp);
   cam.rotation.set(pitch+Math.sin(s*43)*shk,HR_.psi+yawR,roll);
-  sky.position.copy(cam.position); skyU.moon.value=.055;
+  if(s>6.25) SZYB.camAt(s,HR_.psi,FIX.fov);
+  skyAt();
   fadeM.uniforms.k.value=0;
  }
  if(window.CAMOVR){ const o=window.CAMOVR; cam.rotation.order='XYZ'; cam.position.set(o[0],o[1],o[2]); cam.up.set(0,1,0); cam.lookAt(o[3],o[4],o[5]); sky.position.copy(cam.position); }
+  if(mode==='w'){ GRP.visible=true; SZYB.step(f/12); }
  skin(); r.clear(); if(bg) r.render(bgS,new THREE.Camera()); r.render(sc,cam); r.render(fadeS,new THREE.Camera()); };
 window._dbg=()=>{ cover.updateMatrixWorld(true); const g=cover.geometry.attributes.position; const out=[]; for(const i of [0,3,6,9]){ const v=new THREE.Vector3().fromBufferAttribute(g,i).applyMatrix4(cover.matrixWorld); out.push(v.toArray().map(x=>+x.toFixed(2))); } return [out,cam.position.toArray().map(x=>+x.toFixed(2)),cover.parent===world, world.position.toArray()]; };
 
@@ -660,7 +662,7 @@ sky.visible=false;   // Silent Hill: zamiast nieba czerń
 const e3=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 // o: {t: czas (s), ft: czas od początku pojawienia się twarzy albo null, y: postęp szarpnięcia 0..1 (0 = brak), yr: wiersz twarzy z chwili kliknięcia}
 window.street=(o)=>{
-  const t=o.t; U.t.value=t; resetArm(); root.visible=false; world.visible=true; U.GY.value=0;
+  const t=o.t; U.t.value=t; resetArm(); root.visible=false; world.visible=true; GRP.visible=false; U.GY.value=0;
   cover.rotation.set(0,0,0); cover.position.set(0,.047,0);
   let row=faceRow(o.ft);
   let sz=0;
@@ -678,7 +680,7 @@ window.street=(o)=>{
   CITY.update(t); CITY.puff(t,o.bt); sky.visible=false;
   r.clear(); r.render(sc,cam); root.visible=true; };
 { const [x,y,z]=FIX.p; Object.assign(HR_,{psi:Math.atan2(x,z),D:Math.hypot(x,z),BH:y-.22,pitch:FIX.pitch,yaw:FIX.yaw}); }
-window.hand=(f,t,bt)=>{ HR_.t=t; CITY.update(t); CITY.puff(t,bt); sky.visible=f/12>=4.74; setRow(VA[0]); setFov(FIX.fov); frame('w',Math.min(f,HN+7),HN); };
+window.hand=(f,t,bt)=>{ HR_.t=t; CITY.update(t,1-ss((f/12-4.9)/.7));   /* para gaśnie, zanim kamera w nią wjedzie */ CITY.puff(t,bt); sky.visible=f/12>=4.74; setRow(VA[0]); setFov(FIX.fov); frame('w',Math.min(f,HN+7),HN); };
 // prostokąt pokrywy (z miejscem na wybrzuszenie twarzy) w pikselach płótna, do trafień kliknięciem
 window.coverRect=()=>{ cam.updateMatrixWorld(); let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; const v=new THREE.Vector3();
   for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; for(const h of [0,.55]){ v.set(Math.sin(a)*.8,h,Math.cos(a)*.8).project(cam); const px=(v.x*.5+.5)*W, py=(.5-v.y*.5)*H; x0=Math.min(x0,px); x1=Math.max(x1,px); y0=Math.min(y0,py); y1=Math.max(y1,py); } }
@@ -686,6 +688,237 @@ window.coverRect=()=>{ cam.updateMatrixWorld(); let x0=1e9,y0=1e9,x1=-1e9,y1=-1e
 window.planeAt=(px,py)=>{ cam.updateMatrixWorld(); const v=new THREE.Vector3(px/W*2-1,1-py/H*2,.5).unproject(cam).sub(cam.position).normalize(); if(v.y>-1e-3) return null; const k=(.06-cam.position.y)/v.y; return [cam.position.x+v.x*k,cam.position.z+v.z*k]; };
 window.CAMXZ=[FIX.p[0],FIX.p[2]];
 window.FACEP=ft=>faceRow(ft)[0]; window.faceRow=ft=>faceRow(ft).slice();
+
+// ===== SZYB: wisi pod włazem w tej samej scenie co ulica (jedna kamera, jedno ujęcie) =====
+// Kamera spada i patrzy w górę na malejący otwór z niebem; hasła lecą szybciej od nas, na końcu obrót w dół i UMRZESZ?
+const NECK=.3, SF=7.221, SJ=7.426, DL=1.;      // długość szyi włazu; początek czasu spadania; chwila, gdy wysokość i prędkość z łapy i z szybu są równe; opóźnienie słów
+const GRP=new THREE.Group(); GRP.visible=false; sc.add(GRP); sc.add(cam);
+const SZYB=await (async()=>{ const mergeGeometries=g=>BGU.mergeBufferGeometries(g.map(x=>x.index?x.toNonIndexed():x));
+// kroje ze strony: Special Elite (motto na początku Krzyka) do haseł; do UMRZESZ do wyboru (parametr ?u=)
+for(const [n,f] of [['Special Elite K','special-elite.woff2'],['Liberation Serif K','liberation-serif.woff2'],['Alagard PL','alagard-pl.otf'],['IM Fell English SC','IMFellEnglishSC.woff2'],['Eater','Eater.woff2'],['UnifrakturMaguntia','UnifrakturMaguntia.woff2']]){ const ff=new FontFace(n,`url(fonts/${f})`); await ff.load(); document.fonts.add(ff); }
+const UF=new URLSearchParams(location.search).get('u')||'IM Fell English SC';
+// Szyb: kamera spada i patrzy w górę na malejącą dziurę; słowa lecą szybciej od nas pasmem wzdłuż osi szybu, po lewej albo po prawej.
+const sc=GRP, QS=new URLSearchParams(location.search), ASP=W/H, D2R=Math.PI/180; const fovFor=(v,minH)=>{ let vf=2*Math.atan(Math.tan(v*D2R/2)*Math.sqrt((4/3)/ASP)); const hf=2*Math.atan(Math.tan(vf/2)*ASP); if(hf<minH*D2R) vf=2*Math.atan(Math.tan(minH*D2R/2)/ASP); return vf/D2R; };
+const BAY='float bay(vec2 q){int x=int(mod(q.x,4.)),y=int(mod(q.y,4.));int b[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(b[y*4+x])+.5)/16.;}';
+const SNAP=`vec4 p=projectionMatrix*viewMatrix*w; vec2 g=vec2(${(W/4).toFixed(1)},${(H/4).toFixed(1)}); if(p.w>.02) p.xy=floor(p.xy/p.w*g+.5)/g*p.w; gl_Position=p;`;
+const OUTC=`gl_FragColor=vec4(floor(c*31.+bay(gl_FragCoord.xy))/31.,1.);`;
+const SR=.9, SL=200;
+// ściany szybu: cegła, kable, w głąb ciemność; światło tylko od nieba z góry i słaba poświata słów
+// ===== Szyb: trzy strefy (cegła z pleśnią → betonowe kręgi z rdzą → blachy z żyłami), coraz ciemniej aż do totalnej ciemności;
+// światło sięga ok. 10 m i świecą hasła; co 20 m wystający pierścień (kolejny poziom), odnogi kanału z kratami, drabina na obejmach, ślady dłoni z rdzy
+const TL=new THREE.TextureLoader(), TXP=[];
+const tx=n=>{ const t=TL.load('tex2/'+n+'.png'); TXP.push(new Promise(r=>{ const iv=setInterval(()=>{ if(t.image&&t.image.complete&&t.image.naturalWidth){clearInterval(iv);r();} },10); }));
+  t.magFilter=t.minFilter=THREE.NearestFilter; t.generateMipmaps=false; t.wrapS=t.wrapT=THREE.RepeatWrapping; return t; };
+const NW=6;
+const LU={cp:{value:new THREE.Vector3()}, WA:{value:Array.from({length:NW},()=>new THREE.Vector3())}, WB:{value:Array.from({length:NW},()=>new THREE.Vector3())}, WI:{value:new Array(NW).fill(0)}, tm:{value:0}};
+const RINGS=[-20,-40,-60,-80,-100,-120,-140], RH=.3, RD=.48;   // pierścienie: pół wysokości i głębokość wnęki
+const BR=[[-6,-.8,0],[-9,1.2,1],[-13,-2.2,1],[-17,.9,0],[-24,-1.5,1],[-27,.4,0],[-30,1.55,1],[-35,-.4,1],[-44,1.85,0],[-48,-1.9,1],[-53,.6,1],[-57,-1.,0],[-62,-1.4,0],[-66,1.3,1],[-72,-2.1,1],[-78,-.3,0],[-84,1.9,1],[-91,-1.2,1],[-96,1.,0]];   // odnogi: głębokość, kąt, 0 prostokątna z kratą / 1 okrągła rura ze ściekiem
+const RC=.2;
+const BW=.3, BH=.24;                                                        // pół szerokości i pół wysokości otworu (m)
+const LIGHT=`uniform vec3 cp; uniform vec3 WA[${NW}]; uniform vec3 WB[${NW}]; uniform float WI[${NW}]; uniform float tm;
+ float zoneB(float y){ float d=-y; return mix(.75,.3,smoothstep(3.,65.,d))*(1.-smoothstep(66.,86.,d)); }
+ float reach(vec3 p){ return 1.-smoothstep(4.5,10.,length(p-cp)); }
+ vec3 lit(vec3 alb, vec3 p, float sh){ float dc=length(p-cp);
+   float zb=zoneB(p.y); float amb=(.12+.9*exp(-dc*.55))*reach(p)*zb*sh;
+   float sky=exp(p.y*.15)*.35*reach(p);
+   vec3 wl=vec3(0.); for(int i=0;i<${NW};i++){ vec3 ab=WB[i]-WA[i]; float h=clamp(dot(p-WA[i],ab)/max(dot(ab,ab),1e-4),0.,1.); vec3 q=p-WA[i]-ab*h; wl+=vec3(.3,.8,.95)*WI[i]*exp(-dot(q,q)*2.); }
+   return alb*(amb*.8+sky+wl*1.1*(.15+.85*zb)); }`;
+const HSH='float h1(float n){return fract(sin(n*91.345)*43758.5453);}';
+const VS=`varying vec3 vW; varying vec2 vU; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; ${SNAP} }`;
+const ZT=['z1','z2','z3','z3m','vein','blot','veinb'].map(tx);
+{ const g=new THREE.CylinderGeometry(SR,SR,SL,16,200,true); g.translate(0,-SL/2+.0137,0);   // rzędy wierzchołków nie mogą wypaść dokładnie na wysokości kamery
+  const u={...LU, BRu:{value:BR.map(([y,a,k])=>new THREE.Vector3(y,a,k))}}; ZT.forEach((t,k)=>u['t'+k]={value:t});
+  const m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:u,vertexShader:VS,
+  fragmentShader:`uniform sampler2D t0,t1,t2,t3,t4,t5,t6; uniform vec3 BRu[${BR.length}]; varying vec3 vW; ${BAY} ${HSH} ${LIGHT}
+  void main(){ if(vW.y>-${NECK}) discard; float a=atan(vW.x,vW.z); float s=a/6.2831853; float d=-vW.y; vec2 uv=vec2(s*3.,vW.y*.5);
+   float w1=1.-smoothstep(20.,27.,d), w3=smoothstep(44.,51.,d), w2=max(0.,1.-w1-w3);
+   vec3 alb=texture2D(t0,uv).rgb*w1+texture2D(t1,uv).rgb*w2+texture2D(t2,uv).rgb*w3;
+   float bl=texture2D(t5,vec2(s*1.3+.3,vW.y*.08)).r; alb*=.72+.5*bl;                                   // duże plamy wilgoci
+   float ry=mod(d,20.), ri=floor(d/20.), col=floor(s*150.);                                             // rdza spływa spod pierścieni
+   float Ls=.3+1.5*h1(col+ri*17.); float st=step(.88,h1(col*3.1+ri*5.))*(1.-smoothstep(0.,Ls,ry))*step(19.5,d);
+   alb=mix(alb,vec3(.3,.1,.035)*(.7+.5*bl),st*.8);
+   for(int i=0;i<${BR.length};i++){ vec3 b=BRu[i]; float da=mod(a-b.y+3.14159,6.28318)-3.14159; float x=da*${SR}, dy=vW.y-b.x;
+     if(b.z>.5){ float rr=length(vec2(x,dy)); if(rr<${RC}) discard;                                        // okrągła rura: ściek spływa szerokim jęzorem
+       float sc=floor(x*60.); float L=2.+4.*h1(float(i)*3.7)+1.5*h1(sc+float(i));
+       float tg=step(abs(x),${RC}*(.75-.35*smoothstep(0.,L,-dy)))*step(dy,0.)*(1.-smoothstep(L*.6,L,-dy-${RC}*.6));
+       float fl=step(.55,fract(vW.y*1.3+tm*2.2+h1(sc)*3.));                                              // strugi płyną w dół
+       alb=mix(alb,vec3(.05,.06,.03)+alb*.3,tg*.85); alb+=vec3(.05,.08,.04)*tg*fl*step(.3,h1(sc*2.3));
+       alb=mix(alb,alb*vec3(.55,.6,.45),step(rr,${RC}+.25)*(1.-step(rr,${RC}+.06))*.5);                   // nalot wokół wylotu
+       alb*=1.-.65*step(rr,${RC}+.05); continue; }
+     if(abs(x)<${BW} && abs(dy)<${BH}) discard;                                                         // otwór odnogi
+     float sc=floor(x*70.); float wet=step(abs(x),${BW*.6})*step(.35,h1(sc*1.7+float(i)))*step(dy,-${BH})*(1.-smoothstep(0.,1.5+3.*h1(sc+float(i)),-dy-${BH}));
+     float strand=step(.45,h1(sc+float(i)*9.));                                                          // spod kraty spływa woda: mokro, zielony nalot
+     alb=mix(alb,alb*vec3(.4,.46,.42)+vec3(0.,.012,.01),wet*(.45+.4*strand));
+     alb+=vec3(.06,.1,.1)*wet*strand*step(.86,fract(vW.y*1.6+tm*1.8+h1(sc)));
+     float lip=step(abs(x),${BW+.03})*step(abs(dy),${BH+.03}); alb*=1.-.6*lip; }
+   for(int i=0;i<${RINGS.length};i++){ if(abs(vW.y+20.-(-20.*float(i)))<${RH}) discard; }     // wnęka poziomu
+   vec3 c=lit(alb,vW,1.);
+   float hm=smoothstep(.4,.65,texture2D(t3,uv).r)*smoothstep(.3,.6,texture2D(t5,vec2(s*2.1+.6,vW.y*.13)).r)*w3;                                                         // żyły w szczelinach blach: świecący rdzeń i poświata, puls płynie w dół
+   float core=smoothstep(.25,.55,texture2D(t4,uv*.9).r)*hm, halo=texture2D(t6,uv*.9).r*hm;
+   float pul=.35+.65*pow(max(0.,sin(tm*2.6+d*.9)),2.);
+   float vf=exp(-length(vW-cp)*.28)*(1.-smoothstep(84.,96.,d));
+   c+=(vec3(.3,1.,.85)*core*(.45+.55*pul)+vec3(.02,.2,.17)*halo*(.2+.8*pul))*vf;
+   ${OUTC} }`});
+  sc.add(new THREE.Mesh(g,m)); }
+// pierścienie co 20 m: wystający kołnierz z nitami (kolejny poziom w dół)
+const mat=(tex,fs,ex={})=>new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...LU,tx:{value:tex}},vertexShader:VS,...ex,
+  fragmentShader:`uniform sampler2D tx; varying vec3 vW; varying vec2 vU; ${BAY} ${HSH} ${LIGHT}
+  void main(){ vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); float sh=.55+.25*abs(n.x+n.z)*.5+.55*max(n.y,0.)+.15*max(-n.y,0.); ${fs} ${OUTC} }`});
+{ const R0=SR+.002, R1=SR-.13, hh=.11;
+  const pts=[[R0,hh],[R1+.02,hh],[R1,hh-.03],[R1,-hh+.03],[R1+.02,-hh],[R0,-hh]].map(([x,y])=>new THREE.Vector2(x,y));
+  const gs=RINGS.map(y=>{ const g=new THREE.LatheGeometry(pts,16); g.translate(0,y+RH+hh,0); return g; });
+  const m=mat(tx('ring'),`float a=atan(vW.x,vW.z); vec3 alb=texture2D(tx,vec2(a/6.2831853*10.,(vW.y+length(vW.xz))*2.)).rgb; gl_FragColor.a=1.; vec3 c=lit(alb,vW,sh);`);
+  sc.add(new THREE.Mesh(mergeGeometries(gs),m));
+  // wnęka: głębsza ściana, sufit i podłoga wnęki; w głębi ciemniej, na podłodze mokro
+  const rg=[]; for(const y of RINGS){ const w=new THREE.CylinderGeometry(SR+RD,SR+RD,RH*2,16,1,true); w.translate(0,y,0); rg.push(w);
+    for(const sg of [1,-1]){ const r=new THREE.RingGeometry(SR,SR+RD,16,1); r.rotateX(-Math.PI/2); r.rotateY(Math.PI/2); r.translate(0,y+sg*RH,0); rg.push(r); } }
+  sc.add(new THREE.Mesh(mergeGeometries(rg),mat(ZT[1],`float r=length(vW.xz), a=atan(vW.x,vW.z); vec3 alb=texture2D(tx,vec2(a/6.2831853*3.,vW.y*.5+r)).rgb*vec3(.8,.78,.74);
+    float k=clamp((r-${SR})/${RD},0.,1.); alb*=mix(1.,.12,k*k*(3.-2.*k))*(1.-.35*smoothstep(${RH}-.08,${RH},vW.y-floor(vW.y/20.+.5)*20.));
+    alb=mix(alb,vec3(.03,.06,.055),.5*step(n.y,-.5)*step(.6,h1(floor(a*24.))));
+    vec3 c=lit(alb,vW,sh);`))); }
+// drabina: jeden ciągły pion, szczeble co 30 cm, obejmy do ściany co 1,5 m (nie przy pierścieniach), krótki wyłamany odcinek
+const box=(gs,c,sz,B)=>{ const g=new THREE.BoxGeometry(...sz); g.applyMatrix4(new THREE.Matrix4().copy(B).setPosition(c)); gs.push(g); };
+{ const AL=2.6, RL=.69, T=new THREE.Vector3(Math.cos(AL),0,-Math.sin(AL)), N=new THREE.Vector3(Math.sin(AL),0,Math.cos(AL)), Y=new THREE.Vector3(0,1,0);
+  const B=new THREE.Matrix4().makeBasis(T,Y,N), gs=[], P=(r,y,t)=>N.clone().multiplyScalar(r).add(T.clone().multiplyScalar(t)).setY(y);
+  for(let y=-.3;y>-150;y-=10) for(const sd of [-.2,.2]) box(gs,P(RL,y-5,sd),[.035,10,.035],B);
+  for(let y=-.5;y>-150;y-=.3){ if(y<-46.2&&y>-47.4) continue; box(gs,P(RL,y,0),[.4,.028,.028],B); }
+  for(let y=-1;y>-150;y-=1.5){ if(RINGS.some(r=>Math.abs(r-y)<.3)) continue; for(const sd of [-.2,.2]) box(gs,P(RL+.1,y,sd),[.03,.04,.2],B); }
+  const m=mat(tx('lad'),`vec3 alb=texture2D(tx,vec2(vW.x+vW.z,vW.y)*2.).rgb*vec3(.55,.5,.5); vec3 c=lit(alb,vW,sh);`);
+  sc.add(new THREE.Mesh(mergeGeometries(gs),m)); }
+// odnogi kanału: ciemny tunel za otworem, rama, krata
+{ const tg=[], fg=[], gg=[];
+  for(const [yb,ab,k] of BR){ const N=new THREE.Vector3(Math.sin(ab),0,Math.cos(ab)), T=new THREE.Vector3(Math.cos(ab),0,-Math.sin(ab)), Y=new THREE.Vector3(0,1,0), B=new THREE.Matrix4().makeBasis(T,Y,N);
+    const P=(r,y,t=0)=>N.clone().multiplyScalar(r).add(T.clone().multiplyScalar(t)).setY(y);
+    if(k){ const c=new THREE.CylinderGeometry(RC,RC,2.2,10,1,true); c.rotateX(Math.PI/2); c.applyMatrix4(new THREE.Matrix4().copy(B).setPosition(P(SR*.98+1.1,yb))); tg.push(c);
+      const r=new THREE.RingGeometry(RC-.01,RC+.06,10,1); r.applyMatrix4(new THREE.Matrix4().copy(B).setPosition(P(SR*.965,yb))); fg.push(r);
+      const g=new THREE.CircleGeometry(RC,10); g.applyMatrix4(new THREE.Matrix4().copy(B).setPosition(P(SR*.99+.06,yb))); gg.push(g); continue; }
+    box(tg,P(SR*.98+1.1,yb),[BW*2,BH*2,2.2],B);
+    for(const [t,y,w,h] of [[0,BH+.035,BW*2+.14,.07],[0,-BH-.035,BW*2+.14,.07],[-BW-.035,0,.07,BH*2],[BW+.035,0,.07,BH*2]]) box(fg,P(SR*.97,yb+y,t),[w,h,.06],B);
+    const g=new THREE.PlaneGeometry(BW*2,BH*2); g.applyMatrix4(new THREE.Matrix4().copy(B).setPosition(P(SR*.955,yb))); gg.push(g); }
+  sc.add(new THREE.Mesh(mergeGeometries(tg),mat(tx('tun'),`float r=length(vW.xz); vec3 alb=texture2D(tx,vec2(vW.x+vW.z,vW.y)*2.5).rgb*exp(-(r-${SR})*1.6); vec3 c=lit(alb,vW,sh);`,{side:THREE.BackSide})));
+  sc.add(new THREE.Mesh(mergeGeometries(fg),mat(ZT[1],`vec3 alb=texture2D(tx,vec2(vW.x+vW.z,vW.y)*.9).rgb*.8; vec3 c=lit(alb,vW,sh);`)));
+  sc.add(new THREE.Mesh(mergeGeometries(gg),mat(tx('grate'),`vec4 tt=texture2D(tx,vU*vec2(1.,.8)); if(tt.a<.5) discard; vec3 c=lit(tt.rgb*.7,vW,1.);`))); }
+// szyja włazu: sześciokątna rura pod pokrywą i strop, w którym jest otwór (szyb jest szerszy od włazu)
+{ const m=mat(ZT[0],`vec3 alb=texture2D(tx,vec2(atan(vW.x,vW.z)/6.2831853*3.,vW.y*.5+length(vW.xz))).rgb; vec3 c=lit(alb,vW,sh);`);
+  const g=new THREE.CylinderGeometry(HR,HR,NECK,6,1,true); g.translate(0,-NECK/2,0); sc.add(new THREE.Mesh(g,m));
+  const p=new THREE.Shape(); p.absarc(0,0,SR+.02,0,Math.PI*2); p.holes.push(new THREE.Path(hex(HR).reverse())); const q=new THREE.ShapeGeometry(p,16); q.rotateX(-Math.PI/2); q.translate(0,-NECK,0); sc.add(new THREE.Mesh(q,m)); }
+// ślady dłoni z rdzy: rzędy odcisków zsuwających się w dół po ścianie (płasko na ścianie szybu)
+{ const H=[tx('hand0'),tx('hand1')], gs=[[],[]], AP=SR*Math.cos(Math.PI/16)-.004;
+  for(const [fi,y0,n] of [[0,-4,6],[4,-14.5,7],[13,-31,6],[7,-50,5]]){ const ab=(fi+.5)*Math.PI/8;
+    const N=new THREE.Vector3(Math.sin(ab),0,Math.cos(ab)), T=new THREE.Vector3(Math.cos(ab),0,-Math.sin(ab));
+    for(let k=0;k<n;k++){ const g=new THREE.PlaneGeometry(.27,.4); g.rotateZ((k%2?-1:1)*.15); g.rotateY(ab+Math.PI);
+      g.translate(...N.clone().multiplyScalar(AP).add(T.clone().multiplyScalar((k%2?.11:-.11)+((fi*7+k*3)%5-2)*.02)).setY(y0-k*.5).toArray()); gs[k%2].push(g); } }
+  gs.forEach((g,k)=>sc.add(new THREE.Mesh(mergeGeometries(g),mat(H[k],`vec4 tt=texture2D(tx,vU); if(tt.a<.3) discard; vec3 c=lit(tt.rgb*vec3(.8,.75,.75),vW,1.);`)))); }
+
+
+// litery: płaskie, bez grubości; każda z 3×4 komórek po 2 trójkąty, które zlatują się z rozsypki (budowanie z wielokątów)
+function glyph(ch,font='"Special Elite K"',px=21,W=20,H=26,by=20){ const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.fillStyle='#fff'; x.font=px+'px '+font;
+  x.textAlign='center'; x.textBaseline='alphabetic'; x.fillText(ch,W/2,by); const t=new THREE.CanvasTexture(cv); t.magFilter=t.minFilter=THREE.NearestFilter; return t; }
+const GX=3, GY=4, LW=.36, LH=.47;
+const lmat=tex=>new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:false,uniforms:{tex:{value:tex},lit:{value:1},cy:{value:0}},
+  vertexShader:`varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; ${SNAP} }`,
+  fragmentShader:`uniform sampler2D tex; uniform float lit; uniform float cy; varying vec2 vU; varying vec3 vW; ${BAY}
+  void main(){ float a=texture2D(tex,vU).a; if(a<.5) discard; vec3 c=mix(vec3(.25,.75,.85),vec3(.9,1.,1.),lit);
+   float fog=smoothstep(4.,16.,abs(vW.y-cy)); c=mix(c,vec3(.01,.012,.02),fog); ${OUTC} }`});
+// zdania nadlatują z góry z różnych stron szybu (tylko z lewej połowy obrazu, góry i dołu: tam napis czyta się od lewej do prawej albo jak grzbiet książki);
+// ostatnie oglądamy po obrocie w dół, potem z ciemności pod nami składa się ANXTAN i spadamy na podłogę
+const EN=new URLSearchParams(location.search).get('lang')==='en';
+const ANG=[Math.PI,Math.PI*.62,Math.PI*1.3,Math.PI*.85,Math.PI];
+const WORDS=(EN?['WHAT IF…',"EVERYONE'S WATCHING",'DEADLINE: YESTERDAY','ARE YOU SURE?','WHAT IF…']:['CO JEŚLI…','WSZYSCY PATRZĄ','TERMIN: WCZORAJ','CZY NA PEWNO?','CO JEŚLI…']).map((w,i)=>[w,ANG[i]]);
+const SP=5.6, LAST=WORDS.length-1; const L=[]; const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(7);
+function letter(ch,gl,gx=GX,gy=GY){ const geo=new THREE.BufferGeometry(), pos=[], uv=[], tri=[];
+  for(let j=0;j<gy;j++) for(let i=0;i<gx;i++){ const x0=i/gx, x1=(i+1)/gx, y0=j/gy, y1=(j+1)/gy;
+    for(const T of [[[x0,y0],[x1,y0],[x1,y1]],[[x0,y0],[x1,y1],[x0,y1]]]){ const cx=(T[0][0]+T[1][0]+T[2][0])/3, cy=(T[0][1]+T[1][1]+T[2][1])/3;
+      tri.push({c:[(cx-.5)*LW,(cy-.5)*LH],o:[(rnd()-.5)*1.6,(rnd()-.5)*1.6,(rnd()-.5)*1.2],sp:(rnd()-.5)*9,del:rnd()*.35});
+      for(const [u,v] of T){ pos.push((u-.5)*LW,(v-.5)*LH,0); uv.push(u,v); } } }
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  const m=new THREE.Mesh(geo,lmat(gl||glyph(ch))); sc.add(m);
+  const g2=new THREE.Mesh(geo,m.material); g2.visible=false; sc.add(g2);   // kopia litery do „jąkania” (dublowanie jak w Paradox)
+  const gw=new THREE.Mesh(new THREE.PlaneGeometry(LW*2.2,LH*1.9),glowMat(m.material.uniforms.tex.value)); gw.position.z=-.01; gw.renderOrder=2; m.add(gw);   // własna poświata litery
+  return {m,g2,gw,base:Float32Array.from(pos),tri}; }
+function glowMat(tex){ const src=tex.image, cv=document.createElement('canvas'); cv.width=Math.round(src.width*2.2); cv.height=Math.round(src.height*1.9);
+  const x=cv.getContext('2d'); x.filter='blur('+(src.width*.12)+'px)'; for(let k=0;k<2;k++) x.drawImage(src,(cv.width-src.width)/2,(cv.height-src.height)/2);
+  const t=new THREE.CanvasTexture(cv); t.magFilter=t.minFilter=THREE.NearestFilter; t.generateMipmaps=false;
+  return new THREE.ShaderMaterial({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,uniforms:{tx:{value:t},k:{value:0}},
+    vertexShader:`varying vec2 vU; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); ${SNAP} }`,
+    fragmentShader:`uniform sampler2D tx; uniform float k; varying vec2 vU; ${BAY} void main(){ float a=texture2D(tx,vU).a; vec3 v=vec3(.25,.85,1.)*a*a*k*.85; gl_FragColor=vec4(floor(v*31.+bay(gl_FragCoord.xy))/31.,1.); }`}); }
+WORDS.forEach(([w,phi],wi)=>{ [...w].forEach((ch,k)=>{ if(ch===' ') return; L.push({...letter(ch),phi,k,wi,y0:2.6+wi*SP+k*.32}); }); });
+const AW=EN?'YOU DIE?':'UMRZESZ?';   // dokończenie ostatniego „CO JEŚLI…” / „WHAT IF…”
+const AX=[...AW].map((ch,k)=>ch===' '?null:({...letter(ch,glyph(ch,'"'+UF+'"',30,32,42,31),7,9),k})).filter(Boolean);
+{ const mx=document.createElement('canvas').getContext('2d'); mx.font='30px "'+UF+'"';   // odstępy wg prawdziwej szerokości liter (stały krok rozjeżdżał „UMRZE S Z ?”)
+  const adv=[...AW].map(ch=>(mx.measureText(ch).width/32*LW+.03)*.8); let x=0; const cx=adv.map(w=>{ const c=x+w/2; x+=w; return c; });
+  for(const l of AX) l.x=cx[l.k]-x/2; }   // drobna siatka: rozpada się na drobne trójkąty
+
+const VC=4.4, G=.3, RV=2.2;                                  // spadanie przyspiesza (grawitacja), słowa zawsze o RV szybciej od nas, więc czyta się je tak samo
+const ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+const TS=(2.6+LAST*SP)/RV, TE=(2.6+LAST*SP+(WORDS[LAST][0].length-1)*.32)/RV;   // ostatnie zdanie mija kamerę
+// koniec: UMRZESZ wyłania się z ciemności pod nami i spada razem z nami (stała odległość), rozpada się na drobne trójkąty, wpadamy w czarną mgłę
+const T0=TE+.2, TX=T0+4.3, TEND=TX+2.6;
+const camY=t=>-1-VC*(t+DL)-.5*G*(t+DL)*(t+DL);
+const DF=9, DH=2.3, wD=t=>DH+(DF-DH)*(1-ss((t-T0)/2.4))-.4*ss((t-T0-2.4)/2.2);       // odległość słowa pod kamerą: dogania nas z dołu, potem leci z nami
+const mist=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:false,depthTest:false,depthWrite:false,uniforms:{k:{value:0},t:{value:0}},
+  vertexShader:`void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform float k; uniform float t; ${BAY} float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  void main(){ vec2 q=gl_FragCoord.xy*.5; float n=n2(q*.035+vec2(t*.4,-t*.9))*.6+n2(q*.09+vec2(-t*.7,t*.5))*.4;   // kłęby czarnej mgły płyną w górę obok nas
+   float a=clamp(k*1.5-.45+(n-.5)*.7*(1.-k),0.,1.); if(a<bay(gl_FragCoord.xy)) discard; gl_FragColor=vec4(.008,.008,.012,1.); }`}));
+mist.position.z=-.1; mist.renderOrder=9; cam.add(mist); mist.visible=false;
+const QV=new THREE.Vector3(), M4=new THREE.Matrix4();
+function shards(l,asm,spread,ex=null){ const p=l.m.geometry.attributes.position;
+  for(let i=0;i<l.tri.length;i++){ const T=l.tri[i], a=ss((asm-T.del)/(1-.35)), b=1-a, ang=T.sp*b, ca=Math.cos(ang), sa=Math.sin(ang);
+    if(ex!==null){ const e=ss((ex-T.del*.5)/.9), ae=T.sp*e*.8, c2=Math.cos(ae), s2=Math.sin(ae), k2=1-.8*e;   // rozpad: trójkąt odlatuje, obraca się i maleje
+      for(let v=0;v<3;v++){ const n=(i*3+v)*3, lx=l.base[n]-T.c[0], ly=l.base[n+1]-T.c[1];
+        p.setXYZ(i*3+v,T.c[0]+(lx*c2-ly*s2)*k2+T.o[0]*e*1.4, T.c[1]+(lx*s2+ly*c2)*k2+T.o[1]*e*1.4, (Math.abs(T.o[2])+.25)*e*2.2); } continue; }
+    for(let v=0;v<3;v++){ const n=(i*3+v)*3, lx=l.base[n]-T.c[0], ly=l.base[n+1]-T.c[1];
+      p.setXYZ(i*3+v,T.c[0]+(lx*ca-ly*sa)*(.35+.65*a)+T.o[0]*b*spread, T.c[1]+(lx*sa+ly*ca)*(.35+.65*a)+T.o[1]*b*spread, T.o[2]*b*spread); } }
+  p.needsUpdate=true; }
+// s = czas od wyjścia łapy; ts = czas spadania; słowa ruszają DL s później
+const words=(t)=>{ const cy=cam.position.y;
+  for(const l of L){ const wy=cy+l.y0-RV*t, d=wy-cy, dn=l.wi===LAST, dd=-d;   // ostatnie zdanie składa się dopiero po minięciu kamery (patrzymy już w dół)
+    const asm=dn?ss((dd-.05)/.7):ss((9.5-d)/3.2)*ss((-NECK-.2-wy)/1.6);   // słowa składają się dopiero pod stropem, nie nad ulicą
+    const spin=dn?Math.max(0,.7+l.k*.07-dd)*3.2:Math.max(0,d-2.2-l.k*.42)*2.1;   // obrót naraz w poziomie i w pionie, litery zatrzymują się po kolei
+    const m=l.m, rd=QV.set(Math.cos(l.phi),0,Math.sin(l.phi)); m.position.set(rd.x*.46,wy,rd.z*.46);
+    const nn=rd.clone().negate(), ry=new THREE.Vector3(0,1,0); m.quaternion.setFromRotationMatrix(M4.makeBasis(ry,nn.clone().cross(ry),nn));
+    m.rotateY(spin); m.rotateX(spin*.8); shards(l,asm,dn?.3:1);
+    // drżenie i jąkanie (Paradox „Deadline Caught Me”): co klatkę 12 kl./s litera podskakuje o kilka cm, a czasem pojawia się jej dubel obok
+    const tk=Math.floor(t*12), hs=x=>{x=Math.sin(x*12.9898+l.k*78.233+l.wi*37.7)*43758.5;return x-Math.floor(x);};
+    if(asm>.95){ m.translateX((hs(tk)-.5)*.05); m.translateY((hs(tk+.5)-.5)*.05); }
+    const dup=asm>.95&&spin<.01&&hs(Math.floor(t*6)+.25)<.16; l.g2.visible=dup&&m.visible!==false;
+    if(dup){ l.g2.position.copy(m.position); l.g2.quaternion.copy(m.quaternion); l.g2.translateX((hs(tk+.75)<.5?-1:1)*LW*.55); l.g2.translateY((hs(tk+.3)-.5)*.08); }
+    m.visible=asm>0&&(dn?d<.2:d>-1.5)&&!(t>TX+1); if(!m.visible) l.g2.visible=false; l.gw.material.uniforms.k.value=asm*asm*(.45+.55*(dn?ss((11-dd)/3):ss((5-d)/3))); m.material.uniforms.cy.value=cy; m.material.uniforms.lit.value=dn?ss((11-dd)/3):ss((5-d)/3); }
+  // UMRZESZ: spada razem z nami, składa się z trójkątów, litery zatrzymują się po kolei
+  const D=wD(t), u=t-T0;
+  for(const l of AX){ const m=l.m, asm=ss((u-.1)/1.7), spin=Math.max(0,1.5+l.k*.18-u)*1.7, ex=t>TX?(t-TX)/1.3:null;
+    m.position.set(-l.x,cy-D,0); m.scale.setScalar(.8);
+    m.quaternion.setFromRotationMatrix(M4.makeBasis(new THREE.Vector3(-1,0,0),new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0)));
+    m.rotateY(spin); m.rotateX(spin*.8); shards(l,asm,1.2,ex); m.visible=asm>0&&!(ex>1.4); l.gw.material.uniforms.k.value=asm*asm*(ex?Math.max(0,1-ex*1.6):1)*.9; m.material.uniforms.cy.value=cy; m.material.uniforms.lit.value=ss((u-.4)/1.6); }
+  mist.visible=t>TX; mist.material.uniforms.k.value=ss((t-TX-.5)/1.6); mist.material.uniforms.t.value=t;   // czarna mgła gęstnieje, aż zostaje sam mrok
+  // światło od haseł: każde zdanie świeci na ścianę wzdłuż swojego pasma; UMRZESZ słabo
+  LU.cp.value.copy(cam.position); LU.tm.value=t+DL;
+  for(let w=0;w<NW;w++){ LU.WI.value[w]=0; }
+  for(let w=0;w<=LAST;w++){ let lo=1e9,hi=-1e9,n=0,x=0,z=0; for(const l of L){ if(l.wi!==w||!l.m.visible) continue; const p=l.m.position; lo=Math.min(lo,p.y); hi=Math.max(hi,p.y); x=p.x; z=p.z; n++; }
+    if(n){ LU.WA.value[w].set(x,lo,z); LU.WB.value[w].set(x,hi,z); LU.WI.value[w]=Math.min(1,n/4)*.8; } }
+  { const ok=AX.filter(l=>l.m.visible); if(ok.length){ const y=ok[0].m.position.y; LU.WA.value[NW-1].set(-.6,y,0); LU.WB.value[NW-1].set(.6,y,0); LU.WI.value[NW-1]=.1; } }
+};
+// kamera spadania: przejmuje pęd od łapy (ta sama wysokość i prędkość), kładzie „górę” obrazu, koziołkuje, na końcu obraca się w dół
+const QH=new THREE.Quaternion(), yOf=ts=>-1-VC*ts-.5*G*ts*ts, FV=fovFor(72,60);
+const camAt=(s,psi,fov0)=>{ const ts=s-SF, t=ts-DL, y0=cam.position.y; QH.copy(cam.quaternion); const px=cam.position.x, pz=cam.position.z;
+  const k=ss((s-6.8)/.95), y=s<SJ?y0:yOf(ts), kx=ss((s-SJ)/1.5);
+  const e=ss(ts/.55)*Math.pow(Math.max(0,1-ts/3.2),2), A=ss((t-(TS-.5))/.9), a=Math.PI*A;
+  const ra=psi*(1-ss(ts/3))+e*3.1*Math.sin(ts*2.5)+.1*Math.sin(ts*.9)*kx*(1-A);
+  cam.position.set(px*(1-k)+.06*Math.sin(ts*1.3)*kx,y,pz*(1-k)+.05*Math.sin(ts*1.1)*kx);
+  const fx=Math.sin(a), fy=Math.cos(a), p=cam.position; cam.up.set(Math.sin(ra),0,Math.cos(ra));
+  cam.lookAt(p.x+fx*5+.15*Math.sin(ts*.9)*kx*(1-A)+e*1.5*Math.sin(ts*4), p.y+fy*5, p.z+.12*Math.sin(ts*.7)*kx*(1-A)+e*1.5*Math.sin(ts*3.1));
+  cam.up.set(0,1,0); if(k<1){ const q=cam.quaternion.clone(); cam.quaternion.copy(QH).slerp(q,k); }
+  setFov(fov0+(FV-fov0)*ss((s-6.3)/1.5)); };
+await Promise.all(TXP);
+return {camAt,step:s=>words(s-SF-DL),SEND:SF+DL+TEND};
+})();
+// niebo jedzie z kamerą; w miarę spadania księżyc trzyma się środka malejącego otworu
+function skyAt(){ const d=Math.max(.05,-cam.position.y), o=Math.min(.24,.24/d); sky.position.copy(cam.position); skyU.md0.value.set(.51*o,1,-.86*o); skyU.moon.value=Math.min(.055,.17/d); }
+// dalszy ciąg tego samego ujęcia: samo spadanie (ulica nad nami, łapy już nie widać)
+window.fall=(s,t)=>{ U.t.value=t; root.visible=false; world.visible=true; GRP.visible=true; gC.visible=cam.position.y>-9; cover.visible=gC.visible; SZYB.camAt(s,HR_.psi,FIX.fov); skyAt(); sky.visible=true; SZYB.step(s); r.clear(); r.render(sc,cam); };
+window.CAM=cam; window.SEND=SZYB.SEND;
 window.INFO={W,H,FD,HN,VA:VA.length,VC:VC.length,fix:FIX,fovh:FOVH};
 CITY.ready.then(()=>{ document.title='ok '+JSON.stringify(INFO); });
 </script>
