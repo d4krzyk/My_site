@@ -34,16 +34,25 @@ fa.src=`ulica.html?w=${W}&h=${H}&lang=${LANG}`;
 // komora ładuje się w tle (ukryta, czas stoi), rusza dopiero po szybie: fc.contentWindow.go()
 fc.src=`komora.html?live&fit&hold&lang=${LANG}${innerWidth<=700?'&port':''}`;
 let room=false, ldT=null, LG=LANG; const roomOk=()=>{ try{ return fc.contentDocument.title.startsWith('ok'); }catch(e){ return false; } };
-// plansza ładowania po upadku: maszynowe „Ładowanie...” z biegnącymi kropkami, co najmniej LMIN s i tak długo, aż komora będzie gotowa
+// plansza ładowania po upadku: maszynowe „Ładowanie...” z biegnącymi kropkami, co najmniej LMIN s i tak długo, aż komora będzie gotowa.
+// Napis trzęsie się i dubluje jak w Paradox „Deadline Caught Me”: co klatkę (12 kl./s) skacze, obok drgają bledsze kopie, jasność miga,
+// a w krótkich zrywach pasy obrazu rozjeżdżają się w bok i litery wypadają z rzędu.
 const LMIN=2.4, LDC=document.createElement('canvas');
-function loadScr(u){ const w=LG==='en'?'Loading':'Ładowanie', fs=Math.max(14,Math.round(Math.min(W,H*1.6)/13)), k=Math.floor(u*8), h=q=>{ const v=Math.sin(k*12.9898+q*78.233)*43758.5453; return v-Math.floor(v); };
-  LDC.width=W; LDC.height=fs*2; const q=LDC.getContext('2d',{willReadFrequently:true}); q.font=fs+'px "Special Elite K"'; q.textBaseline='alphabetic'; q.fillStyle='#fff';
-  const ww=q.measureText(w).width, dw=q.measureText('.').width*1.15, x0=Math.round((W-ww-dw*3)/2), by=Math.round(fs*1.35); let xx=x0;
-  for(const [i,ch] of [...w].entries()){ q.fillText(ch,Math.round(xx),by+(RM?0:h(Math.floor(i+3))>.93?1:0)); xx+=q.measureText(ch).width; }
-  const n=RM?3:Math.floor(u/.4)%4; for(let i=0;i<n;i++) q.fillText('.',Math.round(x0+ww+i*dw),by);
-  const im=q.getImageData(0,0,W,fs*2), d=im.data, a=Math.min(1,Math.floor(u*10)/4), m=RM||u>.4?1:a;
-  for(let y=0;y<fs*2;y++) for(let z=0;z<W;z++){ const o=(y*W+z)*4, g=Math.sin((z>>1)*127.1+(y>>1)*311.7)*43758.5453, wear=(g-Math.floor(g))<.09?.35:1, v=d[o+3]>120?m*wear*(RM?1:.92+.08*h(9)):0; d[o]=200*v; d[o+1]=214*v; d[o+2]=208*v; d[o+3]=255; }   // twardy brzeg liter i starta farba taśmy
-  x.fillStyle='#000'; x.fillRect(0,0,W,H); x.putImageData(im,0,Math.round(H/2-fs)); }
+function loadScr(u){ const w=LG==='en'?'Loading':'Ładowanie', fs=Math.max(14,Math.round(Math.min(W,H*1.6)/13)), bh=fs*4, k=RM?0:Math.floor(u*12), u1=fs/44, rnd=q=>{ const v=Math.sin(k*12.9898+q*78.233+4.1)*43758.5453; return v-Math.floor(v); }, sg=q=>rnd(q)*2-1;
+  const slow=q=>{ const v=Math.sin(Math.floor(k/5)*31.7+q*57.1)*43758.5453; return v-Math.floor(v); }, hit=!RM&&slow(1)<.42;      // zryw: ok. 0,4 s
+  LDC.width=W; LDC.height=bh; const q=LDC.getContext('2d',{willReadFrequently:true}); q.font=fs+'px "Special Elite K"'; q.textBaseline='alphabetic'; q.fillStyle='#fff';
+  const ww=q.measureText(w).width, dw=q.measureText('.').width*1.15, x0=Math.round((W-ww-dw*3)/2), by=Math.round(fs*2.35), n=RM?3:Math.floor(u/.4)%4;
+  let xx=x0; [...w].forEach((ch,i)=>{ const out=hit&&rnd(20+i)>.86; q.fillText(ch,Math.round(xx+(out?sg(40+i)*5*u1:0)),Math.round(by+(RM?0:rnd(60+i)>.8?sg(80+i)*1.6*u1:0)+(out?sg(50+i)*9*u1:0))); xx+=q.measureText(ch).width; });
+  for(let i=0;i<n;i++) q.fillText('.',Math.round(x0+ww+i*dw),by);
+  const A=q.getImageData(0,0,W,bh).data, L=new Float32Array(W*bh);
+  const put=(dx,dy,m,tear)=>{ dx=Math.round(dx); dy=Math.round(dy); const bs=Math.max(2,Math.round(5*u1));
+    for(let y=0;y<bh;y++){ const sy=y-dy; if(sy<0||sy>=bh) continue; const b=Math.floor(sy/bs), t=tear&&rnd(200+b)>.7?Math.round(sg(300+b)*20*u1):0;
+      for(let z=0;z<W;z++){ const sx=z-dx-t; if(sx<0||sx>=W) continue; if(A[(sy*W+sx)*4+3]>120){ const g=Math.sin((sx>>1)*127.1+(sy>>1)*311.7)*43758.5453, v=m*((g-Math.floor(g))<.09?.35:1); if(v>L[y*W+z]) L[y*W+z]=v; } } } };
+  if(RM) put(0,0,1,false); else { const f=hit?1:.35;
+    put(sg(5)*(6+22*f)*u1,sg(6)*(1+5*f)*u1,.22+.2*rnd(7),hit); if(rnd(8)<.4+.5*f) put(sg(9)*(4+12*f)*u1,sg(10)*2*u1,.35+.25*rnd(11),false);   // blade kopie
+    put(sg(2)*(1+2.5*f)*u1,sg(3)*(1+2*f)*u1,rnd(4)<(hit?.3:.08)?.4:.85+.15*rnd(12),hit); }                                                    // napis główny
+  const im=q.createImageData(W,bh), d=im.data; for(let i=0;i<L.length;i++){ const X=i%W, Y=(i/W)|0, v=Math.floor(L[i]*6+(BAY[(Y&3)*4+(X&3)]+.5)/16)/6; d[i*4]=200*v; d[i*4+1]=214*v; d[i*4+2]=208*v; d[i*4+3]=255; }
+  x.fillStyle='#000'; x.fillRect(0,0,W,H); x.putImageData(im,0,Math.round(H/2-fs*2)); }
 const enterRoom=()=>{ if(ldT!==null) return; ldT=performance.now(); live.textContent=LG==='en'?'Loading':'Ładowanie';
   document.fonts.load('20px "Special Elite K"','Ł').catch(()=>{}).then(()=>{ const step=()=>{ const u=(performance.now()-ldT)/1000;
     if(u>(RM?.6:LMIN)&&roomOk()){ room=true; live.textContent=''; fc.contentWindow.go(); fc.classList.add('on'); fc.tabIndex=0; c.style.display='none'; kb.style.display='none'; fc.contentWindow.focus(); return; }
