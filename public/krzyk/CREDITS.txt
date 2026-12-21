@@ -4,3 +4,6 @@ niebo.png (tło ekranu wyboru person / persona select background)
   Screaming Brain Studios, paczka „Sky” (Wispy Sky: Blue 01, Night 02, Blue 03), licencja CC0 1.0 (domena publiczna).
   Przerobione: zmniejszone do 256×96 i sprowadzone do jednej rampy 32 indeksów (barwy nadaje strona).
   https://screamingbrainstudios.itch.io/
+
+
+Lokacja Anxtan (public/krzyk/anxtan/): modele i tekstury z paczek z itch.io (biuro, kanały, przemysł, miasto, leki), przerobione i pomniejszone; pełna lista autorów i licencji do uzupełnienia przed publikacją (paczki Torment Textures wymagają podpisu autora i zabraniają rozpowszechniania paczki, Screaming Brain Studios i Poly Haven są CC0). three.js (MIT).

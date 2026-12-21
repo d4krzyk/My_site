@@ -539,8 +539,8 @@ html.k-snap .k-sub.k-muzyka{scroll-snap-align:none}html.k-snap .mu-host{scroll-s
 }
 
 /* lokacja Anxtan: czarna zaślepka (components/AnxtanSoon) */
-.anx-soon{min-height:100svh;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 16px;box-sizing:border-box;text-align:center}
-.anx-soon h1{margin:0;font:400 clamp(40px,8vw,84px)/1 "Special Elite K",monospace;color:#bff4ff;letter-spacing:.04em;text-shadow:3px 3px 0 #0b2a33}
-.anx-soon .anx-s{margin:0;font:17px/1.2 var(--f-dos);color:#8f94a6}
-.anx-soon .anx-back{font:17px/1.2 var(--f-dos);color:#3ff0ff;text-decoration:none;border:1px solid #0e7c8a;padding:6px 12px;margin-top:10px}
-.anx-soon .anx-back:hover,.anx-soon .anx-back:focus-visible{color:#000;background:#3ff0ff;outline:none}
+.anx-ent{position:fixed;inset:0;background:#000;overflow:hidden}
+.anx-ent .anx-h1{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.anx-ent .anx-fr{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:block}
+.anx-ent .anx-back{position:absolute;right:12px;bottom:12px;z-index:5;font:17px/1.2 var(--f-dos);color:#3ff0ff;text-decoration:none;border:1px solid #0e7c8a;background:rgba(0,0,0,.55);padding:6px 12px;opacity:.5;transition:opacity .2s}
+.anx-ent .anx-back:hover,.anx-ent .anx-back:focus-visible{opacity:1;color:#000;background:#3ff0ff;outline:none}

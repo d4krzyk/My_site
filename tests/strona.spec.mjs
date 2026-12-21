@@ -177,6 +177,25 @@ test('persony: ekran wyboru (Anxtan prowadzi do lokacji, Stoir nie)', async ({ p
   const anx = hits.nth(0);
   if (phone) { await anx.tap(); await anx.tap(); } else { await anx.focus(); await page.keyboard.press('Enter'); }
   await page.waitForURL(/\/krzyk\/anxtan\/$/, { timeout: 15_000 });
-  await expect(page.locator('.anx-soon h1')).toHaveText('Anxtan');
+  await expect(page.locator('.anx-ent h1')).toHaveText('Anxtan');
+  expect(errs).toEqual([]);
+});
+
+test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' });   // bez animacji: klik od razu otwiera komorę (animacja wejścia sprawdzana ręcznie)
+  await page.goto(`${BASE}/krzyk/anxtan/`);
+  const fr = page.frameLocator('iframe.anx-fr');
+  const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url()));
+  await expect.poll(async () => await wej()?.evaluate(() => !!window.INFO).catch(() => false), { timeout: 120_000 }).toBe(true);
+  await expect(page.locator('.anx-back')).toBeVisible();
+  // klawiatura: aktywny przycisk, Enter otwiera komorę
+  await wej().evaluate(() => document.getElementById('kb').click());
+  await expect(fr.locator('#fc.on')).toHaveCount(1, { timeout: 120_000 });
+  const kom = () => page.frames().find(f => /komora\.html/.test(f.url()));
+  const info = await kom().evaluate(() => window.__info());
+  expect(info.items.map(i => i[0])).toEqual(expect.arrayContaining(['crt', 'phone', 'skeleton', 'drugs', 'reel']));
   expect(errs).toEqual([]);
 });
