@@ -728,13 +728,16 @@ const LIGHT=`uniform vec3 cp; uniform vec3 WA[${NW}]; uniform vec3 WB[${NW}]; un
    return alb*(amb*.8+sky+wl*1.1*(.15+.85*zb)); }`;
 const HSH='float h1(float n){return fract(sin(n*91.345)*43758.5453);}';
 // gładki szum zamknięty dookoła szybu (n = liczba komórek w obwodzie), bez szwu; do plam wilgoci i zasięgu żył
-const PNS='float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float pn(vec2 p,float n){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=mod(i.x,n), b=mod(i.x+1.,n); return mix(mix(hh(vec2(a,i.y)),hh(vec2(b,i.y)),f.x),mix(hh(vec2(a,i.y+1.)),hh(vec2(b,i.y+1.)),f.x),f.y);}';
+const PNS='float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float pn(vec2 p,float n){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=mod(i.x,n), b=mod(i.x+1.,n); return mix(mix(hh(vec2(a,i.y)),hh(vec2(b,i.y)),f.x),mix(hh(vec2(a,i.y+1.)),hh(vec2(b,i.y+1.)),f.x),f.y);}\n'
+ +`vec2 wv(vec2 q){ return vec2(pn(vec2(q.x*6.,q.y*1.1),6.),pn(vec2(q.x*6.,q.y*1.1+40.),6.))-.5; }
+ float nv1(vec2 q){ vec2 w=wv(q); return pn(vec2(q.x*4.+w.x*1.3,q.y*.42+w.y*1.1),4.)*.7+pn(vec2(q.x*12.+w.y*2.,q.y*1.7+w.x*2.+5.),12.)*.3; }
+ float nv2(vec2 q){ vec2 w=wv(q); return pn(vec2(q.x*9.+w.y*1.8,q.y*1.1+w.x*1.8+9.),9.)*.72+pn(vec2(q.x*27.,q.y*4.+3.),27.)*.28; }`;
 const VS=`varying vec3 vW; varying vec2 vU; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; ${SNAP} }`;
-const ZT=['z1','z2','z3','z3m','vein','blot','veinb'].map(tx);
+const ZT=['z1','z2','z3','z3m'].map(tx);
 { const g=new THREE.CylinderGeometry(SR,SR,SL,16,200,true); g.translate(0,-SL/2+.0137,0);   // rzędy wierzchołków nie mogą wypaść dokładnie na wysokości kamery
   const u={...LU, BRu:{value:BR.map(([y,a,k])=>new THREE.Vector3(y,a,k))}}; ZT.forEach((t,k)=>u['t'+k]={value:t});
   const m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:u,vertexShader:VS,
-  fragmentShader:`uniform sampler2D t0,t1,t2,t3,t4,t5,t6; uniform vec3 BRu[${BR.length}]; varying vec3 vW; ${BAY} ${HSH} ${PNS} ${LIGHT}
+  fragmentShader:`uniform sampler2D t0,t1,t2,t3; uniform vec3 BRu[${BR.length}]; varying vec3 vW; ${BAY} ${HSH} ${PNS} ${LIGHT}
   void main(){ if(vW.y>-${NECK}) discard; float a=atan(vW.x,vW.z); float s=a/6.2831853; float d=-vW.y; vec2 uv=vec2(s*3.,vW.y*.5);
    float w1=1.-step(20.,d), w3=step(40.,d), w2=1.-w1-w3;                                               // materiał zmienia się na wnęce poziomu (20 i 40 m), nic nie prześwituje
    vec3 alb=d<20.?texture2D(t0,uv).rgb:d<40.?texture2D(t1,uv).rgb:texture2D(t2,uv).rgb;
@@ -760,12 +763,18 @@ const ZT=['z1','z2','z3','z3m','vein','blot','veinb'].map(tx);
      float lip=step(abs(x),${BW+.03})*step(abs(dy),${BH+.03}); alb*=1.-.6*lip; }
    for(int i=0;i<${RINGS.length};i++){ if(abs(vW.y+20.-(-20.*float(i)))<${RH}) discard; }     // wnęka poziomu
    vec3 c=lit(alb,vW,1.);
-   vec2 vv=vec2(s*5.,vW.y*.885);                                                                        // żyły: ta sama gęstość pikseli co blacha, bez szwu
-   float hm=smoothstep(.4,.65,texture2D(t3,uv).r)*smoothstep(.4,.56,pn(vec2(s*7.,vW.y*.8),7.))*smoothstep(41.,49.,d);   // świecący rdzeń i poświata w szczelinach blach, puls płynie w dół
-   float core=smoothstep(.25,.55,texture2D(t4,vv).r)*hm, halo=texture2D(t6,vv).r*hm;
-   float pul=.35+.65*pow(max(0.,sin(tm*2.6+d*.9)),2.);
-   float vf=exp(-length(vW-cp)*.28)*(1.-smoothstep(100.,112.,d));
-   c+=(vec3(.3,1.,.85)*core*(.45+.55*pul)+vec3(.02,.2,.17)*halo*(.2+.8*pul))*vf;
+   // żyły: grube pnie i ledwo widoczne odnogi (linie wygiętego szumu, grubość w metrach), nierówne, miejscami giną pod blachą; piksele ściany, bez szwu
+   vec3 gl=vec3(0.); if(d>40.&&d<112.){
+     float fr=pn(vec2(tq.x*90.,tq.y*16.),90.), lv=smoothstep(.26,.55,pn(vec2(tq.x*5.,tq.y*.6+20.),5.));    // strzępy brzegu; gdzie żyła żyje
+     vec2 e=vec2(.004,.0226); float a0=nv1(tq), b0=nv2(tq);                                                 // krok 2,3 cm w obie strony
+     float g1=length(vec2(nv1(tq+vec2(e.x,0.)),nv1(tq+vec2(0.,e.y)))-a0)/.0226, g2=length(vec2(nv2(tq+vec2(e.x,0.)),nv2(tq+vec2(0.,e.y)))-b0)/.0226;
+     float wd=.6+.9*pn(vec2(tq.x*8.,tq.y*1.3+7.),8.);                                                     // żyła raz grubsza, raz cieńsza
+     float r1=abs(a0-.5)/max(g1,.35)/wd+(fr-.5)*.03, r2=abs(b0-.5)/max(g2,.6)/wd+(fr-.5)*.025, near=1.-smoothstep(.1,.5,r1);
+     float hm=lv*smoothstep(41.,49.,d)*(.4+.6*smoothstep(.2,.6,texture2D(t3,uv).r))*clamp(.15+dot(alb,vec3(2.4)),.25,1.2);   // światło przebija przez fakturę ściany
+     float pul=.35+.65*pow(max(0.,sin(tm*2.6+d*.9)),2.), vf=exp(-length(vW-cp)*.28)*(1.-smoothstep(100.,112.,d));             // puls płynie w dół
+     float core=((1.-smoothstep(0.,.03,r1))*.55+(1.-smoothstep(0.,.018,r2))*.3*near)*hm, halo=((1.-smoothstep(.0,.13,r1))*.9+(1.-smoothstep(0.,.07,r2))*.35*near)*hm;
+     gl=floor((vec3(.3,1.,.85)*core*(.4+.5*pul)+vec3(.02,.24,.2)*halo*(.35+.75*pul))*vf*14.+bay(gl_FragCoord.xy))/14.; }                         // mało stopni jasności, jak w teksturze z PS1
+   c+=gl;
    ${OUTC} }`});
   sc.add(new THREE.Mesh(g,m)); }
 // pierścienie co 20 m: wystający kołnierz z nitami (kolejny poziom w dół)
