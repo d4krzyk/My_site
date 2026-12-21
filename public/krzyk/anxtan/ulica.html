@@ -939,9 +939,11 @@ await Promise.all(TXP);
 return {camAt,step:s=>words(s-SF-DL),SEND:SF+DL+TEND};
 })();
 // niebo jedzie z kamerą; w miarę spadania księżyc trzyma się środka malejącego otworu
-function skyAt(){ const d=Math.max(.05,-cam.position.y), o=Math.min(.24,.24/d); sky.position.copy(cam.position); skyU.md0.value.set(.51*o,1,-.86*o); skyU.moon.value=Math.min(.055,.17/d); }
+// księżyc jest nieskończenie daleko: stały rozmiar i stałe miejsce na niebie; maleje tylko otwór włazu, a jego brzeg powoli księżyc zasłania
+function skyAt(){ sky.position.copy(cam.position); skyU.md0.value.set(.51*MT,1,-.86*MT); skyU.moon.value=.055; }
+const MT=.1;
 // dalszy ciąg tego samego ujęcia: samo spadanie (ulica nad nami, łapy już nie widać)
-window.fall=(s,t)=>{ U.t.value=t; root.visible=false; world.visible=true; GRP.visible=true; gC.visible=cam.position.y>-9; cover.visible=gC.visible; SZYB.camAt(s,HR_.psi,FIX.fov); skyAt(); sky.visible=true; SZYB.step(s); r.clear(); r.render(sc,cam); };
+window.fall=(s,t)=>{ U.t.value=t; root.visible=false; world.visible=true; GRP.visible=true; gC.visible=cam.position.y>-9; cover.visible=false;   /* pokrywa leży już z boku ulicy: w otworze nigdy jej nie widać, nawet gdy przeglądarka zgubi klatki łapy */ SZYB.camAt(s,HR_.psi,FIX.fov); skyAt(); sky.visible=true; SZYB.step(s); r.clear(); r.render(sc,cam); };
 window.CAM=cam; window.SEND=SZYB.SEND;
 window.INFO={W,H,FD,HN,VA:VA.length,VC:VC.length,fix:FIX,fovh:FOVH};
 CITY.ready.then(()=>{ document.title='ok '+JSON.stringify(INFO); });

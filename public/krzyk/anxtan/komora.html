@@ -1171,7 +1171,9 @@ function pick(cx, cy) {
 }
 const DOM = { back: document.getElementById('back') }; DOM.back.textContent = LANG === 'en' ? '▾ BACK' : '▾ WRÓĆ';
 if (LIVE) {
-  let t0 = Q.has('hold') ? null : performance.now(); window.go = () => { if (t0 === null) t0 = performance.now(); }; const now = () => t0 === null ? 0 : (performance.now() - t0) / 1000; let lx = 0, dn = null;
+  let t0 = Q.has('hold') ? null : performance.now(); window.go = () => { if (t0 === null) t0 = performance.now(); }; const now = () => t0 === null ? 0 : (performance.now() - t0) / 1000;
+  window.__busy = () => { const t = now(); return t < T_.hint || (isFinite(ACT) && t - ACT < 5); };   // pobudka i zapalanie świateł: strona przygasza wtedy język i karty
+  let lx = 0, dn = null;
   [...BEAMS, beamP, DUST, ...WATERS, water2, ...HALOS].forEach(o => o && NOPICK.add(o));
   const pos = e => [e.offsetX / PX, e.offsetY / PX];
   const act = (id, t) => { if (!id) return; if (ZONES[id]) zoomTo(id, t); else inspect(id, t); };

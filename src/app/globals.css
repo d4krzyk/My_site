@@ -148,6 +148,9 @@ button{-webkit-user-select:none;user-select:none}
 .lang-keys button:focus-visible{outline:2px dashed var(--acc);outline-offset:1px}
 .lang-keys.busy button{cursor:progress}.lang-keys.busy button[aria-disabled="true"]{opacity:.5}
 .cards-nav .deck{all:unset;pointer-events:auto;cursor:pointer;position:fixed;right:-19px;top:28px;z-index:6;width:136px;height:84px}   /* to samo miejsce na komputerze i telefonie, pod przełącznikiem języka */
+.lang-keys,.cards-nav .deck{transition:opacity .6s steps(6),filter .6s steps(6)}
+.gui-busy .lang-keys,.gui-busy .cards-nav .deck{opacity:.18;filter:grayscale(1);pointer-events:none}   /* trwa długa animacja (lib/gui) */
+@media (prefers-reduced-motion:reduce){.lang-keys,.cards-nav .deck{transition:none}}
 .cards-nav .deck canvas{width:100%;height:100%;display:block}
 .cards-nav .deck:focus-visible{outline:1px dashed var(--cyan);outline-offset:2px}
 /* rozkład: wygaszenie ditherem i karty z awersami */
@@ -538,9 +541,7 @@ html.k-snap .k-foot{scroll-snap-align:end}
 html.k-snap .k-sub.k-muzyka{scroll-snap-align:none}html.k-snap .mu-host{scroll-snap-align:center;scroll-margin:0}   /* pokój z telewizorem w całości, pośrodku ekranu */
 }
 
-/* lokacja Anxtan: czarna zaślepka (components/AnxtanSoon) */
+/* lokacja Anxtan (components/AnxtanEntry) */
 .anx-ent{position:fixed;inset:0;background:#000;overflow:hidden}
 .anx-ent .anx-h1{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .anx-ent .anx-fr{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:block}
-.anx-ent .anx-back{position:absolute;right:12px;bottom:12px;z-index:5;font:17px/1.2 var(--f-dos);color:#3ff0ff;text-decoration:none;border:1px solid #0e7c8a;background:rgba(0,0,0,.55);padding:6px 12px;opacity:.5;transition:opacity .2s}
-.anx-ent .anx-back:hover,.anx-ent .anx-back:focus-visible{opacity:1;color:#000;background:#3ff0ff;outline:none}

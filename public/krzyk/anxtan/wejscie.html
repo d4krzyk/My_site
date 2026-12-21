@@ -21,9 +21,9 @@ iframe{position:absolute;left:-4000px;top:0;width:400px;height:300px;border:0;vi
 // łapa łapie i wciąga, spadamy szybem z hasłami (ulica i szyb to jedna scena i jedno ujęcie, `ulica.html`), na końcu czarna mgła.
 // Jedyne cięcie: po upadku plansza „Ładowanie...” i komora (`komora.html`).
 const QS=new URLSearchParams(location.search);
-const LANG=(QS.get('lang')||(navigator.language||'pl').slice(0,2))==='en'?'en':'pl'; document.documentElement.lang=LANG;
-const TXT={pl:{on:'Dotknij twarzy w pokrywie włazu',off:'Pokrywa włazu na ulicy. Poczekaj, aż coś się poruszy.',rm:'Pokrywa włazu na ulicy. Otwórz, żeby wejść.',seen:'Coś wypycha pokrywę włazu.'},
-          en:{on:'Touch the face in the manhole cover',off:'A manhole cover on the street. Wait until something moves.',rm:'A manhole cover on the street. Open it to enter.',seen:'Something is pushing the manhole cover.'}}[LANG];
+let LANG=(QS.get('lang')||(navigator.language||'pl').slice(0,2))==='en'?'en':'pl'; document.documentElement.lang=LANG;
+const TXTS={pl:{on:'Dotknij twarzy w pokrywie włazu',off:'Pokrywa włazu na ulicy. Poczekaj, aż coś się poruszy.',rm:'Pokrywa włazu na ulicy. Otwórz, żeby wejść.',seen:'Coś wypycha pokrywę włazu.'},
+          en:{on:'Touch the face in the manhole cover',off:'A manhole cover on the street. Wait until something moves.',rm:'A manhole cover on the street. Open it to enter.',seen:'Something is pushing the manhole cover.'}}; let TXT=TXTS[LANG];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches||QS.has('rm');
 const TEST=QS.has('test');                                     // nagrywanie: czas z view(t), twarze i klik z window.TESTCFG
 // jedna rozdzielczość w całej lokacji: ten sam rozmiar piksela co w komorze (640×360, telefon 288×624), tu obraz wypełnia całe okno
@@ -58,7 +58,16 @@ const enterRoom=()=>{ if(ldT!==null) return; ldT=performance.now(); live.textCon
   document.fonts.load('20px "Special Elite K"','Ł').catch(()=>{}).then(()=>{ const step=()=>{ const u=(performance.now()-ldT)/1000;
     if(u>(RM?.6:LMIN)&&roomOk()){ room=true; live.textContent=''; fc.contentWindow.go(); fc.classList.add('on'); fc.tabIndex=0; c.style.display='none'; kb.style.display='none'; fc.contentWindow.focus(); return; }
     loadScr(u); setTimeout(step,80); }; step(); }); };
-addEventListener('message',e=>{ if(e.data&&e.data.lang) LG=e.data.lang==='en'?'en':'pl'; try{ fc.contentWindow.postMessage(e.data,'*'); }catch(err){} });
+addEventListener('message',e=>{ if(e.source!==parent||!e.data||!e.data.lang) return; LG=e.data.lang==='en'?'en':'pl'; setStreet(LG); try{ fc.contentWindow.postMessage(e.data,'*'); }catch(err){} });
+// zmiana języka na ulicy: hasła w szybie są teksturami, więc druga ulica (w nowym języku) wczytuje się w tle i podmienia bez przerwy w obrazie; po kliknięciu w twarz już nie
+let street=fa, fa2=null;
+function setStreet(l){ if(clickT!==null||rmGo||ldT!==null||TEST) return; TXT=TXTS[l]; document.documentElement.lang=l; lastHot=null; if(fa2){ fa2.remove(); fa2=null; } if(l===LANG) return;
+  const f=fa2=document.createElement('iframe'); f.tabIndex=-1; f.setAttribute('aria-hidden','true'); f.className='fa'; f.src=`ulica.html?w=${W}&h=${H}&lang=${l}`; street.after(f);
+  const w=setInterval(()=>{ if(f!==fa2||clickT!==null||rmGo){ clearInterval(w); f.remove(); return; } try{ if(!ready||!f.contentDocument.title.startsWith('ok')) return; }catch(e){ return; }
+    clearInterval(w); street.remove(); street=f; fa2=null; A=f.contentWindow; LANG=l; },80); }
+// strona (AnxtanEntry) przygasza przełącznik języka i karty, dopóki trwa animacja: od kliknięcia w twarz do pobudki w komorze i przy zapalaniu świateł
+let busy=null; const busyNow=()=>{ if(room){ try{ return fc.contentWindow.__busy(); }catch(e){ return false; } } return clickT!==null||rmGo||ldT!==null; };
+if(parent!==window) setInterval(()=>{ const b=!!busyNow(); if(b!==busy){ busy=b; parent.postMessage({anx:'busy',v:b},'*'); } },80);
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 const ss=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
 let A,FD,ready=false;
