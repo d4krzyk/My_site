@@ -23,16 +23,26 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
   - Licencje CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
   Podpis niewymagany (CC0 lub wolna licencja), ale z podziękowaniem
-  - PSX Med Pack (20 modeli): https://itch.io/t/5842779/released-free-psx-med-pack-with-20-models (podpis niewymagany; paczki nie wolno odsprzedawać ani rozpowszechniać)
-  - OFFICE, URBAN (stacked), Roads (modułowe drogi, mosty, drzewa, znaki; ulica), Sewer, 3D Retro Plumbing, Wiring & Machinery, PSX Derelict Furniture: CC0 1.0
+  - OFFICE, URBAN (stacked), Sewer, 3D Retro Plumbing, Wiring & Machinery, PSX Derelict Furniture: CC0 1.0
   - Experimental retro textures (retro 128x128): CC0 1.0
   - Screaming Brain Studios (https://screamingbrainstudios.itch.io/): Noise, Sky, Abstract, Horror, Tiny, CC0 1.0
   - Poly Haven (https://polyhaven.com), CC0 1.0
 
   Pokój z muzyką (public/krzyk/3d/):
-  - PSX Old TV by Charckes (https://sketchfab.com/charlesmoch), licencja Sketchfab „Free Standard”
+  - telewizor: własny model i tekstura
   - PSX VHS Player & Tape by Tomitos (https://sketchfab.com/Tomitos_), CC BY (magnetowid i kaseta)
-  - PSX Low-Poly Retro Gadgets by INT (https://sketchfab.com/Cyber_Int), CC BY (pilot)
+  - pilot: źródło do uzupełnienia
+
+  Pole wyboru w Krzyku (public/krzyk/3d/):
+  - g_walkman.glb: PSX Low-Poly Retro Gadgets by INT (https://sketchfab.com/Cyber_Int), CC BY
+  - walkman, telefon, kamera, kaseta miniDV: źródła do uzupełnienia
+
+  Leki na półce w lokacji Anxtan (butelka z kroplami, fiolka, słój, blister): własne modele i tekstury.
+
+  Fonty / fonts
+  - Martian Mono, VT323, Liberation Serif, Eater, IM Fell English SC, UnifrakturMaguntia: SIL Open Font License 1.1 (https://openfontlicense.org)
+  - Special Elite: Apache License 2.0
+  - Alagard (Hewett Tsoi, 100% free) z dorysowanymi polskimi znakami; Krzyk DOS na podstawie Modern DOS 8×16 (CC0)
 
   Oprogramowanie / software
   - three.js (MIT), https://threejs.org
