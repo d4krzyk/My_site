@@ -247,7 +247,10 @@ export function initMuzyka(host, A) {
   const setPower = on => { if (on === power) return; power = on; pwAt = tNow;
     if (!on) { V.pauseClick(); stopHiss(); V.noSignal(false); if (yt && ytState === 1) { pwWas = true; try { yt.pauseVideo(); } catch (e) {} } }
     else { V.switchNoise(); if (state === 'play' && !shown && !ytErr) hiss = V.trackingHiss(); if (pwWas && (state === 'play')) { pwWas = false; startClip(); } pwWas = false; } };
-  const press = name => { V.remoteClick(); if (!power && name !== 'voldn' && name !== 'volup') { setPower(true); return; }   /* pilot przy wyłączonym telewizorze najpierw go włącza */ const pd = pads.find(q => q.name === name); if (pd) pd.t = tNow; if (name === 'prev') jump(-1); else if (name === 'next') jump(1); else if (name === 'pause') togglePause(); else if (name === 'again') restart(); else if (name === 'voldn') setVol(-1); else if (name === 'volup') setVol(1); };
+  // dioda w okienku na czubku pilota: po kliknięciu przycisku dwa krótkie czerwone błyski i wygaszenie; w spoczynku zostaje ciemne okienko
+  let ledAt = -1e9; const rLed = new THREE.MeshBasicMaterial({ color: 0xff2a1e }), rGlow = new THREE.MeshBasicMaterial({ color: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), rLedG = new THREE.Group(); rLedG.visible = false;
+  const ledLum = a => a < 0 ? 0 : RM ? (a < 350 ? 1 : 0) : a < 110 ? 1 : a < 170 ? .25 : a < 300 ? 1 : a < 380 ? .55 : a < 460 ? .25 : 0;
+  const press = name => { V.remoteClick(); ledAt = tNow; if (!power && name !== 'voldn' && name !== 'volup') { setPower(true); return; }   /* pilot przy wyłączonym telewizorze najpierw go włącza */ const pd = pads.find(q => q.name === name); if (pd) pd.t = tNow; if (name === 'prev') jump(-1); else if (name === 'next') jump(1); else if (name === 'pause') togglePause(); else if (name === 'again') restart(); else if (name === 'voldn') setVol(-1); else if (name === 'volup') setVol(1); };
   const pads = [];
   const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
   const pick = e => { const rc = room.getBoundingClientRect(); mv.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1); ray.setFromCamera(mv, cam);
@@ -364,12 +367,15 @@ export function initMuzyka(host, A) {
     // na ekranie (pilot stoi czubkiem do góry, ekran ku kamerze): górny rząd poprzedni i następny, środkowy pauza i od początku, niżej (z odstępem) ciszej i głośniej
     mkPad('prev', 'prev', '#3ff0ff', .0112, .062); mkPad('next', 'next', '#3ff0ff', -.0112, .062); mkPad('pause', 'pause', '#38ff5c', .0112, .038); mkPad('again', 'again', '#ff5a6a', -.0112, .038);
     mkPad('voldn', 'voldn', '#d77bff', .0112, .008); mkPad('volup', 'volup', '#d77bff', -.0112, .008);
+    { const gc = document.createElement('canvas'); gc.width = gc.height = 16; const x = gc.getContext('2d'), g = x.createRadialGradient(8, 8, 1, 8, 8, 8); g.addColorStop(0, '#fff'); g.addColorStop(.4, '#666'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 16, 16); rGlow.map = P.tex(gc);
+      const pl = (w, h, mt, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mt); m.rotation.x = -Math.PI / 2; m.position.set(0, rbb.max.y + y, .0812); rLedG.add(m); return m; };
+      pl(.0137, .0046, rLed, .0006); pl(.046, .03, rGlow, .001).renderOrder = 3; }
     // obwiednie kasety i pilota w ich własnym układzie (do wycinania zasłoniętej części wyświetlacza VFD)
     const localBox = (g, o) => { const p = g.position.clone(), q = g.quaternion.clone(), s = g.scale.clone(); g.position.set(0, 0, 0); g.quaternion.identity(); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(o); g.position.copy(p); g.quaternion.copy(q); g.scale.copy(s); g.updateMatrixWorld(true); return b; };
     occ.push({ g: cas, b: localBox(cas, tapeM) }, { g: rem, b: localBox(rem, ri) });
     HL = makeHL({ scene, lay, disc, still: RM }); HL.add('tape', cas); HL.add('remote', ri); HL.add('power', pwBtn);   // obrys pilota bez przycisków
-    scene.add(rem);   // bez diody podczerwieni (czerwona kostka na czubku pilota usunięta na prośbę autora)
+    rem.add(rLedG); scene.add(rem);   // dioda świeci tylko po kliknięciu (stała czerwona kostka na czubku usunięta na prośbę autora)
     const aimQ = () => { const o = new THREE.Object3D(); o.position.copy(remUp); o.lookAt(tvAim); return o.quaternion; };
 
     loop(host, RM ? 6 : 25, (t, dt) => {
@@ -435,7 +441,7 @@ export function initMuzyka(host, A) {
           else { const q = (k - .18) / .82, h = 144 * Math.min(1, q * 3); pwX.clearRect(0, 0, 192, 144); pwX.drawImage(ovTv.c, 0, 0); sx.fillStyle = '#000'; sx.fillRect(0, 0, 192, 144);
             sx.drawImage(pwC, 0, 72 - h / 2, 192, h, 0, 72 - h / 2, 192, h); sx.fillStyle = `rgba(0,0,0,${.75 * (1 - q)})`; sx.fillRect(0, 0, 192, 144);
             sx.fillStyle = `rgba(255,255,255,${.22 * Math.sin(q * Math.PI)})`; sx.fillRect(0, 72 - h / 2, 192, h); scr *= q; } } }
-      pwLed.color.setHex(power ? 0x38ff5c : 0xff3a30);
+      pwLed.color.setHex(power ? 0x38ff5c : 0xff3a30); { const l = ledLum(t - ledAt); rLedG.visible = l > 0; rLed.color.setRGB(.25 + .75 * l, .16 * l, .1 * l); rGlow.color.setRGB(.8 * l, .1 * l, .06 * l); }
       // filtr kineskopu (szkło, linie, kratka, poświata, rogi, migotanie): film z OSD albo płótno 2D ekranu (szum, niebieski ekran, BŁĄD TAŚMY, gaśnięcie)
       pin(ovTv.el, tv, tvC); { const bb = ovTv.el.getBoundingClientRect(), d = devicePixelRatio || 1, fl = zoom >= 1, cv = crtCv;
         // po przybliżeniu płótno filtra leży płasko nad ekranem (poza nakładką 3D, piksel w piksel z ekranem urządzenia): w nakładce przeglądarka
