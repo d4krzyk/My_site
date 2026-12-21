@@ -8,29 +8,29 @@ niebo.png (tło ekranu wyboru person / persona select background)
 
 Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
 
-  Modele i tekstury z paczek z itch.io, przerobione (pomniejszone, połączone, zapieczone w .glb). Pliki z paczek nie są rozpowszechniane w całości.
+  Modele i tekstury z paczek z itch.io i Sketchfab, przerobione (pomniejszone, połączone, zapieczone w .glb). Oryginalne paczki nie są rozpowszechniane.
 
-  CC BY 4.0 (wymagany podpis / attribution required)
-  - Horror Textures by Canvas Coven (256 tekstur, 2025), CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
-  - PSX Dungeon: Modular Asset Pack, CC BY 4.0
-  - PSX Industrial Environment Asset Pack, CC BY 4.0 (beczka, skrzynia, szafka, wentylator, bariera i rury)
-  - Torment Textures by Bradley D. (https://strideh.itch.io): wolno używać i przerabiać, zakaz rozpowszechniania paczki i uczenia AI, wymagany podpis.
+  Wymagany podpis / attribution required
+  - PSX Dungeon: Modular Asset Pack by Goblinatron (https://itch.io/profile/goblinatron), CC BY 4.0
+  - PSX Industrial Environment Asset Pack by godgoldfear (https://godgoldfear.itch.io/), CC BY 4.0 (beczka, skrzynia, szafka, wentylator, bariera i rury)
+  - Horror Textures by Canvas Coven, CC BY 4.0
+  - Torment Textures by Bradley D. (https://strideh.itch.io): wolno używać i przerabiać, zakaz rozpowszechniania paczki i uczenia AI
+  - PS1 Dark Fantasy Horror Game Assets by Stark Crafts (szkielet), https://www.youtube.com/c/starkcraftsyt
+  - PSX Style Satellite Radio by Woolvie (https://sketchfab.com/wooolvie), CC BY 4.0
+  - PS1 Rat by Neisium (https://sketchfab.com/Neisium), CC BY
+  - PSX Retro Computer by Tomitos (https://sketchfab.com/Tomitos_), CC BY (monitor w biurze)
+  - Vintage Drugs .Blend FREE Low Poly by Lady Lion Studios (https://sketchfab.com/LadyLionStudios), CC BY (tabletki; tekstury z cc0textures.com)
+  - Licencje CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
-  CC0 1.0 (domena publiczna; podziękowanie dobrowolne)
-  - OFFICE (biuro: biurka, krzesła, szafy na akta, komputery, papiery, dywan)
-  - URBAN (stacked) i Roads (modułowe drogi, mosty, drzewa, znaki)
-  - Sewer: modularne modele kanałów
-  - 3D Retro Plumbing, Wiring & Machinery (rury, pompa, turbina, bezpieczniki, wyłącznik)
-  - PSX Derelict Furniture
-  - Screaming Brain Studios (https://screamingbrainstudios.itch.io/): Noise, Sky, Abstract, Horror, Tiny
-  - Poly Haven (https://polyhaven.com)
+  Podpis niewymagany (CC0 lub wolna licencja), ale z podziękowaniem
+  - PSX Med Pack (20 modeli): https://itch.io/t/5842779/released-free-psx-med-pack-with-20-models (podpis niewymagany; paczki nie wolno odsprzedawać ani rozpowszechniać)
+  - OFFICE, URBAN (stacked), Roads, Sewer, 3D Retro Plumbing, Wiring & Machinery, PSX Derelict Furniture: CC0 1.0
+  - Experimental retro textures (retro 128x128): CC0 1.0
+  - Screaming Brain Studios (https://screamingbrainstudios.itch.io/): Noise, Sky, Abstract, Horror, Tiny, CC0 1.0
+  - Poly Haven (https://polyhaven.com), CC0 1.0
 
-  Uwaga do sprawdzenia przed publikacją: paczka Roads zawiera zastrzeżenie, że część tekstur powstała z obrazów Textures.com, których nie wolno
-  rozpowszechniać; jeśli tekstury z Roads trafiły do ulica.glb / ulica.png, trzeba je wymienić.
-
-  Do uzupełnienia (brak licencji lub autora w materiałach): PSX Med Pack (20 modeli, https://itch.io/t/5842779/released-free-psx-med-pack-with-20-models),
-  PS1 Dark Fantasy Horror Game Assets by Stark Crafts (szkielet), retro 128x128 textures, oraz pochodzenie modeli monitora, radia satelitarnego i szczura.
-  Nazwiska autorów paczek CC BY (PSX Dungeon, PSX Industrial Environment) według ich stron na itch.io.
+  Pokój z muzyką (public/krzyk/3d/): PSX Old TV by Charckes (https://sketchfab.com/charlesmoch), licencja Sketchfab „Free Standard”.
+  Pozostałe modele pokoju (magnetowid, kaseta, pilot): źródło do uzupełnienia.
 
   Oprogramowanie / software
   - three.js (MIT), https://threejs.org
