@@ -574,6 +574,24 @@ function coverSolve(cur,NV){ if(CV.fl>0||CV.flat) { CV.a=0; return; }
   if(ok){ need=a; break; } need=a; }
  CV.a=Math.max(need,(CV.a||0)-.08); const a=CV.a, c=Math.cos(a), sn=Math.sin(a);
  cover.rotation.order='XYZ'; cover.rotation.set(CV.tilt*(a<.01),0,a+CV.tilt*.5*(a<.01)); cover.position.set(hx+.589*c-.035*sn, hy+.589*sn+.035*c+CV.bump*(a<.01), CV.z); }
+// kamera wejścia (czas ciągły, 25 kl./s); łapa i pokrywa mają własną, szarpaną siatkę 12 kl./s w frame()
+function camW(s){ const fall=ss((s-4.74)/.5), drag=ss((s-5.25)/1.1), dn=cl((s-6.25)/1.3), grab=ss((s-4.64)/.1), FZ0=HR_.D, BH=HR_.BH, FZ=FZ0-.35*fall-(FZ0-.35)*drag;
+  // kamera: stoimy, patrzymy na właz; za łapą w dół do stóp; szarpnięcie, upadek na plecy, ciągnięcie, w dół szybu
+  // kamera stoi w stałym kadrze ulicy; rusza się dopiero, gdy łapa złapie za nogi: upadek na plecy, ciągnięcie do włazu, w dół szybu
+  // (liczone w układzie łapy: oś +z biegnie od włazu do kamery, potem obrót o HR_.psi do układu świata)
+  const fa=fall*Math.PI/2*.92, br=1-fall, TQ=HR_.t;
+  let cy=.22+BH*Math.cos(fa), cz=FZ+BH*Math.sin(fa);
+  let pitch=(HR_.pitch+Math.sin(TQ*.37)*.006)*(1-fall)+1.32*fall, yawR=(HR_.yaw+Math.sin(TQ*.29)*.006-HR_.psi)*(1-ss(fall*1.3));
+  let roll=.25*Math.sin(fall*Math.PI)+.05*Math.sin(s*3)*drag;
+  if(dn>0){ cz=Math.max(0,cz-dn*1.6); }
+  const sink=Math.max(0,s-6.25); if(s>6.25){ const k2=cl((s-6.25)/.5); cz=cz*(1-k2); cy=.22-(sink>.4?Math.pow(sink-.4,1.6)*3.2:0); pitch=pitch*(1-k2)+1.5*k2; roll=roll*(1-k2)+Math.sin(s*2.3)*.15*k2; }
+  const shk=grab*(1-fall)*.05+fall*(1-fall)*.12, lx=Math.sin(s*71)*shk, cp=Math.cos(HR_.psi), sp=Math.sin(HR_.psi);
+  cam.rotation.order='YXZ';
+  cam.position.set(lx*cp+cz*sp+Math.sin(TQ*.43)*.025*br, cy+Math.cos(s*57)*shk+Math.sin(TQ*.71)*.014*br, -lx*sp+cz*cp);
+  cam.rotation.set(pitch+Math.sin(s*43)*shk,HR_.psi+yawR,roll);
+  if(s>6.25) SZYB.camAt(s,HR_.psi,FIX.fov);
+  sky.visible=s>=4.74; skyAt(); }
+window.handCam=(s,t,bt)=>{ HR_.t=t; CITY.update(t,1-ss((s-4.9)/.7)); CITY.puff(t,bt); setFov(FIX.fov); camW(s); SZYB.step(s); r.clear(); r.render(sc,cam); };
 window.postSkin=null;
 window.frame=(mode,f,n)=>{ const u=f/n; U.t.value=f/12; resetArm(); world.visible=false; U.GY.value=-99; fadeM.uniforms.k.value=0; let bg=true;
  if(mode==='otw'||mode==='piesc'){ if(mode==='otw'){ pose(.05,.4); T[0].rotation.set(.14,0,.5); T[1].rotation.set(.12,0,-.18); T[2].rotation.set(.15,0,-.12); } else pose(1,.15);
@@ -620,25 +638,9 @@ window.frame=(mode,f,n)=>{ const u=f/n; U.t.value=f/12; resetArm(); world.visibl
   if(fl<=0){ cover.rotation.order='XYZ'; cover.rotation.set(tilt,0,tilt*.5); cover.position.set(CV.x,.047+bump,0); }
   else { const land=Math.max(0,s-5.3); cover.rotation.order='XYZ'; cover.position.set(-.85-1.6*eo(fl),.047+Math.sin(Math.PI*fl)*.9+.03*Math.exp(-land*6)*Math.abs(Math.sin(land*30)),-1.1*eo(fl)); cover.rotation.set(Math.exp(-land*5)*Math.sin(land*26)*.15*(fl>=1),.4,Math.PI*ss(fl)); }
   window._cv=[cover.position.toArray().map(v=>+v.toFixed(2)),[cover.rotation.x,cover.rotation.y,cover.rotation.z].map(v=>+v.toFixed(2)),cover.rotation.order,+fl.toFixed(2)];
-  // kamera: stoimy, patrzymy na właz; za łapą w dół do stóp; szarpnięcie, upadek na plecy, ciągnięcie, w dół szybu
-  // kamera stoi w stałym kadrze ulicy; rusza się dopiero, gdy łapa złapie za nogi: upadek na plecy, ciągnięcie do włazu, w dół szybu
-  // (liczone w układzie łapy: oś +z biegnie od włazu do kamery, potem obrót o HR_.psi do układu świata)
-  const fa=fall*Math.PI/2*.92, br=1-fall, TQ=HR_.t;
-  let cy=.22+BH*Math.cos(fa), cz=FZ+BH*Math.sin(fa);
-  let pitch=(HR_.pitch+Math.sin(TQ*.37)*.006)*(1-fall)+1.32*fall, yawR=(HR_.yaw+Math.sin(TQ*.29)*.006-HR_.psi)*(1-ss(fall*1.3));
-  let roll=.25*Math.sin(fall*Math.PI)+.05*Math.sin(s*3)*drag;
-  if(dn>0){ cz=Math.max(0,cz-dn*1.6); }
-  const sink=Math.max(0,s-6.25); if(s>6.25){ const k2=cl((s-6.25)/.5); cz=cz*(1-k2); cy=.22-(sink>.4?Math.pow(sink-.4,1.6)*3.2:0); pitch=pitch*(1-k2)+1.5*k2; roll=roll*(1-k2)+Math.sin(s*2.3)*.15*k2; }
-  const shk=grab*(1-fall)*.05+fall*(1-fall)*.12, lx=Math.sin(s*71)*shk, cp=Math.cos(HR_.psi), sp=Math.sin(HR_.psi);
-  cam.rotation.order='YXZ';
-  cam.position.set(lx*cp+cz*sp+Math.sin(TQ*.43)*.025*br, cy+Math.cos(s*57)*shk+Math.sin(TQ*.71)*.014*br, -lx*sp+cz*cp);
-  cam.rotation.set(pitch+Math.sin(s*43)*shk,HR_.psi+yawR,roll);
-  if(s>6.25) SZYB.camAt(s,HR_.psi,FIX.fov);
-  skyAt();
-  fadeM.uniforms.k.value=0;
  }
  if(window.CAMOVR){ const o=window.CAMOVR; cam.rotation.order='XYZ'; cam.position.set(o[0],o[1],o[2]); cam.up.set(0,1,0); cam.lookAt(o[3],o[4],o[5]); sky.position.copy(cam.position); }
-  if(mode==='w'){ GRP.visible=true; SZYB.step(f/12); }
+  if(mode==='w'){ GRP.visible=true; skin(); return; }   // obraz rysuje handCam()
  skin(); r.clear(); if(bg) r.render(bgS,new THREE.Camera()); r.render(sc,cam); r.render(fadeS,new THREE.Camera()); };
 window._dbg=()=>{ cover.updateMatrixWorld(true); const g=cover.geometry.attributes.position; const out=[]; for(const i of [0,3,6,9]){ const v=new THREE.Vector3().fromBufferAttribute(g,i).applyMatrix4(cover.matrixWorld); out.push(v.toArray().map(x=>+x.toFixed(2))); } return [out,cam.position.toArray().map(x=>+x.toFixed(2)),cover.parent===world, world.position.toArray()]; };
 
@@ -656,7 +658,8 @@ const FIX={p:[lerp(1.75,.75,kP),1.62,lerp(4.6,3.5,kP)], yaw:lerp(.11,.07,kP), pi
 const CB={p:[0,2.22,4.2],pitch:-Math.atan2(2.22-.3,4.2-.2)}, FOVH=fovFor(38,44);
 const FD=(VA.length+VC.length)/12;           // czas jednego pojawienia się twarzy (wypchnięcie + schowanie)
 const faceRow=ft=>(ft==null||ft<0||ft>=FD)?VA[0]:(ft<VA.length/12?sampleV(VA,ft*12):sampleV(VC,(ft-VA.length/12)*12));
-const setRow=(v,sz=0)=>{ const [p,,,,,,,clay,yaw,roll,sx,lift,tt]=v; coverU.t.value=tt; coverU.P.value=p; Object.assign(FP,{yaw,roll,sx,lift,sz}); push(p); coverU.clay.value=0; };
+let rowK=''; const setRow=(v,sz=0)=>{ const key=v.join()+sz; if(key===rowK) return; rowK=key;   // siatka pokrywy liczy się tylko, gdy twarz się rusza (12 kl./s)
+  const [p,,,,,,,clay,yaw,roll,sx,lift,tt]=v; coverU.t.value=tt; coverU.P.value=p; Object.assign(FP,{yaw,roll,sx,lift,sz}); push(p); coverU.clay.value=0; };
 const setFov=f=>{ if(Math.abs(cam.fov-f)>1e-4||cam.aspect!==ASP){ cam.fov=f; cam.aspect=ASP; cam.updateProjectionMatrix(); } };
 sky.visible=false;   // Silent Hill: zamiast nieba czerń
 const e3=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
@@ -680,7 +683,7 @@ window.street=(o)=>{
   CITY.update(t); CITY.puff(t,o.bt); sky.visible=false;
   r.clear(); r.render(sc,cam); root.visible=true; };
 { const [x,y,z]=FIX.p; Object.assign(HR_,{psi:Math.atan2(x,z),D:Math.hypot(x,z),BH:y-.22,pitch:FIX.pitch,yaw:FIX.yaw}); }
-window.hand=(f,t,bt)=>{ HR_.t=t; CITY.update(t,1-ss((f/12-4.9)/.7));   /* para gaśnie, zanim kamera w nią wjedzie */ CITY.puff(t,bt); sky.visible=f/12>=4.74; setRow(VA[0]); setFov(FIX.fov); frame('w',Math.min(f,HN+7),HN); };
+window.hand=(f,t)=>{ HR_.t=t; setRow(VA[0]); frame('w',Math.min(f,HN+7),HN); };
 // prostokąt pokrywy (z miejscem na wybrzuszenie twarzy) w pikselach płótna, do trafień kliknięciem
 window.coverRect=()=>{ cam.updateMatrixWorld(); let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; const v=new THREE.Vector3();
   for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; for(const h of [0,.55]){ v.set(Math.sin(a)*.8,h,Math.cos(a)*.8).project(cam); const px=(v.x*.5+.5)*W, py=(.5-v.y*.5)*H; x0=Math.min(x0,px); x1=Math.max(x1,px); y0=Math.min(y0,py); y1=Math.max(y1,py); } }
@@ -734,7 +737,7 @@ const ZT=['z1','z2','z3','z3m','vein','blot','veinb'].map(tx);
    float w1=1.-smoothstep(20.,27.,d), w3=smoothstep(44.,51.,d), w2=max(0.,1.-w1-w3);
    vec3 alb=texture2D(t0,uv).rgb*w1+texture2D(t1,uv).rgb*w2+texture2D(t2,uv).rgb*w3;
    float bl=texture2D(t5,vec2(s*1.3+.3,vW.y*.08)).r; alb*=.72+.5*bl;                                   // duże plamy wilgoci
-   float ry=mod(d,20.), ri=floor(d/20.), col=floor(s*150.);                                             // rdza spływa spod pierścieni
+   float ry=mod(d,20.), ri=floor(d/20.), col=floor(s*300.);                                             // rdza spływa spod pierścieni
    float Ls=.3+1.5*h1(col+ri*17.); float st=step(.88,h1(col*3.1+ri*5.))*(1.-smoothstep(0.,Ls,ry))*step(19.5,d);
    alb=mix(alb,vec3(.3,.1,.035)*(.7+.5*bl),st*.8);
    for(int i=0;i<${BR.length};i++){ vec3 b=BRu[i]; float da=mod(a-b.y+3.14159,6.28318)-3.14159; float x=da*${SR}, dy=vW.y-b.x;

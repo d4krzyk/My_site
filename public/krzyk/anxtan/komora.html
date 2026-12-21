@@ -115,6 +115,7 @@ function makeMask() {
 }
 
 // ================= post: powieki, zawrót głowy, wyróżnienie przedmiotu (obrys, połysk), łagodniejsza paleta =================
+const GRN = matchMedia('(prefers-reduced-motion: reduce)').matches ? '0.' : (15 * .55 / 255).toFixed(4);   // siła ziarna
 const hlRT = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
 const PU = { T: { value: rt.texture }, HL: { value: hlRT.texture }, R: { value: new THREE.Vector2(W, H) }, lid: { value: 0 }, dz: { value: 0 }, fade: { value: 1 }, tm: { value: 0 }, vig: { value: 1 }, hlK: { value: 0 }, hlT: { value: 0 } };
 const pq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: PU, depthTest: false, depthWrite: false,
@@ -136,7 +137,8 @@ const pq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateria
    float k=lid<.002?1.:clamp((o*1.25*ex-yy)/.22,0.,1.);
    c*=step(b,k)*mix(.35,1.,k); c*=fade;
    float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,.84); c=c*.96+vec3(.006,.008,.011)*fade;
-   gl_FragColor=vec4(floor(c*63.+.5+(b-.5)*.22)/63.,1.); }` }));
+   vec2 gq=mod(gl_FragCoord.xy+floor(tm*12.)*vec2(17.,9.),vec2(911.,787.)); float gn=fract(sin(dot(gq,vec2(12.9898,78.233)))*43758.5453)-.5;   // lekkie ziarno 12 kl./s, jak w wejściu
+   gl_FragColor=vec4(floor(c*63.+.5+(b-.5)*.22)/63.+gn*${GRN},1.); }` }));
 const ps = new THREE.Scene(); ps.add(pq); const pcam = new THREE.Camera();
 function post(o) { Object.entries(o).forEach(([k, v]) => PU[k].value = v); r.setRenderTarget(null); r.render(ps, pcam); }
 
@@ -423,8 +425,9 @@ function dust(defs) {
       void main(){ vec3 p=position+vec3(sin(tm*.31+sd)*.09, -mod(tm*.035+sd*.13,.5)+.25, cos(tm*.27+sd*1.7)*.09);
         int b=int(bi+.5); float k=b==0?K[0]:b==1?K[1]:K[2]; vec3 c=b==0?C[0]:b==1?C[1]:C[2];
         float tw=.55+.45*sin(tm*2.3+sd*5.);
-        vec4 q=projectionMatrix*viewMatrix*vec4(p,1.); q.xy=floor(q.xy/q.w*uSnap+.5)/uSnap*q.w; gl_Position=q;
-        gl_PointSize=${OS.toFixed(1)}; vC=c*k*tw*clamp(4./q.w,.35,1.); }`,
+        vec4 q=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position=q;
+        float near=step(q.w,2.6)*step(.55,fract(sd*.37)); gl_PointSize=1.+near;   // drobiny 1 px, tylko nieliczne tuż przy nas 2 px
+        vC=c*k*tw*clamp(4./q.w,.35,1.)*(near>.5?.6:.75+.75*fract(sd*.713)); }`,
     fragmentShader: `varying vec3 vC; void main(){ gl_FragColor=vec4(vC,1.); }` }));
   sc.add(DUST);
 }
@@ -1086,12 +1089,13 @@ window.view = function (t) {
   const corner = cam.localToWorld(PORT ? V(-.3, .78, -1.25) : V(-.86, .43, -1.25));
   _p.set(MASK0.x + Math.sin(t * .23) * .05, 0, MASK0.z + Math.sin(t * .17) * .06); _p.y = WL + wave(_p.x, _p.z, t) - .075;
   const gx = (wave(_p.x + .05, _p.z, t) - wave(_p.x - .05, _p.z, t)) * 10, gz = (wave(_p.x, _p.z + .05, t) - wave(_p.x, _p.z - .05, t)) * 10;
-  mask.quaternion.copy(FACEUP); mask.rotateZ(t * .05 + Math.sin(t * .4) * .12); mask.rotateX(gz * 1.2); mask.rotateY(-gx * 1.2);
+  const t12 = Math.floor(t * 12) / 12; mask.quaternion.copy(FACEUP); mask.rotateZ(t12 * .05 + Math.sin(t12 * .4) * .12);   // maska rusza się w 12 kl./s, świat w 25
+  mask.rotateX(gz * 1.2); mask.rotateY(-gx * 1.2);
   const rise = on(seg(a, .4, 2.4)), fly = on(seg(a, 2.4, 4.4));
   if (rise > 0) { _p.y = lerp(_p.y, 1.35, rise) + Math.sin(t * 2.2) * .04 * rise; _q.copy(mask.quaternion); mask.lookAt(cam.position); mask.quaternion.slerp(_q, 1 - rise); }
   if (fly > 0) { const mid = _p.clone().lerp(corner, .5).add(V(0, .6 * (1 - Math.abs(fly - .5) * 2), 0)); const p1 = _p.clone().lerp(mid, fly), p2 = mid.clone().lerp(corner, fly); _p.copy(p1.lerp(p2, fly));
     const q1 = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.05, .45, 0))); mask.quaternion.slerp(q1, fly); }
-  if (a > 4.4) _p.y += Math.sin(t * 2.1) * .012;
+  if (a > 4.4) _p.y += Math.sin(t12 * 2.1) * .012;
   if (rise > 0) mask.rotateZ(Math.sin(t * 19) * .025 * rise);
   mask.position.copy(_p); const sz = lerp(.3, .085, fly); mask.scale.setScalar(sz); mask.updateMatrixWorld();
   const mh = maskHov(t), pre = (isFinite(ACT) && a > 0) ? 0 : seg(t, 2.5, 5) * (.1 + .05 * Math.sin(t * 1.6)) + mh * (.7 + .3 * Math.sin(t * 5));   // przed kliknięciem ledwo tli się, po najechaniu rozjaśnia
@@ -1194,7 +1198,8 @@ if (LIVE) {
     else if (isFinite(ACT) && S.insp && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); drag((e.key === 'ArrowLeft' ? -1 : 1) * .35, 0); }
     else if (isFinite(ACT) && (e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const l = targets(); if (!l.length) return; e.preventDefault();
       const dir = (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) ? -1 : 1, i = l.indexOf(S.hov), id = l[(i < 0 ? (dir > 0 ? 0 : l.length - 1) : (i + dir + l.length) % l.length)]; hover(id, t); say(nameOf(id)); } });
-  let yaw = 0; const loop = () => { if (t0 === null) { requestAnimationFrame(loop); return; } yaw += ((S.zone ? 0 : -lx * (PORT ? .55 : .22)) - yaw) * .06; setLook(yaw); view(now()); requestAnimationFrame(loop); }; loop();
+  let yaw = 0, lf = -1; const loop = () => { requestAnimationFrame(loop); if (t0 === null) return; const fr = Math.floor(now() * 25); if (fr === lf) return; lf = fr;   // cała komora 25 kl./s
+    yaw += ((S.zone ? 0 : -lx * (PORT ? .55 : .22)) - yaw) * .138; setLook(yaw); view(now()); }; loop();
 } else if (!Q.has('noview')) window.view(+(Q.get('t') || 24));
 document.title = 'ok';
 </script>

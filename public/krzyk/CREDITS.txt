@@ -31,7 +31,7 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
   Pokój z muzyką (public/krzyk/3d/):
   - telewizor: własny model i tekstura
   - PSX VHS Player & Tape by Tomitos (https://sketchfab.com/Tomitos_), CC BY (magnetowid i kaseta)
-  - pilot: model mocno przerobiony, autor pierwowzoru nieustalony
+  - pilot: własny model i tekstura
 
   Pole wyboru w Krzyku (public/krzyk/3d/):
   - g_walkman.glb: PSX Low-Poly Retro Gadgets by INT (https://sketchfab.com/Cyber_Int), CC BY
