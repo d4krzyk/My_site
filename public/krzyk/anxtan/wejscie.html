@@ -2,7 +2,7 @@
 <title>Anxtan</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
-#c{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
 #c.hot{cursor:pointer}
 iframe{position:absolute;left:-4000px;top:0;width:400px;height:300px;border:0;visibility:visible}
 #fc{position:fixed;left:0;top:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;background:#000}
@@ -79,22 +79,22 @@ let faces=[], clickT=null, clickRow=null, clickXY=null, lastF=-1, done=false, rm
 const nextFace=()=>{ const last=faces.length?faces[faces.length-1]+FD:0; faces.push(last+(faces.length?5+rnd()*4:FADE+6+rnd()*2)); };
 const faceAt=t=>{ if(RM) return null; if(!TEST) while(!faces.length||faces[faces.length-1]+FD<t+20) nextFace();
   for(const f of faces) if(t>=f&&t<f+FD) return t-f; return null; };
-const clickable=t=>{ if(ready!==true||clickT!==null||rmGo) return false; if(RM) return true; const ft=faceAt(t); return ft!==null&&A.FACEP(ft)>.08; };
+const clickable=t=>{ if(ready!==true||clickT!==null||rmGo) return false; if(RM) return true; const ft=faceAt(t); return NEAR>.08||(ft!==null&&A.FACEP(ft)>.08); };
 // --- obraz
 const grab=w=>{ x.drawImage(w.document.getElementById('c'),0,0,W,H); return x.getImageData(0,0,W,H); };
 const darken=(img,k)=>{ if(k<=0) return; const d=img.data, m=(1-k)*31/255; for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++){ const b=(BAY[(y&3)*4+(xx&3)]+.5)/16, i=(y*W+xx)*4; for(let q=0;q<3;q++) d[i+q]=Math.floor(d[i+q]*m+b)/31*255; } };
 const GR=.55;   // lekkie, stałe ziarno na całej drodze (to samo w komorze, `GRN`)
 const grain=(img,fr,g=GR)=>{ const d=img.data; let h=(fr*2654435761)>>>0; for(let i=0;i<d.length;i+=4){ h^=h<<13; h^=h>>>17; h^=h<<5; const n=(((h>>>0)&15)-7.5)*g; for(let q=0;q<3;q++){ const v=d[i+q]+n; d[i+q]=v<0?0:v>255?255:v; } } };
-let rect=null, ptr=null, touchArm=null; const LK={x:0,z:0,k:0};
+let rect=null, ptr=null, touchArm=null; const LK={x:0,z:0,k:0}; let NEAR=0;   // NEAR: jak bardzo twarz wyłania się od samej bliskości kursora (0..1)
 // twarz wodzi za wskaźnikiem: cel = punkt wskaźnika na płaszczyźnie pokrywy, siła rośnie, im bliżej pokrywy (na ekranie)
 const ptrAt=t=>{ if(!TEST) return ptr; const P=(window.TESTCFG||{}).path; if(!P) return null; let a=null,b=null; for(const q of P){ if(q[0]<=t) a=q; else { b=q; break; } }
   if(!a||a[1]==null) return null; if(!b||b[1]==null) return [a[1]*W,a[2]*H]; const k=(t-a[0])/(b[0]-a[0]), e=k*k*(3-2*k); return [(a[1]+(b[1]-a[1])*e)*W,(a[2]+(b[2]-a[2])*e)*H]; };
-function lookStep(t){ let tx=LK.x,tz=LK.z,tk=0;
-  if(kbFocus){ [tx,tz]=A.CAMXZ; tk=.5; }                                                        // fokus z klawiatury: twarz zwraca się ku nam
-  else { const p=touchArm&&t-touchArm.t<4?[touchArm.px,touchArm.py]:ptrAt(t); if(p&&rect){ const q=A.planeAt(p[0],p[1]);
+function lookStep(t){ let tx=LK.x,tz=LK.z,tk=0,tn=0;
+  if(kbFocus){ [tx,tz]=A.CAMXZ; tk=.5; tn=.8; }                                                        // fokus z klawiatury: twarz zwraca się ku nam
+  else { const live=ptrAt(t), p=live||(touchArm&&t-touchArm.t<4?[touchArm.px,touchArm.py]:null); if(p&&rect){ const q=A.planeAt(p[0],p[1]);
     if(q){ [tx,tz]=q; const cx=(rect[0]+rect[2])/2, cy=(rect[1]*.4+rect[3]*.6), rw=(rect[2]-rect[0])/2, d=Math.hypot(p[0]-cx,(p[1]-cy)*1.5);
-      tk=touchArm&&t-touchArm.t<4?1:1-Math.max(0,Math.min(1,(d/rw-.6)/3)); } } }
-  LK.x+=(tx-LK.x)*.35; LK.z+=(tz-LK.z)*.35; LK.k+=(tk-LK.k)*.3; }
+      const kd=1-Math.max(0,Math.min(1,(d/rw-.6)/3)); tk=live?kd:1; if(live&&t>FADE) tn=Math.pow(kd,1.4); } } }   // im bliżej włazu kursor (albo przytrzymany palec), tym bardziej twarz wypycha metal
+  LK.x+=(tx-LK.x)*.35; LK.z+=(tz-LK.z)*.35; LK.k+=(tk-LK.k)*.3; NEAR+=(tn-NEAR)*(tn>NEAR?.2:.12); if(NEAR<.003&&!tn) NEAR=0; }
 function render(t){
   if(!ready){ return; }
   const fr=Math.floor(t*12+1e-6), t12=fr/12, new12=fr!==last12; last12=fr;   // świat i kamera 25 kl./s; twarz, łapa i ziarno 12 kl./s
@@ -103,7 +103,7 @@ function render(t){
   if(clickT===null||t-clickT<YANK){
     const ft=clickT===null?faceAt(t12):null, y=clickT===null?0:(t-clickT)/YANK;
     if(!RM&&clickT===null&&new12) lookStep(t12);
-    A.street({t:RM?0:t, ft:clickT===null?ft:null, y, yr:clickRow, look:LK, bt:clickT===null?null:t-clickT}); img=grab(A); rect=A.coverRect();
+    A.street({t:RM?0:t, ft:clickT===null?ft:null, y, yr:clickRow, look:LK, near:NEAR, bt:clickT===null?null:t-clickT}); img=grab(A); rect=A.coverRect();
     darken(img,RM?0:1-Math.floor(Math.min(1,t/FADE)*10)/10);              // wyłonienie z czerni skokami 10 kl./s (jak gaszenie palety na ekranie wyboru, tylko wstecz)
     if(!RM) grain(img,fr);
   } else {
@@ -125,17 +125,18 @@ let last12=-1, lastHot=null, overCover=false;
 function trigger(t,px,py){
   if(!clickable(t)) return false;
   if(RM){ rmGo=true; enterRoom(); return true; }                          // ograniczenie animacji: od razu dalej (w witrynie: przejście do lokacji)
-  clickT=t; clickRow=A.faceRow?A.faceRow(faceAt(t)):null; clickXY=px!=null?[px,py]:null; c.classList.remove('hot'); return true; }
+  clickT=t; clickRow=A.faceRow?A.faceRow(faceAt(t),NEAR,t):null; clickXY=px!=null?[px,py]:null; c.classList.remove('hot'); return true; }
 const inRect=(px,py,m)=>rect&&px>=rect[0]-m&&px<=rect[2]+m&&py>=rect[1]-m&&py<=rect[3]+m;
 const toC=e=>{ const b=c.getBoundingClientRect(); return [(e.clientX-b.left)/PX,(e.clientY-b.top)/PX]; };
 let T0=null; const now=()=>(performance.now()-T0)/1000;
 c.addEventListener('pointerleave',()=>{ ptr=null; });
-c.addEventListener('pointermove',e=>{ const [px,py]=toC(e); if(e.pointerType!=='touch') ptr=[px,py]; overCover=inRect(px,py,6); c.classList.toggle('hot',overCover&&lastHot===true); });
+for(const n of ['pointerup','pointercancel']) c.addEventListener(n,e=>{ if(e.pointerType==='touch') ptr=null; });   // palec: tylko dopóki dotyka
+c.addEventListener('pointermove',e=>{ const [px,py]=toC(e); ptr=[px,py]; overCover=inRect(px,py,6); c.classList.toggle('hot',overCover&&lastHot===true); });
 // każdy klik sypie iskrami: z włazu i twarzy cyjanowe, z asfaltu szary pył. Stuknięcie w zamkniętą pokrywę budzi twarz (wypycha metal po ok. pół sekundy).
 const isk=Iskry(c,()=>({W,H,PX}));
 const knock=t=>{ if(RM||faceAt(t)!==null||faces.some(f=>f>t&&f-t<=.5)) return; faces=faces.filter(f=>f<=t); faces.push(Math.max(t+.45,FADE)); };
 c.addEventListener('pointerdown',e=>{ if(TEST||T0===null||clickT!==null||rmGo) return; const [px,py]=toC(e), t=now(), on=inRect(px,py,e.pointerType==='touch'?20:8), hot=on&&clickable(t);
-  isk.hit(px,py,on?'hit':'miss'); if(!on) return; if(e.pointerType==='touch') touchArm={t,px,py}; if(hot) trigger(t,px,py); else knock(t); });
+  isk.hit(px,py,on?'hit':'miss'); if(!on) return; if(e.pointerType==='touch'){ touchArm={t,px,py}; ptr=[px,py]; } if(hot) trigger(t,px,py); else knock(t); });
 kb.addEventListener('focus',()=>kbFocus=true); kb.addEventListener('blur',()=>kbFocus=false);
 kb.addEventListener('click',()=>{ if(!TEST&&T0!==null) trigger(now()); });
 // --- start

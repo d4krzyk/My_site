@@ -252,6 +252,10 @@ test('anxtan: stuknięcie we właz budzi twarz i sypie iskrami', async ({ page }
   });
   expect(r.miss).toBe(1); expect(r.hit).toBe(2);
   expect(r.f1).toBeGreaterThan(50); expect(r.f2).toBeLessThan(1);
+  // sama bliskość kursora też wypycha twarz, a oddalenie ją chowa
+  const near = k => wej().evaluate(k => { faces = [now() + 60]; touchArm = null; const b = c.getBoundingClientRect(), m = rect; c.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: b.left + (k ? (m[0] + m[2]) / 2 : 1) * PX, clientY: b.top + (k ? m[1] * .4 + m[3] * .6 : 1) * PX })); }, k);
+  await near(true); await expect.poll(() => wej().evaluate(() => NEAR > .8 && clickable(now())), { timeout: 20_000 }).toBe(true);
+  await near(false); await expect.poll(() => wej().evaluate(() => NEAR), { timeout: 20_000 }).toBeLessThan(.1);
 });
 
 test('anxtan: komora na dotyk (pełny kadr, przesuwanie, strefa, przedmiot, wróć)', async ({ page }) => {

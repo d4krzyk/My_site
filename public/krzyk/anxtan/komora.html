@@ -1054,8 +1054,8 @@ function hlPass(objs) {
 // ================= klatka =================
 const _p = V(0, 0, 0), _q = new THREE.Quaternion(), FACEUP = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + .45, 0, 0));
 window.setLook = (y, p = 0) => { YAW = y; PITCH = p; };
-window.hoverMask = (on, t) => { if (!!S.mhOn !== !!on) { S.mhV0 = maskHov(t); S.mhOn = !!on; S.mhT = t; } };
-const maskHov = t => { const e = t - (S.mhT || 0); return S.mhOn ? lerp(S.mhV0 ?? 0, 1, seg(e, 0, .6)) : lerp(S.mhV0 ?? 0, 0, seg(e, 0, .5)); };
+window.hoverMask = (v, t) => { v = +v; if (Math.abs((S.mhV || 0) - v) > .004) { S.mhV0 = maskHov(t); S.mhV = v; S.mhT = t; } };   // v 0..1: bliskość kursora
+const maskHov = t => { const v = S.mhV || 0; return v + ((S.mhV0 || 0) - v) * Math.exp(-Math.max(0, t - (S.mhT || 0)) * 5); };
 window.activate = t => { if (!isFinite(ACT)) ACT = t; };
 const zc = (.4 + ZB) / 2, wave = (x, z, t) => Math.sin(x * 3 + t * 1.2 - (z - zc) * .7) * .018 + Math.sin(-(z - zc) * 1.7 - t * .9) * .013;
 const SWARM0 = 9.8;
@@ -1103,15 +1103,15 @@ window.view = function (t) {
   if (a > 4.4) _p.y += Math.sin(t12 * 2.1) * .012;
   if (rise > 0) mask.rotateZ(Math.sin(t * 19) * .025 * rise);
   mask.position.copy(_p); const sz = lerp(.3, .085, fly); mask.scale.setScalar(sz); mask.updateMatrixWorld();
-  const mh = maskHov(t), pre = (isFinite(ACT) && a > 0) ? 0 : seg(t, 2.5, 5) * (.1 + .05 * Math.sin(t * 1.6)) + mh * (.7 + .3 * Math.sin(t * 5));   // przed kliknięciem ledwo tli się, po najechaniu rozjaśnia
+  const mh = maskHov(t), mg = mh * (1 - on(seg(a, .5, 1.3))), pre = (seg(t, 2.5, 5) * (.06 + .03 * Math.sin(t * 1.6)) + mh * (.78 + .12 * Math.sin(t * 5))) * (1 - on(seg(a, .5, 1.3)));   // przed kliknięciem ledwo tli się, świeci tym mocniej, im bliżej kursor; po kliknięciu jasność przechodzi bez przygaśnięcia w pełne światło
   const eyeK = Math.max(pre * .8, on(seg(a, 0, .8)));
-  EYES.forEach(e => e.material.uniforms.emis.value.setRGB(.75 * eyeK, 1 * eyeK, 1 * eyeK)); HALOS.forEach(h => h.material.uniforms.k.value = eyeK * (.85 + .15 * Math.sin(t * 3.1)) * (1 - .35 * fly));
-  L.mask.p.copy(mask.localToWorld(V(0, .2, 2.4))); U.lr.value[L.mask.i] = lerp(3.2, .9, fly); setL('mask', Math.max(pre * 1.25, on(seg(a, 0, .8)) * 1.15) * (1 - .55 * fly));
-  mask.material.uniforms.emis.value.setRGB(.06 + .3 * fly, .07 + .32 * fly, .07 + .32 * fly);
+  EYES.forEach(e => e.material.uniforms.emis.value.setRGB(.75 * eyeK, 1 * eyeK, 1 * eyeK)); HALOS.forEach(h => h.material.uniforms.k.value = eyeK * (.85 + .15 * Math.sin(t * 3.1)) * (1 - .35 * fly) * (1 + .6 * mg + 1.3 * on(seg(a, 0, .35)) * (1 - on(seg(a, .5, 2)))));   // klik: aura rozbłyska i opada do stałej poświaty
+  L.mask.p.copy(mask.localToWorld(V(0, .2, 2.4))); U.lr.value[L.mask.i] = lerp(3.2, .9, fly); setL('mask', Math.max(pre * 1.6, on(seg(a, 0, .8)) * 1.15) * (1 - .55 * fly));
+  mask.material.uniforms.emis.value.setRGB(.03 + .2 * mg + .33 * fly, .035 + .26 * mg + .355 * fly, .035 + .27 * mg + .355 * fly);
   const wet = 1 - on(seg(a, 1.6, 3.5)); mask.material.uniforms.tint.value.setRGB(1 - .2 * wet, 1 - .12 * wet, 1 - .08 * wet);
   const inC = fly > .6; mask.material.depthTest = !inC; mask.renderOrder = inC ? 99 : 0; mask.material.transparent = inC; EYES.forEach(e => { e.material.depthTest = !inC; e.renderOrder = inC ? 99 : 0; e.material.transparent = inC; });
   HALOS.forEach(h => { h.material.depthTest = !inC; h.renderOrder = inC ? 100 : 5; });
-  setL('glow', on(seg(a, 0, .6)) * (1 - on(seg(a, 1.8, 3.2))) * 1.4);
+  setL('glow', Math.max(mg * .8, on(seg(a, 0, .6)) * (1 - on(seg(a, 1.8, 3.2))) * 1.5));
   WU.ringP.value.copy(MASK0); WU.ringT.value = isFinite(ACT) ? a : -1; WU.ringK.value = on(1 - seg(a, 3, 5));
   WU.hintT.value = (!isFinite(ACT) || a < 0) && t > T_.hint ? ((t - T_.hint) % 4) : -1;
   { const p = water.geometry.attributes.position, b = water.userData.base; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(b[i * 3] * 3 + t * 1.2 + b[i * 3 + 1] * .7) * .018 + Math.sin(b[i * 3 + 1] * 1.7 - t * .9) * .013); p.needsUpdate = true; }
@@ -1192,14 +1192,17 @@ if (LIVE) {
   const turn = d => { if (S.insp) return; if (S.zone) zlook = cl(zlook + d, -ZLIM, ZLIM); else look = cl(look + d, LIM[0], LIM[1]); };
   const near = (x, y, RS = [7, 14, 21]) => { let id = pick(x, y); for (const R of RS) { if (id) break; for (let k = 0; k < 8 && !id; k++) { const a = k * Math.PI / 4; id = pick(x + Math.cos(a) * R, y + Math.sin(a) * R); } } return id; };   // palec jest gruby: szukamy też dookoła
   const act = (id, t) => { if (!id) return; if (ZONES[id]) zoomTo(id, t); else inspect(id, t); };
-  cv.addEventListener('pointermove', e => { const [x, y] = pos(e), T = e.pointerType === 'touch'; S.touch = T; if (!T) { lx = (e.clientX / innerWidth - .5) * 2; ptrY(y / H); }
+  // w ciemności maska świeci tym mocniej, im bliżej niej jest kursor albo przytrzymany palec (liczone co klatkę, bo widok obraca się za kursorem)
+  let mp = null; const maskNear = () => { if (isFinite(ACT) || !MASKSCR) return; const R = MASKSCR[2] * 1.4, far = Math.max(150, W * .42); hoverMask(mp ? Math.pow(1 - cl((Math.hypot(mp[0] - MASKSCR[0], mp[1] - MASKSCR[1]) - R) / far), 1.8) : 0, now()); };
+  cv.addEventListener('pointerleave', () => { mp = null; });
+  cv.addEventListener('pointermove', e => { const [x, y] = pos(e), T = e.pointerType === 'touch'; S.touch = T; if (T && mp) mp = [x, y]; if (!T) { lx = (e.clientX / innerWidth - .5) * 2; ptrY(y / H); }
     if (T && pan && !S.insp) { const dx = x - pan.x; if (!pan.on && Math.hypot(x - pan.x0, y - pan.y0) > 9) pan.on = true; if (pan.on) { const d = dx / W * HF() * 1.15; turn(d); vel = vel * .5 + d / Math.max(.008, (e.timeStamp - pan.t) / 1000) * .5; } pan.x = x; pan.t = e.timeStamp; return; }
     if (dn && S.insp) { drag((x - dn[0]) * .03, (y - dn[1]) * .03); dn = [x, y]; S.drag = true; return; }
-    if (e.pointerType !== 'touch' && !isFinite(ACT)) { const near = MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < MASKSCR[2] * 1.8; hoverMask(near, now()); cv.style.cursor = near ? 'pointer' : 'default'; }
+    if (e.pointerType !== 'touch' && !isFinite(ACT)) { mp = [x, y]; cv.style.cursor = MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < MASKSCR[2] * 1.8 ? 'pointer' : 'default'; }
     if (e.pointerType !== 'touch' && isFinite(ACT)) { const id = y / H > .86 && (S.zone || S.insp) ? null : near(x, y, [4]); hover(id, now()); cv.style.cursor = id || ((S.zone || S.insp) && y / H > .86) ? 'pointer' : 'default'; } });
-  cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); dn = [x, y]; S.drag = false; S.touch = e.pointerType === 'touch'; vel = 0; if (S.touch) { try { cv.setPointerCapture(e.pointerId); } catch (err) {} if (e.isPrimary) pan = { x, x0: x, y0: y, t: e.timeStamp, on: false }; } });
-  cv.addEventListener('pointercancel', () => { dn = null; pan = null; S.drag = false; });
-  cv.addEventListener('pointerup', e => { const [x, y] = pos(e), t = now(), was = S.drag, T = e.pointerType === 'touch', slid = pan && pan.on; if (pan && e.timeStamp - pan.t > 80) vel = 0; dn = null; pan = null; if (slid) return; if (was) { S.ry -= (t - S.it) * .32 * 0; return; }
+  cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); dn = [x, y]; S.drag = false; S.touch = e.pointerType === 'touch'; vel = 0; if (S.touch) { try { cv.setPointerCapture(e.pointerId); } catch (err) {} mp = [x, y]; if (e.isPrimary) pan = { x, x0: x, y0: y, t: e.timeStamp, on: false }; } });
+  cv.addEventListener('pointercancel', () => { mp = null; dn = null; pan = null; S.drag = false; });
+  cv.addEventListener('pointerup', e => { const [x, y] = pos(e), t = now(), was = S.drag, T = e.pointerType === 'touch', slid = pan && pan.on; if (T) mp = null; if (pan && e.timeStamp - pan.t > 80) vel = 0; dn = null; pan = null; if (slid) return; if (was) { S.ry -= (t - S.it) * .32 * 0; return; }
     if (!isFinite(ACT)) { const on = MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < Math.max(T ? 34 : 0, MASKSCR[2] * 1.8); isk.hit(x, y, on ? 'hit' : 'miss'); if (on) activate(t); return; }
     if ((S.zone || S.insp) && y / H > .86) { isk.hit(x, y); back(t); return; }
     if (S.insp) { isk.hit(x, y, 'miss'); return; }
@@ -1221,7 +1224,7 @@ if (LIVE) {
   let yaw = 0, zy = 0, lf = -1; const loop = () => { requestAnimationFrame(loop); if (t0 === null) return; const fr = Math.floor(now() * 25); if (fr === lf) return; lf = fr;   // cała komora 25 kl./s
     if (!pan && Math.abs(vel) > .02) { turn(vel / 25); vel *= .82; }                  // po puszczeniu widok jeszcze chwilę dojeżdża
     if (!S.zone) zlook = 0; const go = S.touch || look ? look : -lx * (PORT ? .55 : .22), k = S.touch ? .6 : .138; if (!S.touch) look = 0;
-    if (!S.zone) yaw += (go - yaw) * k; zy += (zlook - zy) * k; ZYAW = Math.abs(zy) < 1e-4 ? 0 : zy; setLook(yaw); view(now()); }; loop();
+    if (!S.zone) yaw += (go - yaw) * k; zy += (zlook - zy) * k; ZYAW = Math.abs(zy) < 1e-4 ? 0 : zy; setLook(yaw); maskNear(); view(now()); }; loop();
 } else if (!Q.has('noview')) window.view(+(Q.get('t') || 24));
 document.title = 'ok';
 </script>
