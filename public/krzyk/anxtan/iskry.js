@@ -1,11 +1,11 @@
 // Iskry po kliknięciu: kilka kwadratowych pikseli odskakuje od miejsca kliku, żeby było wiadomo, że klik dotarł (ulica i komora).
-// Osobne płótno nad sceną, w tej samej siatce pikseli co scena. kind: 'hit' (coś działa), 'metal' (pokrywa włazu), 'miss' (nic tu nie ma).
+// Osobne płótno nad sceną, w tej samej siatce pikseli co scena. kind: 'hit' (cyjanowe: coś działa, też właz), 'miss' (szare: nic tu nie ma).
 // Przy ograniczeniu animacji: jeden nieruchomy krzyżyk przez 0,25 s.
 window.Iskry = (after, dims) => {
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.setAttribute('aria-hidden', 'true');
   c.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none'; after.after(c);
-  const KIND = { hit: { n: 18, v: 74, c: ['#ffffff', '#9ff6ff', '#3ff0ff', '#0e7c8a'], ring: 9 }, metal: { n: 14, v: 66, c: ['#fff4d8', '#ffc46a', '#d9782a', '#6b3414'], ring: 6 }, miss: { n: 7, v: 34, c: ['#aeb6ba', '#7d868b', '#4b5257', '#2c3134'], ring: 0 } };
+  const KIND = { hit: { n: 18, v: 74, c: ['#ffffff', '#9ff6ff', '#3ff0ff', '#0e7c8a'], ring: 9 }, miss: { n: 7, v: 34, c: ['#aeb6ba', '#7d868b', '#4b5257', '#2c3134'], ring: 0 } };
   let P = [], rings = [], raf = 0, last = 0;
   const step = now => { const dt = (now - last) / 1000; if (dt < 1 / 26) { raf = requestAnimationFrame(step); return; } last = now; const d = Math.min(dt, .1);   // 25 kl./s jak scena
     x.clearRect(0, 0, c.width, c.height);

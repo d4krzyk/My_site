@@ -131,11 +131,11 @@ const toC=e=>{ const b=c.getBoundingClientRect(); return [(e.clientX-b.left)/PX,
 let T0=null; const now=()=>(performance.now()-T0)/1000;
 c.addEventListener('pointerleave',()=>{ ptr=null; });
 c.addEventListener('pointermove',e=>{ const [px,py]=toC(e); if(e.pointerType!=='touch') ptr=[px,py]; overCover=inRect(px,py,6); c.classList.toggle('hot',overCover&&lastHot===true); });
-// każdy klik sypie iskrami: z pokrywy metalowe, z asfaltu szary pył, z twarzy cyjanowe. Stuknięcie w zamkniętą pokrywę budzi twarz (wypycha metal po ok. pół sekundy).
+// każdy klik sypie iskrami: z włazu i twarzy cyjanowe, z asfaltu szary pył. Stuknięcie w zamkniętą pokrywę budzi twarz (wypycha metal po ok. pół sekundy).
 const isk=Iskry(c,()=>({W,H,PX}));
 const knock=t=>{ if(RM||faceAt(t)!==null||faces.some(f=>f>t&&f-t<=.5)) return; faces=faces.filter(f=>f<=t); faces.push(Math.max(t+.45,FADE)); };
 c.addEventListener('pointerdown',e=>{ if(TEST||T0===null||clickT!==null||rmGo) return; const [px,py]=toC(e), t=now(), on=inRect(px,py,e.pointerType==='touch'?20:8), hot=on&&clickable(t);
-  isk.hit(px,py,hot?'hit':on?'metal':'miss'); if(!on) return; if(e.pointerType==='touch') touchArm={t,px,py}; if(hot) trigger(t,px,py); else knock(t); });
+  isk.hit(px,py,on?'hit':'miss'); if(!on) return; if(e.pointerType==='touch') touchArm={t,px,py}; if(hot) trigger(t,px,py); else knock(t); });
 kb.addEventListener('focus',()=>kbFocus=true); kb.addEventListener('blur',()=>kbFocus=false);
 kb.addEventListener('click',()=>{ if(!TEST&&T0!==null) trigger(now()); });
 // --- start
