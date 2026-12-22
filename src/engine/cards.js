@@ -1,7 +1,7 @@
 // nawigacja kartami IV · II · IV: ikonka (piorun, rozsunięcie), rozkład z awersami, szczelina i przejście do działu
 import { RM, clamp, loop, bth } from './core';
 import { guiBusy } from '../lib/gui';
-import { karty, kurtyna, initKartyGlos } from './kartyglos';
+import { karty, kurtyna, najazd, initKartyGlos } from './kartyglos';
 export function initCards(root, opts){
 initKartyGlos();
 const glos=n=>{ if(!RM) karty(n); };   // dźwięki idą za animacją, więc przy jej ograniczeniu milczą
@@ -60,7 +60,7 @@ function slitTo(stage, title, sub, back){
           const o=(y*W+xx)*4; if(v>.7){ d.data.set([255,255,255,255],o); } else if(v>bth(xx,y)*.9){ d.data.set(v>.35?[63,240,255,255]:[14,124,138,255],o); } } }); }
     s.cx.canvas.width=W; s.cx.canvas.height=H; s.cx.putImageData(d,0,0);
     s.big.width=W*K; s.big.height=H*K; bx.imageSmoothingEnabled=false; bx.clearRect(0,0,s.big.width,s.big.height); bx.drawImage(s.c,0,0,W*K,H*K); }
-  let hover=false, open=0, flash=0, t0=0, bolt=null;
+  let hover=false, nad=false, open=0, flash=0, t0=0, bolt=null;
   // piorun przeplata się przez talię: wychodzi zza lewej IV, biegnie po jej wierzchu, nurkuje za środkową II
   // (wyskakuje nad nią i pod nią), wyłania się na prawej IV i znika za jej krawędzią. Jednostka = piksel karty,
   // 0,0 = środek dolnej krawędzi środkowej karty (karta: x −7…7, y −21…0)
@@ -80,10 +80,15 @@ function slitTo(stage, title, sub, back){
   // kliknięcie: piorun i jednorazowe rozsunięcie wachlarza, potem rozkład kart (ikonka wraca, gdy rozkład się zamknie)
   const onGui=e=>{ if(!st.isConnected){ removeEventListener('krzyk-gui-busy',onGui); return; } if(e.detail) btn.setAttribute('aria-disabled','true'); else btn.removeAttribute('aria-disabled'); }; addEventListener('krzyk-gui-busy',onGui);
   btn.addEventListener('click',()=>{ if(guiBusy()) return; if(spreadOpen) { closeSpread(); return; } if(!busy) glos('rozklad'); bolt=RM?null:makeBolt(); hover=true; setTimeout(()=>openSpread(),RM?0:420); });
+  // najechanie myszą albo fokus z klawiatury: karty na ikonce lekko się rozchylają i odzywa się talia (bez dotyku, zajętej strony i otwartego rozkładu)
+  let wraca=false;   // po zwinięciu rozkładu fokus wraca na ikonkę sam, to nie najechanie
+  const najedz=()=>{ if(RM||nad||hover||spreadOpen||guiBusy()) return; nad=true; najazd(); }, zjedz=()=>{ nad=false; };
+  btn.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse') najedz(); }); btn.addEventListener('pointerleave',zjedz); btn.addEventListener('blur',zjedz);
+  btn.addEventListener('focus',()=>{ if(!hover&&!wraca&&btn.matches(':focus-visible')) najedz(); });
   st.addEventListener('spread-closed',()=>{ hover=false; });
   function start(){
     loop(st,12,(t)=>{
-      const tgt=hover?1:0; if(open!==tgt) open=Math.round((open+(tgt>open?1/3:-1/3))*3)/3;     // rozchylenie w 3 równych skokach, bez drgania
+      const tgt=hover||nad?1:0; if(open!==tgt) open=Math.round((open+(tgt>open?1/3:-1/3))*3)/3;     // rozchylenie w 3 równych skokach, bez drgania
       const ang=ANG+open*.07;
       const jolt=0;
       sprites.forEach(s=>blit(s,0));
@@ -155,7 +160,7 @@ function slitTo(stage, title, sub, back){
     await Promise.all(cards.map((b,i)=>sleep((2-i)*60).then(()=>flip(b,i,false))));
     for(let f=4;f>=0;f--){ const e=f/5; cards.forEach((b,i)=>{ const [x,y,r]=ARC[i]; place(b,sx+(x-sx)*e,sy+(y-sy)*e,r*e,.3+.7*e); b.style.opacity=f?1:0; }); await sleep(FR); }
     for(const k of [.75,.5,.25,0]){ drawDim(k); await sleep(FR); }
-    sp.hidden=true; st.classList.remove('spreading'); spreadOpen=false; busy=false; st.dispatchEvent(new Event('spread-closed')); btn.focus({preventScroll:true}); }
+    sp.hidden=true; st.classList.remove('spreading'); spreadOpen=false; busy=false; st.dispatchEvent(new Event('spread-closed')); wraca=true; btn.focus({preventScroll:true}); wraca=false; }
   // wybór karty: pozostałe spadają i migoczą, wybrana rośnie skokami, potem szczelina otwiera dział
   cards.forEach((b,i)=>b.addEventListener('click',async e=>{ e.stopPropagation(); if(busy||i===here) return; busy=true; glos('wybierz');
     sp.querySelectorAll('.sr,.sn').forEach(el=>el.style.visibility='hidden');
