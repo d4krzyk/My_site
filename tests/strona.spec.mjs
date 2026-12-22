@@ -324,3 +324,18 @@ test('krzyk: kafelki rozpadają się i wracają', async ({ page }) => {
   await page.evaluate(() => window.__krzykTest.rooms(false));
   await expect(gone).toHaveCount(0, { timeout: 30_000 });
 });
+
+// iskry po kliknięciu na ekranie wyboru: każdy klik (także w puste miejsce i w maskę bez lokacji) daje znak na płótnie iskier
+test('persony: kliknięcie sypie iskrami', async ({ page, isMobile }) => {
+  await page.addInitScript(() => { window.__krzykTest = {}; });
+  await page.goto('/My_site/krzyk/');
+  await page.waitForFunction(() => window.__krzykTest.iskry && window.__krzykTest.maski);
+  await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(800);
+  const nugis = page.locator('.kp-part[data-p="1"] .kp-hit'), r = await nugis.boundingBox();
+  const press = (x, y) => isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+  for (const [i, x, y] of [[1, r.x + r.width / 2, r.y + r.height / 2], [2, 24, r.y + r.height / 2]]) {
+    await press(x, y);
+    await expect.poll(() => page.evaluate(() => window.__krzykTest.iskry.n || 0)).toBe(i);
+  }
+});

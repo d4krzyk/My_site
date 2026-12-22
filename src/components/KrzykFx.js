@@ -44,6 +44,7 @@ export default function KrzykFx({ children }) {
     // ekran wyboru person: niebo między wymiarami (2D, cykl palety), maski w scenie 3D, imiona na wstążkach, głos imienia po najechaniu
     const sel = sec.querySelector('.kp-sel');
     if (sel) import('@/engine/niebo').then(({ initNiebo }) => { if (alive) off.push(initNiebo(sel.querySelector('.kp-sky'), asset('/krzyk/niebo.png'))); });
+    if (sel) import('@/engine/klikniecia').then(({ initKlikniecia }) => { if (alive) off.push(initKlikniecia(sel, sel.querySelector('.kp-masks'))); });   // iskry po kliknięciu, jak na ulicy Anxtan
     import('@/engine/psx').then(({ initRooms, initPersonaStage, initPersonaTitles }) => {
       if (!alive) return;
       if (sel) { const parts = [...sel.querySelectorAll('.kp-part')];

@@ -1161,6 +1161,11 @@ function filmFrame(t) {           // t: sekundy filmu
   x.putImageData(im, 0, 0); filmT.needsUpdate = true; const n = FW * FH * 255; FAVG.set(sr / n, sg / n, sb / n);
 }
 
+// Spadki prądu w biurze (12 kl./s): co ok. 7–17 s obie świetlówki przygasają na ok. sekundę (najwyżej dwa mrugnięcia), co trzeci raz gasną na dłużej i zapalają się z oporem; monitor świeci dalej.
+// Pomiędzy nimi dalsza świetlówka (f2) ma własne pojedyncze mrugnięcia. Przy ograniczeniu animacji światło jest stałe.
+const SAG = [.6, .2, .16, .5, .85, .85, .4, .2, .2, .55, .8, .9], SAGL = [.55, .2, .08, .05, .05, .05, .05, .05, .05, .05, .05, .05, .05, .05, .3, .5, .5, .15, .1, .1, .1, .5, .7, .8, .9];
+const sag = (t, own) => { if (STILL) return 1; const n = Math.floor(t / 12), i = Math.floor((t - n * 12 - 1 - fh(n, 11, 4) * 5) * 12), P = n % 3 === 2 ? SAGL : SAG; let k = i >= 0 && i < P.length ? P[i] : 1;
+  if (own) { const m = Math.floor(t / 4), j = Math.floor((t - m * 4 - fh(m, 13, 6) * 3) * 12); if (j >= 0 && j < 3) k = Math.min(k, [.5, .25, .6][j]); } return k; };
 const flick = (t, t0, seedF) => { const a = t - t0; if (a < 0) return 0; if (a > 1.1) return 1; const k = Math.floor(a * 14); const on = fh(k, seedF, 3) > .55 - a * .4; return on ? (a > .8 ? 1 : .7) : (fh(k, seedF, 9) < .2 ? .12 : 0); };
 const tapeOn = (t, t0) => { const a = t - t0; if (a < 0) return 0; if (a > 1.6) return 1; const k = Math.floor(a * 18); return [0, .5, 0, 0, .8, .2, 0, .9, .4, .9, 1, .6, 1, .8, 1, 1, .9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1][k] ?? 1; };
 
@@ -1335,7 +1340,7 @@ window.view = function (t) {
   DUST.material.uniforms.K.value = [mo * .75, U.PI.value * .7, .65]; DUST.material.uniforms.C.value[0].set(.5, .62, .9); DUST.material.uniforms.C.value[1].set(.6 + FAVG.x, .56 + FAVG.y, .48 + FAVG.z); DUST.material.uniforms.C.value[2].set(.35, .42, .65);
   // lewa strona: prąd po aktywacji, świetlówki biura, potem zimna lampa w głębi
   const E = { f1: 1.4, f2: 1.85, crt: 2.3, dlamp: 2.6, cage: 3.3 };
-  Object.entries(E).forEach(([n, d], j) => { let f = on(flick(b, d, j + 1)); if (n === 'f2' && b > d + 2) f = fh(Math.floor(t * 9), 2, 2) < .08 ? .2 : 1;
+  Object.entries(E).forEach(([n, d], j) => { let f = on(flick(b, d, j + 1)); if ((n === 'f1' || n === 'f2') && b > d + 2) f = sag(a, n === 'f2');
     if (n === 'cage' && b > d + 2) f = fh(Math.floor(t * 7), 5, 1) < .05 ? .35 : .92 + .08 * Math.sin(t * 50);
     if (n === 'crt') { f *= .8 + .2 * Math.sin(t * 40); SCR.k = f; } setL(n, f); const o = FIX.find(q => q.name === n); if (o) o.m.uniforms.emis.value.setRGB(o.e[0] * f, o.e[1] * f, o.e[2] * f);
     if (n === 'cage') { CAGE.material.uniforms.emis.value.setRGB(.55 * f, .9 * f, 1 * f); CAGEU.value.set(.5 * f, .85 * f, .95 * f); } });
