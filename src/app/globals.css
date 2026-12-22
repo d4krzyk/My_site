@@ -294,15 +294,15 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
 .kp-hit{all:unset;box-sizing:border-box;display:block;width:100%;aspect-ratio:1/1.08;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .kp-hit[aria-disabled="true"]{cursor:default}
 .kp-hit:focus-visible{outline:2px dashed #3ff0ff;outline-offset:-4px}
-.kp-nm{position:relative;width:112%;aspect-ratio:3.6/1;margin-top:-6%;pointer-events:none}
+.kp-nm{position:relative;width:112%;aspect-ratio:3.6/1;margin-top:6%;pointer-events:none}   /* odstęp: imię nie dotyka brody ani odchylonej, powiększonej maski */
 .kp-nm .kp-title{position:absolute;left:0;top:0;width:100%;height:100%;margin:0}
 .kp-part h3{font-family:"Special Elite K",monospace;font-weight:400;font-size:clamp(24px,3.4vw,38px);margin:0;color:#e8dcc0;text-align:center}
 .kp-part[data-p="0"] h3{color:#bff4ff}.kp-part[data-p="1"] h3{color:#ffb6e2}.kp-part[data-p="2"] h3{color:#ffbac2}
 @media (max-width:700px){
-  .kp-row{grid-template-columns:min(46vw,19svh);row-gap:2svh;padding:6svh 0 4svh;box-sizing:border-box}
+  .kp-row{grid-template-columns:min(46vw,18.5svh);row-gap:3.6svh;padding:6svh 0 4svh;box-sizing:border-box}
   .kp-sel{--kp-bleed:64px}
   .kp-hit{aspect-ratio:1/.92}
-  .kp-nm{width:140%;margin-top:-8%}
+  .kp-nm{width:140%;margin-top:5%}
 }
 /* przejście do lokacji persony: ekran gaśnie skokami 10 kl./s (krycie zmienia skrypt co 100 ms, bez płynnego przejścia) */
 .kp-fade{position:fixed;inset:0;z-index:500;background:#000;opacity:0;pointer-events:all}

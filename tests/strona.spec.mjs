@@ -182,6 +182,66 @@ test('persony: ekran wyboru (Anxtan prowadzi do lokacji, Stoir nie)', async ({ p
   expect(errs).toEqual([]);
 });
 
+test('persony: maski patrzą na kursor, a w bezruchu jedna robi emotkę', async ({ page }, info) => {
+  const errs = watch(page), phone = info.project.name === 'telefon';
+  await page.addInitScript(() => { window.__krzykTest = window.__krzykTest || {}; });
+  await page.goto(BASE + '/krzyk/');
+  await page.waitForFunction(() => window.__krzykTest.maski);
+  await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
+  const st = () => page.evaluate(() => window.__krzykTest.maski.stan());
+  if (!phone) {   // głowa odwraca się za kursorem (obrót wokół osi pionowej: w prawo dodatni, w lewo ujemny)
+    const { width, height } = page.viewportSize();
+    await page.mouse.move(width - 5, height / 2, { steps: 4 }); await expect.poll(async () => (await st()).rot.every(r => r[1] > .1), { timeout: 8000 }).toBe(true);
+    await page.mouse.move(5, height / 2, { steps: 4 }); await expect.poll(async () => (await st()).rot.every(r => r[1] < -.1), { timeout: 8000 }).toBe(true);
+  }
+  await expect.poll(async () => (await st()).em.filter(e => e !== null).length, { timeout: 25_000 }).toBe(1);   // zawsze jedna naraz
+  expect(errs).toEqual([]);
+});
+
+// scenki między maskami (engine/scenki): start z haka, przerwanie najechaniem, „Wpatrzone” bez końca aż do ruchu
+const scenki = async page => {
+  await page.goto(BASE + '/krzyk/');
+  await page.waitForFunction(() => window.__krzykTest.maski);
+  await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(1200);
+};
+const scenka = page => page.evaluate(() => window.__krzykTest.maski.stan().scenka);
+
+test('persony: scenka rusza z haka, a najechanie ją przerywa', async ({ page }, info) => {
+  const errs = watch(page);
+  test.setTimeout(120_000);
+  await page.addInitScript(() => { window.__ac = 0; for (const n of ['AudioContext', 'webkitAudioContext']) if (window[n]) window[n] = class extends window[n] { constructor(...a) { super(...a); window.__ac++; } }; });
+  await scenki(page);
+  for (const i of [0, 1, 2, 3]) {
+    expect(await page.evaluate(i => window.__krzykTest.maski.scenka(i), i)).toBe(true);
+    await expect.poll(async () => (await scenka(page))?.e ?? 0, { timeout: 8000 }).toBeGreaterThan(.4);
+    const s = await scenka(page); expect(s.i).toBe(i); expect(s.off).toBe(false);
+    const hit = page.locator('.kp-hit').nth(1);
+    if (info.project.name === 'telefon') await hit.tap({ force: true }); else await hit.hover({ force: true });
+    await expect.poll(() => scenka(page), { timeout: 5000 }).toBe(null);
+    if (info.project.name !== 'telefon') await page.mouse.move(2, 2); else await page.waitForTimeout(4300);   // puknięta maska czuwa 4 s, dopóki nie zaśnie, scenki nie ruszają
+  }
+  expect(await page.evaluate(() => window.__ac)).toBe(0);   // dźwięk wyłączony: bez AudioContext
+  expect(await page.evaluate(() => window.__krzykTest.gl())).toBe(1);
+  expect(errs).toEqual([]);
+});
+
+test('persony: „Wpatrzone” trwa bez ruchu, a kończy się po ruchu kursora', async ({ page }) => {
+  const errs = watch(page);
+  await scenki(page);
+  await page.mouse.move(3, 3);
+  await page.evaluate(() => window.__krzykTest.maski.scenka(4));
+  await expect.poll(async () => (await page.evaluate(() => window.__krzykTest.maski.stan())).stoi, { timeout: 40_000 }).toBe(true);
+  const obraz = () => page.evaluate(() => document.querySelector('.kp-masks').toDataURL());
+  const a = await obraz(); await page.waitForTimeout(1500);
+  expect(await obraz()).toBe(a);                                                     // całkowity bezruch
+  await page.mouse.move(4, 4); await page.waitForTimeout(300);
+  expect((await scenka(page))?.off).toBe(false);                                     // drgnięcie do 3 px nie przerywa
+  await page.mouse.move(40, 30);
+  await expect.poll(() => scenka(page), { timeout: 5000 }).toBe(null);
+  expect(errs).toEqual([]);
+});
+
 test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) => {
   test.setTimeout(240_000);
   const errs = [];
@@ -212,7 +272,11 @@ test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) 
   await expect(page.locator('.cards-nav .deck')).toHaveAttribute('aria-disabled', 'true');
   await expect(fr.locator('#fc.on')).toHaveCount(1, { timeout: 120_000 });
   await expect.poll(gui, { timeout: 60_000 }).toBe(false);
+  expect(page.frames().filter(f => /ulica\.html/.test(f.url()))).toHaveLength(0);   // ulica oddała pamięć i kontekst WebGL
   const kom = () => page.frames().find(f => /komora\.html/.test(f.url()));
+  // równe piksele: jeden piksel sceny to całkowita liczba pikseli urządzenia
+  const px = await kom().evaluate(() => { const c = document.getElementById('c'); return c.getBoundingClientRect().width / c.width * devicePixelRatio; });
+  expect(Math.abs(px - Math.round(px))).toBeLessThan(.01);
   expect(await kom().evaluate(() => document.getElementById('back').textContent)).toBe(other === 'en' ? '▾ BACK' : '▾ WRÓĆ');   // język zmieniony na ulicy
   const info = await kom().evaluate(() => window.__info());
   expect(info.items.map(i => i[0])).toEqual(expect.arrayContaining(['crt', 'phone', 'skeleton', 'drugs', 'reel']));
@@ -223,6 +287,7 @@ test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) 
   await page.waitForTimeout(500);
   await key('Tab');
   expect(await kom().evaluate(() => window.__info().S.hov)).toBeTruthy();
+  await expect.poll(() => kom().evaluate(() => { const i = window.__info(); return i.spj.id === i.S.hov && i.spj.k > .8; }), { timeout: 20_000 }).toBe(true);   // światło z oczu Anxtan pada na wybrany cel
   await key('Enter');
   await expect.poll(() => kom().evaluate(() => window.__info().S.zone)).toBeTruthy();
   await key('Escape');
@@ -302,4 +367,19 @@ test('krzyk: kafelki rozpadają się i wracają', async ({ page }) => {
   await expect(gone).toHaveCount(n - 1, { timeout: 20_000 });
   await page.evaluate(() => window.__krzykTest.rooms(false));
   await expect(gone).toHaveCount(0, { timeout: 30_000 });
+});
+
+// iskry po kliknięciu na ekranie wyboru: każdy klik (także w puste miejsce i w maskę bez lokacji) daje znak na płótnie iskier
+test('persony: kliknięcie sypie iskrami', async ({ page, isMobile }) => {
+  await page.addInitScript(() => { window.__krzykTest = {}; });
+  await page.goto('/My_site/krzyk/');
+  await page.waitForFunction(() => window.__krzykTest.iskry && window.__krzykTest.maski);
+  await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(800);
+  const nugis = page.locator('.kp-part[data-p="1"] .kp-hit'), r = await nugis.boundingBox();
+  const press = (x, y) => isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+  for (const [i, x, y] of [[1, r.x + r.width / 2, r.y + r.height / 2], [2, 24, r.y + r.height / 2]]) {
+    await press(x, y);
+    await expect.poll(() => page.evaluate(() => window.__krzykTest.iskry.n || 0)).toBe(i);
+  }
 });

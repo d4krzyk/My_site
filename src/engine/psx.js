@@ -6,6 +6,8 @@ import { RM, loop, clamp, makeGlyph, drawGlyph } from './core';
 import { drawLCD, bay, hash, T_NOISE } from './nokia';
 import { initShatter } from './rozpad';
 import { sharedRenderer } from './glbudget';
+import { KINDS, REST, makeMask, drawMasks, follower, emotes } from './maski';
+import { scenki, rysBlask } from './scenki';
 
 const ease = k => k * k * (3 - 2 * k), easeOut = k => 1 - Math.pow(1 - k, 3);
 const TAU = Math.PI * 2;
@@ -16,12 +18,12 @@ export function ps1(canvas, lowW, lowH, { clear = 0x000000, alpha = 0, fog = nul
   r.setSize(lowW, lowH, false); r.setClearColor(clear, alpha);
   const scene = new THREE.Scene(); if (fog) scene.fog = new THREE.Fog(clear, fog[0], fog[1]);
   const cam = new THREE.PerspectiveCamera(35, lowW / lowH, .05, 60);
-  const snap = new THREE.Vector2(lowW / 2.5, lowH / 2.5);
+  const snap = new THREE.Vector2(lowW / 2.5, lowH / 2.5), half = new THREE.Vector2(lowW / 2, lowH / 2);   // half: drżenie wierzchołków co piksel (maski)
   const mat = o => { const m = new THREE.MeshLambertMaterial(o); m.onBeforeCompile = sh => { sh.uniforms.uSnap = { value: snap };
     sh.vertexShader = 'uniform vec2 uSnap;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vec4 sp=gl_Position; sp.xy=floor(sp.xy/sp.w*uSnap)/uSnap*sp.w; gl_Position=sp;'); }; return m; };
   const tex = c => { const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
-  const resize = (w, h) => { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); snap.set(w / 2.5, h / 2.5); };
-  return { r, scene, cam, mat, tex, resize, render: () => r.render(scene, cam) };
+  const resize = (w, h) => { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); snap.set(w / 2.5, h / 2.5); half.set(w / 2, h / 2); };
+  return { r, scene, cam, mat, tex, half, resize, render: () => r.render(scene, cam) };
 }
 
 const GL = new GLTFLoader();
@@ -54,79 +56,6 @@ function grime(w, h, base, v, seed = 1) {
   x.putImageData(id, 0, 0); return c;
 }
 
-/* ---------- persony: teatralne maski PS1 (1 lękowa / haunted, 2 wyluzowana / indie sleeze, 3 poważna / gotycka sakralna) ---------- */
-function maskTex(kind, seed) {
-  const W = 128, H = 160, c = document.createElement('canvas'), hi = kind === 'sacral' ? 2 : 1; c.width = W * hi; c.height = H * hi; const x = c.getContext('2d');
-  let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const base = { haunt: '#dfe4e2', sleaze: '#f4e9f0', sacral: '#e6e2e4', void: '#120607' }[kind];
-  x.fillStyle = base; x.fillRect(0, 0, W, H);
-  for (let i = 0; i < 1600; i++) { x.fillStyle = r() < .5 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.07)'; x.fillRect(Math.floor(r() * W), Math.floor(r() * H), 2, 1); }
-  const hole = (f) => { x.save(); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.beginPath(); f(); x.fill(); x.restore(); };
-  const E = [42, 86], EY = 68;
-  if (kind === 'haunt') {
-    // porcelana z pęknięciami, szeroko otwarte, przerażone oczy, rozmazany cień spływający w dół, małe „o”
-    x.strokeStyle = 'rgba(40,60,70,.55)'; x.lineWidth = 1;
-    for (let k = 0; k < 7; k++) { x.beginPath(); let px = r() * W, py = r() * 50; x.moveTo(px, py); for (let n = 0; n < 6; n++) { px += (r() - .5) * 14; py += 4 + r() * 8; x.lineTo(px, py); } x.stroke(); }
-    E.forEach(ex => { x.fillStyle = 'rgba(30,40,55,.55)'; x.fillRect(ex - 13, EY - 13, 26, 26);
-      for (let k = 0; k < 4; k++) x.fillRect(ex - 9 + k * 6, EY + 10, 2, 14 + Math.floor(r() * 28)); });
-    x.strokeStyle = '#3a4a52'; x.lineWidth = 2; x.beginPath(); x.moveTo(30, 44); x.lineTo(52, 50); x.moveTo(98, 44); x.lineTo(76, 50); x.stroke();
-    E.forEach(ex => hole(() => x.ellipse(ex, EY, 9, 11, 0, 0, 7))); hole(() => x.ellipse(64, 120, 5, 7, 0, 0, 7));
-  }
-  if (kind === 'sleaze') {
-    // błyszcząca, różowo-cyjanowa, mrugnięcie i gwiazdka zamiast oka, wielki uśmiech, brokat i naklejki (2000s)
-    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#ffd2ec'); g.addColorStop(.55, '#f4e9f0'); g.addColorStop(1, '#b9f3ff'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-    for (let i = 0; i < 160; i++) { x.fillStyle = ['#ff3fb4', '#3ff0ff', '#fff36a', '#ffffff', '#9b5cff'][Math.floor(r() * 5)]; x.fillRect(Math.floor(r() * W), Math.floor(r() * H), 1, 1); }
-    x.fillStyle = 'rgba(255,80,170,.45)'; x.fillRect(22, 88, 20, 10); x.fillRect(86, 88, 20, 10);
-    x.fillStyle = '#2a0d24'; x.fillRect(34, EY, 18, 3); x.fillRect(32, EY - 2, 3, 3);                     // mrugnięcie
-    hole(() => { for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? 5 : 12; x.lineTo(E[1] + Math.cos(a) * rr, EY + Math.sin(a) * rr); } x.closePath(); });
-    hole(() => { x.moveTo(36, 110); x.quadraticCurveTo(64, 146, 92, 110); x.quadraticCurveTo(64, 126, 36, 110); });
-    x.fillStyle = '#ff3fb4'; x.fillRect(100, 30, 8, 8); x.fillStyle = '#fff36a'; x.fillRect(102, 32, 4, 4);   // naklejka
-  }
-  if (kind === 'sacral') {
-    // biała twarz, męski gotycki makijaż: płaskie, przydymione cienie i zmrużone oczy z ostrą, krótką kreską, ciężkie proste brwi ściągnięte w dół,
-    // wąskie, proste czarne usta, dwie drobne gwiazdki; mina poważna
-    x.save(); x.scale(2, 2);
-    x.fillStyle = '#ebe8e6'; x.fillRect(0, 0, W, H);
-    for (let i = 0; i < 900; i++) { x.fillStyle = r() < .5 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.06)'; x.fillRect(r() * W, r() * H, 1, .5); }
-    const shade = (x0, y0, x1, y1, w, a) => { x.strokeStyle = `rgba(55,50,58,${a})`; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); };
-    E.forEach((ex, i) => { const d = i ? 1 : -1;
-      x.save(); x.translate(ex, EY); x.scale(1, .7); const g = x.createRadialGradient(0, 0, 4, 0, 0, 19); g.addColorStop(0, 'rgba(20,16,22,.9)'); g.addColorStop(1, 'rgba(20,16,22,0)');
-      x.fillStyle = g; x.beginPath(); x.arc(0, 0, 19, 0, 7); x.fill(); x.restore();                   // płaski, przydymiony cień wzdłuż oka
-      x.fillStyle = '#0b080b'; x.beginPath();                                                           // ostra, krótka kreska
-      x.moveTo(ex - d * 14, EY + 1); x.quadraticCurveTo(ex, EY - 13, ex + d * 13, EY - 2); x.lineTo(ex + d * 20, EY - 4); x.lineTo(ex + d * 13, EY + 2); x.quadraticCurveTo(ex, EY + 11, ex - d * 14, EY + 1); x.fill();
-      x.beginPath(); x.moveTo(ex - d * 17, EY - 9); x.lineTo(ex + d * 16, EY - 14); x.lineTo(ex + d * 17, EY - 10); x.lineTo(ex - d * 15, EY - 5.5); x.fill();   // ciężka brew nisko nad okiem, opada do środka
-    });
-    shade(60, 56, 58, 88, 2, .4); shade(68, 56, 70, 88, 2, .4); shade(57, 94, 71, 94, 3, .35);           // kontur nosa
-    x.fillStyle = '#0b080b'; x.beginPath(); x.moveTo(48, 119); x.lineTo(80, 119); x.lineTo(76, 124); x.lineTo(52, 124); x.closePath(); x.fill();   // wąskie, proste usta
-    const star = (cx, cy, rr) => { x.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, q = k % 2 ? rr * .3 : rr; x.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } x.closePath(); x.fill(); };
-    x.fillStyle = '#1a141e'; star(98, 50, 3.6); star(30, 108, 2.8);                                      // dwie drobne gwiazdki
-    x.fillStyle = '#0b080b';                                                                            // pionowa kreska tylko przez jedno oko, zwężona na końcach (jak na wzorze)
-    [E[1]].forEach(ex => { x.beginPath(); x.moveTo(ex - .5, EY - 34); x.quadraticCurveTo(ex + 4, EY, ex + .8, EY + 38); x.lineTo(ex - .8, EY + 38); x.quadraticCurveTo(ex - 4, EY, ex + .5, EY - 34); x.fill(); });
-    E.forEach(ex => hole(() => { x.moveTo(ex - 10, EY + .5); x.quadraticCurveTo(ex, EY - 9.5, ex + 10, EY); x.quadraticCurveTo(ex, EY + 8.5, ex - 10, EY + .5); }));   // oczy otwarte, lekko przymrużone
-    x.restore();
-  }
-  if (kind === 'void') {
-    x.fillStyle = '#4a0006'; for (let k = 0; k < 9; k++) x.fillRect(10 + r() * 108, 90 + r() * 20, 2, 20 + r() * 50);
-    E.forEach(ex => hole(() => { x.moveTo(ex - 14, EY + 4); x.lineTo(ex + 12, EY - 6); x.lineTo(ex + 10, EY); x.closePath(); }));
-    hole(() => { x.moveTo(26, 106); for (let k = 0; k <= 12; k++) x.lineTo(26 + k * 6.3, 106 + (k % 2 ? 14 : 4) + Math.sin(k / 12 * Math.PI) * 14); x.lineTo(102, 106); x.quadraticCurveTo(64, 116, 26, 106); });
-  }
-  return c;
-}
-export function makeMask(P, kind, seed) {
-  const g = new THREE.SphereGeometry(1, 14, 12, Math.PI / 2 - 1.15, 2.3, .3, 2.45), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    let X = p.getX(i), Y = p.getY(i), Z = p.getZ(i);
-    if (Y < 0) { const f = 1 - .32 * Math.pow(-Y, 1.3); X *= f; Z *= f; }
-    if (Z > .7 && Math.abs(X) < .16 && Y > -.28 && Y < .12) Z += .14;            // nos
-    if (Z > .55 && Math.abs(X) > .18 && Math.abs(X) < .52 && Y > 0 && Y < .34) Z -= .06;  // oczodoły
-    p.setXYZ(i, X * .78, Y * 1.05, Z * .7);
-  }
-  const gf = g.toNonIndexed(); gf.computeVertexNormals();
-  const m = P.mat({ map: P.tex(maskTex(kind, seed)), alphaTest: .5, side: THREE.DoubleSide });
-  const grp = new THREE.Group(); grp.add(new THREE.Mesh(gf, m));
-  return grp;
-}
-
 /* ---------- pole wyborów ---------- */
 // kafelek kontaktu ma dwa układy: komputer = niski, szeroki pasek z leżącym telefonem (obrót o 90°, odchylony do tyłu jak położony na stole),
 // telefon (≤700 px) = kafelek jak pozostałe, kwadratowy, z telefonem stojącym pionowo; przejście kontaktu startuje z tego, co stoi w kafelku
@@ -148,7 +77,7 @@ export function initRooms(root, { assets, go }) {
     const st = { hot: false, t0: 0, now: 0, get busy() { return room.busy; }, set busy(v) { setRoomBusy(v); } };
     btn.addEventListener('pointerenter', () => { st.hot = true; }); btn.addEventListener('pointerleave', () => { st.hot = false; });
     btn.addEventListener('focus', () => { st.hot = true; }); btn.addEventListener('blur', () => { st.hot = false; });
-    let tick = () => {}, click = () => go(kind);
+    let tick = () => {}, draw = P.render, click = () => go(kind);
     btn.addEventListener('click', () => { if (room.busy) return; btn.classList.add('chosen'); click(); if (!room.busy) btn.classList.remove('chosen'); });
 
     if (kind === 'walkman') {
@@ -163,30 +92,15 @@ export function initRooms(root, { assets, go }) {
       }).catch(() => {});
     }
     if (kind === 'heads') {
-      // trzy maski obok siebie, każda rusza się po swojemu
-      const ks = ['haunt', 'sleaze', 'sacral'], ms = ks.map((k, i) => { const m = makeMask(P, k, 11 + i * 7); m.scale.setScalar(.31); m.position.x = (i - 1) * .6; P.scene.add(m); return m; });
-      const cold = new THREE.PointLight(0x7fe8ff, .8, 1.6); cold.position.set(-.64, .1, .6); P.scene.add(cold);
-      const pink = new THREE.PointLight(0xff3fb4, .7, .7); pink.position.set(0, -.2, .6); P.scene.add(pink);
-      const gold = new THREE.PointLight(0xffd27a, .8, 1.6); gold.position.set(.64, .4, .6); P.scene.add(gold);
+      // trzy maski obok siebie, te same modele i ruch co na ekranie wyboru: patrzą na kursor, co jakiś czas jedna robi swoją emotkę
+      const XS = [-.62, -.01, .64], ms = KINDS.map((k, i) => { const m = makeMask(P, k); m.grp.scale.setScalar(.265 * m.size); m.grp.position.x = XS[i]; m.zk = .5; return m; }), F = follower(), E = emotes(ms), hk = [0, 0, 0];
       P.cam.position.set(0, .05, 2.9); P.cam.lookAt(0, 0, 0);
-      tick = (t) => {
-        const [a1, a2, a3] = ms, hot = st.hot;
-        // 1: lękowa, drży i nerwowo się rozgląda
-        a1.position.set(-.6 + (Math.random() - .5) * (hot ? .02 : .008), Math.sin(t / 700) * .03 + (Math.random() - .5) * .006, 0);
-        a1.rotation.set(Math.sin(t / 900) * .06, hot ? Math.sin(t / 60) * .05 : (Math.floor(t / 1300) % 3 - 1) * .35, Math.sin(t / 333) * .03);
-        // 2: wyluzowana, podskakuje i kiwa się na boki, czasem kręci się dla zabawy
-        const sp = (t % 6000) < 700 ? (t % 6000) / 700 * Math.PI * 2 : 0;
-        a2.position.set(0, Math.abs(Math.sin(t / 380)) * (hot ? .12 : .07) - .02, 0); a2.rotation.set(0, sp + Math.sin(t / 1400) * .2, Math.sin(t / 520) * .22);
-        // 3: poważna, broda w górze; obraca się szarpnięciami jak manekin (skok, bezruch, skok)
-        const st3 = Math.floor(t / (hot ? 700 : 1500)), ph3 = (t % (hot ? 700 : 1500)) / 90;
-        const pose = k => [[-.28, .06], [0, 0], [.24, -.05], [0, .03]][((k % 4) + 4) % 4];
-        const p0 = pose(st3 - 1), p1 = pose(st3), k3 = Math.min(1, ph3);
-        a3.position.set(.6, .03 + (ph3 < 1 ? .012 : 0), 0);
-        a3.rotation.set(-.18, p0[0] + (p1[0] - p0[0]) * k3, p0[1] + (p1[1] - p0[1]) * k3);
-      };
+      tick = (t, d) => { const dt = Math.min(.1, d / 1000), r = cv.getBoundingClientRect(); F.tick(dt); E.tick(dt, F.idle, () => st.hot || room.busy);
+        ms.forEach((m, i) => { hk[i] += ((st.hot ? 1 : .35) - hk[i]) * .2; m.upd(dt, t / 1000, F.at(r.left + r.width * (.5 + XS[i] * .55), r.top + r.height / 2, r.width / 3), { em: E.em[i], hot: hk[i] }); }); };
+      draw = () => drawMasks(P, ms);
       // klik: maski wylatują z karty, krążą w kręgu i otwierają heksagonalny portal, za którym jest sekcja person
       click = () => { if (RM) return go(kind); st.busy = true; ms.forEach(m => { m.visible = false; });
-        personaPortal(cv, ms.map(m => m.position.x), () => go(kind, true), () => { ms.forEach(m => { m.visible = true; }); st.busy = false; }); };
+        personaPortal(cv, XS, () => go(kind, true), () => { ms.forEach(m => { m.visible = true; }); st.busy = false; }); };
     }
     if (kind === 'minidv') {
       const fc = grime(96, 96, [14, 12, 11], 18, 5), fx = fc.getContext('2d'), fd = fx.getImageData(0, 0, 96, 96);
@@ -235,7 +149,7 @@ export function initRooms(root, { assets, go }) {
           o.position.set(st.hot ? Math.sin(t / 33) * .006 : 0, Math.sin(t / 1000) * .012, 0); };
       }).catch(() => {});
     }
-    loop(cv, RM ? 4 : 20, (t) => { st.now = t; tick(t); P.render(); });
+    loop(cv, RM ? 4 : 20, (t, d) => { st.now = t; tick(t, d); draw(); });
   });
   return () => stop.forEach(f => f());
 }
@@ -248,9 +162,9 @@ function personaPortal(pickCv, xs, arrive, done) {
   if (ppBusy) return; ppBusy = true;
   const ov = document.createElement('div'); ov.className = 'pp-ov'; ov.innerHTML = '<canvas class="pp-hex"></canvas><canvas class="pp-3d"></canvas>'; document.body.appendChild(ov);
   const [pc, cv] = ov.querySelectorAll('canvas'), W = Math.ceil(innerWidth / 3), H = Math.ceil(innerHeight / 3), CX = W / 2, CY = H / 2;
-  const P = ps1(cv, W, H, { alpha: 0 }); lights(P); P.cam.position.set(0, 0, 3); P.cam.lookAt(0, 0, 0);
+  const P = ps1(cv, W, H, { alpha: 0 }); P.cam.position.set(0, 0, 3); P.cam.lookAt(0, 0, 0);
   pc.width = W; pc.height = H; const x = pc.getContext('2d'); x.imageSmoothingEnabled = false;
-  const ms = ['haunt', 'sleaze', 'sacral'].map((k, i) => { const m = makeMask(P, k, 11 + i * 7); P.scene.add(m); return m; });
+  const ms = KINDS.map(k => makeMask(P, k));
   const HW = 3 * Math.tan(17.5 * Math.PI / 180), toW = (px, py) => [(px - CX) / (H / 2) * HW, -(py - CY) / (H / 2) * HW];
   const r = pickCv.getBoundingClientRect(), s0 = (r.height / (2 * 2.9 * Math.tan(17.5 * Math.PI / 180))) / (innerHeight / (2 * HW));
   const c0 = [(r.left + r.width / 2) / innerWidth * W, (r.top + r.height / 2) / innerHeight * H], pxPerW = (H / 2) / HW;
@@ -280,38 +194,38 @@ function personaPortal(pickCv, xs, arrive, done) {
   const wrapA = d => Math.atan2(Math.sin(d), Math.cos(d)), SH = 2380;
   let goal = null, frags = null;
   // pęknięcie maski na ok. 28 kawałków (po kilka sąsiednich trójkątów siatki), każdy z własnym środkiem
-  const shatter = m => { const mesh = m.children[0], gm = mesh.geometry, pos = gm.attributes.position, nor = gm.attributes.normal, uv = gm.attributes.uv, tri = pos.count / 3, per = Math.ceil(tri / 28);
-    const G = new THREE.Group(); G.position.copy(m.position); G.rotation.copy(m.rotation); G.scale.copy(m.scale); P.scene.add(G); G.updateMatrixWorld(true);
-    const target = G.worldToLocal(new THREE.Vector3(0, 0, -.6)), parts = [];
-    for (let t = 0; t < tri; t += per) { const n = Math.min(per, tri - t) * 3, P3 = new Float32Array(n * 3), N3 = new Float32Array(n * 3), U2 = new Float32Array(n * 2), c = new THREE.Vector3();
-      for (let j = 0; j < n; j++) c.add(new THREE.Vector3(pos.getX(t * 3 + j), pos.getY(t * 3 + j), pos.getZ(t * 3 + j))); c.divideScalar(n);
-      for (let j = 0; j < n; j++) { const v = t * 3 + j; P3.set([pos.getX(v) - c.x, pos.getY(v) - c.y, pos.getZ(v) - c.z], j * 3); N3.set([nor.getX(v), nor.getY(v), nor.getZ(v)], j * 3); U2.set([uv.getX(v), uv.getY(v)], j * 2); }
-      const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(P3, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(N3, 3)); bg.setAttribute('uv', new THREE.BufferAttribute(U2, 2));
-      const fm = new THREE.Mesh(bg, mesh.material); fm.position.copy(c); G.add(fm);
-      parts.push({ m: fm, p0: c.clone(), del: Math.random() * 220, sw: .25 + Math.random() * .5, side: new THREE.Vector3(-c.y, c.x, 0).normalize(), r0: new THREE.Euler(),
-        spin: new THREE.Vector3((Math.random() - .5) * 9, (Math.random() - .5) * 9, (Math.random() - .5) * 9) }); }
+  const shatter = m => { m.sc.updateMatrixWorld(true); const G = new THREE.Group(); G.position.copy(m.grp.position); G.rotation.copy(m.grp.rotation); G.scale.copy(m.grp.scale); m.sc.add(G); G.updateMatrixWorld(true);
+    const inv = G.matrixWorld.clone().invert(), target = G.worldToLocal(new THREE.Vector3(0, 0, -.6)), parts = [], ml = []; m.G.traverse(q => { if (q.isMesh) ml.push(q); }); m.G.visible = false;
+    const per = Math.ceil(ml.reduce((a, q) => a + q.geometry.attributes.position.count / 3, 0) / 28);
+    ml.forEach(mesh => { const gm = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(); gm.applyMatrix4(mesh.matrixWorld).applyMatrix4(inv); const pos = gm.attributes.position, nor = gm.attributes.normal, uv = gm.attributes.uv, tri = pos.count / 3;
+      for (let t = 0; t < tri; t += per) { const n = Math.min(per, tri - t) * 3, o = t * 3, c = new THREE.Vector3(), bg = new THREE.BufferGeometry();
+        for (let j = 0; j < n; j++) { c.x += pos.getX(o + j) / n; c.y += pos.getY(o + j) / n; c.z += pos.getZ(o + j) / n; }
+        for (const [k, at, z] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]]) bg.setAttribute(k, new THREE.BufferAttribute(at.array.slice(o * z, (o + n) * z), z));
+        bg.translate(-c.x, -c.y, -c.z); const fm = new THREE.Mesh(bg, mesh.material); fm.position.copy(c); G.add(fm);
+        parts.push({ m: fm, p0: c.clone(), del: Math.random() * 220, sw: .25 + Math.random() * .5, side: new THREE.Vector3(-c.y, c.x, 0).normalize(), r0: new THREE.Euler(),
+          spin: new THREE.Vector3((Math.random() - .5) * 9, (Math.random() - .5) * 9, (Math.random() - .5) * 9) }); } });
     return { G, target, parts }; };
   let finished = false, jumped = false, t0 = null;
   const end = () => { if (finished) return; finished = true; ov.remove(); P.r.dispose(); ppBusy = false; done(); };
-  loop(cv, 30, t => { if (finished) return; if (t0 === null) t0 = t; const e = t - t0;
+  loop(cv, 30, (t, d) => { if (finished) return; if (t0 === null) t0 = t; const e = t - t0;
     x.clearRect(0, 0, W, H);
     const g = ease(seg(e, 0, 700)), toV = ease(seg(e, 1500, 1900)), burnt = seg(e, 2150, 2500), rot = e / 4000;
     // krąg: maski krążą do 1,5 s, potem każda idzie do najbliższego wolnego wierzchołka pentaklu najkrótszym łukiem
     if (e >= 1500 && !goal) { goal = []; const used = new Set(), a0 = ms.map((_, i) => 1.4 * 1.5 + i * TAU / 3 - Math.PI / 2);
       ms.forEach((_, i) => { let best = -1, bd = 9; for (let k = 0; k < 5; k++) { if (used.has(k)) continue; const d = Math.abs(wrapA(-Math.PI / 2 + k * TAU / 5 - a0[i])); if (d < bd) { bd = d; best = k; } } used.add(best); goal.push(best); }); }
-    ms.forEach((m, i) => { if (e > SH) { m.visible = false; return; } m.visible = true;
+    ms.forEach((m, i) => { if (e > SH) return;
       let a = 1.4 * Math.min(e, 1500) / 1000 + i * TAU / 3 - Math.PI / 2, rr = 1;
       if (goal) { const ta = -Math.PI / 2 + goal[i] * TAU / 5 + rot * .3; a += wrapA(ta - a) * toV; rr = 1 - (1 - .8 / 1.1) * toV; }
       const ex = CX + Math.cos(a) * R * 1.1 * rr, ey = CY + Math.sin(a) * R * 1.1 * rr;
       const [wx, wy] = toW(START[i][0] + (ex - START[i][0]) * g, START[i][1] + (ey - START[i][1]) * g);
-      m.position.set(wx, wy, 0); m.scale.setScalar(.31 * s0 + (MS - .31 * s0) * g); m.rotation.set(0, Math.sin(e / 500 + i) * .2, Math.sin(e / 700 + i * 2) * .06);
-      const ember = burnt * (.75 + .25 * Math.sin(e / 45 + i)); m.children[0].material.color.setRGB(1 - ember * .55, 1 - ember * .85, 1 - ember * .92); });   // zwęglają się, żar pulsuje
+      m.grp.position.set(wx, wy, 0); m.grp.scale.setScalar((.265 * s0 + (MS - .265 * s0) * g) * m.size); m.grp.rotation.set(0, Math.sin(e / 500 + i) * .2, Math.sin(e / 700 + i * 2) * .06); m.upd(Math.min(.1, d / 1000), e / 1000, REST, { hot: 1 });
+      const ember = burnt * (.75 + .25 * Math.sin(e / 45 + i)); m.tint(1 - ember * .55, 1 - ember * .85, 1 - ember * .92); });   // zwęglają się, żar pulsuje
     // rozpad: maska pęka na wielokąty, które wirując wpadają do środka znaku i gasną
     if (e > SH && !frags) frags = ms.map(shatter);
     if (frags) frags.forEach(F => F.parts.forEach(q => { const k = clamp((e - SH - q.del) / 520, 0, 1), kk = k * k;
       q.m.position.lerpVectors(q.p0, F.target, kk).addScaledVector(q.side, Math.sin(k * Math.PI) * q.sw);
       q.m.rotation.set(q.r0.x + q.spin.x * k, q.r0.y + q.spin.y * k, q.r0.z + q.spin.z * k); q.m.scale.setScalar(Math.max(.001, 1 - kk)); q.m.visible = k < 1; }));
-    P.render();
+    if (e < SH + 900) drawMasks(P, ms); else P.r.clear();
     if (e < 3250) {
       br = e > 2000 ? seg(e, 2000, 2700) * R * 1.25 : -1;
       if (e > 400) { circ(R, seg(e, 400, 1000), -Math.PI / 2, 1); circ(R * .82, seg(e, 700, 1200), Math.PI / 2, 2); }
@@ -342,8 +256,8 @@ function personaPortal(pickCv, xs, arrive, done) {
    Klikalna jest tylko maska z gotową lokacją (link w znaczniku): ekran gaśnie skokami 10 kl./s jak zgaszenie palety do czerni, w ciemności przejście na podstronę.
    Układ masek robi CSS (przyciski .kp-hit); scena 3D w każdej klatce ustawia maski nad środkami przycisków, więc komputer i telefon różnią się tylko stylem. ---------- */
 const TITLE_ON = { on: false, t: 0, hot: [0, 0, 0] };   // wstążki z imionami: tylko nad obudzoną maską (najechanie, fokus, pierwsze dotknięcie), gdy ekran wyboru jest w oknie (czyta initPersonaTitles)
-const TALK = { k: -1, n: 0, t: 0 };    // „mówienie": persvoice zgłasza każdą wypowiedzianą literę, maska rusza się w jej rytmie
-export function setPersonaTalk(k, n) { TALK.k = k; TALK.n = n; TALK.t = performance.now(); }
+const TALK = { k: -1, n: 0, t: 0, per: 150 };    // „mówienie": persvoice zgłasza każdą wypowiedzianą literę, maska rusza się w jej rytmie (Anxtan rozchyla kawałki, Nugis się ugina, Stoir otwiera usta)
+export function setPersonaTalk(k, n) { const now = performance.now(); if (k === TALK.k && n > 1) TALK.per = clamp(now - TALK.t, 40, 260); TALK.k = k; TALK.n = n; TALK.t = now; }
 const PXM = () => (innerWidth <= 700 ? 3 : 4);   // piksel sceny masek (płótno = rozmiar / PXM, rozmiar CSS = płótno × PXM: piksele kwadratowe)
 // ściemnianie przed przejściem: poziomy jasności co 100 ms (10 kl./s), jak gaszenie palety w starych grach; czarna nakładka mnoży wszystkie barwy przez (1 − krycie)
 const FADE = [.14, .28, .42, .55, .67, .78, .87, .94, 1];
@@ -364,20 +278,28 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
   let [W, H] = dims();
   const place = () => { const px = PXM(); cv.style.width = W * px + 'px'; cv.style.height = H * px + 'px'; };
   // kamera daleko, wąski kąt (prawie ortograficznie): maski przy krawędziach nie wyginają się od perspektywy
-  const CAMD = 7.5, FOV = 14; const P = ps1(cv, W, H); lights(P);
+  const CAMD = 7.5, FOV = 14; const P = ps1(cv, W, H);
   P.cam.fov = FOV; P.cam.aspect = W / H; P.cam.updateProjectionMatrix(); P.cam.position.set(0, 0, CAMD); P.cam.lookAt(0, 0, 0); place();
-  const ms = ['haunt', 'sleaze', 'sacral'].map((k, i) => { const m = makeMask(P, k, 11 + i * 7); P.scene.add(m); return m; });
-  const ro = new ResizeObserver(() => { const [w, h] = dims(); if (w === W && h === H) return; W = w; H = h; P.resize(W, H); place(); }); ro.observe(host);
+  const ms = KINDS.map(k => makeMask(P, k)), F = follower(), SC = scenki();
+  // scenki (engine/scenki): co trzecia emotka, tylko gdy nikt nie najechał na maskę, a ekran wyboru w większości widać
+  const E = emotes(ms, () => !hot.some(v => v) && !fading && widac(.6) && SC.losuj(bezruch()));
+  const ro = new ResizeObserver(() => { const [w, h] = dims(); if (w === W && h === H) return; W = w; H = h; P.resize(W, H); place(); swiezo = true; }); ro.observe(host);
+  const widac = k => { const r = host.getBoundingClientRect(); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > Math.min(r.height, innerHeight) * k; };
+  // ruch gościa: od niego liczy się bezruch, a scenkę „Wpatrzone” przerywa cokolwiek (drgnięcia myszki do 3 px się nie liczą); laska: chwila po starcie z podglądu, gdy ruch jeszcze nie przerywa
+  let swiezo = true, ruchT = performance.now(), px0 = null, laska = 0; const bezruch = () => (performance.now() - ruchT) / 1000;
+  const ruch = e => { const now = performance.now(); if (e.type === 'pointermove') { if (!px0) { px0 = [e.clientX, e.clientY]; return; } if (Math.hypot(e.clientX - px0[0], e.clientY - px0[1]) <= 3) return; px0 = [e.clientX, e.clientY]; }
+    ruchT = now; if (e.type === 'scroll' && !widac(.3)) { SC.stop(); return; } if (SC.id === 4 && now >= laska) SC.stop(); };
   const halfH = CAMD * Math.tan(FOV / 2 * Math.PI / 180);
-  const hot = TITLE_ON.hot, hotT = parts.map(() => 0), cur = parts.map(() => ({ c: .8, s: 1 })), armed = parts.map(() => 0);
+  const hot = TITLE_ON.hot, cur = parts.map(() => ({ h: 0, dim: 1 })), armed = parts.map(() => 0);
   let lastType = 'mouse', lastHot = -1;
-  const wake = i => { hot[i] = 1; hotT[i] = performance.now(); say(i); };
-  const offs = [];
+  const wake = i => { SC.stop(); hot[i] = 1; say(i); };
+  const offs = [() => SC.koniec()];
+  if (!RM) ['pointermove', 'pointerdown', 'touchmove', 'wheel', 'keydown', 'scroll'].forEach(n => { addEventListener(n, ruch, { passive: true, capture: true }); offs.push(() => removeEventListener(n, ruch, { capture: true })); });
   parts.forEach((el, i) => {
     const b = el.querySelector('.kp-hit'); if (!b) return;
     const on = (ev, f) => { b.addEventListener(ev, f); offs.push(() => b.removeEventListener(ev, f)); };
-    on('pointerdown', e => { lastType = e.pointerType; });
-    on('pointerenter', e => { if (e.pointerType !== 'touch') wake(i); });
+    on('pointerdown', e => { lastType = e.pointerType; SC.stop(); });
+    on('pointerenter', e => { if (e.pointerType !== 'touch' && !(SC.id === 4 && performance.now() < laska)) wake(i); });
     on('pointerleave', e => { if (e.pointerType !== 'touch') hot[i] = 0; });
     on('focus', () => { if (lastType !== 'touch') wake(i); }); on('blur', () => { hot[i] = 0; armed[i] = 0; });
     on('click', e => {
@@ -385,40 +307,44 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
       // dotyk: pierwsze dotknięcie budzi maskę (ruch i głos), dopiero drugie wybiera; dotknięcie innej maski rozbraja poprzednią
       if (lastType === 'touch' && performance.now() - armed[i] > 4000) { parts.forEach((_, q) => { armed[q] = 0; hot[q] = 0; }); armed[i] = performance.now(); wake(i); return; }
       lastType = 'mouse';
-      const href = b.getAttribute('href'); if (href && b.getAttribute('aria-disabled') !== 'true') fadeTo(href);   // maski bez lokacji: bez reakcji na kliknięcie
+      const href = b.getAttribute('href'); if (href && b.getAttribute('aria-disabled') !== 'true') { SC.stop(); fadeTo(href); }   // maski bez lokacji: bez reakcji na kliknięcie
     });
   });
-  loop(cv, RM ? 4 : 24, (t) => {
-    const hr = host.getBoundingClientRect(), px = PXM(), cw = W * px, ch = H * px, halfW = halfH * W / H, now = performance.now();
+  const frame = (t, d) => {
+    const dt = Math.min(.1, d / 1000), hr = host.getBoundingClientRect(), px = PXM(), cw = W * px, ch = H * px, halfW = halfH * W / H, now = performance.now();
     TITLE_ON.on = hr.bottom > innerHeight * .3 && hr.top < innerHeight * .7; if (!TITLE_ON.on) TITLE_ON.t = now;
     const any = hot.some(v => v), hk = hot.findIndex(v => v);
     if (hk !== lastHot) { lastHot = hk; dispatchEvent(new CustomEvent('krzyk-persona-hot', { detail: hk })); }   // niebo (engine/niebo) bierze barwę obudzonej persony
+    if (!TITLE_ON.on || any || fading) SC.stop();
+    F.tick(dt); if (!SC.gra) E.tick(dt, F.idle, i => hot[i] || fading);
+    const byla = SC.gra, stala = SC.stoi && !swiezo; swiezo = false;
+    // położenia masek dla scenki, w jednostkach maski (y w górę)
+    const R = byla ? parts.map(el => el.querySelector('.kp-hit').getBoundingClientRect()) : null, U = byla ? R[0].height * .8 / ch * 2 * halfH / 1.95 : 1;
+    const L = byla ? { p: R.map(r => [((r.left + r.width / 2 - hr.left) / cw * 2 - 1) * halfW / U, -((r.top + r.height * .46 - hr.top) / ch * 2 - 1) * halfH / U]), hw: halfW / U, hh: halfH / U } : null;
+    if (L) L.kol = Math.abs(L.p[2][1] - L.p[0][1]) > Math.abs(L.p[2][0] - L.p[0][0]);
+    const sc = byla ? SC.tick(dt, L) : null; if (byla && !SC.gra) E.cisza(); if (stala && SC.stoi) return;          // „Wpatrzone” po znieruchomieniu: na płótnie zostaje ostatnia klatka, nic nie rysujemy
     parts.forEach((el, i) => {
       const m = ms[i], b = el.querySelector('.kp-hit'); if (!b) return; const r = b.getBoundingClientRect();
       if (armed[i] && now - armed[i] > 4000) { armed[i] = 0; hot[i] = 0; }                                     // dotyk: po chwili maska zasypia
-      const hx = (r.left + r.width / 2 - hr.left) / cw * 2 - 1, hy = (r.top + r.height * .46 - hr.top) / ch * 2 - 1;
-      const s = r.height * .8 / ch * 2 * halfH / 1.95, u = s / .4, h = RM ? 0 : hot[i];                           // u: skala ruchów (stare wartości były dla maski .4)
-      const c = cur[i]; c.c += ((h ? 1 : any ? .55 : .8) - c.c) * .15; c.s += ((h ? 1.08 : 1) - c.s) * .15;   // obudzona jaśnieje, pozostałe przygasają
-      let x = hx * halfW, y = -hy * halfH + (RM ? 0 : Math.sin(t / 900 + i * 2) * .05 * u), rx = 0, ry = 0, rz = 0, sc = s * c.s;
-      if (!RM) {
-        if (i === 0) { x += (Math.random() - .5) * (h ? .035 : .01) * u; ry = h ? Math.sin(t / 55) * .16 : (Math.floor(t / 1300) % 3 - 1) * .3; rz = h ? Math.sin(t / 37) * .07 : Math.sin(t / 333) * .03;   // Anxtan: drży, obudzona trzęsie się ze strachu
-          if (h) y += (Math.random() - .5) * .02 * u; }
-        if (i === 1) { const sp = h && (now - hotT[i]) < 650 ? (now - hotT[i]) / 650 * TAU : 0;                                   // Nugis: podskakuje, obudzona skacze wyżej i robi obrót
-          y += Math.abs(Math.sin(t / (h ? 240 : 380))) * (h ? .17 : .06) * u; rz = Math.sin(t / 520) * (h ? .3 : .2); ry = sp + Math.sin(t / 1400) * .2; }
-        if (i === 2) { const per = h ? 520 : 1500, st = Math.floor(t / per), pose = k => [[-.28, .06], [0, 0], [.24, -.05], [0, .03]][((k % 4) + 4) % 4], k3 = Math.min(1, (t % per) / 90);   // Stoir: szarpnięcia manekina, obudzony częściej
-          const p0 = pose(st - 1), p1 = pose(st); rx = -.18; ry = p0[0] + (p1[0] - p0[0]) * k3; rz = p0[1] + (p1[1] - p0[1]) * k3; if (h && k3 < 1) y += .03 * u; }
-        // dukanie w rytmie wypowiadanych liter imienia
-        const talk = TALK.k === i && now - TALK.t < 170 ? TALK.n : 0;
-        if (talk) {
-          if (i === 0) { x += (talk % 2 ? .012 : -.012) * u; rz += talk % 2 ? .05 : -.05; sc *= talk % 2 ? 1.06 : 1; }
-          else if (i === 1) { y += (talk % 2 ? .08 : 0) * u; rz += talk % 4 < 2 ? -.14 : .14; }
-          else { ry += [0, .2, -.2, 0][talk % 4]; sc *= talk % 3 ? 1.05 : 1; }
-        }
-      }
-      m.position.set(x, y, 0); m.scale.setScalar(sc); m.rotation.set(rx, ry, rz); m.children[0].material.color.setScalar(c.c);
+      const cx = r.left + r.width / 2, cy = r.top + r.height * .46, hx = (cx - hr.left) / cw * 2 - 1, hy = (cy - hr.top) / ch * 2 - 1;
+      const c = cur[i]; c.h += ((hot[i] ? 1 : 0) - c.h) * .2; c.dim += ((any && !hot[i] ? .7 : 1) - c.dim) * .15;   // obudzona jaśnieje, pozostałe przygasają
+      const a = sc ? sc.p[i] : null, s = r.height * .8 / ch * 2 * halfH / 1.95 * (1 + .06 * c.h) * m.size * (a ? a.s : 1);
+      m.zk = CAMD / 13.6 / s; m.dim = c.dim;                                                                      // cofanie się w głąb: ta sama perspektywa niezależnie od wielkości maski
+      const talk = TALK.k === i && now - TALK.t < Math.max(170, TALK.per) ? { n: TALK.n, k: (now - TALK.t) / TALK.per } : null;
+      m.upd(dt, t / 1000, F.at(cx, cy, r.width), { em: E.em[i], say: talk || (a && a.say), hot: a ? Math.max(c.h, a.hot) : c.h, act: a });
+      const k = 1 - m.G.position.z * s / CAMD; m.grp.position.set((hx * halfW + (a ? a.x * U : 0)) * k, (-hy * halfH + (a ? a.y * U : 0)) * k, 0); m.grp.scale.setScalar(s);
+      if (a) m.swiatlo(a.lum);
     });
-    P.render();
-  });
+    if (!sc) { if (byla) { ms[0].odlot(null); ms.forEach(m => m.oczy(0)); } drawMasks(P, ms); return; }
+    const u = ([x, y]) => [(x * U / halfW + 1) / 2 * W, (1 - y * U / halfH) / 2 * H], nad = ms[0].odlot(sc.odlot && { ...sc.odlot, p: sc.odlot.p.map(v => v * U) });
+    ms.forEach((m, i) => { m.grp.updateMatrixWorld(true); m.eye = m.oczy(sc.p[i].oczy); });
+    drawMasks(P, ms, { gora: sc.gora, nad, tlo: sc.tlo && (g => sc.tlo(g, W, H, u)) });
+    // miękka cyjanowa poświata oczu na wierzchu, ditherem w pikselach sceny
+    ms.forEach((m, i) => { if (sc.p[i].oczy > 0) m.eye.forEach(v => { v.project(P.cam); rysBlask(cv.getContext('2d'), W, H, (v.x + 1) / 2 * W, (1 - v.y) / 2 * H, .62 * m.grp.scale.x / halfW * W / 2, sc.p[i].oczy); }); });
+  };
+  let recznie = false; loop(cv, RM ? 4 : 24, (t, d) => { if (!recznie) frame(t, d); });
+  // hak testowy: emotka(i), scenka(i, laska w s), stop(), hold() i klatka(t, dt) do nagrań klatka po klatce, stan()
+  if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.maski = { emotka: i => E.start(i), scenka: (i, l = 0) => { E.cisza(); laska = performance.now() + l * 1000; px0 = null; swiezo = true; return SC.start(i); }, stop: () => SC.stop(), hold: (v = true) => { recznie = v; }, klatka: frame, stan: () => ({ scenka: SC.gra ? SC.stan() : null, stoi: SC.stoi, poz: ms.map(m => [m.grp.position.x, m.grp.position.y, m.grp.scale.x]), em: [...E.em], rot: ms.map(m => m.G.rotation.toArray().slice(0, 3)), z: ms.map(m => m.G.position.z * m.grp.scale.x) }) };   // hak testowy
   return () => { ro.disconnect(); offs.forEach(f => f()); dispatchEvent(new CustomEvent('krzyk-persona-hot', { detail: -1 })); };
 }
 
