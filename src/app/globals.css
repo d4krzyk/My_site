@@ -325,6 +325,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
   .kp-nm{width:140%;margin-top:5%}
 }
 /* przejście do lokacji persony: ekran gaśnie skokami 10 kl./s (krycie zmienia skrypt co 100 ms, bez płynnego przejścia) */
+@media (prefers-reduced-motion:reduce){.kp-nm{display:none}.kp-part h3{margin-top:6%}}   /* bez ruchu nie ma wstążki: puste miejsce po niej wypychało maski na telefonie do krawędzi */
 .kp-fade{position:fixed;inset:0;z-index:500;background:#000;opacity:0;pointer-events:all}
 /* persony: przejście jak krąg czarownic (kreda, pentakl, ogień, odłamki) */
 .pp-ov{position:fixed;inset:0;z-index:50;pointer-events:none}
