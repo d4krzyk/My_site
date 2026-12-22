@@ -12,12 +12,13 @@ body.fit #wrap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%)} b
 #cap .inv{font-size:calc(13.5px*var(--v));letter-spacing:.08em;color:#84897f}
 #cap .nm{font-size:calc(33px*var(--u,1)*(.6 + .4*var(--cs,1)));letter-spacing:.02em;margin-top:.15em;-webkit-mask-image:url(tex/grunge.png);mask-image:url(tex/grunge.png);-webkit-mask-size:96px;mask-size:96px}
 #cap .ds{font-size:calc(19px*var(--v));letter-spacing:.02em;color:#a9ada2;margin-top:.1em}
+#cap .ob{font-size:calc(12px*var(--v));letter-spacing:.06em;color:#7f857b;margin-top:.5em}
 #cap .ps{min-height:0}
 #back{position:absolute;left:0;right:0;bottom:0;height:14%;pointer-events:none;opacity:0;font-size:calc(17px*var(--v));letter-spacing:.04em;text-transform:lowercase;color:#c6c8bc;
  display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;background:linear-gradient(transparent,rgba(0,0,0,.45))}
 </style>
 <div id=wrap><canvas id=c style="image-rendering:pixelated;display:block"></canvas>
-<div id=cap><div class=inv></div><div class=nm></div><div class=ds></div><div class=ps></div></div><div id=back></div></div><div id=sr role=status aria-live=polite style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
+<div id=cap><div class=inv></div><div class=nm></div><div class=ds></div><div class=ob></div><div class=ps></div></div><div id=back></div></div><div id=sr role=status aria-live=polite style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
 <script src=iskry.js></script>
 <script src=../kursor.js></script>
 <script type=importmap>{"imports":{"three":"./three/build/three.module.js"}}</script>
@@ -26,6 +27,7 @@ import * as THREE from 'three';
 import { anxParts, anxMotion, WAT, ANX_EM } from './maska.js';
 import { glos } from './glos.js';
 import { muzykaKomory } from './muzyka.js';
+import { otoczenieKomory } from './otoczenie.js';
 import { GLTFLoader } from './three/examples/jsm/loaders/GLTFLoader.js';
 // Lokacja Anxtan: komora zbiorcza kanału z tajnym biurem badawczym we wnęce.
 // Kadr: lewy górny róg na maskę, prawa strona prześcieradło na moście z rur (projekcja), lewy dół biuro we wnęce, środek kanał z wodą i półkami dla szczurów.
@@ -1309,17 +1311,26 @@ const ZONES = PORT ? {
   office: { p: V(-3.3, 1.45, -4.85), c: V(-6.7, .95, -4.85) }, tech: { p: V(-2.0, 1.45, -9.9), c: V(-5.0, .95, -10.6) }, screen: { p: V(2.2, 1.3, -3.4), c: V(3.2, 1.2, -6.9) } } : {
   office: { p: V(-3.25, 1.5, -4.6), c: V(-6.7, .95, -4.95) }, tech: { p: V(-1.2, 1.5, -10.6), c: V(-5.0, .8, -11.15) }, screen: { p: V(1.7, 1.4, -3.3), c: V(3.05, 1.05, -6.9) } };
 window.S = null; const S = { zone: null, prev: null, zt: -99, insp: null, it: -99, iout: -99, hov: null, ht: -99, rx: 0, ry: 0, drag: false, ptrY: -1 };
+// oglądany przedmiot: palec albo mysz przesuwa cel (tx, ty), a przedmiot dogania go miękko, z ograniczoną prędkością, więc nie da się nim szarpnąć na drugą stronę. z: zbliżenie (zb: kółko i palce, trz: przytrzymanie)
+const OB = { x: 0, y: 0, tx: 0, ty: 0, vy: 0, vx: 0, z: 1, zb: 1, trz: 0, sam: 0, ost: -99, t: null }, OBV = 2.3, OBL = 1.15, ZMAX = 1.65;
 window.S = S; const _o = new THREE.Object3D();
 function poseOf(z, t) { if (!z) { const dz = camAt(t); return { p: cam.position.clone(), q: cam.quaternion.clone(), dz }; }
   const Z = ZONES[z]; _o.position.copy(Z.p); _o.lookAt(Z.c); const q = _o.quaternion.clone(); _o.quaternion.identity(); _o.position.copy(Z.p); _o.up.set(0, 1, 0);
   const m = new THREE.Matrix4().lookAt(Z.p, Z.c, V(0, 1, 0)); return { p: Z.p.clone(), q: new THREE.Quaternion().setFromRotationMatrix(m), dz: 0 }; }
 const allowed = it => !S.insp && (S.zone ? it.zone === S.zone : it.zone === 'mid');
 window.hover = (id, t) => { if (S.hov !== id) { S.hov = id; S.ht = t; } };
-window.zoomTo = (z, t) => { S.prev = S.zone; S.zone = z; S.zt = t; S.hov = null; };
-window.inspect = (id, t) => { const it = ITEMS.find(i => i.id === id); if (!it) return; S.insp = it; S.it = t; S.hov = null; S.rx = 0; S.ry = 0; openInsp(it, t); };
-window.back = t => { if (S.insp) { S.iout = t; S.insp = null; return; } if (S.zone) zoomTo(null, t); };
+window.zoomTo = (z, t) => { if (OTO && z !== S.zone) OTO.strefa(z); S.prev = S.zone; S.zone = z; S.zt = t; S.hov = null; };
+window.inspect = (id, t) => { const it = ITEMS.find(i => i.id === id); if (!it) return; S.insp = it; S.it = t; S.hov = null; Object.assign(OB, { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, z: 1, zb: 1, trz: 0, sam: 0, ost: t, t: null }); openInsp(it, t); if (OTO) OTO.przedmiot(id); };
+window.back = t => { if (S.insp) { S.iout = t; S.insp = null; OB.trz = 0; if (OTO) OTO.odloz(); return; } if (S.zone) zoomTo(null, t); };
 window.ptrY = y => { S.ptrY = y; };
-window.drag = (dx, dy) => { S.ry += dx; S.rx = cl(S.rx + dy, -1.1, 1.1); };
+window.drag = (dx, dy) => { OB.ty = cl(OB.ty + dx, OB.y - OBL, OB.y + OBL); OB.tx = cl(OB.tx + dy, -.85, .85); };   // w radianach
+window.zblizO = k => { OB.zb = cl(OB.zb * k, 1, ZMAX); };
+function obStep(t) {   // 25 kl./s; dojazd wykładniczy z ograniczeniem prędkości i przyspieszenia, bez skoku przy chwyceniu i puszczeniu
+  const dt = OB.t === null ? 0 : cl(t - OB.t, 0, .1); OB.t = t; if (!dt) return; const jedz = (v, c, x, V) => { const w = cl((c - x) * 6.5, -V, V); return v + cl(w - v, -14 * dt, 14 * dt); };
+  if (S.drag) { OB.sam = 0; OB.ost = t; } else if (!STILL && t - OB.ost > 2.2) OB.sam = Math.min(.24, OB.sam + dt * .12);   // po chwili spokoju sam zaczyna się powoli obracać
+  OB.ty += OB.sam * dt; OB.vy = jedz(OB.vy, OB.ty, OB.y, OBV); OB.vx = jedz(OB.vx, OB.tx, OB.x, OBV * .7); OB.y += OB.vy * dt; OB.x += OB.vx * dt;
+  const c = cl(Math.max(OB.zb, OB.trz ? ZMAX : 1), 1, ZMAX), z0 = OB.z; OB.z += (c - OB.z) * (1 - Math.exp(-dt * (c > OB.z ? 2.1 : 3.2))); if (Math.abs(c - OB.z) < .002) OB.z = c; if (OTO) OTO.zblizenie((OB.z - z0) / dt);
+}
 
 // ================= oglądanie przedmiotu: osobna scena z własnym światłem, obrót przeciąganiem =================
 const isc = new THREE.Scene(), icam = new THREE.PerspectiveCamera(fovy(PORT ? 34 : 30), W / H, .05, 20); icam.position.set(0, PORT ? -.05 : .04, 2.7); icam.lookAt(0, PORT ? -.05 : .04, 0);
@@ -1328,6 +1339,7 @@ const IL = { qn: { value: 4 }, qp: { value: Array.from({ length: NL }, () => new
 let IOBJ = null, IPIV = new THREE.Group(); isc.add(IPIV); IPIV.position.y = PORT ? .06 : .1;   // nad opisem
 const ICAP = document.getElementById('cap');
 const INSPX = { folder: .9, drugs: .3 }, INSPY = { bottle: Math.PI / 2 };   // przedmioty leżące płasko: pochyl ku widzowi
+const opisO = () => { const e = LANG === 'en', T = S.touch; ICAP.querySelector('.ob').textContent = e ? (T ? 'drag: turn · pinch: closer' : 'drag: turn · hold: closer') : (T ? 'przesuń: obrót · rozsuń palce: bliżej' : 'przesuń: obrót · przytrzymaj: bliżej'); };
 function openInsp(it, t) {
   if (IOBJ) IPIV.remove(IOBJ);
   const src = it.obj; src.updateMatrixWorld(true); const c = src.clone(true); const wp = V(0, 0, 0), wq = new THREE.Quaternion(), ws = V(1, 1, 1); src.matrixWorld.decompose(wp, wq, ws);
@@ -1338,7 +1350,7 @@ function openInsp(it, t) {
   const f = PORT ? Math.min(.95 / sz.y, .72 / Math.hypot(sz.x, sz.z)) : .95 / Math.max(sz.x, sz.y, sz.z * .8); c.position.sub(ce).multiplyScalar(1); H0.scale.setScalar(f); c.position.copy(ce).multiplyScalar(-1);
   IOBJ = H0; IPIV.add(H0);
   const [n, d, ne, de] = INFO[it.id]; const inv = String(400 + ITEMS.indexOf(it) * 7).padStart(4, '0');
-  ICAP.querySelector('.inv').textContent = (LANG === 'en' ? 'FEAR CORP. · INV. NO. ' : 'LĘK S.A. · NR INW. ') + inv;
+  opisO(); ICAP.querySelector('.inv').textContent = (LANG === 'en' ? 'FEAR CORP. · INV. NO. ' : 'LĘK S.A. · NR INW. ') + inv;
   ICAP.querySelector('.nm').textContent = LANG === 'en' ? ne : n; ICAP.querySelector('.ds').textContent = LANG === 'en' ? de : d;
 }
 const ovs = new THREE.Scene(); const ovm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { k: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false,
@@ -1402,7 +1414,7 @@ const _p = V(0, 0, 0), _q = new THREE.Quaternion(), FACEUP = new THREE.Quaternio
 window.setLook = (y, p = 0) => { YAW = y; PITCH = p; };
 window.hoverMask = (v, t) => { v = +v; if (Math.abs((S.mhV || 0) - v) > .004) { S.mhV0 = maskHov(t); S.mhV = v; S.mhT = t; } };   // v 0..1: bliskość kursora
 const maskHov = t => { const v = S.mhV || 0; return v + ((S.mhV0 || 0) - v) * Math.exp(-Math.max(0, t - (S.mhT || 0)) * 5); };
-window.activate = t => { if (!isFinite(ACT)) { ACT = t; if (GLOS) GLOS.start(); } };
+window.activate = t => { if (!isFinite(ACT)) { ACT = t; if (GLOS) GLOS.start(); if (OTO) OTO.sciszNa(STILL ? 4 : FL[1] + .5); } };
 const zc = (.4 + ZB) / 2, wave = (x, z, t) => Math.sin(x * 3 + t * 1.2 - (z - zc) * .7) * .018 + Math.sin(-(z - zc) * 1.7 - t * .9) * .013;
 // maska: przed kliknięciem kawałki unoszą się osobno na wodzie; gdy maska wstaje, wracają łukiem po kolei (szczęka, skroń, czoło), domykają się i puszczają do luźnego ustawienia.
 // W rogu rusza się jak na ekranie wyboru: patrzy na kursor, kuli się, gdy jest blisko, i co ok. 15 s ma swoją „panikę” (kawałki krążą).
@@ -1414,6 +1426,10 @@ const LK = 2.3, RU = 3.26, SKR = 3.86, FL = STILL ? [2.4, 4.4] : [4.75, 6.1], NE
 const lightT = a => STILL ? a : a < SKR ? -9 : .96 + (a - SKR) * 1.4;           // zegar świateł: pierwszy błysk w chwili przestrachu
 const GLOS = LIVE ? glos({ LK, RU, SKR, FL, still: STILL, port: PORT }) : null;   // jej głos w tej scenie (tylko przy włączonym dźwięku strony)
 const MUZ = LIVE ? muzykaKomory(() => { try { return new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }, 'snd/komora.mp3') : null; let muzOn = false;   // muzyka rusza ze światłami, na początku cicho pod głosem Anxtan
+// otoczenie z akustyką kanału (otoczenie.js); miejsca źródeł bierze ze sceny, a muzyka schodzi pod dźwięki pierwszego planu
+const MI = {}, ggg = c => c < .6 ? c / .6 : c < 5.4 ? 1 : c < 6.4 ? 6.4 - c : 0, OTO = LIVE ? otoczenieKomory({ port: PORT, naPlan: s => MUZ && MUZ.sciszNa(s), miejsca: () => { if (!MI.woda) { const S0 = id => new THREE.Box3().setFromObject(ITEMS.find(i => i.id === id).obj).getCenter(V(0, 0, 0));
+  Object.assign(MI, { woda: V(-.3, WL, -.6), woda2: V(.2, WL, -9), leje: GUSH.hit.clone(), kapie: V(-.75, WL, -8.4), wiatrak: FAN ? FAN.getWorldPosition(V(0, 0, 0)) : null, proj: S0('projector'), tyka: S0('clock'), radio: S0('radio'), f1: V(-5.7, 2.02, -3.75), f2: V(-5.7, 2.02, -5.75), cage: V(-4.55, 1.95, -10.45), szyb: V(SHAFT.x, 4.2, SHAFT.z) }); } return MI; } }) : null;
+const _sz = V(0, 0, 0);
 window.LOOKAT = null;                                                       // kursor w pikselach sceny (ustawia sterowanie)
 function maskMove(t, a, k, sz, st = 0) {
   const dt = Math.min(.1, Math.max(0, t - ME.t)); ME.t = t; let c = REST0;
@@ -1511,6 +1527,9 @@ window.view = function (t) {
     const y = swim ? WL - .025 + wave(x, z, t) : LY + Math.abs(Math.sin(t * 16 + R.k)) * .012;
     rt.position.set(x, y, z); rt.rotation.set(0, RAT_RY + (swim ? -.35 : 0) + Math.sin(t * 9 + R.k) * .1, 0); });
   // ===== render =====
+  if (OTO) { const zy = RATS.filter(r => r.visible); if (zy.length) { _sz.set(0, 0, 0); zy.forEach(r => _sz.add(r.position)); _sz.multiplyScalar(1 / zy.length); }
+    const sw = n => { const m = FIX.find(q => q.name === n); return m ? cl(m.m.uniforms.emis.value.g / Math.max(.01, m.e[1])) : 0; };
+    OTO.krok({ t, cam, swiatla: { f1: sw('f1'), f2: sw('f2'), cage: cl(CAGE.material.uniforms.emis.value.g / .9) }, proj: pOn, leje: ggg((t + 6) % 15), szczury: zy.length ? _sz : null, prad: on(seg(b, 2.3, 3)), dokrec: S.touch || S.zone ? 0 : YAW * 2 }); }
   spjLight(t);   // strefy i przedmioty: bez obrysu, tylko cyjanowo-białe światło
   packL(); r.setRenderTarget(rt); r.setClearColor(0); r.clear(); r.render(sc, cam);
   ribFrame(t, on(seg(a, FL[1] + .1, FL[1] + 1))); r.autoClear = false; rogCam(on(cl((fly - .6) / .4))); if (inC) { mask.visible = true; r.clearDepth(); r.render(mask, mcam); } r.render(RIB.sc, mcam); r.autoClear = true;   // imię persony obok maski w rogu
@@ -1520,7 +1539,7 @@ window.view = function (t) {
   ICAP.style.opacity = S.insp ? Math.floor(seg(t, S.it + .35, S.it + .9) * 5) / 5 : 0;
   if (kis > 0 && IOBJ) {
     ovm.material.uniforms.k.value = kis * .97; r.autoClear = false; r.render(ovs, pcam);
-    IPIV.rotation.set(S.rx * .6 + Math.sin(t * .5) * .05, S.ry + (S.drag ? 0 : (t - S.it) * .32), 0);
+    if (S.insp) obStep(t); IPIV.rotation.set(OB.x + (STILL ? 0 : Math.sin(t * .5) * .05), OB.y, 0); IPIV.scale.setScalar(OB.z);
     IOBJ.traverse(m => { if (m.isMesh) m.material.uniforms.alpha.value = kis * (m.userData.a ?? 1); });
     if (S.insp && S.insp.id === 'projector') IOBJ.traverse(m => { if (m.userData.reel) m.rotation.z = REELS[m.userData.reel - 1].rotation.z; });
     if (S.insp && S.insp.id === 'drugs') { IPIV.rotation.z = Math.sin((t - S.it) * .9) * .55; IPIV.updateMatrixWorld(true); pillsLive(IOBJ, cl(t - (S.pt ?? t), 0, .05)); } S.pt = t;
@@ -1539,7 +1558,7 @@ window.view = function (t) {
 await loadAll(); build(); await Promise.all(WAIT); concepts();
 window.shot = () => cv.toDataURL();
 window.__IO = () => IOBJ; window.__IL = IL; window.__I = ITEMS; window.__T = THREE; window.__B = () => beamS; window.__SC = sc;
-window.__me = () => ME; window.__info = () => ({ glos: GLOS && GLOS.stan(), muz: MUZ && MUZ.stan(), items: ITEMS.map(i => { const b = new THREE.Box3().setFromObject(i.obj), c = b.getCenter(V(0, 0, 0)).project(cam); return [i.id, i.zone, +((c.x + 1) / 2 * W).toFixed(0), +((1 - c.y) / 2 * H).toFixed(0)]; }), mask: MASKSCR, S: { zone: S.zone, insp: S.insp && S.insp.id, hov: S.hov }, spj: { id: SPJ.id, k: SPJ.k, look: SPJ.look } });
+window.__me = () => ME; window.__info = () => ({ glos: GLOS && GLOS.stan(), muz: MUZ && MUZ.stan(), oto: OTO && OTO.stan(), ob: { ...OB }, items: ITEMS.map(i => { const b = new THREE.Box3().setFromObject(i.obj), c = b.getCenter(V(0, 0, 0)).project(cam); return [i.id, i.zone, +((c.x + 1) / 2 * W).toFixed(0), +((1 - c.y) / 2 * H).toFixed(0)]; }), mask: MASKSCR, S: { zone: S.zone, insp: S.insp && S.insp.id, hov: S.hov }, spj: { id: SPJ.id, k: SPJ.k, look: SPJ.look } });
 // ===== sterowanie na żywo: najechanie, klik, dotyk (najpierw wyróżnienie, drugie dotknięcie otwiera), powrót dolnym pasem albo Esc =====
 const NOPICK = new Set(); let PICKS = null;
 function pick(cx, cy) {
@@ -1558,7 +1577,7 @@ function pick(cx, cy) {
 }
 const DOM = { back: document.getElementById('back') }; if (PORT) document.getElementById('wrap').style.setProperty('--cs', 1.45);   /* telefon: większe opisy i „wróć” */ DOM.back.textContent = LANG === 'en' ? '▾ BACK' : '▾ WRÓĆ';
 if (LIVE) {
-  let t0 = Q.has('hold') ? null : performance.now(); window.go = () => { if (t0 === null) t0 = performance.now(); }; const now = () => t0 === null ? 0 : (performance.now() - t0) / 1000;
+  let t0 = Q.has('hold') ? null : performance.now(); window.go = () => { if (t0 === null) { t0 = performance.now(); OTO.start(); } }; if (t0 !== null) OTO.start(); window.__oto = OTO; window.__t = () => now(); const now = () => t0 === null ? 0 : (performance.now() - t0) / 1000;
   window.__busy = () => { const t = now(); return t < T_.hint || (isFinite(ACT) && t - ACT < (STILL ? 5 : 7)); };   // pobudka i zapalanie świateł: strona przygasza wtedy język i karty
   let lx = 0, dn = null; Kursor.init(); const oko = v => Kursor.oko(cv, !!v);   // kursor strony: klucz, a nad klikalnym oko
   [...BEAMS, beamP, DUST, ...WATERS, water2, ...HALOS].forEach(o => o && NOPICK.add(o));
@@ -1576,14 +1595,21 @@ if (LIVE) {
   let KBH = false;   // cel wybrany z klawiatury, do ruchu myszą
   cv.addEventListener('pointerleave', e => { mp = null; if (e.pointerType !== 'touch' && !KBH) hover(null, now()); });   // mysz poza obrazem: wyróżnienie i spojrzenie gasną (wybór z klawiatury zostaje: przyciski strony, które po przebudzeniu znów są czynne, też wywołują pointerleave)
   for (const n of ['pointermove', 'pointerdown']) cv.addEventListener(n, e => { LOOKAT = pos(e); }); for (const n of ['pointerleave', 'pointerup']) cv.addEventListener(n, e => { if (n === 'pointerleave' || e.pointerType === 'touch') LOOKAT = null; });   // maska w rogu patrzy na kursor albo na palec
+  // oglądany przedmiot: przeciąganie obraca, przytrzymanie przybliża (do puszczenia), dwa palce i kółko też przybliżają
+  const palce = new Map(), rozstaw = () => { const [a, b] = [...palce.values()]; return Math.max(8, Math.hypot(a[0] - b[0], a[1] - b[1])); }; let szcz = 0, trzId = 0, trzB = false;
+  const pusc = e => { palce.delete(e.pointerId); szcz = palce.size > 1 ? rozstaw() : 0; clearTimeout(trzId); OB.trz = 0; };
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(n, e => { trzB = !!OB.trz || palce.size > 1; pusc(e); if (n === 'pointerleave' && S.insp) { dn = null; S.drag = false; } });
+  cv.addEventListener('pointerdown', e => { if (!S.insp) return; palce.set(e.pointerId, pos(e)); try { cv.setPointerCapture(e.pointerId); } catch (err) {} clearTimeout(trzId); if (palce.size > 1) { szcz = rozstaw(); OB.trz = 0; return; } if (pos(e)[1] / H <= .86) trzId = setTimeout(() => { if (S.insp && palce.size === 1) OB.trz = 1; }, 260); });
+  cv.addEventListener('wheel', e => { if (!S.insp) return; e.preventDefault(); zblizO(Math.exp(-cl(e.deltaY, -120, 120) * .0016)); }, { passive: false });
   cv.addEventListener('pointermove', e => { const [x, y] = pos(e), T = e.pointerType === 'touch'; S.touch = T; KBH = false; if (T && mp) mp = [x, y]; if (!T) { lx = (e.clientX / innerWidth - .5) * 2; ptrY(y / H); }
     if (T && pan && !S.insp) { const dx = x - pan.x; if (!pan.on && Math.hypot(x - pan.x0, y - pan.y0) > 9) pan.on = true; if (pan.on) { const d = dx / W * HF() * 1.15; turn(d); vel = vel * .5 + d / Math.max(.008, (e.timeStamp - pan.t) / 1000) * .5; } pan.x = x; pan.t = e.timeStamp; return; }
-    if (dn && S.insp) { drag((x - dn[0]) * .03, (y - dn[1]) * .03); dn = [x, y]; S.drag = true; return; }
+    if (S.insp && palce.has(e.pointerId)) { palce.set(e.pointerId, [x, y]); if (palce.size > 1) { const d = rozstaw(); if (szcz) zblizO(d / szcz); szcz = d; S.drag = true; return; } }   // dwa palce: przybliżanie
+    if (dn && S.insp) { if (!S.drag && Math.hypot(x - dn[0], y - dn[1]) < 3) return; const k = 3.4 / Math.min(W, H * 1.5); drag((x - dn[0]) * k, (y - dn[1]) * k * .8); dn = [x, y]; S.drag = true; return; }
     if (e.pointerType !== 'touch' && !isFinite(ACT)) { mp = [x, y]; oko(MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < MASKSCR[2] * 1.8); }
     if (e.pointerType !== 'touch' && awake(now())) { const id = y / H > .86 && (S.zone || S.insp) ? null : near(x, y, [4]); hover(id, now()); oko(id || ((S.zone || S.insp) && y / H > .86)); } });
   cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); dn = [x, y]; S.drag = false; S.touch = e.pointerType === 'touch'; vel = 0; if (S.touch) { try { cv.setPointerCapture(e.pointerId); } catch (err) {} mp = [x, y]; if (e.isPrimary) pan = { x, x0: x, y0: y, t: e.timeStamp, on: false }; } });
   cv.addEventListener('pointercancel', () => { mp = null; dn = null; pan = null; S.drag = false; });
-  cv.addEventListener('pointerup', e => { const [x, y] = pos(e), t = now(), was = S.drag, T = e.pointerType === 'touch', slid = pan && pan.on; if (T) mp = null; if (pan && e.timeStamp - pan.t > 80) vel = 0; dn = null; pan = null; if (slid) return; if (was) { S.ry -= (t - S.it) * .32 * 0; return; }
+  cv.addEventListener('pointerup', e => { const [x, y] = pos(e), t = now(), was = S.drag, T = e.pointerType === 'touch', slid = pan && pan.on; if (T) mp = null; if (pan && e.timeStamp - pan.t > 80) vel = 0; dn = null; pan = null; if (slid) return; S.drag = palce.size > 0 && was; if (was || (S.insp && trzB)) { if (palce.size) dn = [...palce.values()][0]; return; }
     if (!isFinite(ACT)) { const on = MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < Math.max(T ? 34 : 0, MASKSCR[2] * 1.8); isk.hit(x, y, on ? 'hit' : 'miss'); if (on) { activate(t); setTimeout(oko, 170); } return; }
     if (!awake(t)) { isk.hit(x, y, 'miss'); return; }                              // w trakcie przebudzenia nic jeszcze nie jest klikalne
     if ((S.zone || S.insp) && y / H > .86) { isk.hit(x, y); back(t); return; }
@@ -1595,12 +1621,13 @@ if (LIVE) {
   const targets = () => S.insp ? [] : S.zone ? ITEMS.filter(i => i.zone === S.zone).map(i => i.id) : [...Object.keys(ZONES), ...ITEMS.filter(i => i.zone === 'mid').map(i => i.id)];
   const nameOf = id => ZN[id] ? ZN[id][LANG === 'en' ? 1 : 0] : INFO[id][LANG === 'en' ? 2 : 0] + ', ' + INFO[id][LANG === 'en' ? 3 : 1];
   window.setLang = l => { LANG = l === 'en' ? 'en' : 'pl'; DOM.back.textContent = LANG === 'en' ? '▾ BACK' : '▾ WRÓĆ';
-    if (S.insp) { const it = ITEMS.find(i => i.id === S.insp.id), [n, d, ne, de] = INFO[it.id]; ICAP.querySelector('.inv').textContent = (LANG === 'en' ? 'FEAR CORP. · INV. NO. ' : 'LĘK S.A. · NR INW. ') + String(400 + ITEMS.indexOf(it) * 7).padStart(4, '0'); ICAP.querySelector('.nm').textContent = LANG === 'en' ? ne : n; ICAP.querySelector('.ds').textContent = LANG === 'en' ? de : d; } };
-  addEventListener('message', e => { if (e.data && e.data.tlo && MUZ) MUZ.sciszNa(+e.data.tlo || 1); if (e.data && e.data.lang) window.setLang(e.data.lang); });
+    if (S.insp) { const it = ITEMS.find(i => i.id === S.insp.id), [n, d, ne, de] = INFO[it.id]; opisO(); ICAP.querySelector('.inv').textContent = (LANG === 'en' ? 'FEAR CORP. · INV. NO. ' : 'LĘK S.A. · NR INW. ') + String(400 + ITEMS.indexOf(it) * 7).padStart(4, '0'); ICAP.querySelector('.nm').textContent = LANG === 'en' ? ne : n; ICAP.querySelector('.ds').textContent = LANG === 'en' ? de : d; } };
+  addEventListener('message', e => { if (e.data && e.data.tlo && MUZ) { MUZ.sciszNa(+e.data.tlo || 1); OTO.sciszNa(+e.data.tlo || 1); } if (e.data && e.data.lang) window.setLang(e.data.lang); });
   addEventListener('keydown', e => { const t = now();
     if (e.key === 'Enter') { e.preventDefault(); if (!isFinite(ACT)) activate(t); else if (!awake(t)) return; else if (S.hov) act(S.hov, t); else { const l = targets(); if (l.length) { KBH = true; hover(l[0], t); say(nameOf(l[0])); } } }
     else if (e.key === 'Escape') back(t);
-    else if (isFinite(ACT) && S.insp && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); drag((e.key === 'ArrowLeft' ? -1 : 1) * .35, 0); }
+    else if (isFinite(ACT) && S.insp && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); drag((e.key === 'ArrowLeft' ? -1 : 1) * .35, 0); OB.ost = t; }
+    else if (S.insp && ['+', '=', '-', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); zblizO(e.key === '-' || e.key === 'ArrowDown' ? 1 / 1.2 : 1.2); }
     else if (awake(t) && (e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const l = targets(); if (!l.length) return; e.preventDefault();
       const dir = (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) ? -1 : 1, i = l.indexOf(S.hov), id = l[(i < 0 ? (dir > 0 ? 0 : l.length - 1) : (i + dir + l.length) % l.length)]; KBH = true; hover(id, t); say(nameOf(id)); } });
   let yaw = 0, zy = 0, lf = -1; const loop = () => { requestAnimationFrame(loop); if (t0 === null) return; const fr = Math.floor(now() * 25); if (fr === lf) return; lf = fr;   // cała komora 25 kl./s

@@ -315,7 +315,9 @@ test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) 
   const muz = () => kom().evaluate(() => window.__info().muz);
   await page.waitForTimeout(3000); expect((await muz()).gra).toBe(false);
   await dzwiek(true); await expect.poll(async () => (await muz()).gra, { timeout: 15_000 }).toBe(true);
-  await dzwiek(false); await expect.poll(async () => (await muz()).gra).toBe(false);
+  // otoczenie z akustyką kanału: źródła w scenie, tylko przy włączonym dźwięku
+  const oto = () => kom().evaluate(() => window.__info().oto); await expect.poll(async () => (await oto()).gra, { timeout: 15_000 }).toBe(true); expect((await oto()).zrodla).toEqual(expect.arrayContaining(['woda', 'leje', 'wiatrak', 'proj', 'tyka', 'f2', 'szczury']));
+  await dzwiek(false); await expect.poll(async () => (await muz()).gra).toBe(false); expect((await oto()).gra).toBe(false);
   await key('Tab');
   expect(await kom().evaluate(() => window.__info().S.hov)).toBeTruthy();
   await expect.poll(() => kom().evaluate(() => { const i = window.__info(); return i.spj.id === i.S.hov && i.spj.k > .8; }), { timeout: 20_000 }).toBe(true);   // światło z oczu Anxtan pada na wybrany cel
@@ -416,6 +418,13 @@ test('anxtan: komora na dotyk (pełny kadr, przesuwanie, strefa, przedmiot, wró
   await tap(...scr(await at('crt')));
   await expect.poll(async () => (await S())[1], { timeout: 15_000 }).toBe('crt');
   expect(await kom().evaluate(() => +getComputedStyle(document.getElementById('back')).opacity)).toBeGreaterThan(.5);
+  // obrót: nawet bardzo szybkie przeciągnięcie przez cały ekran nie obraca przedmiotu na drugą stronę; dwa palce przybliżają
+  const ob = () => kom().evaluate(() => window.__info().ob), y0 = (await ob()).y;
+  await fire('pointerdown', 20, k.H * .4); await fire('pointermove', k.W * .5, k.H * .4); await fire('pointermove', k.W - 10, k.H * .4); await fire('pointerup', k.W - 10, k.H * .4);
+  await expect.poll(async () => (await ob()).y - y0, { timeout: 15_000 }).toBeGreaterThan(.4); expect((await ob()).y - y0).toBeLessThan(1.6);
+  const palec = (type, id, x) => kom().evaluate(([type, id, x, y]) => document.getElementById('c').dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerType: 'touch', pointerId: id, isPrimary: id === 7, bubbles: true })), [type, id, x, k.H * .4]);
+  await palec('pointerdown', 7, k.W * .45); await palec('pointerdown', 8, k.W * .55); await palec('pointermove', 8, k.W * .7); await palec('pointermove', 7, k.W * .3); await palec('pointerup', 7, k.W * .3); await palec('pointerup', 8, k.W * .7);
+  await expect.poll(async () => (await ob()).z, { timeout: 15_000 }).toBeGreaterThan(1.4); expect((await S())[1]).toBe('crt');
   await tap(k.W / 2, k.H - 12);
   await expect.poll(S, { timeout: 15_000 }).toEqual(['office', null]);
 });
