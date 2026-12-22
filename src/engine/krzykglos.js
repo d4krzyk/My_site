@@ -4,7 +4,8 @@ import { probki } from './probki';
 import { audio, soundOn } from '../lib/sound';
 import { asset } from '../lib/base';
 
-const SND = { kolaz: 1.7, stempel: 1.9, klaw1: .5, klaw2: .5, klaw3: .5, klaw4: .5, 'na-muz': .5, 'na-per': .42, 'na-obr': .45, 'na-tel': .22, rozpad: 1.3, powrot: 1.1,
+// rozpad i powrót kafelków są tylko tłem dla dźwięku wybranego przejścia (decyzja autora 2026-12-22)
+const SND = { kolaz: 1.7, stempel: 1.9, klaw1: .5, klaw2: .5, klaw3: .5, klaw4: .5, 'na-muz': .5, 'na-per': .42, 'na-obr': .45, 'na-tel': .22, rozpad: .28, powrot: .24,
   sluchawki: 2, portal: 2.2, kaseta: 2, kamera: 2, telefon: 1.7, wybor: 1.9, niebo: 1 };
 const P = probki(SND, n => asset(`/krzyk/snd/${n}.mp3`), 'krzyk');
 export const graj = P.graj;
