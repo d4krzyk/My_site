@@ -1,5 +1,6 @@
 // brama (tunel, sztandary słońca i księżyca z paleniem i popiołem w sigile, okno z ramkami, pęknięcie okna)
-import { graj, byl, initBramaGlos } from './bramaglos';
+import { graj, byl, zejscie, najedz, wybor, initBramaGlos } from './bramaglos';
+import { najechanie } from './najechanie';
 import { soundOn } from '../lib/sound';
 import { RM, rnd, clamp, FONTS, loop, N, bth, makeGlyph, drawGlyph } from './core';
 export function initGate(root, opts){
@@ -468,8 +469,10 @@ FONTS().then(()=>{
   gate.querySelectorAll('.path').forEach((b,i)=>b.addEventListener('click',()=>{ if(picked||!gate.querySelector('.paths.ready')&&!RM) return; picked=true;
     gate.querySelectorAll('.path').forEach(o=>{ if(o!==b) o.classList.add('dim'); }); gate.querySelector('.paths').classList.add('locked');
     if(RM){ opts.onPath&&opts.onPath(i); return; }
-    graj('karta',0,i?.45:-.45);
+    wybor(i);
     import('./gatecards').then(({burnCard})=>burnCard(b,()=>{ graj('kurtyna'); opts.onPath&&opts.onPath(i); })); }));
+  // najechanie na kartę: tylko gdy karty już leżą i nic nie jest wybrane (na dotyku dotknięcie od razu wybiera, więc gra samo spalenie)
+  gate.querySelectorAll('.path').forEach((b,i)=>najechanie(b,{ mozna:()=>!RM&&!picked&&!!gate.querySelector('.paths.ready'), graj:()=>najedz(i) }));
   // kursor blokowy w przycisku
   loop(gate,2,(t)=>{ const cu=gate.querySelector('.enter .cur'); if(cu) cu.style.visibility=(Math.floor(t/500)%2)?'hidden':'visible'; });
   let falling=false, calm=false, f0=0, phase=0, done=false;
@@ -477,10 +480,10 @@ FONTS().then(()=>{
   // Sztandary i ramka powstają od razu po wczytaniu, a wtedy dźwięk bywa jeszcze wyłączony albo wstrzymany przez przeglądarkę do pierwszego gestu. Gdy ruszy, a ich ognia nikt nie słyszał, powstają jeszcze raz.
   if(!RM&&!opts.skip){ let raz=false;
     const odNowa=()=>setTimeout(()=>{ if(raz||!soundOn()||!gate.isConnected||falling||byl('sztandary')) return; raz=true; gate.dispatchEvent(new CustomEvent('ignite')); const fr=$('gFrame'); if(fr.classList.contains('swap')||!fr._gOut) return;
-      const me=++lt, ukryty=$('gCalm').hidden; fr.classList.add('swap'); fr._gOut(()=>{ if(me!==lt||!gate.isConnected) return; frame(); fr.classList.remove('swap'); $('gCalm').hidden=ukryty; }); },450);
+      const me=++lt, ukryty=$('gCalm').hidden; fr.classList.add('swap'); fr._gOut(()=>{ if(me!==lt||!gate.isConnected||falling) return; frame(); fr.classList.remove('swap'); $('gCalm').hidden=ukryty; }); },450);
     const naDzwiek=e=>{ if(!gate.isConnected) removeEventListener('krzyk-sound',naDzwiek); else if(e.detail) odNowa(); }, naGest=()=>{ for(const n of ['pointerdown','keydown']) removeEventListener(n,naGest,true); odNowa(); };
     addEventListener('krzyk-sound',naDzwiek); for(const n of ['pointerdown','keydown']) addEventListener(n,naGest,true); }
-  const go=(c0)=>{ graj('dol'); graj('dno',(c0?2600:4200)/1000-.2); calm=c0; falling=true; f0=-1; gate.classList.add('falling'); gate.dispatchEvent(new CustomEvent('descend',{detail:{calm:c0}})); };
+  const go=(c0)=>{ zejscie(RM); graj('dno',(c0?2600:4200)/1000-.2); calm=c0; falling=true; f0=-1; gate.classList.add('falling'); gate.dispatchEvent(new CustomEvent('descend',{detail:{calm:c0}})); };
   const build=()=>{ gate.querySelectorAll('[data-build]').forEach(el=>{ const full=el.textContent; const r=[...full].map(()=>Math.random()); let k=0;
     const iv=setInterval(()=>{ k+=.12; el.textContent=[...full].map((ch,i)=> ch===' '?' ': (k>r[i]+.5? ch : (k>r[i] ? '░▒▓'[Math.floor((k-r[i])*6)%3] : ' '))).join(''); if(k>1.6){ clearInterval(iv); el.textContent=full; } },40); }); };
   const rings=['═╪═╪═╪','░▒▓▒░ ','·÷·÷· ','╬═╬═╬═','○∙●∙○∙','≡ ≡ ≡ ','╤╧╤╧╤╧','♦·♦·♦·','┼─┼─┼─','▓░▓░▓░'], RC=rings.map(r=>[...r]);
