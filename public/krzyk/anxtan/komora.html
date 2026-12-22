@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { anxParts, anxMotion, WAT, ANX_EM } from './maska.js';
 import { glos } from './glos.js';
 import { zapas, pilnuj } from './zapas.js';
-import { fiolka, uloz, krokFiolki, KRAZEK, KAPSULKA, napoj, krokNapoju, wnetrze } from './fizyka.js';
+import { fiolka, uloz, krokFiolki, KRAZEK, KAPSULKA, napoj, krokNapoju, wnetrze, wnetrzeSzkla } from './fizyka.js';
 import { muzykaKomory } from './muzyka.js';
 import { otoczenieKomory } from './otoczenie.js';
 import { GLTFLoader } from './three/examples/jsm/loaders/GLTFLoader.js';
@@ -906,20 +906,28 @@ const _gq = new THREE.Quaternion(), _gv = new THREE.Vector3();
 let PILLS = null;
 const PILLU = [-.819,-3.449,-.066,-.627,-.311,.33,.633,-.374,-3.537,-.845,-.949,.004,-.314,-.003,.135,-3.434,-.537,-.584,.144,-.793,-.098,-.459,-3.334,-.35,-.337,-.535,.415,.654,-.672,-3.537,.815,.005,-.453,0,-.892,.447,-3.381,-1.004,.722,.055,.637,.264,1.161,-3.445,.367,.71,-.287,.07,.64,-.428,-3.209,.081,.851,-.338,.383,-.12,.764,-3.474,-.256,-.056,-.747,-.094,.656,-.775,-3.251,.581,.051,.287,.703,-.649,.186,-3.534,.285,.002,.972,.009,-.234,.748,-3.268,-.184,-.11,-.602,.074,-.787,.472,-3.257,.422,.157,.137,.67,-.712,.106,-3.035,.252,.075,.792,-.296,-.528,.093,-3.393,1.006,-.703,-.093,.662,.243];   // tabletki ułożone na dnie (fizyka.js: uloz)
 const pillPose = body => body.children.filter(c => c.userData.pill).forEach((o, i) => { const b = PILLS.B[i]; o.position.set(...b.p); o.quaternion.set(...b.q); });
-// ===== napój w butelce: szkło półprzezroczyste (dither), a w nim wewnętrzna bryła modelu przycięta w shaderze płaszczyzną powierzchni. Tylne ściany widać tylko ponad
-// przednią krawędzią, więc mają barwę lustra napoju i razem wyglądają jak jego wierzch. Płaszczyzna kołysze się z rozpędu (krokNapoju), objętość jest stała =====
+// ===== napój w butelce: szkło półprzezroczyste (dither), a w nim zamknięta bryła z przekrojów szkła (wnetrzeSzkla), przycięta w shaderze płaszczyzną powierzchni. Tylne ściany widać tylko
+// ponad przednią krawędzią, więc mają barwę lustra napoju i razem wyglądają jak jego wierzch. Płaszczyzna kołysze się z rozpędu (krokNapoju), objętość jest stała.
+// Nie wracać do wewnętrznej bryły modelu: miała dziury na etykiety i była o 13% węższa od szkła, więc pod wieloma kątami zamiast wina było widać płaską płytę =====
+const WODA = { value: -99 };   // wysokość ścieków przy dryfującej butelce
 let DRINK = null, DRINKW = null, plynT = 0;   // napój w dłoni i ten sam napój w butelce na wodzie
-const NFS = FS.replace('uniform sampler2D map;', 'uniform sampler2D map; uniform vec4 pow_; uniform float fala; uniform float wys;').replace('void main(){', `void main(){
- float hN=dot(vW,pow_.xyz)-pow_.w+fala*wys*.035*(sin(dot(vW,vec3(38.,0.,21.))/wys*.36+tm*11.)+sin(dot(vW,vec3(-17.,0.,33.))/wys*.36-tm*8.)); if(hN>0.) discard;`)
-  .replace('gl_FragColor=vec4(o', `if(!gl_FrontFacing) o=al*(lite(vW,pow_.xyz)*1.5+.16); else { float g=-hN/wys; o*=mix(1.35,.6,floor(clamp(g*1.6,0.,1.)*5.)/5.); if(g<.022) o=al*1.5*(lite(vW,pow_.xyz)*.8+.3); }
- gl_FragColor=vec4(o`);
+// Butelka na ściekach: powierzchnia ścieków przechodzi przez jej wnętrze i zasłaniała wino. Gdy wzrok przecina ją już w środku butelki (q w pudełku bLo–bHi), wino dostaje głębię tuż nad nią (woda: jej wysokość przy butelce)
+const NFS = FS.replace('uniform sampler2D map;', 'uniform sampler2D map; uniform vec4 pow_; uniform float fala; uniform float wys; uniform float woda; uniform vec3 bLo; uniform vec3 bHi; uniform mat4 projectionMatrix; uniform mat4 modelMatrix;').replace('void main(){', `void main(){
+ gl_FragDepth=gl_FragCoord.z;
+ float hN=dot(vW,pow_.xyz)-pow_.w+fala*wys*.035*(sin(dot(vW,vec3(38.,0.,21.))/wys*.36+tm*11.)+sin(dot(vW,vec3(-17.,0.,33.))/wys*.36-tm*8.)); if(hN>0.) discard;
+ if(vW.y<woda){ vec3 q=mix(cameraPosition,vW,(woda-cameraPosition.y)/(vW.y-cameraPosition.y)), l=(inverse(modelMatrix)*vec4(q,1.)).xyz; if(all(greaterThan(l,bLo)) && all(lessThan(l,bHi))){ vec4 c=projectionMatrix*viewMatrix*vec4(q,1.); gl_FragDepth=c.z/c.w*.5+.5; } }`)
+  .replace('gl_FragColor=vec4(o', `if(!gl_FrontFacing) o=al*(lite(vW,pow_.xyz)*1.7+.2); else { float g=-hN/wys; o=al*(dot(lite(vW,n),vec3(.13))+lite(vW,pow_.xyz)*.3+.2)*mix(1.25,.6,floor(clamp(g*1.6,0.,1.)*5.)/5.); if(g<.022) o=al*1.7*(lite(vW,pow_.xyz)*.8+.3); }
+ gl_FragColor=vec4(o`);   // przód: barwa płynu z głębokością, ściany prawie bez różnic jasności, żeby nie było kantów
 function naPlyn(root) {
   const M = []; root.traverse(m => { if (m.isMesh) M.push(m); }); const n = m => m.geometry.attributes.position.count, wys = m => { m.geometry.computeBoundingBox(); return m.geometry.boundingBox.getSize(V(0, 0, 0)); };
   M.sort((a, b) => n(b) - n(a)); const [w, z] = [M[0], M[1]].sort((a, b) => wys(a).length() - wys(b).length());   // dwie duże bryły: mniejsza to wnętrze, większa to szkło
   const et = M.slice(2).sort((a, b) => wys(b).length() - wys(a).length()); et.slice(1).forEach(m => { m.visible = false; });   // etykieta zostaje; jej kopia z wnętrza i dwa krążki w szyjce znikają
   z.material = z.material.clone(); z.material.uniforms.alpha.value = .5; z.userData.a = .5;
-  const m = w.material = mk(null, { tint: 0x4a0a18, emis: 0x050001, side: THREE.DoubleSide }); m.fragmentShader = NFS; Object.assign(m.uniforms, { pow_: { value: new THREE.Vector4(0, 1, 0, 0) }, fala: { value: 0 }, wys: { value: .36 } }); w.userData.plyn = 1;
-  const g = w.geometry.index ? w.geometry.toNonIndexed() : w.geometry; let sd = 11; DRINK = napoj(wnetrze(g.attributes.position.array, 420, () => (sd = (sd * 16807) % 2147483647) / 2147483647), .56); DRINKW = napoj(DRINK.P, .56);
+  const m = w.material = mk(null, { tint: 0x360512, emis: 0x030001, side: THREE.DoubleSide }); m.fragmentShader = NFS; Object.assign(m.uniforms, { pow_: { value: new THREE.Vector4(0, 1, 0, 0) }, fala: { value: 0 }, wys: { value: .36 }, woda: WODA, bLo: { value: V(0, 0, 0) }, bHi: { value: V(0, 0, 0) } }); w.userData.plyn = 1;
+  const troj = o => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; return [...g.attributes.position.array]; }, SZ = [...troj(z), ...troj(et[0])];
+  z.geometry.computeBoundingBox(); const bb = z.geometry.boundingBox, gora = bb.max.y - .4, B = wnetrzeSzkla(SZ, .045, gora), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.V, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(B.V.length / 3 * 2), 2)); g.setIndex(B.I); g.computeVertexNormals(); w.geometry = g; g.computeBoundingBox(); m.uniforms.bLo.value.copy(g.boundingBox.min).addScalar(-.05); m.uniforms.bHi.value.copy(g.boundingBox.max).addScalar(.05);
+  const kor = new THREE.Mesh(new THREE.CylinderGeometry(.275, .235, .5, 10), mk(null, { tint: 0x8a6440, emis: 0x050301 })); z.add(kor); kor.position.set((bb.min.x + bb.max.x) / 2, gora + .26, (bb.min.z + bb.max.z) / 2);   // korek: do góry dnem wino nie ma prawa się wylać
+  let sd = 11; DRINK = napoj(wnetrze(g.toNonIndexed().attributes.position.array, 420, () => (sd = (sd * 16807) % 2147483647) / 2147483647), .56); DRINKW = napoj(DRINK.P, .56);
 }
 function plynLive(root, dt, N = DRINK) { root.traverse(m => { if (!m.userData.plyn) return; m.updateWorldMatrix(true, false); m.matrixWorld.decompose(_gv, _gq, _gs); krokNapoju(N, [_gq.x, _gq.y, _gq.z, _gq.w], m.matrixWorld.elements, dt);
   const u = m.material.uniforms; u.pow_.value.set(...N.n, N.d); u.fala.value = STILL ? 0 : N.E; u.wys.value = _gs.y * 3.3; }); }
@@ -1345,9 +1353,10 @@ const ZONES = PORT ? {
   office: { p: V(-3.3, 1.45, -4.85), c: V(-6.7, .95, -4.85) }, tech: { p: V(-2.0, 1.45, -9.9), c: V(-5.0, .95, -10.6) }, screen: { p: V(2.2, 1.3, -3.4), c: V(3.2, 1.2, -6.9) } } : {
   office: { p: V(-3.25, 1.5, -4.6), c: V(-6.7, .95, -4.95) }, tech: { p: V(-1.2, 1.5, -10.6), c: V(-5.0, .8, -11.15) }, screen: { p: V(1.7, 1.4, -3.3), c: V(3.05, 1.05, -6.9) } };
 window.S = null; const S = { zone: null, prev: null, zt: -99, insp: null, it: -99, iout: -99, hov: null, ht: -99, rx: 0, ry: 0, drag: false, ptrY: -1 };
-// oglądany przedmiot: palec albo mysz przesuwa cel (tx, ty), a przedmiot dogania go miękko, z ograniczoną prędkością, więc nie da się nim szarpnąć na drugą stronę. z: zbliżenie (zb: kółko i palce, trz: przytrzymanie)
+// oglądany przedmiot: palec albo mysz przesuwa cel (tx, ty), a przedmiot dogania go miękko, z ograniczoną prędkością, więc nie da się nim szarpnąć na drugą stronę. z: przybliżenie, zb: jego cel (kółko, dwuklik, dwa palce, + i −), trz: przedmiot trzymany
+// (samo trzymanie nic nie przybliża, żeby dało się swobodnie obracać: decyzja autora)
 const OB = { x: 0, y: 0, tx: 0, ty: 0, vy: 0, vx: 0, z: 1, zb: 1, trz: 0, sam: 0, ost: -99, t: null }, OBV = 2.3, OBL = 1.15, ZMAX = 1.65;
-window.S = S; const _o = new THREE.Object3D();
+window.S = S; window.__OB = OB; const _o = new THREE.Object3D();
 function poseOf(z, t) { if (!z) { const dz = camAt(t); return { p: cam.position.clone(), q: cam.quaternion.clone(), dz }; }
   const Z = ZONES[z]; _o.position.copy(Z.p); _o.lookAt(Z.c); const q = _o.quaternion.clone(); _o.quaternion.identity(); _o.position.copy(Z.p); _o.up.set(0, 1, 0);
   const m = new THREE.Matrix4().lookAt(Z.p, Z.c, V(0, 1, 0)); return { p: Z.p.clone(), q: new THREE.Quaternion().setFromRotationMatrix(m), dz: 0 }; }
@@ -1355,15 +1364,15 @@ const allowed = it => !S.insp && (S.zone ? it.zone === S.zone : it.zone === 'mid
 window.hover = (id, t) => { if (S.hov !== id) { S.hov = id; S.ht = t; } };
 window.zoomTo = (z, t) => { if (OTO && z !== S.zone) OTO.strefa(z); S.prev = S.zone; S.zone = z; S.zt = t; S.hov = null; };
 window.inspect = (id, t) => { const it = ITEMS.find(i => i.id === id); if (!it) return; S.insp = it; S.it = t; S.hov = null; Object.assign(OB, { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, z: 1, zb: 1, trz: 0, sam: 0, ost: t, t: null }); openInsp(it, t); if (OTO) OTO.przedmiot(id); };
-window.back = t => { if (S.insp) { S.iout = t; S.insp = null; OB.trz = 0; if (OTO) OTO.odloz(); return; } if (S.zone) zoomTo(null, t); };
+window.back = t => { if (S.insp) { S.iout = t; S.insp = null; OB.trz = 0; OB.zb = 1; if (OTO) OTO.odloz(); return; } if (S.zone) zoomTo(null, t); };
 window.ptrY = y => { S.ptrY = y; };
 window.drag = (dx, dy) => { OB.ty = cl(OB.ty + dx, OB.y - OBL, OB.y + OBL); OB.tx = cl(OB.tx + dy, -.85, .85); };   // w radianach
 window.zblizO = k => { OB.zb = cl(OB.zb * k, 1, ZMAX); };
 function obStep(t) {   // 25 kl./s; dojazd wykładniczy z ograniczeniem prędkości i przyspieszenia, bez skoku przy chwyceniu i puszczeniu
   const dt = OB.t === null ? 0 : cl(t - OB.t, 0, .1); OB.t = t; if (!dt) return; const jedz = (v, c, x, V) => { const w = cl((c - x) * 6.5, -V, V); return v + cl(w - v, -14 * dt, 14 * dt); };
-  if (S.drag) { OB.sam = 0; OB.ost = t; } else if (!STILL && t - OB.ost > 2.2) OB.sam = Math.min(.24, OB.sam + dt * .12);   // po chwili spokoju sam zaczyna się powoli obracać
+  if (S.drag || OB.trz) { OB.sam = 0; OB.ost = t; } else if (!STILL && t - OB.ost > 2.2) OB.sam = Math.min(.24, OB.sam + dt * .12);   // po chwili spokoju sam zaczyna się powoli obracać
   OB.ty += OB.sam * dt; OB.vy = jedz(OB.vy, OB.ty, OB.y, OBV); OB.vx = jedz(OB.vx, OB.tx, OB.x, OBV * .7); OB.y += OB.vy * dt; OB.x += OB.vx * dt;
-  const c = cl(Math.max(OB.zb, OB.trz ? ZMAX : 1), 1, ZMAX), z0 = OB.z; OB.z += (c - OB.z) * (1 - Math.exp(-dt * (c > OB.z ? 2.1 : 3.2))); if (Math.abs(c - OB.z) < .002) OB.z = c; if (OTO) OTO.zblizenie((OB.z - z0) / dt);
+  const c = OB.zb, z0 = OB.z; OB.z += (c - OB.z) * (1 - Math.exp(-dt * 6.5)); if (Math.abs(c - OB.z) < .002) OB.z = c; if (OTO) OTO.zblizenie((OB.z - z0) / dt);
 }
 
 // ================= oglądanie przedmiotu: osobna scena z własnym światłem, obrót przeciąganiem =================
@@ -1373,12 +1382,12 @@ const IL = { qn: { value: 4 }, qp: { value: Array.from({ length: NL }, () => new
 let IOBJ = null, IPIV = new THREE.Group(); isc.add(IPIV); IPIV.position.y = PORT ? .06 : .1;   // nad opisem
 const ICAP = document.getElementById('cap');
 const INSPX = { folder: .9, drugs: .3 }, INSPY = { bottle: Math.PI / 2 };   // przedmioty leżące płasko: pochyl ku widzowi
-const opisO = () => { const e = LANG === 'en', T = S.touch; ICAP.querySelector('.ob').textContent = e ? (T ? 'drag: turn · pinch: closer' : 'drag: turn · hold: closer') : (T ? 'przesuń: obrót · rozsuń palce: bliżej' : 'przesuń: obrót · przytrzymaj: bliżej'); };
+const opisO = () => { const e = LANG === 'en', T = S.touch; ICAP.querySelector('.ob').textContent = e ? (T ? 'drag: turn · pinch: zoom' : 'drag: turn · wheel: zoom') : (T ? 'przesuń: obrót · rozsuń palce: bliżej' : 'przeciągnij: obrót · kółko: przybliżenie'); };
 function openInsp(it, t) {
   if (IOBJ) IPIV.remove(IOBJ);
   const src = it.obj; src.updateMatrixWorld(true); const c = src.clone(true); const wp = V(0, 0, 0), wq = new THREE.Quaternion(), ws = V(1, 1, 1); src.matrixWorld.decompose(wp, wq, ws);
   c.position.set(0, 0, 0); c.quaternion.copy(cam.quaternion.clone().invert().multiply(wq)); c.scale.copy(ws); if (INSPX[it.id]) c.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), INSPX[it.id])); if (INSPY[it.id]) c.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), INSPY[it.id]));
-  c.traverse(m => { if (!m.isMesh) return; const mm = m.material.clone(); Object.assign(mm.uniforms, IL); mm.uniforms.alpha = { value: 0 }; mm.uniforms.uSnap = U.uSnap; mm.uniforms.tm = U.tm; m.material = mm; });
+  c.traverse(m => { if (!m.isMesh) return; const mm = m.material.clone(); Object.assign(mm.uniforms, IL); if (mm.uniforms.woda) mm.uniforms.woda = { value: -99 }; mm.uniforms.alpha = { value: 0 }; mm.uniforms.uSnap = U.uSnap; mm.uniforms.tm = U.tm; m.material = mm; });
   const H0 = new THREE.Group(); H0.add(c); const bb = new THREE.Box3().setFromObject(H0), sz = bb.getSize(V(0, 0, 0)), ce = bb.getCenter(V(0, 0, 0));
   // telefon: obracany przedmiot ma się zmieścić w wąskim kadrze
   const f = PORT ? Math.min(.95 / sz.y, .72 / Math.hypot(sz.x, sz.z)) : .95 / Math.max(sz.x, sz.y, sz.z * .8); c.position.sub(ce).multiplyScalar(1); H0.scale.setScalar(f); c.position.copy(ce).multiplyScalar(-1);
@@ -1552,7 +1561,7 @@ window.view = function (t) {
   FLOAT.forEach(f => { const x = f.x + Math.sin(t * .09 * f.sp * 3 + f.ph) * f.r * .35, z = f.z + Math.sin(t * .06 + f.ph) * .22; f.o.position.set(x, WL + wave(x, z, t) + Math.sin(t * 1.1 + f.ph) * .012, z);
     const gx = (wave(x + .05, z, t) - wave(x - .05, z, t)) * 10, gz = (wave(x, z + .05, t) - wave(x, z - .05, t)) * 10;
     f.o.rotation.set(gz * 1.4, f.ph + t * .045 * (f.ph > 2 ? -1 : 1) + Math.sin(t * .3 + f.ph) * .2, -gx * 1.4); });
-  if (FLOAT[0]) { plynLive(FLOAT[0].o, cl(t - plynT, 0, .05), DRINKW); plynT = t; }   // napój w dryfującej butelce kołysze się razem z nią
+  if (FLOAT[0]) { plynLive(FLOAT[0].o, cl(t - plynT, 0, .05), DRINKW); plynT = t; const q = FLOAT[0].o.position; WODA.value = WL + wave(q.x, q.z, t) + .008; }   // napój w dryfującej butelce kołysze się razem z nią
   // chmara szczurów: raz przy przebudzeniu, potem co ok. 50 s; biegną półkami i wpław w stronę widza i znikają pod podestem
   const sw = [SWARM0, ...(isFinite(ACT) ? [ACT + 21, ACT + 68, ACT + 117, ACT + 164] : [])].filter(s => t >= s && t < s + 11).pop();
   const sSide = sw === undefined ? 1 : (fh(Math.floor(sw * 10), 9, 3) < .5 ? -1 : 1);   // każda chmara biegnie jedną, losową półką
@@ -1574,7 +1583,7 @@ window.view = function (t) {
   ICAP.style.opacity = S.insp ? Math.floor(seg(t, S.it + .35, S.it + .9) * 5) / 5 : 0;
   if (kis > 0 && IOBJ) {
     ovm.material.uniforms.k.value = kis * .97; r.autoClear = false; r.render(ovs, pcam);
-    if (S.insp) obStep(t); IPIV.rotation.set(OB.x + (STILL ? 0 : Math.sin(t * .5) * .05), OB.y, 0); IPIV.scale.setScalar(OB.z);
+    if (S.insp) obStep(t); else OB.z += (1 - OB.z) * .2; IPIV.rotation.set(OB.x + (STILL ? 0 : Math.sin(t * .5) * .05), OB.y, 0); IPIV.scale.setScalar(OB.z);
     IOBJ.traverse(m => { if (m.isMesh) m.material.uniforms.alpha.value = kis * (m.userData.a ?? 1); });
     if (S.insp && S.insp.id === 'projector') IOBJ.traverse(m => { if (m.userData.reel) m.rotation.z = REELS[m.userData.reel - 1].rotation.z; });
     if (S.insp && S.insp.id === 'bottle') { IPIV.rotation.z = STILL ? 0 : Math.sin((t - S.it) * .8) * .16; IPIV.updateMatrixWorld(true); plynLive(IOBJ, cl(t - (S.pt ?? t), 0, .05)); }
@@ -1593,7 +1602,7 @@ window.view = function (t) {
 };
 await loadAll(); build(); await Promise.all(WAIT); concepts();
 window.shot = () => cv.toDataURL();
-window.__IO = () => IOBJ; window.__IL = IL; window.__I = ITEMS; window.__T = THREE; window.__B = () => beamS; window.__SC = sc;
+window.__IO = () => IOBJ; window.__icam = icam; window.__IL = IL; window.__I = ITEMS; window.__T = THREE; window.__B = () => beamS; window.__SC = sc;
 window.__me = () => ME; window.__info = () => ({ glos: GLOS && GLOS.stan(), muz: MUZ && MUZ.stan(), oto: OTO && OTO.stan(), ob: { ...OB }, items: ITEMS.map(i => { const b = new THREE.Box3().setFromObject(i.obj), c = b.getCenter(V(0, 0, 0)).project(cam); return [i.id, i.zone, +((c.x + 1) / 2 * W).toFixed(0), +((1 - c.y) / 2 * H).toFixed(0)]; }), mask: MASKSCR, S: { zone: S.zone, insp: S.insp && S.insp.id, hov: S.hov }, spj: { id: SPJ.id, k: SPJ.k, look: SPJ.look } });
 // ===== sterowanie na żywo: najechanie, klik, dotyk (najpierw wyróżnienie, drugie dotknięcie otwiera), powrót dolnym pasem albo Esc =====
 const NOPICK = new Set(); let PICKS = null;
@@ -1625,18 +1634,21 @@ if (LIVE) {
   let look = 0, zlook = 0, pan = null, vel = 0; const HF = () => 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * W / H), LIM = [-.55, .95], ZLIM = .6;
   const turn = d => { if (S.insp) return; if (S.zone) zlook = cl(zlook + d, -ZLIM, ZLIM); else look = cl(look + d, LIM[0], LIM[1]); };
   const near = (x, y, RS = [7, 14, 21]) => { let id = pick(x, y); for (const R of RS) { if (id) break; for (let k = 0; k < 8 && !id; k++) { const a = k * Math.PI / 4; id = pick(x + Math.cos(a) * R, y + Math.sin(a) * R); } } return id; };   // palec jest gruby: szukamy też dookoła
-  const act = (id, t) => { if (!id) return; if (ZONES[id]) zoomTo(id, t); else inspect(id, t); };
+  const act = (id, t) => { if (!id) return; klik = null; if (ZONES[id]) zoomTo(id, t); else inspect(id, t); };
   // w ciemności maska świeci tym mocniej, im bliżej niej jest kursor albo przytrzymany palec (liczone co klatkę, bo widok obraca się za kursorem)
   let mp = null; const maskNear = () => { if (isFinite(ACT) || !MASKSCR) return; const R = MASKSCR[2] * 1.4, far = Math.max(150, W * .42); hoverMask(mp ? Math.pow(1 - cl((Math.hypot(mp[0] - MASKSCR[0], mp[1] - MASKSCR[1]) - R) / far), 1.8) : 0, now()); };
   let KBH = false;   // cel wybrany z klawiatury, do ruchu myszą
   cv.addEventListener('pointerleave', e => { mp = null; if (e.pointerType !== 'touch' && !KBH) hover(null, now()); });   // mysz poza obrazem: wyróżnienie i spojrzenie gasną (wybór z klawiatury zostaje: przyciski strony, które po przebudzeniu znów są czynne, też wywołują pointerleave)
   for (const n of ['pointermove', 'pointerdown']) cv.addEventListener(n, e => { LOOKAT = pos(e); }); for (const n of ['pointerleave', 'pointerup']) cv.addEventListener(n, e => { if (n === 'pointerleave' || e.pointerType === 'touch') LOOKAT = null; });   // maska w rogu patrzy na kursor albo na palec
-  // oglądany przedmiot: przeciąganie obraca, przytrzymanie przybliża (do puszczenia), dwa palce i kółko też przybliżają
-  const palce = new Map(), rozstaw = () => { const [a, b] = [...palce.values()]; return Math.max(8, Math.hypot(a[0] - b[0], a[1] - b[1])); }; let szcz = 0, trzId = 0, trzB = false;
-  const pusc = e => { palce.delete(e.pointerId); szcz = palce.size > 1 ? rozstaw() : 0; clearTimeout(trzId); OB.trz = 0; };
-  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(n, e => { trzB = !!OB.trz || palce.size > 1; pusc(e); if (n === 'pointerleave' && S.insp) { dn = null; S.drag = false; } });
-  cv.addEventListener('pointerdown', e => { if (!S.insp) return; palce.set(e.pointerId, pos(e)); try { cv.setPointerCapture(e.pointerId); } catch (err) {} clearTimeout(trzId); if (palce.size > 1) { szcz = rozstaw(); OB.trz = 0; return; } if (pos(e)[1] / H <= .86) trzId = setTimeout(() => { if (S.insp && palce.size === 1) OB.trz = 1; }, 260); });
-  cv.addEventListener('wheel', e => { if (!S.insp) return; e.preventDefault(); zblizO(Math.exp(-cl(e.deltaY, -120, 120) * .0016)); }, { passive: false });
+  // oglądany przedmiot: trzymanie i przeciąganie tylko obraca; przybliża kółko (i szczypanie na gładziku), dwuklik albo dwa palce
+  const palce = new Map(), rozstaw = () => { const [a, b] = [...palce.values()]; return Math.max(8, Math.hypot(a[0] - b[0], a[1] - b[1])); }; let szcz = 0, trzB = false, klik = null;
+  const pusc = e => { palce.delete(e.pointerId); szcz = palce.size > 1 ? rozstaw() : 0; OB.trz = palce.size ? 1 : 0; };
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(n, e => { trzB = palce.size > 1; pusc(e); if (n === 'pointerleave' && S.insp) { dn = null; S.drag = false; } });
+  cv.addEventListener('pointerdown', e => { if (!S.insp) return; palce.set(e.pointerId, pos(e)); try { cv.setPointerCapture(e.pointerId); } catch (err) {} OB.trz = 1; if (palce.size > 1) szcz = rozstaw(); });
+  // kółko: deltaMode bywa w wierszach albo stronach, gładzik wysyła wiele drobnych kroków, a szczypanie na nim to kółko z ctrlKey (małe wartości). Gdy oglądamy przedmiot, kółko nie robi nic innego (nie przewija i nie powiększa strony)
+  addEventListener('wheel', e => { if (!S.insp) return; e.preventDefault(); const d = cl(e.deltaY * [1, 33, 400][e.deltaMode], -120, 120); if (Math.abs(d) < Math.abs(e.deltaX)) return; OB.ost = now(); zblizO(Math.exp(-d * (e.ctrlKey ? .01 : .0016))); }, { passive: false });
+  { let g = 1; addEventListener('gesturestart', e => { if (S.insp) { e.preventDefault(); g = 1; } }); addEventListener('gesturechange', e => { if (!S.insp) return; e.preventDefault(); if (!palce.size) zblizO(e.scale / g); g = e.scale; }); }   // Safari: szczypanie na gładziku ma własne zdarzenia
+  const dwuklik = (x, y, t) => { const d = klik && t - klik[2] < .4 && Math.hypot(x - klik[0], y - klik[1]) < 14; klik = d ? null : [x, y, t]; if (d) { OB.zb = OB.zb > 1.2 ? 1 : ZMAX; OB.ost = t; } return d; };
   cv.addEventListener('pointermove', e => { const [x, y] = pos(e), T = e.pointerType === 'touch'; S.touch = T; KBH = false; if (T && mp) mp = [x, y]; if (!T) { lx = (e.clientX / innerWidth - .5) * 2; ptrY(y / H); }
     if (T && pan && !S.insp) { const dx = x - pan.x; if (!pan.on && Math.hypot(x - pan.x0, y - pan.y0) > 9) pan.on = true; if (pan.on) { const d = dx / W * HF() * 1.15; turn(d); vel = vel * .5 + d / Math.max(.008, (e.timeStamp - pan.t) / 1000) * .5; } pan.x = x; pan.t = e.timeStamp; return; }
     if (S.insp && palce.has(e.pointerId)) { palce.set(e.pointerId, [x, y]); if (palce.size > 1) { const d = rozstaw(); if (szcz) zblizO(d / szcz); szcz = d; S.drag = true; return; } }   // dwa palce: przybliżanie
@@ -1649,7 +1661,7 @@ if (LIVE) {
     if (!isFinite(ACT)) { const on = MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < Math.max(T ? 34 : 0, MASKSCR[2] * 1.8); isk.hit(x, y, on ? 'hit' : 'miss'); if (on) { activate(t); setTimeout(oko, 170); } return; }
     if (!awake(t)) { isk.hit(x, y, 'miss'); return; }                              // w trakcie przebudzenia nic jeszcze nie jest klikalne
     if ((S.zone || S.insp) && y / H > .86) { isk.hit(x, y); back(t); return; }
-    if (S.insp) { isk.hit(x, y, 'miss'); return; }
+    if (S.insp) { isk.hit(x, y, dwuklik(x, y, t) ? 'hit' : 'miss'); return; }
     const id = T ? near(x, y) : S.hov || near(x, y, [4]); isk.hit(x, y, id ? 'hit' : 'miss'); if (!T) { act(id, t); return; }
     hover(id, t); if (id) setTimeout(() => { if (S.hov === id && !S.insp) act(id, now()); }, 260); });
   // klawiatura: Enter budzi maskę, Tab i strzałki wybierają cel (strefy, potem przedmioty w strefie), Enter otwiera, Esc wraca, strzałki obracają oglądany przedmiot

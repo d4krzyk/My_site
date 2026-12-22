@@ -98,3 +98,26 @@ export function wnetrze(P, ile, los) {
     for (let i = 0; i < P.length; i += 9) { const ax = P[i] - x, az = P[i + 2] - z, bx = P[i + 3] - x, bz = P[i + 5] - z, cx = P[i + 6] - x, cz = P[i + 8] - z, u = bx * cz - cx * bz, v = cx * az - ax * cz, w = ax * bz - bx * az;
       if ((u < 0 || v < 0 || w < 0) && (u > 0 || v > 0 || w > 0)) continue; const s = u + v + w; if (Math.abs(s) < 1e-9) continue; if ((u * P[i + 1] + v * P[i + 4] + w * P[i + 7]) / s < y) c++; }
     if (c & 1) o.push([x, y, z]); } return o; }
+/* Bryła napoju z przekrojów szkła: na każdej wysokości najdalsze przecięcie poziomego promienia od osi (szkło razem z etykietami, które zatykają jego okna), odsunięte do środka o grubość
+   ścianki. Zawsze zamknięta, bo cały wygląd napoju na tym stoi: tylna ściana widoczna pod powierzchnią to jego lustro, więc dziura w bryle wygląda jak pusta butelka.
+   P: trójkąty szkła (po dziewięć liczb), gr: grubość, gora: wysokość korka. Zwraca wierzchołki i indeksy trójkątów. */
+export function wnetrzeSzkla(P, gr, gora) {
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i]); hi[i % 3] = Math.max(hi[i % 3], P[i]); }
+  const cx = (lo[0] + hi[0]) / 2, cz = (lo[2] + hi[2]) / 2, D = hi[0] - lo[0] + hi[2] - lo[2];
+  // przekrój na wysokości y: odcinki, a potem promień w kierunku a
+  const ciecie = y => { const o = []; for (let i = 0; i < P.length; i += 9) { const q = []; for (let k = 0; k < 3; k++) { const a = i + k * 3, b = i + (k + 1) % 3 * 3, h = P[a + 1] - y, g = P[b + 1] - y; if ((h < 0) !== (g < 0)) { const t = h / (h - g); q.push(P[a] + (P[b] - P[a]) * t - cx, P[a + 2] + (P[b + 2] - P[a + 2]) * t - cz); } } if (q.length === 4) o.push(q); } return o; };
+  const promien = (C, a) => { const c = Math.cos(a), s = Math.sin(a); let r = 0; for (const [x, z, X, Z] of C) { const u = c * z - s * x, w = c * Z - s * X; if ((u < 0) === (w < 0)) continue; const t = u / (u - w), d = c * (x + (X - x) * t) + s * (z + (Z - z) * t); if (d > r) r = d; } return r; };
+  // kierunki: narożniki przekroju brzuśca i co 22,5° między nimi (szyjka jest okrągła)
+  const e = 1e-3, brz = ciecie(lo[1] + (hi[1] - lo[1]) * .3), R = Array.from({ length: 360 }, (_, i) => { const a = (i + .5) * Math.PI / 180, r = promien(brz, a); return [Math.cos(a) * r, Math.sin(a) * r]; }), K = [];
+  for (let i = 0; i < 360; i++) { const [a, b, c] = [R[(i + 357) % 360], R[i], R[(i + 3) % 360]], u = Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])); if (Math.abs(u) > .3 && (!K.length || (i + .5) * Math.PI / 180 - K[K.length - 1] > .1)) K.push((i + .5) * Math.PI / 180 + .02); }
+  const kat = [...K]; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; if (K.every(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) > .14)) kat.push(a); } kat.sort((a, b) => a - b); const N = kat.length;
+  // poziomy: wysokości wierzchołków szkła (łuki dna i ramion), bez ciasnych powtórzeń, przesunięte do środka
+  const dno = lo[1] + gr, Y = [dno], W = [...new Set(Array.from({ length: P.length / 3 }, (_, i) => +P[i * 3 + 1].toFixed(2)))].sort((a, b) => a - b), dodaj = v => { if (v - Y[Y.length - 1] > gr * .6 && gora - v > gr * .6) Y.push(v); };
+  W.forEach((y, i) => { if (y < (lo[1] + hi[1]) / 2) dodaj(y + gr); else { dodaj(y - gr); if (W[i + 1] - y > gr * 6) dodaj(y); } });   // drugi poziom u nasady szyjki, inaczej ramiona wystawałyby z niej klinem
+  Y.push(gora);
+  const V = [], I = []; Y.forEach(y => { const C = [Math.max(lo[1] + e, y - gr), y, Math.min(hi[1] - e, y + gr)].map(ciecie), pas = kat.map(a => { const r = Math.min(...C.map(c => promien(c, a) || D)); return [r * Math.cos(a), r * Math.sin(a)]; });
+    const hx = Math.max(...pas.map(p => Math.abs(p[0]))), hz = Math.max(...pas.map(p => Math.abs(p[1]))); pas.forEach(([x, z]) => V.push(cx + x * (1 - gr / hx), y, cz + z * (1 - gr / hz))); });
+  for (let j = 0; j + 1 < Y.length; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; I.push(a, a + N, b, b, a + N, b + N); }
+  const d = V.length / 3; V.push(cx, dno, cz, cx, gora, cz); const T = (Y.length - 1) * N; for (let i = 0; i < N; i++) { I.push(d, i, (i + 1) % N); I.push(d + 1, T + (i + 1) % N, T + i); }
+  return { V, I };
+}
