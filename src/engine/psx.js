@@ -1,5 +1,6 @@
 // pole wyborów działu Krzyk: modele 3D w potoku PS1 (niska rozdzielczość, drganie wierzchołków, najbliższy piksel)
 // walkman → muzyka, trzy maski → persony, kaseta miniDV (zapada się pod ziemię, potem kamera HC90E) → obraz, telefon → kontakt
+import { graj, najedz } from './krzykglos';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RM, loop, clamp, makeGlyph, drawGlyph } from './core';
@@ -93,8 +94,8 @@ export function initRooms(root, { assets, go }) {
     lights(P);
     // zajętość jest wspólna dla wszystkich kart: dopóki trwa animacja jednej, pozostałe są zablokowane i przygaszone (inaczej animacje nakładają się na siebie)
     const st = { hot: false, h: 0, t0: 0, now: 0, get busy() { return room.busy; }, set busy(v) { setRoomBusy(v); } };
-    btn.addEventListener('pointerenter', () => { st.hot = true; }); btn.addEventListener('pointerleave', () => { st.hot = false; });
-    btn.addEventListener('focus', () => { st.hot = true; }); btn.addEventListener('blur', () => { st.hot = false; });
+    btn.addEventListener('pointerenter', e => { st.hot = true; if (!room.busy && e.pointerType !== 'touch') najedz(kind); }); btn.addEventListener('pointerleave', () => { st.hot = false; });
+    btn.addEventListener('focus', () => { st.hot = true; if (!room.busy && btn.matches(':focus-visible')) najedz(kind); }); btn.addEventListener('blur', () => { st.hot = false; });
     let tick = () => {}, draw = P.render, click = () => go(kind);
     btn.addEventListener('click', () => { if (room.busy) return; btn.classList.add('chosen'); click(); if (!room.busy) btn.classList.remove('chosen'); });
 
@@ -137,7 +138,7 @@ export function initRooms(root, { assets, go }) {
         const lift = -new THREE.Box3().setFromObject(o).min.y; o.position.y += lift;
         P.cam.position.set(0, .62, 2.25); P.cam.lookAt(0, .32, 0);
         let sink = false;
-        const p0 = [0, 0]; click = () => { st.busy = true; sink = true; st.t0 = st.now; p0[0] = tp.position.y; p0[1] = tp.rotation.z; };   // p0: skąd rusza (kaseta unosi się i kołysze), żeby nie przeskoczyła
+        const p0 = [0, 0]; click = () => { st.busy = true; sink = true; if (!RM) graj('kaseta'); st.t0 = st.now; p0[0] = tp.position.y; p0[1] = tp.rotation.z; };   // p0: skąd rusza (kaseta unosi się i kołysze), żeby nie przeskoczyła
         tick = (t) => {
           if (!sink) { tp.rotation.set(0, Math.sin(t / 1700) * (.35 + .25 * st.h), Math.sin(t / 2300) * .04); tp.position.set(0, Math.sin(t / 900) * .02 + .05 * st.h, 0); hole.scale.setScalar(.001); return; }
           const e = t - st.t0, k = clamp(e / (RM ? 1 : 1500), 0, 1), dn = k < .18 ? k / .18 * .05 : .05 + Math.pow((k - .18) / .82, 1.7) * 1.1;
@@ -230,7 +231,7 @@ function personaPortal(K, pickCv, src, arrive, done, shown) {
   const zPozy = g => ms.forEach((m, i) => { const l = wezly(m); poza[i].n.forEach((q, j) => { const n = l[j]; if (!n) return; n.position.lerpVectors(q.p, n.position, g); n.quaternion.copy(q.q.clone().slerp(n.quaternion, g)); n.scale.lerpVectors(q.s, n.scale, g); }); });
   let finished = false, jumped = false, t0 = null;
   const end = () => { if (finished) return; finished = true; ov.remove(); P.r.dispose(); ppBusy = false; done(); };
-  loop(cv, 30, (t, d) => { if (finished) return; if (t0 === null) { t0 = t; poza = src.map(m => ({ hot: m.amb.intensity, n: wezly(m).map(n => ({ p: n.position.clone(), q: n.quaternion.clone(), s: n.scale.clone() })) })); } const first = t === t0, e = t - t0;
+  loop(cv, 30, (t, d) => { if (finished) return; if (t0 === null) { t0 = t; graj('portal'); poza = src.map(m => ({ hot: m.amb.intensity, n: wezly(m).map(n => ({ p: n.position.clone(), q: n.quaternion.clone(), s: n.scale.clone() })) })); } const first = t === t0, e = t - t0;
     x.clearRect(0, 0, W, H);
     const g = ease(seg(e, 0, 700)), toV = ease(seg(e, 1500, 1900)), burnt = seg(e, 2150, 2500), rot = e / 4000;
     // krąg: maski krążą do 1,5 s, potem każda idzie do najbliższego wolnego wierzchołka pentaklu najkrótszym łukiem
@@ -289,7 +290,9 @@ let fading = false;
 function fadeTo(href) {
   if (fading) return; fading = true;
   try { history.replaceState(null, '', '#k-persony'); } catch (e) {}           // powrót (albo odświeżenie) wraca na ekran wyboru
+  dispatchEvent(new CustomEvent('krzyk-persona-wybor'));                       // niebo milknie razem z obrazem
   if (RM) { location.href = href; return; }
+  graj('wybor');
   const ov = document.createElement('div'); ov.className = 'kp-fade'; ov.setAttribute('aria-hidden', 'true'); document.body.appendChild(ov);
   let k = 0; const id = setInterval(() => { ov.style.opacity = FADE[k++]; if (k >= FADE.length) { clearInterval(id); setTimeout(() => { location.href = href; }, 300); } }, 100);
 }
@@ -393,7 +396,7 @@ function headphonesOn(assets, K, pickCv, pickObj, arrive, done, shown) {
     // start dokładnie tam, gdzie słuchawki były w karcie: pozycja na ekranie i skala z rozmiaru płótna karty
     const Z = zKafelka(P, K, pickCv, cv, 3), s0 = Z.s0, s1 = 2.6 * Math.min(1, innerWidth / innerHeight); let R0 = null, start = null;
     let t0 = null;
-    loop(cv, 30, t => { if (finished) return; if (t0 === null) { t0 = t; R0 = pickObj.rotation.clone(); start = pc.clone().applyEuler(R0).add(pickObj.position).multiplyScalar(s0).add(Z.p0); } const first = t === t0, e = t - t0;
+    loop(cv, 30, t => { if (finished) return; if (t0 === null) { t0 = t; graj('sluchawki'); R0 = pickObj.rotation.clone(); start = pc.clone().applyEuler(R0).add(pickObj.position).multiplyScalar(s0).add(Z.p0); } const first = t === t0, e = t - t0;
       const up = easeOut(clamp(e / 450, 0, 1)), put = ease(clamp((e - 380) / 1150, 0, 1));
       T.scale.setScalar(s0 + (s1 - s0) * put);
       T.position.set(start.x * (1 - put), start.y * (1 - put) + up * .5 * s0 * (1 - put) - .06 * put, put * 1.7);
@@ -430,8 +433,9 @@ function hc90e(assets, arrive, done) {
     x.globalAlpha = Math.max(ns, .25); txt('● REC', 6, 4, Math.floor(re / 500) % 2 ? '#ff3030' : '#7a1010'); txt(tc(re), LW - 106, portrait ? 22 : 4, '#d8ffe0');
     x.globalAlpha = ns; if (Math.floor(re / 350) % 2) txt('NIGHTSHOT', 6, LH - 20, '#b6ffc8'); x.globalAlpha = 1; screenT.needsUpdate = true; };
   const screenT = P.tex(lcdC);
-  let finished = false;
-  const end = () => { if (finished) return; finished = true; arrive(); ov.classList.add('out'); setTimeout(() => { ov.remove(); P.r.dispose(); hcBusy = false; done(); }, 450); window.removeEventListener('keydown', key); };
+  let finished = false, ucisz = () => {}, t0 = null, start = 0;
+  const end = () => { if (finished) return; finished = true; if (performance.now() - start < 4900) ucisz(.3);   // pominięcie (Esc, klik)
+    arrive(); ov.classList.add('out'); setTimeout(() => { ov.remove(); P.r.dispose(); hcBusy = false; done(); }, 450); window.removeEventListener('keydown', key); };
   const key = e => { if (e.key === 'Escape') end(); }; window.addEventListener('keydown', key); ov.addEventListener('click', end);
   if (RM) { setTimeout(end, 50); return; }
   loadPSX(P, assets.hc90e).then(cam => {
@@ -441,9 +445,9 @@ function hc90e(assets, arrive, done) {
     scr.position.set(.1925, -.127, .2045); scr.rotation.y = Math.PI; inner.add(scr);
     const glow = new THREE.PointLight(0x5dff8a, 0, 1.4); P.scene.add(glow); P.scene.add(new THREE.AmbientLight(0x6a7088, .05));
     const lcdW = new THREE.Vector3(-.19, -.127, -.203), camA = new THREE.Vector3(.05, .02, 1.9), camB = new THREE.Vector3(-.19, -.127, .14), camC = new THREE.Vector3(-.19, -.127, -.03);
-    const OFF = 2.15; let t0 = null;
+    const OFF = 2.15;
     if (portrait) P.cam.up.set(1, 0, 0);                               // kamera obrócona o 90°: dłuższy bok LCD idzie w pionie
-    loop(cv, 24, (t) => { if (finished) return; if (t0 === null) t0 = t; const e = t - t0;
+    loop(cv, 24, (t) => { if (finished) return; if (t0 === null) { t0 = t; start = performance.now(); ucisz = graj('kamera'); } const e = t - t0;
       const k1 = easeOut(clamp((e - 300) / 1300, 0, 1)), r = 1 - k1;
       g.position.set(r * OFF, -r * .05, 0); g.rotation.set(0, -r * .5, r * .05);
       const k2 = ease(clamp((e - 800) / 2900, 0, 1)), k3 = ease(clamp((e - 3700) / 1300, 0, 1));
@@ -468,8 +472,8 @@ function phoneCall(assets, K, pickCv, pickObj, arrive, done, shown) {
   const tc = document.createElement('canvas'); tc.width = 168; tc.height = 96; const tx = tc.getContext('2d'), T = P.tex(tc);
   const keys = new THREE.PointLight(0x9dff7a, 0, 1.2); P.scene.add(keys);
   const Z = zKafelka(P, K, pickCv, cv, dv, phonePort() ? 70 : 75), s0 = Z.s0, p0 = Z.p0.clone(), R0 = new THREE.Euler();
-  let finished = false, jumped = false, shownCb = false, t0 = null, o = null, scr = null;
-  const end = () => { if (finished) return; finished = true; if (!jumped) arrive(); ov.remove(); P.r.dispose(); removeEventListener('keydown', key); phBusy = false; done(); };
+  let finished = false, jumped = false, shownCb = false, t0 = null, o = null, scr = null, ucisz = () => {};
+  const end = () => { if (finished) return; finished = true; if (!jumped) { ucisz(.3); arrive(); } ov.remove(); P.r.dispose(); removeEventListener('keydown', key); phBusy = false; done(); };
   const key = e => { if (e.key === 'Escape') end(); }; addEventListener('keydown', key); ov.addEventListener('click', end);
   const camT = new THREE.Vector3(), camN = new THREE.Vector3(), corner = new THREE.Vector3(), camA = new THREE.Vector3(0, 0, 3);
   // prostokąt ekranu na stronie (rzut rogów płaszczyzny LCD)
@@ -482,7 +486,7 @@ function phoneCall(assets, K, pickCv, pickObj, arrive, done, shown) {
     scr.position.set(-1.44, 1.015, .01); scr.rotation.set(-Math.PI / 2, Math.PI / 2, 0, 'YXZ'); m.add(scr);
     o = fit(m, 1.1); P.scene.add(o);
   }).catch(end);
-  loop(cv, 30, t => { if (finished || !o) return; if (t0 === null) { t0 = t; R0.copy(pickObj.rotation); p0.addScaledVector(pickObj.position, s0); } const e = t - t0, lt = e - 500;
+  loop(cv, 30, t => { if (finished || !o) return; if (t0 === null) { t0 = t; ucisz = graj('telefon'); R0.copy(pickObj.rotation); p0.addScaledVector(pickObj.position, s0); } const e = t - t0, lt = e - 500;
     const k1 = ease(clamp(e / 1000, 0, 1)), ring = e < 900 ? Math.sin(e / 18) * .1 * (1 - e / 900) : 0;
     o.position.lerpVectors(p0, new THREE.Vector3(0, 0, 0), k1); o.scale.setScalar(s0 + (1 - s0) * k1); o.rotation.set(R0.x * (1 - k1), R0.y * (1 - k1) + ring, R0.z * (1 - k1) + ring * .5); scr.material.opacity = Math.min(1, Math.floor(e / 70) / 4);   // z leżącego na boku podnosi się do pionu
     keys.intensity = e < 1400 ? (.6 + .4 * Math.sin(e / 50)) * 1.2 * Math.min(1, e / 300) : 0; keys.position.set(o.position.x, o.position.y - .25, .5);

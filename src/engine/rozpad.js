@@ -5,6 +5,7 @@
 // z normalnej, przezroczystość w 4 skokach.
 // Dopóki odłamek nie zacznie znikać, w jego miejscu widać prawdziwy kafelek: nakładka przejmuje trójkąty po jednym (kafelek dostaje w tym miejscu dziurę
 // przez clip-path), więc w chwili kliknięcia nic się nie zmienia, a przy powrocie kafelek składa się w prawdziwy bez przeskoku. Czyste 2D (bez WebGL, więc bez nowego kontekstu).
+import { graj } from './krzykglos';
 import { RM, BAYER } from './core';
 
 const FPS = 10, PX = 2, FOC = 760, CELL = 60, WAVE = 760, BACK = .8;
@@ -250,14 +251,14 @@ export function initShatter(root, items) {
     chosen = items.find(b => b.classList.contains('chosen')) || null;
     const list = items.filter(b => b !== chosen); pending = false;
     root.classList.add('k-shatter');
-    build(list, true); phase = 'break'; draw(0);
+    build(list, true); phase = 'break'; draw(0); graj('rozpad');
     run(1, T, () => { phase = 'gone'; if (pending && inView) assemble(); else drop(); });
   }
   function assemble() {
     if (!tiles.length) return finish();
     pending = false; phase = 'back';
     build(tiles.map(t => t.btn));                                                 // nowy zrzut: układ albo język mogły się zmienić
-    run(-1, T * BACK, finish);
+    run(-1, T * BACK, finish); graj('powrot', T * BACK - 1.35);                       // kafelki wskakują na miejsce w 1,35 s próbki
   }
   const reset = () => { tiles.forEach(t => { hide(t.btn, false); clip(t.btn, ''); free(t.btn); }); if (ch) free(ch.btn); };
   function finish() { reset(); tiles = []; ch = null; phase = 'idle'; drop(); root.classList.remove('k-shatter'); }

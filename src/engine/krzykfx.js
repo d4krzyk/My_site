@@ -1,5 +1,6 @@
 // działu Krzyk: pismo jak ze starej maszyny (hasło kolażu, wersy w tle, podpisy), stempel KRZYK wywoływany jak odbitka w ciemni
 import { RM } from './core';
+import { graj, klawisz } from './krzykglos';
 
 const BONE = '#e3d6b4', ICE = '#9dbee2';
 const LYR = ['serce jest w klatce, a umysł wciąż wolny', 'chciałem spokojnie, ale nie dacie żyć', 'Moje życie to sen, proszę obudź mnie',
@@ -19,7 +20,7 @@ function prep(el, seed) {
     if (r() < .06) s.style.setProperty('--dx', ((r() - .5) * .06).toFixed(3) + 'em'); el.appendChild(s); return s; });
 }
 // pisze litera po literze: nierówne tempo, dłuższe pauzy po spacji i przecinku
-export function typeOut(el, { seed = 7, speed = 1, delay = 0 } = {}) {
+export function typeOut(el, { seed = 7, speed = 1, delay = 0, klik = null } = {}) {
   const sp = prep(el, seed); if (RM) { sp.forEach(s => s.classList.add('on')); return Promise.resolve(); }
   const r = rng(seed + 3);
   return new Promise(res => { let i = 0;
@@ -27,7 +28,7 @@ export function typeOut(el, { seed = 7, speed = 1, delay = 0 } = {}) {
       // tekst, który wyjechał z okna w trakcie pisania (szybkie przewijanie), kończy się od razu zamiast doganiać przewijanie
       if (!(i & 3) && el.isConnected) { const q = el.getBoundingClientRect(); if (q.bottom < -80 || q.top > innerHeight + 80) { while (i < sp.length) sp[i++].classList.add('on'); return res(); } }
       const s = sp[i++]; s.classList.add('on', 'hit'); setTimeout(() => s.classList.remove('hit'), 90);
-      const ch = s.textContent; setTimeout(step, ((ch === ' ' ? 110 : /[,.]/.test(ch) ? 230 : 38) + r() * 70) / speed); };
+      const ch = s.textContent; if (klik) klik(ch); setTimeout(step, ((ch === ' ' ? 110 : /[,.]/.test(ch) ? 230 : 38) + r() * 70) / speed); };
     setTimeout(step, delay); });
 }
 
@@ -59,6 +60,8 @@ function thresholds(w, h, frm) {
   }
   return T;
 }
+// dźwięki wejścia tylko wtedy, gdy kolaż naprawdę widać (powrót na ekran person albo do muzyki otwiera stronę niżej)
+const naWejsciu = () => scrollY < innerHeight * .4;
 function assemble(sec, url) {
   const cv = sec.querySelector('.k-asm'); if (!cv) return Promise.resolve();
   if (RM) { cv.remove(); return Promise.resolve(); }
@@ -105,7 +108,7 @@ function assemble(sec, url) {
       }
       x.restore(); };
     const ENDT = Math.max(...P.map(p => p.t0 + p.dur)) + 120; let t0 = null, last = -1, signalled = false;
-    const frame = now => { if (t0 === null) t0 = now; const t = now - t0, st = Math.floor(t / STEP);
+    const frame = now => { if (t0 === null) { t0 = now; if (naWejsciu()) graj('kolaz'); } const t = now - t0, st = Math.floor(t / STEP);
       if (st !== last) { last = st; x.clearRect(0, 0, cv.width, cv.height);
         if (ph) { ground('L'); P.filter(p => p.hf === 'L').forEach(p => piece(p, t)); ground('R'); P.filter(p => p.hf === 'R').forEach(p => piece(p, t)); }
         else { ground('R'); P.forEach(p => piece(p, t)); }
@@ -125,9 +128,9 @@ export function initKrzykFx(sec, opts = {}) {
   (async () => {
     if (opts.pieces) await assemble(sec, opts.pieces);
     if (st) await new Promise(r => { if (st.complete) r(); else st.addEventListener('load', r, { once: true }); });
-    sec.classList.add('dev');
+    sec.classList.add('dev'); if (!RM && naWejsciu()) graj('stempel');
     await (document.fonts ? document.fonts.load('34px "Special Elite K"').catch(() => {}) : 0);
-    for (let i = 0; i < mot.length; i++) await typeOut(mot[i], { seed: 31 + i, delay: i ? 200 : 900 });
+    for (let i = 0; i < mot.length; i++) await typeOut(mot[i], { seed: 31 + i, delay: i ? 200 : 900, klik: ch => { if (naWejsciu()) klawisz(ch); } });
   })();
   // podpisy i nagłówki pisane, gdy wjadą w kadr
   const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target);

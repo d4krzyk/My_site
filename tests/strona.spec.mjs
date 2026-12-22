@@ -467,7 +467,7 @@ test('brama: dźwięki grają tylko przy włączonym dźwięku', async ({ page }
 });
 
 test('dźwięk: plus i minus tylko przy włączonym, głośność zostaje w pamięci', async ({ page }) => {
-  const errs = watch(page); await page.goto('/My_site/maszynologia/');
+  const errs = watch(page); await page.addInitScript(() => localStorage.setItem('krzyk-lang', 'pl')); await page.goto('/My_site/maszynologia/');
   const ik = page.locator('.snd-icon'), v = page.locator('.snd-v'), poziom = () => page.locator('.snd-vol').getAttribute('aria-label');
   await expect(ik).toBeVisible(); await expect(v).toHaveCount(0);
   await ik.click(); await expect(v).toHaveCount(2); expect(await poziom()).toBe('Głośność 5 z 8');
@@ -479,4 +479,44 @@ test('dźwięk: plus i minus tylko przy włączonym, głośność zostaje w pami
   await v.nth(0).click(); expect(await page.evaluate(() => localStorage.getItem('krzyk-vol'))).toBe('7');
   await page.reload(); await expect(v).toHaveCount(2); expect(await poziom()).toBe('Głośność 7 z 8');
   await ik.click(); await expect(v).toHaveCount(0); expect(errs).toEqual([]);
+});
+
+test('krzyk: dźwięki wejścia, kafelków i nieba tylko przy włączonym dźwięku', async ({ page, isMobile }) => {
+  const errs = watch(page); test.setTimeout(150_000);
+  await page.addInitScript(() => { window.__krzykTest = {}; window.__ac = 0; for (const n of ['AudioContext', 'webkitAudioContext']) if (window[n]) window[n] = class extends window[n] { constructor(...a) { super(...a); window.__ac++; } }; });
+  const pliki = []; page.on('request', r => { if (r.url().includes('/krzyk/snd/')) pliki.push(r.url()); });
+  const graly = () => page.evaluate(() => window.__krzykTest.krzyk || []), kafelek = k => page.locator(`[data-room="${k}"]`);
+  const wolne = () => expect.poll(() => page.evaluate(() => !document.querySelector('.rooms-busy, .k-shatter')), { timeout: 30_000 }).toBe(true);
+  await page.goto('/My_site/krzyk/'); await expect(page.locator('.krzyk.dev')).toHaveCount(1, { timeout: 20_000 });
+  await kafelek('walkman').scrollIntoViewIfNeeded(); await kafelek('walkman').hover(); await page.waitForTimeout(1800);
+  expect(pliki).toEqual([]); expect(await page.evaluate(() => window.__ac)).toBe(0);
+  await page.evaluate(() => localStorage.setItem('krzyk-sound', 'on'));
+  await page.goto('/My_site/krzyk/'); await expect.poll(graly, { timeout: 20_000 }).toEqual(expect.arrayContaining(['kolaz', 'stempel']));
+  await expect.poll(async () => (await graly()).some(n => n.startsWith('klaw')), { timeout: 20_000 }).toBe(true);
+  for (const [k, n] of [['walkman', 'sluchawki'], ['heads', 'portal'], ['minidv', 'kamera'], ['phone', 'telefon']]) {
+    await kafelek(k).scrollIntoViewIfNeeded(); await wolne(); await page.evaluate(() => { window.__krzykTest.krzyk = []; });
+    if (!isMobile) { await kafelek(k).hover(); await expect.poll(graly).toEqual(expect.arrayContaining([expect.stringMatching(/^na-/)])); }
+    await kafelek(k).click(); await expect.poll(graly, { timeout: 30_000 }).toEqual(expect.arrayContaining(['rozpad', n]));
+    await expect.poll(() => page.evaluate(() => !!document.querySelector('.rooms-busy')), { timeout: 30_000 }).toBe(false);
+    if (k === 'heads') { const niebo = () => page.evaluate(() => window.__krzykTest.nieboGlos()); await expect.poll(async () => (await niebo()).g, { timeout: 15_000 }).toBeGreaterThan(.5); }
+  }
+  await kafelek('phone').scrollIntoViewIfNeeded(); await expect.poll(graly, { timeout: 15_000 }).toContain('powrot');
+  expect((await page.evaluate(() => window.__krzykTest.nieboGlos())).k).toBe(0);                                                          // poza ekranem wyboru niebo milczy
+  expect(errs).toEqual([]);
+});
+
+test('anxtan: dźwięki ulicy, łapy, szybu i planszy tylko przy włączonym dźwięku', async ({ page }) => {
+  test.setTimeout(240_000); const errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.addInitScript(() => { window.__glosTest = []; });
+  const pliki = []; page.on('request', r => { if (/anxtan\/snd\/(?!komora)/.test(r.url())) pliki.push(r.url()); });
+  await page.goto(`${BASE}/krzyk/anxtan/`);
+  const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url())), graly = () => wej().evaluate(() => [...window.__glosTest]);
+  await expect.poll(async () => await wej()?.evaluate(() => !!window.INFO && !!GL).catch(() => false), { timeout: 120_000 }).toBe(true);
+  expect(pliki).toEqual([]);
+  await page.locator('.snd-icon').click(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['ulica', 'pokrywa']));      // włączony w trakcie: rusza od razu
+  await expect.poll(() => wej().evaluate(() => { if (clickT === null) document.getElementById('kb').click(); return clickT !== null; }), { timeout: 60_000, intervals: [100] }).toBe(true);
+  await expect.poll(graly, { timeout: 30_000 }).toEqual(expect.arrayContaining(['lapa', 'szyb']));
+  await expect.poll(graly, { timeout: 90_000 }).toContain('plansza');
+  await expect.poll(() => wej().evaluate(() => room && GL.info().graja.length === 0), { timeout: 90_000 }).toBe(true);
+  expect(errs).toEqual([]);
 });

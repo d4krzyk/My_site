@@ -49,7 +49,13 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
   Muzyka komory Anxtan (public/krzyk/anxtan/snd/komora.mp3): własny utwór z próbek VSCO 2 Community Edition by Versilian Studios
   (https://github.com/sgossner/VSCO-2-CE), CC0 1.0 (kontrabas, trąbka z tłumikiem, pianino, bębny, talerze)
 
-  Dźwięki magnetowidu (public/krzyk/snd/): darmowe nagrania z Pixabay / freesound, przycięte; użycie niekomercyjne
+  Dźwięki działu Krzyk (public/krzyk/snd/: kolaz, stempel, klaw1–4, na-*, rozpad, powrot, sluchawki, portal, kaseta, kamera, telefon, wybor, niebo)
+  i wejścia Anxtan (public/krzyk/anxtan/snd/ bez komora.mp3), miks własny z syntezy i nagrań CC0 1.0:
+  - VSCO 2 Community Edition by Versilian Studios (https://github.com/sgossner/VSCO-2-CE), CC0 1.0 (bęben, gong, talerz smyczkiem)
+  - The Red Library, USC Cinema / Sunset Editorial (https://archive.org/details/Red_Library_Foley_Props_1 i siostrzane zbiory: Foley_Props_2, Foley_Props_4,
+    Metal, Machines_2, Crashes, Ambience_2, Creaks, Fire, Nature_Wind, Water_1), CC0 1.0
+
+  Dźwięki magnetowidu (public/krzyk/snd/: pozostałe): darmowe nagrania z Pixabay / freesound, przycięte; użycie niekomercyjne
 
   Leki na półce w lokacji Anxtan (butelka z kroplami, fiolka, słój, blister): własne modele i tekstury.
 

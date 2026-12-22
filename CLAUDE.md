@@ -57,6 +57,14 @@ Linki w Release info: przerysowanie tekstu NFO (animacja przewijania) czeka na p
 **W przyszłości projekty dostaną własne podstrony z prezentacją** (zob. plan niżej): animacja ma wtedy prowadzić do podstrony zamiast do GitHuba, więc
 miejsce docelowe jest jedną funkcją (`finish` w `openProject`), a sama animacja zostaje bez zmian.
 
+## Dźwięki działu Krzyk i wejścia Anxtan (2026-12-22)
+
+Wszystkie grają i pobierają się tylko przy włączonym dźwięku strony. Wspólny odtwarzacz próbek to `src/engine/probki.js` (brama i Krzyk; spóźniona próbka wchodzi od właściwego miejsca). Próbki to nagrania CC0 zmiksowane skryptem poza repozytorium **dokładnie pod czasy animacji**: zmieniając czas animacji, trzeba zmiksować próbkę od nowa.
+- **Krzyk (`src/engine/krzykglos.js`, `public/krzyk/snd/`):** wejście (`kolaz`: papier puszczony wstecz, `stempel`: głos spod wody, `klaw1–4`: uderzenie na każdą literę hasła; tylko gdy kolaż jest w oknie); najechanie na kafelek (`na-muz`, `na-per`, `na-obr`, `na-tel`); `rozpad` i `powrot` kafelków; przejścia `sluchawki`, `portal`, `kaseta` i `kamera`, `telefon` (Esc wycisza); `wybor` (gaśnięcie po wyborze maski).
+- **Niebo ekranu wyboru person (`nieboGlos`):** pętla 26 s, głośność rośnie z widoczną częścią ekranu; obudzona maska dodaje swój akord (`AKORD`, to samo zdarzenie co barwa nieba): Anxtan drżące szkło, Nugis ciepły dur, Stoir niskie kwinty.
+- **Ulica, łapa i szyb (`public/krzyk/anxtan/ulicaglos.js`, `snd/`):** pętla ulicy, metal pokrywy jęczący z siłą, z jaką wypycha go twarz (`NEAR`, `FACEP`), stuk w zamknięty właz, `lapa` od kliknięcia, `szyb` od `YANK + SF` (hasła mijają głowę, przewrót, UMRZESZ?), `plansza` w trakcie ładowania. Przy ograniczeniu animacji zostają ulica i plansza.
+- Haki testowe: `__krzykTest.krzyk` (lista zagranych), `__krzykTest.nieboGlos()`, w ramce Anxtan `window.__glosTest`.
+
 ## Telefon → kontakt (przejście)
 
 Klik w telefon: model wylatuje z karty, kamera najeżdża na ekran modelu, aż LCD wypełni okno (na telefonie szerokość). Na ekraniku 84×48
