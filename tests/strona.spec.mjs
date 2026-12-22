@@ -243,6 +243,7 @@ test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) 
   await page.waitForTimeout(500);
   await key('Tab');
   expect(await kom().evaluate(() => window.__info().S.hov)).toBeTruthy();
+  await expect.poll(() => kom().evaluate(() => { const i = window.__info(); return i.spj.id === i.S.hov && i.spj.k > .8; }), { timeout: 20_000 }).toBe(true);   // światło z oczu Anxtan pada na wybrany cel
   await key('Enter');
   await expect.poll(() => kom().evaluate(() => window.__info().S.zone)).toBeTruthy();
   await key('Escape');
