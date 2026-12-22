@@ -180,31 +180,23 @@ function stoir(P) {
   const mk = p => { const g = new THREE.Group(); g.add(new THREE.Mesh(geo(p.skin), M.skin), new THREE.Mesh(geo(out(p.wall)), M.wall)); return g; }, top = mk(O.top), jaw = mk(O.jaw); m.twarz = top.children[0]; G.add(top, jaw, new THREE.Mesh(geo(out(O.plate)), M.wall));
   // mówienie: otwierają się same usta, szew z policzkami zostaje na miejscu
   const vk = (x, y, z) => [x, y, z].map(v => Math.round(v * 500)).join(), tops = new Set(); [...O.top.skin, ...O.top.wall].flat().forEach(v => tops.add(vk(v[0], v[1], v[2])));
-  // kształt twarzy: usta (mówienie), gniew g (brwi ściągnięte w V nad nosem, zmrużone oczy, kąciki ust w dół), pogarda h (jedna brew i jeden kącik ust w górę)
-  const JG = [...top.children, ...jaw.children].map((q, n) => { const o = q.geometry.attributes.position.array.slice(), wt = []; for (let i = 0; i < o.length; i += 3) wt.push(n < 2 || (tops.has(vk(o[i], o[i + 1], o[i + 2])) && Math.abs(o[i]) >= .26) ? 0 : 1); return { g: q.geometry, o, wt }; });
-  let jk = '0,0,0'; const ksztalt = (k, g, h) => { const id = [k, g, h].join(); if (id === jk) return; jk = id; JG.forEach(({ g: ge, o, wt }) => { const A = ge.attributes.position; wt.forEach((v, i) => { const x = o[i * 3], y = o[i * 3 + 1], z = o[i * 3 + 2], a = Math.abs(x), u = cl(a / .72); let dy = 0, dz = 0;
-      if (y > .33 && y < .54 && z > .08) { dy = g * mix(-.13, .06, u) + (x > .05 ? h * .10 * S(cl(a / .6) * PI * .75) : -h * .05); dz = g * .05 * (1 - u); }
-      else if (a > .4 && y > .05 && y < .12) dy = .035 * g; else if (a > .2 && a < .3 && y < -.5 && y > -.62) dy = -.055 * g * (1 - h) + (x > 0 ? .085 : -.02) * h;
-      A.setXYZ(i, x, y + dy - .10 * k * v, z + dz - .03 * k * v); }); A.needsUpdate = true; ge.computeVertexNormals(); }); };
+  const JG = jaw.children.map(q => { const o = q.geometry.attributes.position.array.slice(), wt = []; for (let i = 0; i < o.length; i += 3) wt.push(tops.has(vk(o[i], o[i + 1], o[i + 2])) && Math.abs(o[i]) >= .26 ? 0 : 1); return { g: q.geometry, o, wt }; });
+  let jk = 0; const open = k => { if (k === jk) return; jk = k; JG.forEach(({ g, o, wt }) => { const A = g.attributes.position; wt.forEach((v, i) => A.setXYZ(i, o[i * 3], o[i * 3 + 1] - .10 * k * v, o[i * 3 + 2] - .03 * k * v)); A.needsUpdate = true; g.computeVertexNormals(); }); };
   let y = 0, p = 0, rr = 0, since = 9, wait = -1; const step = (t, f) => Math.floor(t * f + 1e-6) / f;
-  // emotka „spod brwi”, bez zmian światła: głowa opada i patrzy groźnie spod czoła. Ustawienia: [czas, rx, ry, rz, y, skala, gniew, pogarda], między nimi jedno szarpnięcie.
-  // Warianty do wyboru autora (m.wer): 0 samo spojrzenie, 1 krok bliżej, 2 ściągnięte brwi, 3 z góry, 4 brwi i krok bliżej
-  const Z = [0, 0, 0, 0, 0, 1, 0, 0], ST = [Z, [.15, .22, 0, .05, -.03, 1, 0, 0], [.4, .5, 0, .14, -.10, 1, 0, 0]];
-  const MAN = [[...ST, [2.9, ...Z.slice(1)]], [...ST, [1.3, .5, 0, .10, -.06, 1.13, 0, 0], [2.0, .48, 0, .06, 0, 1.28, 0, 0], [3.5, ...Z.slice(1)]],
-    [...ST, [1.1, .46, 0, .12, -.09, 1, .5, 0], [1.6, .42, 0, .08, -.07, 1.03, 1, 0], [3.4, ...Z.slice(1)]], [...ST, [1.4, -.24, 0, -.10, .10, 1.06, .25, 1], [3.4, ...Z.slice(1)]],
-    [...ST, [1.1, .47, 0, .12, -.08, 1, .5, 0], [1.6, .44, 0, .09, -.05, 1.13, 1, 0], [2.2, .42, 0, .05, 0, 1.28, 1, 0], [3.7, ...Z.slice(1)]]];
-  m.wer = 0; m.dur = 4.1;
+  // emotka „spod brwi”, bez zmian światła: głowa opada i patrzy groźnie spod czoła. Ustawienia: [czas, rx, ry, rz, y], między nimi jedno szarpnięcie
+  const MAN = [[0, 0, 0, 0, 0], [.15, .22, 0, .05, -.03], [.4, .5, 0, .14, -.10], [2.9, 0, 0, 0, 0]];
+  m.dur = 3.4;
   m.upd = (dt, t, c, { em = null, say = null, hot = 0, act = null } = {}) => {
     since += dt; const d = Math.hypot(c.yaw - y, c.pitch * .7 - p); if (wait < 0 && d > .17 && since > .42) wait = .14;                                      // chwilę nie reaguje, po czym jednym szarpnięciem ustawia się na kursor
     if (wait >= 0) { wait -= dt; if (wait < 0) { y = c.yaw; p = c.pitch * .7; rr = rnd(-.07, .07); since = 0; } }
     const q = RM ? 0 : Math.exp(-since * 11) * S(since * 70) * .055;
     let rx = p + (RM ? 0 : .012 * S(step(t, 6) * .9)), ry = y + q, rz = rr + q * .6, Y = .14, lum = mix(.66, 1, hot);
-    let sk = 1, gn = 0, po = 0; if (em != null) { const L = MAN[m.wer] || MAN[0]; let a = L[0], b = a; for (const q of L) { if (em < q[0]) break; a = b; b = q; }
-      const k = cl((em - b[0]) / .08), s = em - b[0] - .08, o = b[0] > 0 && s > 0 ? Math.exp(-s * 11) * S(s * 70) * .055 : 0, W = 1 - ez(m.dur - .3, m.dur, em), n = i => mix(a[i], b[i], k), kr = v => Math.round(v * 4) / 4, tk = Math.floor(em * 12);
-      sk = n(5); gn = kr(n(6)); po = kr(n(7)); const dr = gn > .9 ? .022 : 0; rx = mix(rx, n(1) + o * .5, W); ry = mix(ry, n(2) + o + (hs(tk, 3) - .5) * dr, W); rz = mix(rz, n(3) + o + (hs(tk, 5) - .5) * dr, W); Y += n(4) * W; lum = mix(lum, 1, .6 * W * ez(0, .1, em)); }   // przy pełnym gniewie lekko drży
+    if (em != null) { let a = MAN[0], b = a; for (const q of MAN) { if (em < q[0]) break; a = b; b = q; }
+      const k = cl((em - b[0]) / .08), s = em - b[0] - .08, o = b[0] > 0 && s > 0 ? Math.exp(-s * 11) * S(s * 70) * .055 : 0, W = 1 - ez(m.dur - .3, m.dur, em), n = i => mix(a[i], b[i], k);
+      rx = mix(rx, n(1) + o * .5, W); ry = mix(ry, n(2) + o, W); rz = mix(rz, n(3) + o, W); Y += n(4) * W; lum = mix(lum, 1, .6 * W * ez(0, .1, em)); }
     if (act) { const w = act.w, f = .012 * S(step(t, 6) * .9) * (1 - act.cisza); rx = mix(rx, act.rx + f, w); ry = mix(ry, act.ry, w); rz = mix(rz, act.rz, w); }
     G.position.set(0, Y, 0); G.rotation.set(rx, ry, rz); m.light(lum);
-    G.scale.setScalar(sk); ksztalt(say ? (say.k < .55 ? 1 : .12) : 0, gn, po);
+    open(say ? (say.k < .55 ? 1 : .12) : 0);
   };
   return m;
 }

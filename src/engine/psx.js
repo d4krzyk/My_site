@@ -344,7 +344,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
   };
   let recznie = false; loop(cv, RM ? 4 : 24, (t, d) => { if (!recznie) frame(t, d); });
   // hak testowy: emotka(i), scenka(i, laska w s), stop(), hold() i klatka(t, dt) do nagrań klatka po klatce, stan()
-  if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.maski = { emotka: (i, w = 0) => { ms[i].wer = w; E.start(i); }, scenka: (i, l = 0) => { E.cisza(); laska = performance.now() + l * 1000; px0 = null; swiezo = true; return SC.start(i); }, stop: () => SC.stop(), hold: (v = true) => { recznie = v; }, klatka: frame, stan: () => ({ scenka: SC.gra ? SC.stan() : null, stoi: SC.stoi, poz: ms.map(m => [m.grp.position.x, m.grp.position.y, m.grp.scale.x]), em: [...E.em], rot: ms.map(m => m.G.rotation.toArray().slice(0, 3)), z: ms.map(m => m.G.position.z * m.grp.scale.x) }) };   // hak testowy
+  if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.maski = { emotka: i => E.start(i), scenka: (i, l = 0) => { E.cisza(); laska = performance.now() + l * 1000; px0 = null; swiezo = true; return SC.start(i); }, stop: () => SC.stop(), hold: (v = true) => { recznie = v; }, klatka: frame, stan: () => ({ scenka: SC.gra ? SC.stan() : null, stoi: SC.stoi, poz: ms.map(m => [m.grp.position.x, m.grp.position.y, m.grp.scale.x]), em: [...E.em], rot: ms.map(m => m.G.rotation.toArray().slice(0, 3)), z: ms.map(m => m.G.position.z * m.grp.scale.x) }) };   // hak testowy
   return () => { ro.disconnect(); offs.forEach(f => f()); dispatchEvent(new CustomEvent('krzyk-persona-hot', { detail: -1 })); };
 }
 
