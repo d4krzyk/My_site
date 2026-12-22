@@ -580,3 +580,14 @@ test('karty: najechanie, rozkład, zwijanie i wybór mają dźwięk tylko przy w
   await otworz(); await page.locator('.scard:enabled').first().click(); await expect.poll(graly, { timeout: 10_000 }).toEqual(['rozklad', 'zwin', 'rozklad', 'wybierz', 'kurtyna']);
   expect(errs).toEqual([]);
 });
+
+test('maszynologia: dyskretne dźwięki i przejście projektu tylko przy włączonym dźwięku', async ({ page, isMobile }) => {
+  const errs = watch(page); await page.addInitScript(() => { window.__krzykTest = {}; }); const pliki = []; page.on('request', r => { if (r.url().includes('/maszyn/snd/')) pliki.push(r.url()); });
+  const link = page.locator('a.lk[data-k="A"]').first(), graly = () => page.evaluate(() => [...(window.__krzykTest.maszyn || [])]);
+  await page.goto('/My_site/maszynologia/'); await expect(link).toBeAttached({ timeout: 15_000 }); await page.waitForTimeout(2500); expect(pliki).toEqual([]);
+  await page.evaluate(() => localStorage.setItem('krzyk-sound', 'on')); await page.reload(); await expect.poll(graly, { timeout: 15_000 }).toEqual(['start']);
+  await page.waitForTimeout(2500); await page.mouse.wheel(0, 500); await page.waitForTimeout(900); expect(await graly()).toEqual(['start']);   // przewijanie i czytanie są ciche
+  await link.scrollIntoViewIfNeeded(); await page.waitForTimeout(800); if (!isMobile) { await link.hover(); await expect.poll(graly).toEqual(['start', 'najedz']); }
+  await link.click(); await expect(page.locator('.pj-ov')).toBeVisible(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['zawal', 'p-VE']));
+  expect(errs).toEqual([]);
+});

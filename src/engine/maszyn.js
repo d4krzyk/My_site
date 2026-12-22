@@ -2,6 +2,7 @@
 import { buildOrn, ornCanvas } from './nfoorn';
 import { pixelDecode } from './pixdecode';
 import { PROJECT_KEYS, openProject, projectBusy } from './projopen';
+import { graj, initMaszGlos, najedz } from './maszglos';
 import { pageReady } from './ready';
 import { getLang } from '@/lib/lang';
 import { RM, rnd, clamp, FONTS, loop, N, fbm, bth, oneBit, makeGlyph, drawGlyph } from './core';
@@ -191,7 +192,7 @@ export function initMaszyn(root, opts) {
     const decode = () => {
       if (RM) { render(null); intro.then(at => { ornImgs.forEach(o => o.start(0)); orn.grow(at); }); return; }
       dec = { t0: Infinity, now: performance.now() };           // do startu tekst pusty (spacje trzymają szerokość wierszy)
-      intro.then(at => { dec.t0 = at + 250; orn.grow(at + 600); ornImgs.forEach((o, i) => o.start(Math.max(0, at + 650 + i * 200 - performance.now()))); });
+      intro.then(at => { graj('start', Math.max(0, at - performance.now()) / 1000); dec.t0 = at + 250; orn.grow(at + 600); ornImgs.forEach((o, i) => o.start(Math.max(0, at + 650 + i * 200 - performance.now()))); });
       const step = now => { dec.now = now; render(null); if (!isFinite(dec.t0) || now - dec.t0 < 1600) requestAnimationFrame(step); else { dec = null; scrollFx(); render(null); } };
       requestAnimationFrame(step);
     };
@@ -224,12 +225,13 @@ export function initMaszyn(root, opts) {
     addEventListener('krzyk-lang', onLang);
     if ('ResizeObserver' in window) new ResizeObserver(update).observe(wrap);
     else addEventListener('resize', update, {passive: true});
+    initMaszGlos(); let nad = null; pre.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const a = e.target.closest && e.target.closest('a.lk'), k = a ? a.dataset.k : null; if (k !== nad && k) najedz(PROJECT_KEYS[k]); nad = k; });
     pre.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.lk'); if (!a) return; e.preventDefault();
       const url = a.href, key = PROJECT_KEYS[a.dataset.k], at = { x: e.clientX, y: e.clientY };
       // projekty (A-F): animacja przejścia w kolorze projektu zaczyna się od razu, po niej repozytorium; dopóki trwa, kolejne kliknięcia są ignorowane.
       // GitHub i LinkedIn autora otwierają się po krótkim błysku, bez animacji
       if (key && !RM) { if (projectBusy()) return; a.classList.add('zap'); setTimeout(() => a.classList.remove('zap'), 260); openProject(key, url, at); return; }
-      a.classList.add('zap'); setTimeout(() => { a.classList.remove('zap'); window.open(url, '_blank', 'noopener'); }, RM ? 0 : 260); });
+      graj('enter'); a.classList.add('zap'); setTimeout(() => { a.classList.remove('zap'); window.open(url, '_blank', 'noopener'); }, RM ? 0 : 260); });
     // kopiowanie: sam tekst CV, bez wcięcia pod ryciny
     pre.addEventListener('copy', e => {
       const sel = getSelection(); if (!sel || sel.isCollapsed || !pre.contains(sel.anchorNode) && !pre.contains(sel.focusNode)) return;

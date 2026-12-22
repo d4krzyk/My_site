@@ -6,6 +6,7 @@
 // Na pionowym ekranie (telefon) sceny mają osobny układ pionowy (nie obrót poziomego): siatka większa, efekty na całą wysokość.
 // Po animacji strona sama przenosi na repozytorium na GitHubie, w tej samej karcie (w przyszłości: podstrona projektu).
 import { RM, bth } from './core';
+import { przejscie } from './maszglos';
 
 const PROJ_COL = { VE: [63, 240, 255], WR: [124, 255, 107], RM: [255, 179, 71], MC: [255, 79, 216], SD: [180, 140, 255], GJ: [255, 210, 63] };
 export const PROJECT_KEYS = { A: 'VE', B: 'WR', C: 'RM', D: 'MC', E: 'SD', F: 'GJ' };
@@ -56,6 +57,47 @@ const PR = { VE: { cmd: 'OPEN VISUAL-ECHOES', rows: ['VISUAL', 'ECHOES 2.0'], co
   const page = a => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bay(x, y) < a * 1.05) D[y * W + x] = ramp(.1 + .05 * Math.sin(y / 3), x, y);
     if (a > .5) { const lines = portrait ? PR.rows : [PR.rows.join(' ')], mx = Math.max(...lines.map(l => l.length)), k = portrait ? Math.max(1, Math.min(3, Math.floor((W - 8) / (mx * 6)))) : mx > 13 ? 2 : 3, lh = 8 * k + 5, y0 = Math.round(H / 2 - lines.length * lh / 2 - (portrait ? 8 : 0));
       lines.forEach((l, i) => text(l, (W - l.length * 6 * k) / 2, y0 + i * lh, ramp(1.2, 0, 0), k)); text('> GITHUB', (W - 8 * 6) / 2, y0 + lines.length * lh + 8, GREY[3]); } };
+  // Boki kadru (po lewej i prawej siatki, na telefonie nad nią i pod nią): każdy projekt ma tam własny, spokojniejszy ruch w swoim kolorze. Rysowane pod sceną, więc jej efekty przechodzą po wierzchu.
+  // Pole: x, y, szerokość, wysokość, m: strona (-1 pierwsza, 1 druga). Lewe i prawe pole to lustro (mx).
+  const FY = GY - 6, FB = GY + N * CH + 6, POLA = portrait ? [[6, 28, W - 12, FY - 36, -1], [6, FB + 8, W - 12, H - FB - 16, 1]] : [[6, 16, GX - 18, H - 24, -1], [GX + N * CW + 12, 16, GX - 18, H - 24, 1]];
+  const lab = {};                                                                        // labirynt WikiRooms: rosnące drzewo przejść, liczone raz na pole
+  const labirynt = (w, h, s) => { const id = w + 'x' + h + s; if (lab[id]) return lab[id]; const vis = new Uint8Array(w * h), st = [s > 0 ? 0 : w - 1], o = []; vis[st[0]] = 1; let n = s * 7 + 11;
+    while (st.length) { const c = st[st.length - 1], x = c % w, y = c / w | 0, d = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => x + a >= 0 && x + a < w && y + b >= 0 && y + b < h && !vis[(y + b) * w + x + a]); if (!d.length) { st.pop(); continue; }
+      const [a, b] = d[Math.floor(hsh(n++, 3) * d.length)], q = (y + b) * w + x + a; vis[q] = 1; o.push([x, y, x + a, y + b, st.length]); st.push(q); } return (lab[id] = o); };
+  const BOK = {
+    // oscylogram: pionowa linia (na telefonie pozioma), którą wybrzusza przechodząca fala sonaru, a za nią trzy cichnące echa
+    VE(t, [x0, y0, w, h, m]) { const a = seg(t, 450, 900), n = portrait ? w : h, mid = portrait ? y0 + h / 2 : x0 + w / 2, A = (portrait ? h : w) * .42;
+      for (let e = 3; e >= 0; e--) for (let i = 0; i < n * a; i++) { const px = portrait ? x0 + i : 0, py = portrait ? 0 : y0 + i, dc = portrait ? Math.hypot(px - CX, mid - CY) : Math.hypot(mid - CX, py - CY); let v = 0;
+        for (const p of [650, 1250, 1850]) { const u = (t - e * 90 - p) * .1 - dc; if (u > -14) v += Math.sin(u * .42) * Math.exp(-Math.max(0, u) / 26) * Math.min(1, (u + 14) / 14); }
+        v += Math.sin(i * .9 + t / 40) * .05; const s = mid - m * (e * 5 - 6) + v * A * (1 - e * .16), k = [1.05, .5, .3, .17][e]; if (portrait) { ps(px, s, ramp(k, px, s)); if (!e) ps(px, s + 1, ramp(.45, px, s)); } else { ps(s, py, ramp(k, s, py)); if (!e) ps(s + 1, py, ramp(.45, s, py)); } }
+      for (let i = 0; i <= n * a; i += 12) { const L = i % 48 ? 2 : 5; for (let j = 0; j < L; j++) portrait ? ps(x0 + i, m < 0 ? y0 + j : y0 + h - 1 - j, GREY[2]) : ps(m < 0 ? x0 + j : x0 + w - 1 - j, y0 + i, GREY[2]); } },
+    // plan domu bez końca: labirynt korytarzy wyrasta z boku, a po świeżo narysowanym przejściu biegnie światło
+    WR(t, [x0, y0, w, h, m]) { const S = 8, lw = w / S | 0, lh = h / S | 0, o = labirynt(lw, lh, m), ox = x0 + (w - lw * S) / 2 | 0, oy = y0 + (h - lh * S) / 2 | 0, n = seg(t, 550, 3000) * o.length, c = v => v * S + S / 2;
+      for (let i = 0; i < n; i++) { const [a, b, d, e] = o[i], sw = 1 - (n - i) / 14; for (let j = -1; j <= S; j++) for (let q = -1; q <= 1; q++) { const X = ox + c(a) + (d - a) * j + (e - b) * q, Y = oy + c(b) + (e - b) * j + (d - a) * q; ps(X, Y, q ? ramp(sw > 0 ? .5 + sw * .8 : .3, X, Y) : ramp(sw > 0 ? 1.3 * sw : .06, X, Y)); } }
+      for (let i = 0; i < n; i++) if (hsh(i, 9, m) < .09) { const [, , d, e] = o[i], X = ox + c(d), Y = oy + c(e); fill(X - 1, Y - 1, 3, 3, ramp(.55 + .35 * Math.sin(t / 160 + i), X, Y)); } },
+    // dwie kolumny głośnikowe: membrany idą w rytm (ta sama stopa co w ścieżce, 471 ms), a po uderzeniu rozchodzi się od nich obręcz
+    RM(t, [x0, y0, w, h, m]) { const a = seg(t, 420, 800); if (!a) return; const bt = ((t - 471) % 471) / 471, B = t < 471 ? 0 : Math.exp(-bt * 5), n = 2, L = portrait ? w / n : w, K = portrait ? h : h / n, R = Math.min(L, K) * .4;
+      for (let g = 0; g < n; g++) { const cx0 = portrait ? x0 + L * (g + .5) : x0 + w / 2, cy0 = portrait ? y0 + h / 2 : y0 + K * (g + .5), r1 = R * (g ? 1 : .8), hx = Math.floor(L / 2) - 2, hy = Math.floor(K / 2) - 2;
+        for (let y = -hy; y <= hy; y++) for (let x = -hx; x <= hx; x++) { const X = cx0 + x, Y = cy0 + y, d = Math.hypot(x, y); if (bay(X | 0, Y | 0) > a) continue; let k = Math.abs(x) >= hx - .5 || Math.abs(y) >= hy - .5 ? .5 : .05;
+          if (d < r1 * 1.08) { const q = d / r1; k = q > 1 ? .75 : q > .84 ? .22 : q > .34 ? .18 + .34 * (1 - q) + B * .5 * (1 - Math.abs(q - (.35 + bt * 1.1)) * 3) : .5 + B * .75 + (x < 0 && y < 0 ? .12 : 0); } else if (B > .05 && Math.abs(d - r1 * (1.05 + bt * .7)) < 1) k = .55 * B;
+          if (Math.hypot(Math.abs(x) - hx + 4, Math.abs(y) - hy + 4) < 1.3) k = .8; ps(X, Y, ramp(k, X | 0, Y | 0)); } } },
+    // reflektory klubu z górnych rogów: snopy z ditherem wahają się w przeciwne strony i gasną, gdy płyta zwalnia; po rozświetleniu liter wracają
+    MC(t) { const on = seg(t, 300, 900) * (1 - .8 * seg(t, 2600, 3300)) + .8 * seg(t, 3700, 4500) * (1 - seg(t, 4900, 5300)); if (on <= 0) return;
+      for (const m of [-1, 1]) for (let j = 0; j < 2; j++) { const lx = m < 0 ? (j ? W * .18 : -4) : (j ? W * .82 : W + 4), a = -m * (.28 + j * .2) + Math.sin(t / 620 + j * 2.1 + (m > 0 ? .9 : 0)) * .34, tx = Math.sin(a), ty = Math.cos(a);
+        for (let y = 0; y < H * .96; y++) { const cx0 = lx + tx / ty * y, hw = 2 + y * .1; for (let x = Math.max(0, cx0 - hw | 0); x <= Math.min(W - 1, cx0 + hw); x++) { const k = on * .42 * (1 - Math.abs(x - cx0) / hw) * (1 - y / H * .75) * (j ? .7 : 1); if (k > bay(x, y) * .3) D[y * W + x] = ramp(k + .08, x, y); } }
+        fill(lx - 3, 0, 7, 3, ramp(1.3 * on, 0, 0)); } },
+    // sylwetki stojące po bokach: lampa rzuca za nimi długie cienie (są przeszkodami dla światła), a gdy je mija, wykrywacz obrysowuje je ramką
+    SD(t, [x0, y0, w, h, m]) { const n = portrait ? 5 : 3; for (let i = 0; i < n; i++) { const X = portrait ? x0 + w * (i + .5) / n : x0 + w * (.5 + (i - 1) * .26 * (i % 2 ? 0 : 1)) | 0, Y = portrait ? y0 + h * (m < 0 ? .5 : .55) + (i % 2) * 8 : y0 + h * (.2 + i * .31), wy = Math.round(Math.sin(t / 700 + i * 2 + m) * 1.2);
+        fill(X - 1 + wy, Y - 11, 4, 4, 1); fill(X - 2, Y - 6, 6, 8, 1); fill(X - 4, Y - 5, 2, 6, 1); fill(X + 4, Y - 5, 2, 6, 1); fill(X - 2, Y + 2, 2, 8, 1); fill(X + 2, Y + 2, 2, 8, 1); (BOK.lud ||= []).push([X, Y, m * 10 + i]); } },
+    // żarówki automatu biegną w górę ramion maszyny, po prawej dźwignia; przy jackpocie wszystkie migają, a po bokach sypią się i piętrzą monety
+    GJ(t, [x0, y0, w, h, m]) { const a = seg(t, 350, 800), jp = t > 2450 && t < 3000, n = portrait ? 12 : 11; if (!a) return;
+      const moneta = (X, Y, f) => { const r = Math.max(1, Math.round(Math.abs(Math.cos(f)) * 3)); fill(X - r, Y - 2, r * 2 + 1, 5, RAMP[5]); fill(X - Math.max(0, r - 1), Y - 3, Math.max(1, r * 2 - 1), 7, RAMP[5]); if (r > 1) fill(X, Y - 1, 1, 3, RAMP[2]); };
+      for (const k of [0, 1]) for (let i = 0; i < n * a; i++) { const [X, Y] = portrait ? [x0 + w * (i + .5) / n, k ? y0 + h - 4 : y0 + 3] : [k ? x0 + w - 5 : x0 + 4, y0 + h - h * (i + .5) / n], on = jp ? (t / 90 | 0) % 2 : ((i + k - (t / 110 | 0)) % 4 + 4) % 4 === 0;
+        fill(X - 2, Y - 1, 5, 3, ramp(on ? 1.1 : .22, 0, 0)); fill(X - 1, Y - 2, 3, 5, ramp(on ? 1.35 : .22, 0, 0)); if (on) ps(X, Y, RAMP[8]); }
+      if (m > 0 && !portrait) { const p = t < 500 ? seg(t, 380, 500) : 1 - ease(seg(t, 620, 1000)), X = x0 + w / 2 | 0, Y = y0 + h * .5 | 0, ty = Y - 34 + p * 62; fill(X - 7, Y - 5, 15, 26, ramp(.3, 0, 0)); fill(X - 5, Y - 3, 11, 22, ramp(.1, 0, 0)); fill(X - 1, Math.min(ty, Y), 3, Math.abs(ty - Y) + 1, GREY[3]); for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (x * x + y * y < 28) ps(X + x, ty + y, x * x + y * y < 8 && x < 1 && y < 1 ? RAMP[8] : RAMP[5]); }
+      if (t > 2450) for (let i = 0; i < 26; i++) { const u = (t - 2450 - i * 34) / 1000; if (u < 0) continue; const X = x0 + 10 + hsh(i, 4, m) * (w - 20), dno = y0 + h - 5 - (i / 26) * 16 * hsh(i, 6), Y = Math.min(dno, y0 - 14 + u * u * 620); moneta(X | 0, Y | 0, Y >= dno ? 0 : t / 70 + i); } },
+  };
+  const boki = t => { if (V === 'SD') BOK.lud = null; POLA.forEach((p, i) => { if (V !== 'MC' || !i) BOK[V](t, p); }); };
   const P = {
     // sonar: pikselowe, ditherowane pierścienie echa; komórka zatrzymuje się, gdy przejdzie przez nią pierwsza fala
     VE(t) { const pings = [650, 1250, 1850], sp = .1;
@@ -98,7 +140,7 @@ const PR = { VE: { cmd: 'OPEN VISUAL-ECHOES', rows: ['VISUAL', 'ECHOES 2.0'], co
         if (y < HZ) { const b = Math.floor((y + t / 60) / 8) % 5; D[y * W + x] = ramp(.04 + b * .025, x, y); continue; }
         const z = 50 / (y - HZ + .5), u = (x - CX) * z / 34, v = z * 1.45 + t / 900, fog = cl(1 - z / 14);
         D[y * W + x] = ((Math.floor(u) + Math.floor(v)) & 1) ? ramp(.42 * fog, x, y) : ramp(.05 * fog, x, y); }
-      const join = ease(seg(t, 2800, 3700)), TXT = 'MUSIC*CLUB*APP*MUSIC*CLUB*APP*', n = TXT.length, CIRC = n * 6;
+      boki(t); const join = ease(seg(t, 2800, 3700)), TXT = 'MUSIC*CLUB*APP*MUSIC*CLUB*APP*', n = TXT.length, CIRC = n * 6;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const sx = (x - CX) / R, sy0 = (y - CY + 8) / R, ct = Math.cos(tilt) || .01, sy = (sy0 - sx * wob) / ct;
         const per = 1 + sy * Math.sin(tilt) * .25, u = sx / per, v = sy / per, rr = Math.hypot(u, v); if (rr > 1) continue;
         const a = ((Math.atan2(v, u) - th) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI);
@@ -123,12 +165,13 @@ const PR = { VE: { cmd: 'OPEN VISUAL-ECHOES', rows: ['VISUAL', 'ECHOES 2.0'], co
       all((r, q, T) => { if (t < 420) return; const [x, y] = cxy(r, q), ca = Math.atan2(y + 7 - CY, x + 5 - CX); let da = ((ca - (-Math.PI / 2)) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
         T.lk = T.lk || (t > 500 && (orb * 2 * Math.PI > da + .25 || orb >= 1) ? t : 0);
         if (T.lk) { if (T.name) glyph(T.ch, x, y - 1, 1, 2); else if (T.v > .62) fill(x + 2, y + 3, 6, 8, 1); } else glyph(SCR[Math.floor(hsh(r * 10 + q, t / 50 | 0) * SCR.length)], x, y - 1, 1, 2); });
-      for (let i = 0; i < W * H; i++) occ[i] = D[i] ? 1 : 0;
+      if (t > 300) boki(t); for (let i = 0; i < W * H; i++) occ[i] = D[i] ? 1 : 0;
       const I0 = 1 + mid * .4 + fl * 2, RAD = Math.max(200, Math.hypot(W, H) * .55) + fl * 300;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, dx = Lx - x, dy = Ly - y, d = Math.hypot(dx, dy) || 1; let I = I0 * Math.max(0, 1 - d / RAD);
         if (!occ[i] && I > 0 && fl < .6) { const n = Math.min(90, d | 0); for (let s = 3; s < n; s += 2) { const X = x + dx * s / d | 0, Y = y + dy * s / d | 0; if (occ[Y * W + X]) { I *= .16 + fl; break; } } }
         D[i] = occ[i] ? ramp(.45 + I * 1.1, x, y) : ramp(I * .55, x, y); }
       all((r, q, T) => { if (T.lk && t - T.lk < 90 && T.name) { const [x, y] = cxy(r, q); glyph(T.ch, x, y - 1, RAMP[8], 2); } });
+      if (BOK.lud && fl < .5) for (const [X, Y, id] of BOK.lud) { const d = Math.hypot(Lx - X, Ly - Y), k = cl(1.6 - d / 46) * (1 - mid); if (k <= .15) continue; const r = 15 - Math.round(3 * Math.min(1, k)), c = ramp(.5 + k * .8, 0, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) { for (let i = 0; i < 5; i++) { ps(X + 1 + a * (r - 4 - i + 4), Y + b * r, c); ps(X + 1 + a * r, Y + b * (r - i), c); } } if (k > .7) text('SHADOW', X - 17, Y - r - 9, c); }
       const ls = 2 + Math.round(mid * 2 + fl * 6); fill(Lx - ls, Ly - ls, ls * 2 + 1, ls * 2 + 1, RAMP[8]); fill(Lx - ls - 3, Ly, ls * 2 + 7, 1, RAMP[6]); fill(Lx, Ly - ls - 3, 1, ls * 2 + 7, RAMP[6]);
       frame(seg(t, 400, 600)); term(t); if (t > 4900) page(seg(t, 4900, 5300)); if (t < 400) target.forEach(r => r.forEach(T => T.lk = 0)); },
     GJ(t) { frame(seg(t, 400, 600));
@@ -140,18 +183,19 @@ const PR = { VE: { cmd: 'OPEN VISUAL-ECHOES', rows: ['VISUAL', 'ECHOES 2.0'], co
       const fl = seg(t, 3050, 3450); if (fl > 0) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bay(x, y) < fl * 1.4 - y / H * .4) D[y * W + x] = ramp(.25 + .1 * ((y >> 3) % 2), x, y);
       if (t > 3350) page(seg(t, 3350, 3700)); },
   };
-  return (t, rv = 1) => { D.fill(GREY[0]); if (V !== 'MC' && V !== 'SD') term(t); P[V](t);
+  return (t, rv = 1) => { D.fill(GREY[0]); if (V !== 'MC' && V !== 'SD') { boki(t); term(t); } P[V](t);
     if (rv < 1) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bay(x, y) > rv * 1.05) D[y * W + x] = GREY[0];    // wyłanianie z ciemności progiem Bayera
     lx.putImageData(img, 0, 0); cx.imageSmoothingEnabled = false; cx.drawImage(low, 0, 0, cv.width, cv.height); };
 }
 
 let busy = false;
+if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.projekt = scene;   // pojedyncze klatki do testów i podglądu
 export const projectBusy = () => busy;
 const DUR = 900;      // czas zawalenia strony w ciemność (ms)
 export function openProject(key, url, origin) {
   const open = () => { const w = window.open(url, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } return !!w; };
   if (RM || !END[key] || busy) { if (!busy) open(); return; }
-  busy = true;
+  busy = true; const cicho = przejscie(key, DUR + 180);
   const portrait = innerHeight > innerWidth, W = portrait ? 180 : 320, H = portrait ? Math.max(240, Math.min(420, Math.round(180 * innerHeight / innerWidth))) : 180;
   const ov = document.createElement('div'); ov.className = 'pj-ov'; ov.style.background = 'transparent'; ov.innerHTML = `<canvas width="${W}" height="${H}" style="visibility:hidden"></canvas>`; document.body.appendChild(ov);
   const cv = ov.firstChild, render = scene(key, cv, W, H, portrait);
@@ -174,14 +218,14 @@ export function openProject(key, url, origin) {
   const close = () => { cancelAnimationFrame(raf); removeEventListener('keydown', onKey); removeEventListener('keydown', guard, true); removeEventListener('pageshow', back); ov.classList.add('out'); setTimeout(() => { ov.remove(); busy = false; }, 380); };
   // po animacji strona sama przenosi na repozytorium, w tej samej karcie (nawigacja w tej samej karcie nie jest blokowana jak wyskakujące okno, więc nie trzeba przycisku);
   // krótka pauza na ostatniej klatce, żeby nazwa projektu zdążyła się pokazać; gdyby przejście się nie udało, po 6 s nakładka znika
-  const finish = () => { if (done) return; done = true; cancelAnimationFrame(raf); if (phase === 'scene') render(END[key]); ov.style.background = '#000'; removeEventListener('keydown', onKey);
+  const finish = e => { if (done) return; done = true; if (e === 'pomin') cicho(.12); cancelAnimationFrame(raf); if (phase === 'scene') render(END[key]); ov.style.background = '#000'; removeEventListener('keydown', onKey);
     setTimeout(() => { location.assign(url); setTimeout(close, 6000); }, 220); };
   // powrót z GitHuba przyciskiem „wstecz” (strona z pamięci przeglądarki): nakładka nie może zostać
   const back = e => { if (e.persisted && done) close(); }; addEventListener('pageshow', back);
   // na czas animacji nakładka przejmuje klawiaturę: nic nie trafia do terminala ani do strony pod spodem (poza Esc, który pomija animację)
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const guard = e => { if (e.key !== 'Escape') { e.preventDefault(); e.stopPropagation(); } }; addEventListener('keydown', guard, true);
-  const onKey = e => { if (e.key === 'Escape') finish(); }; addEventListener('keydown', onKey); ov.addEventListener('click', e => { if (!e.target.closest('a')) finish(); });
+  const onKey = e => { if (e.key === 'Escape') finish('pomin'); }; addEventListener('keydown', onKey); ov.addEventListener('click', e => { if (!e.target.closest('a')) finish('pomin'); });
   const step = now => { raf = requestAnimationFrame(step); if (!t0) t0 = now; const t = now - t0; if (t - last < 30) return; last = t;
     if (phase === 'collapse') { collapse(Math.min(t, DUR)); if (t > DUR + 180) { phase = 'scene'; t0 = now; last = -1e9; ov.style.background = '#000'; cc.remove(); cv.style.visibility = ''; render(0, 0); } return; }
     if (t >= END[key]) { finish(); return; } render(t, Math.min(1, t / 700)); };

@@ -2,6 +2,7 @@
 // wyjście wjeżdża linia po linii jak w demoscenie (linia ASCII przelatuje, rozwiera się w górę i w dół, znaki rozkodowują się z bloków)
 import { RM } from './core';
 import { getLang } from '@/lib/lang';
+import { graj, klaw } from './maszglos';
 
 // język terminala: komunikaty, pomoc i pliki tekstowe są dwujęzyczne; ścieżki i polecenia zostają, jak w prawdziwym systemie plików
 let lg = 'pl';
@@ -347,11 +348,11 @@ export function initTerm(root, { go } = {}) {
 
   /* ---------- wejście ---------- */
   const busy = { v: false };
-  const submit = async v => { if (busy.v) return; busy.v = true; inp.value = ''; try { await run(v); await queue; } finally { busy.v = false; } };
+  const submit = async v => { if (busy.v) return; busy.v = true; inp.value = ''; graj('enter'); if (v.trim() && !/^(open|xdg-open|clear|cls)\b/.test(v.trim())) graj('druk', .16); try { await run(v); await queue; } finally { busy.v = false; } };
   form.addEventListener('submit', e => { e.preventDefault(); submit(inp.value); });
   root.addEventListener('click', e => { const b = e.target.closest('[data-cmd]'); if (b) { e.preventDefault(); submit(b.dataset.cmd); } else if (e.target.closest('.t-out')) inp.focus({ preventScroll: true }); });
   const CMDS = ['help', 'ls', 'cd', 'pwd', 'cat', 'tree', 'find', 'grep', 'head', 'tail', 'wc', 'file', 'cv', 'projekty', 'open', 'kontakt', 'o-mnie', 'whoami', 'id', 'hostname', 'uname', 'uptime', 'date', 'cal', 'ps', 'top', 'df', 'free', 'env', 'echo', 'history', 'man', 'clear', 'neofetch', 'cowsay', 'matrix', 'banner', 'brama', 'krzyk', 'exit'];
-  inp.addEventListener('keydown', e => {
+  inp.addEventListener('keydown', e => { if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Tab') { if (!e.ctrlKey && !e.metaKey) klaw(); }
     if (e.key === 'ArrowUp') { e.preventDefault(); if (hi > 0) { hi--; inp.value = hist[hi]; } }
     else if (e.key === 'ArrowDown') { e.preventDefault(); if (hi < hist.length) { hi++; inp.value = hist[hi] || ''; } }
     else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); out.textContent = ''; }
