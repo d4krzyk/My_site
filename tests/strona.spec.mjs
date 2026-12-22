@@ -499,16 +499,19 @@ test('persony: kliknięcie sypie iskrami', async ({ page, isMobile }) => {
   }
 });
 
-test('brama: dźwięki grają tylko przy włączonym dźwięku', async ({ page }) => {
+test('brama: dźwięki grają tylko przy włączonym dźwięku', async ({ page, isMobile }) => {
   const errs = watch(page); test.setTimeout(90_000);
   await page.addInitScript(() => { window.__krzykTest = {}; window.__ac = 0; for (const n of ['AudioContext', 'webkitAudioContext']) if (window[n]) window[n] = class extends window[n] { constructor(...a) { super(...a); window.__ac++; } }; });
   const pliki = []; page.on('request', r => { if (r.url().includes('/gate/snd/')) pliki.push(r.url()); });
   const zejdz = async () => { await page.goto('/My_site/'); await page.locator('#gEnter').click(); await expect(page.locator('.paths.ready')).toBeVisible({ timeout: 25_000 }); };
   await zejdz(); expect(pliki).toEqual([]); expect(await page.evaluate(() => window.__ac)).toBe(0);
   await page.evaluate(() => localStorage.setItem('krzyk-sound', 'on'));
-  await zejdz(); await page.locator('.path').first().click(); await page.waitForURL('**/krzyk/', { timeout: 20_000 });
-  const byly = await page.evaluate(() => [...new Set(window.__krzykTest.brama)].filter(n => !['ramka', 'sztandary'].includes(n)).sort());   // kolejność wczytania bywa różna, a ramka i sztandary na wolnej maszynie wypadają po kliknięciu
-  expect(byly).toEqual(['dno', 'dol', 'karta', 'kurtyna', 'tlo']); expect(errs).toEqual([]);
+  await zejdz();
+  const naj = () => page.evaluate(() => window.__krzykTest.brama.filter(n => n.startsWith('naj')));
+  if (!isMobile) { for (const i of [0, 1, 0]) { await page.locator('.path').nth(i).hover(); await page.waitForTimeout(300); } expect(await naj()).toEqual(['najk', 'najm', 'najk']); }   // każde najechanie na kartę odzywa się osobno
+  await page.locator('.path').first().click(); await page.waitForURL('**/krzyk/', { timeout: 20_000 });
+  const byly = await page.evaluate(() => [...new Set(window.__krzykTest.brama)].filter(n => !['ramka', 'sztandary', 'najk', 'najm'].includes(n)).sort());   // kolejność wczytania bywa różna, a ramka i sztandary na wolnej maszynie wypadają po kliknięciu
+  expect(byly).toEqual(['dno', 'dol', 'karta', 'kurtyna', 'pekniecie', 'tlo']); expect(errs).toEqual([]);
 });
 
 test('brama: w czasie czekania słychać tło, a sztandary i ramka powstają z dźwiękiem', async ({ page }) => {
@@ -607,12 +610,15 @@ test('karty: najechanie, rozkład, zwijanie i wybór mają dźwięk tylko przy w
   const errs = watch(page); test.setTimeout(60_000);
   await page.addInitScript(() => { window.__krzykTest = {}; });
   const pliki = []; page.on('request', r => { if (r.url().includes('/gate/snd/')) pliki.push(r.url()); });
-  const graly = () => page.evaluate(() => (window.__krzykTest.karty || []).filter((n, i) => n !== 'najazd' || i)), otworz = async () => { await page.locator('.cards-nav .deck').click(); await expect(page.locator('.scard:enabled .sr').first()).toBeVisible({ timeout: 15_000 }); };
+  const graly = () => page.evaluate(() => (window.__krzykTest.karty || []).filter(n => !n.startsWith('naj'))), otworz = async () => { await page.locator('.cards-nav .deck').click(); await expect(page.locator('.scard:enabled .sr').first()).toBeVisible({ timeout: 15_000 }); };
   await page.goto('/My_site/maszynologia/'); await otworz(); await page.keyboard.press('Escape'); await expect(page.locator('.spread')).toBeHidden(); expect(pliki).toEqual([]);
   await page.locator('.snd-icon').click();
-  if (!isMobile) { await page.waitForTimeout(2600); /* tuż po zwinięciu ikonka celowo milczy */ await page.locator('.cards-nav .deck').hover(); await expect.poll(() => page.evaluate(() => window.__krzykTest.karty || [])).toEqual(['najazd']); }   // na dotyku najechania nie ma
+  const ile = n => page.evaluate(n => (window.__krzykTest.karty || []).filter(k => k === n).length, n), deck = page.locator('.cards-nav .deck');
+  if (!isMobile) { for (let i = 1; i < 4; i++) { await page.mouse.move(300, 600); await page.waitForTimeout(250); await deck.hover(); await expect.poll(() => ile('najazd')).toBe(i); } }   // każde wejście kursora; na dotyku najechania nie ma
   await otworz(); await expect.poll(graly).toEqual(['rozklad']);
-  await page.keyboard.press('Escape'); await expect(page.locator('.spread')).toBeHidden(); await expect.poll(graly).toEqual(['rozklad', 'zwin']);
+  if (!isMobile) { const k = page.locator('.scard:enabled').first(), n = await ile('najr'); await page.mouse.move(20, 700); await page.waitForTimeout(250); await k.hover(); await expect.poll(() => ile('najr')).toBeGreaterThan(n); }
+  const b = await deck.boundingBox(), przed = await ile('najazd'); await page.mouse.move(b.x + 60, b.y + 40);   // ikonka wraca pod nieruchomy kursor: cisza
+  await page.keyboard.press('Escape'); await expect(page.locator('.spread')).toBeHidden(); await expect.poll(graly).toEqual(['rozklad', 'zwin']); await page.waitForTimeout(300); expect(await ile('najazd')).toBe(przed);
   await otworz(); await page.locator('.scard:enabled').first().click(); await expect.poll(graly, { timeout: 10_000 }).toEqual(['rozklad', 'zwin', 'rozklad', 'wybierz', 'kurtyna']);
   expect(errs).toEqual([]);
 });
