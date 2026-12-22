@@ -1,5 +1,10 @@
 // kursor strony: pikselowy klucz, a nad klikalnymi elementami oko, które mruga; wciśnięcie rozbłyska cyjanem; wyłączone elementy dostają klucz z zakazem
 // (przeniesiony z planszy)
+// Stan oka (przymknięte, zamknięte, rozbłysk) siedzi na najechanym elemencie (data-kz), nigdy jako klasa na <html>: zmiana klasy całego dokumentu
+// przerysowywała tło Krzyka na całej wysokości strony i przy kliknięciu w pokoju z muzyką tło na chwilę robiło się czarne.
+let odswiez = () => {};
+// oko nad częścią płótna (przedmioty w pokoju z muzyką): element sam mówi, czy pod kursorem jest coś klikalnego; bez tego zostaje klucz
+export const oko = (el, on) => { if (el.hasAttribute('data-kz-eye') === on) return; el.toggleAttribute('data-kz-eye', on); el.style.cursor = on ? 'pointer' : ''; odswiez(el); };
 export function initCursor() {
   if (window.__kz) return; window.__kz = 1;
   if (matchMedia('(pointer: coarse)').matches) return;
@@ -203,13 +208,10 @@ export function initCursor() {
   st.textContent = `
 html{cursor:${cur(KEY, HK, 'auto')}}
 :root :is(${SEL}){cursor:${cur(EYE.open, HE, 'pointer')}}
-:root.kz-half :is(${SEL}){cursor:${cur(EYE.half, HE, 'pointer')}}
-:root.kz-shut :is(${SEL}){cursor:${cur(EYE.shut, HE, 'pointer')}}
-:root.kz-glow :is(${SEL}){cursor:${cur(EYE.glow, HE, 'pointer')}}
 :root [data-kz-eye]:not(${OFF}){cursor:${cur(EYE.open, HE, 'pointer')}!important}
-:root.kz-half [data-kz-eye]:not(${OFF}){cursor:${cur(EYE.half, HE, 'pointer')}!important}
-:root.kz-shut [data-kz-eye]:not(${OFF}){cursor:${cur(EYE.shut, HE, 'pointer')}!important}
-:root.kz-glow [data-kz-eye]:not(${OFF}){cursor:${cur(EYE.glow, HE, 'pointer')}!important}
+:root [data-kz="half"]:not(${OFF}){cursor:${cur(EYE.half, HE, 'pointer')}!important}
+:root [data-kz="shut"]:not(${OFF}){cursor:${cur(EYE.shut, HE, 'pointer')}!important}
+:root [data-kz="glow"]:not(${OFF}){cursor:${cur(EYE.glow, HE, 'pointer')}!important}
 :root :is(${TXT}){cursor:text}
 /* wyłączone: klucz + not-allowed; !important przebija też inline cursor:pointer */
 :root:root:root :is(${SEL},input,textarea,[style*=cursor]):is(${OFF}){cursor:${cur(KEY, HK, 'not-allowed')}!important}
@@ -219,7 +221,8 @@ html{cursor:${cur(KEY, HK, 'auto')}}
   /* ---- zachowanie: mruganie tylko gdy kursor stoi nad klikalnym, wciśnięcie = cyjan ---- */
   const r = (a, b) => a + Math.random() * (b - a);
   let hover = null, pressed = false, pressT = 0, tBlink = 0, tRel = 0;
-  const frame = f => { root.classList.toggle('kz-half', f === 'half'); root.classList.toggle('kz-shut', f === 'shut'); };
+  let cel = null;                                          // element z atrybutem data-kz
+  const frame = f => { if (cel && (cel !== hover || f === 'open')) { cel.removeAttribute('data-kz'); cel = null; } if (hover && f !== 'open') { cel = hover; cel.setAttribute('data-kz', f); } };
   const target = el => {
     if (!el || el.nodeType !== 1) return null;
     /* element z własnym cursor:pointer (też inline) dostaje oko: znacznik + reguła !important;
@@ -242,13 +245,12 @@ html{cursor:${cur(KEY, HK, 'auto')}}
       if (i < seq.length) tBlink = setTimeout(step, r(70, 90)); else schedule(false);
     })();
   };
+  const nad = el => { const t = target(el); if (t === hover) return; hover = t; frame('open'); if (hover) schedule(true); else clearTimeout(tBlink); };
   document.addEventListener('pointerover', e => {
     if (e.pointerType === 'touch') return;
-    const t = target(e.target);
-    if (t === hover) return;
-    hover = t; frame('open');
-    if (hover) schedule(true); else clearTimeout(tBlink);
+    nad(e.target);
   }, { passive: true });
+  odswiez = nad;
   document.addEventListener('pointerout', e => {
     /* zdejmij znacznik oka z elementów, które kursor właśnie opuścił (nie gdy wchodzi w ich dziecko) */
     const to = e.relatedTarget;
@@ -260,12 +262,12 @@ html{cursor:${cur(KEY, HK, 'auto')}}
     if (e.button !== 0 || e.pointerType === 'touch') return;
     const t = target(e.target); if (!t) return;
     hover = t; pressed = true; pressT = performance.now();
-    clearTimeout(tBlink); clearTimeout(tRel); frame('open'); root.classList.add('kz-glow');
+    clearTimeout(tBlink); clearTimeout(tRel); frame('glow');
   }, { passive: true });
   const release = () => {
     if (!pressed) return; pressed = false;
     /* krótki klik też ma być widoczny: cyjan trzyma się co najmniej ~160 ms */
-    tRel = setTimeout(() => { if (!pressed) { root.classList.remove('kz-glow'); schedule(false); } }, Math.max(0, 160 - (performance.now() - pressT)));
+    tRel = setTimeout(() => { if (!pressed) { frame('open'); schedule(false); } }, Math.max(0, 160 - (performance.now() - pressT)));
   };
   addEventListener('pointerup', release, { passive: true });
   addEventListener('pointercancel', release, { passive: true });

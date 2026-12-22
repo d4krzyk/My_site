@@ -117,6 +117,27 @@ test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
   expect(errs).toEqual([]);
 });
 
+// w pokoju z muzyką jest kursor strony (oko nad przedmiotem, klucz obok), a klik nie zmienia klas na <html> (to przerysowywało tło całej strony i robiło je na chwilę czarnym)
+test('muzyka: kursor strony, klik nie rusza tła', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'na dotyku nie ma kursora');
+  await page.goto(BASE + '/krzyk/');
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => document.getElementById('k-muzyka').scrollIntoView({ behavior: 'instant' }));
+  let at = null;
+  await expect.poll(async () => { const t = await page.evaluate(() => window.__krzykTest.tape && window.__krzykTest.tape()); const same = at && t && t.ready && Math.abs(t.x - at.x) < 1 && Math.abs(t.y - at.y) < 1; at = t; return !!same; }, { timeout: 30_000, intervals: [400] }).toBe(true);
+  const kur = () => page.evaluate(() => { const e = document.querySelector('.mu-room'); return { oko: e.hasAttribute('data-kz-eye'), wlasny: /url\(/.test(getComputedStyle(e).cursor) }; });
+  await page.mouse.move(at.x, at.y - 120); await page.mouse.move(at.x, at.y);
+  await expect.poll(kur).toEqual({ oko: true, wlasny: true });
+  await page.evaluate(() => { window.__zmiany = 0; new MutationObserver(m => { window.__zmiany += m.length; }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); });
+  await page.mouse.down();
+  expect(await page.evaluate(() => document.querySelector('.mu-room').getAttribute('data-kz'))).toBe('glow');
+  await page.mouse.up(); await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.__zmiany)).toBe(0);
+  const rog = await page.evaluate(() => { const r = document.querySelector('.mu-room').getBoundingClientRect(); return { x: r.left + r.width * .5, y: r.top + r.height * .06 }; });
+  await page.mouse.move(rog.x, rog.y);
+  await expect.poll(kur).toEqual({ oko: false, wlasny: true });
+});
+
 test('krzyk: przewijanie sekcjami', async ({ page }, info) => {
   await page.goto(BASE + '/krzyk/');
   await page.waitForTimeout(2500);

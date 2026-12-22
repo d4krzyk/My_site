@@ -11,6 +11,7 @@ import { crtScreen } from './crt';
 import { cables, bed } from './meble';
 import { makeHL } from './muhl';
 import { windowView } from './okno';
+import { oko } from './cursor';
 
 // dwa układy sceny: komputer (poziomo 16:10) i telefon (pionowo: telewizor u góry, dywan z kasetą i pilotem pod nim, wariant „dwa piętra”)
 const PHONE = () => matchMedia('(max-width:700px)').matches;
@@ -263,8 +264,11 @@ export function initMuzyka(host, A) {
     if (zin && zoom > .4) { zin = false; return; }
     const h = pick(e); if (h === 'tape') insert(); else if (h === 'power') setPower(!power); else if (h === 'vcr') eject(); else if (h === 'remote') { zrem = true; zin = false; if (RM) zr = 1; } else if (h === 'tv') { zin = true; zrem = false; if (RM) zoom = 1; } };
   let hov = '', hT = 0, hR = 0, hP = 0, HL = null;   // podświetlenie przedmiotu pod kursorem (muhl.js)
-  const onMove = e => { hov = zrem || zin ? '' : pick(e); room.style.cursor = (zrem && zr > .5 ? (pickPad(e) ? 'pointer' : 'zoom-out') : zin ? 'zoom-out' : pick(e) ? 'pointer' : 'default'); };
-  room.addEventListener('click', onClick); room.addEventListener('pointermove', onMove); room.addEventListener('pointerleave', () => { hov = ''; }); addEventListener('keydown', onKey);
+  // kursor strony: oko nad tym, co klikalne (przedmioty, przyciski pilota, powiększony telewizor), poza tym klucz; nigdy kursor systemowy.
+  // Myszka może stać, a przedmiot odlecieć, więc pętla sprawdza to samo miejsce co 0,2 s (mvE, mvT).
+  let mvE = null, mvT = 0;
+  const onMove = e => { hov = zrem || zin ? '' : pick(e); mvE = e.pointerType === 'touch' ? null : e; oko(room, zrem ? zr > .5 && !!pickPad(e) : zin || !!hov); };
+  room.addEventListener('click', onClick); room.addEventListener('pointermove', onMove); room.addEventListener('pointerleave', () => { hov = ''; mvE = null; }); addEventListener('keydown', onKey);
   // tylko dla testów (tests/, window.__krzykTest ustawia skrypt testu): położenie kasety na ekranie, żeby test kliknął ją jak gość
   if (window.__krzykTest) window.__krzykTest.tape = () => { const p = new THREE.Box3().setFromObject(cas).getCenter(new THREE.Vector3()).project(cam), rc = room.getBoundingClientRect();
     return { x: rc.left + (p.x + 1) / 2 * rc.width, y: rc.top + (1 - p.y) / 2 * rc.height, ready: cas.children.length > 0 && cas.visible, state }; };
@@ -379,7 +383,7 @@ export function initMuzyka(host, A) {
     const aimQ = () => { const o = new THREE.Object3D(); o.position.copy(remUp); o.lookAt(tvAim); return o.quaternion; };
 
     loop(host, RM ? 6 : 25, (t, dt) => {
-      if (!alive || !host.isConnected) return; tNow = t; const e = t - st0; let scr = .25, crtSrc = null;
+      if (!alive || !host.isConnected) return; tNow = t; if (mvE && t - mvT > 200) { mvT = t; onMove(mvE); } const e = t - st0; let scr = .25, crtSrc = null;
       // powiększenie ekranu: kamera najeżdża, aż ekran wypełni kadr; Esc albo kolejny klik cofa
       zoom += ((zin ? 1 : 0) - zoom) * (1 - Math.exp(-dt / 190)); if (Math.abs((zin ? 1 : 0) - zoom) < .002) zoom = zin ? 1 : 0;
       zr += ((zrem ? 1 : 0) - zr) * (1 - Math.exp(-dt / 190)); if (Math.abs((zrem ? 1 : 0) - zr) < .002) zr = zrem ? 1 : 0;

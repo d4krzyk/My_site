@@ -83,6 +83,10 @@ Maszynologia (NFO): wiersze wjeżdżające w okno rozszyfrowują się po kolei p
 Wszystkie pełnoekranowe płótna z ditherem (rozkład kart, szczelina przejścia, kurtyna sigili, klatki przewijania) mają siatkę liczoną z rozmiaru okna i rozmiar CSS równy dokładnie `płótno × piksel` (a nie `100vw × 100vh` ani stały 16:9), bo inaczej na telefonie piksele rozciągają się w prostokąty. Nowe takie płótno rób tak samo.
 Cracktro w Maszynologii nie przelicza się przy zmianie samej wysokości okna (pasek adresu na telefonie), tylko przy zmianie szerokości albo wyraźnej zmianie wysokości.
 
+## Kursor strony (`src/engine/cursor.js`)
+
+Klucz, a nad klikalnym oko, które mruga i rozbłyska przy wciśnięciu. **Stan oka to atrybut `data-kz` na najechanym elemencie, nigdy klasa na `<html>`** (2026-12-22): zmiana klasy całego dokumentu przerysowywała tło Krzyka na całej wysokości strony i po kliknięciu kasety albo pilota tło na chwilę robiło się czarne. Płótno, w którym klikalna jest tylko część (pokój z muzyką), zgłasza to przez `oko(element, czy)`; nie ustawiać tam własnego `style.cursor` (kursor systemowy zastępował kursor strony). Test: `muzyka: kursor strony, klik nie rusza tła`.
+
 ## Karty: wybór drogi w bramie i nawigacja kartami
 
 - **Wybór drogi w bramie** (`src/engine/gatecards.js`, markup w `Gate.js`): po zejściu dwie karty (awersy z `public/cards/`: II ze słońcem = Krzyk, IV z księżycem = Maszynologia), bez napisów „poziom -1/-2”.
@@ -274,8 +278,18 @@ Autor sprawdził stronę na Androidzie, iPhonie i laptopie. Działa: wejście do
       5. Ciemność, brzęczenie i migotanie świetlówki, lokacja.
       Lokacja (wariant C wybrany przez autora): kolektor kanałów i przepompownia (cegła, pomosty, pompy, generator, wentylatory, woda) połączony wyłamanymi drzwiami z zalanym podziemnym poziomem biurowym FEAR CORP. (regały z aktami, świetlówki, boksy, biurko z telefonem i faksem); rura z szybu wchodzi do środka i zasila całość; ręce czasem wychodzą z wody i zza regałów. Przedmioty do ustalenia z autorem (propozycje: dzwoniący telefon z pocztą głosową natrętnych myśli, CRT z mnożącymi się okienkami „Czy na pewno?”, zegar lub czytnik kart pracy, identyfikator ze zdjęciem autora w ditherze (pkt 9), pokreślona lista zadań).
       Kolejność PR-ów: (1) ekran wyboru A, (2) wejście Anxtan, (3) lokacja Anxtan, (4) opowieści Anxtan w rogu.
-    - **Stoir:** dopracowana rozeta z prototypu, ale działająca jak **krąg przywołania**: znaki/czary na rozecie podświetla się w odpowiedniej kolejności; poprawna kolejność sprawia, że rozeta pęka na wielokąty (PS1), a kamera wjeżdża i odsłania lokację: wnętrze boskiej gotyckiej katedry z przedmiotami.
-    - **Nugis:** otwarcie i lokacja jeszcze nieustalone; referencje autora w folderze `nugis` (m.in. Threestate „Melrose Space”, CNCD „Inside”).
+    - **Trzy lokacje, trzy epoki gier (pomysł autora 2026-12-22; na razie tylko zapisane):** każda persona to inny styl gry, żeby się nie powtarzały. Wszędzie są przedmioty do kliknięcia.
+
+      | | Stoir | Anxtan | Nugis |
+      |---|---|---|---|
+      | Epoka | najstarsza (lata 80. i ok. 1990) | koniec lat 90. | lata 2000 |
+      | Gatunek | do ustalenia (niżej) | mroczne corporate grunge, point and click | przygodowa platformówka |
+      | Ruch | skokowy, po kratkach (jak szarpnięcia maski) | stoimy i się rozglądamy | płynny |
+      | Obraz | mało kolorów, gruby dither, pixel art | brudne PS1 | gładkie PS2, połysk, bez drżenia wierzchołków |
+
+    - **Stoir:** dopracowana rozeta z prototypu jako **krąg przywołania**: znaki/czary podświetla się w odpowiedniej kolejności; poprawna sprawia, że rozeta pęka na wielokąty, a kamera wjeżdża i odsłania wnętrze gotyckiej katedry z przedmiotami (klimat wzniosły, gotycki, ale przestarzały styl gry). **Rzut do wyboru przez autora:** ukośny z góry z kierunkami kardynalnymi (jak stare RPG), izometryczny (jak „Knight Lore”) albo widok z oczu po kratkach (dungeon crawler jak „Dungeon Master”, gdzie czary też są sekwencją run; propozycja Claude). Przed wyborem pokazać to samo wnętrze w różnych rzutach.
+    - **Nugis, wejście (pomysł autora 2026-12-22):** pagórki z wysoką trawą w stylu PS2, którą dmucha wiatr (estetyka cyber Y2K / Frutiger Aero; osobne, dobrze zrobione źdźbła i shadery: ciemna nasada, jasne prześwitujące czubki, fale podmuchów); daleko w tle wielki szklany wieżowiec Frutiger Aero. Gdy chmury przed nim się przetrą, pojawiają się fioletowe, komiksowe rękawiczki Nugis (kreskówkowe, mało wielokątów, ale gładkie: nie kanciaste i nie sklejone z elips; budowane podobnie jak łapa Anxtan, własny detal zamiast kopii znanej postaci) i wnoszą nas nad chmury na dach wieżowca. Dodatek Claude do akceptacji: rękawiczka wystawia dłoń, a klik to przybicie piątki.
+    - **Nugis, lokacja:** basen na dachu wieżowca nad chmurami; zawartość jeszcze nieustalona. Styl: platformówka przygodowa z lat 2000, świat Frutiger Aero (trawa, szkło, woda, niebo), a cybernetyczne figury, platformy i znaki w duchu gry Wipeout. Propozycje Claude: skakanie po platformach, z których nie da się przegrać (rękawiczki łapią spadającego), lokacja reagująca na tempo gościa (klikanie: głośniej i jaśniej; bezruch: cisza, woda, wschód słońca), chromowana skręcona zjeżdżalnia (referencja CNCD „Inside”), niebo z prześwietlonych smug (Threestate „Melrose Space”), pasma chmur (Jazz Jackrabbit 2). Drobiazgi: aparat z błyskiem w negatyw, boombox, kula disco w wodzie, telefon z klapką, licznik „zmarnowany czas”.
     Przy wdrożeniu: jedna scena przez `sharedRenderer`/`ps1()`, piksele kwadratowe, wersja na telefon, ograniczenie animacji, dostępność (przedmioty z klawiatury, opisy dla czytników ekranu), teksty PL/EN.
 
 ### Sposób pracy
