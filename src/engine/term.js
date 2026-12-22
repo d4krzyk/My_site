@@ -226,7 +226,9 @@ export function initTerm(root, { go } = {}) {
         (Array.isArray(ln) ? ln : [seg(ln)]).forEach(sg => {
           const w = document.createElement(sg.cmd ? 'button' : 'span'); w.className = sg.c || ''; if (sg.cmd) { w.type = 'button'; w.dataset.cmd = sg.cmd; w.classList.add('t-link'); }
           [...(sg.t || '')].forEach(ch => { const s = document.createElement('span'); s.textContent = ch; w.appendChild(s); spans.push(s); }); body.appendChild(w); });
-        if (!spans.length) body.textContent = '\u00a0';
+        // wcięcie, spacje na końcu i pusty wiersz bez koloru zaznaczenia (.sp): podświetla się tylko tekst
+        const pusty = s => !s.textContent.trim(); for (let i = 0; i < spans.length && pusty(spans[i]); i++) spans[i].className = 'sp'; for (let i = spans.length - 1; i >= 0 && pusty(spans[i]); i--) spans[i].className = 'sp';
+        if (!spans.length) { body.textContent = '\u00a0'; body.classList.add('sp'); }
         row.appendChild(body); out.appendChild(row); return { row, spans };
       });
       out.scrollTo({ top: out.scrollHeight, behavior: 'instant' });

@@ -114,6 +114,7 @@ export function initMaszyn(root, opts) {
     let mode = null, dec = null, sv = null;   // sv: stan „czytelności" wierszy przy przewijaniu (0 zaszyfrowany, 1 czytelny)
     // rozkodowanie przy wczytaniu (jak w szczelinie): każdy znak przechodzi przez bloki ▓▒░, od góry ku dołowi, w rozrzuconej kolejności
     const BLK = '▓▒░', dh = (r, c) => { let n = (r * 7919 + c * 104729) ^ 0x5bd1e995; n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); return ((n ^ (n >>> 13)) >>> 0) / 4294967296; };
+    let bylo = null;
     const render = (fx) => {
       const G = L[mode];
       const ov = {};
@@ -143,9 +144,13 @@ export function initMaszyn(root, opts) {
           run += esc(g);
         }
         flush();
-        out.push(dec ? html : html.replace(/\s+$/, ''));     // w trakcie rozkodowania bez obcinania spacji: szerokość wierszy nie skacze
+        // tekst wiersza (od pierwszego do ostatniego znaku) w jednym <span>: zaznaczenie barwi tylko jego, a wcięcia, puste wiersze i znaki nowego wiersza
+        // leżą wprost w <pre>, które ma przezroczyste ::selection (globals.css), więc nie zasłaniają rycin
+        const b = html.search(/[^ ]/), end = html.trimEnd().length;
+        const line = b < 0 ? '' : `${html.slice(0, b)}<span>${html.slice(b, end)}</span>`;
+        out.push(dec ? (b < 0 ? html : line + html.slice(end)) : line);     // w trakcie rozkodowania bez obcinania spacji: szerokość wierszy nie skacze
       }
-      pre.innerHTML = out.join('\n');
+      const h = out.join('\n'); if (h !== bylo) pre.innerHTML = bylo = h;     // bez zmian w tekście nie ruszamy DOM: taniej, a zaznaczenie zostaje
     };
     /* przewijanie: wiersz, który wjeżdża na ekran, rozszyfrowuje się od lewej krótkim frontem szyfru (4 znaki); wiersz, który dotyka
        krawędzi okna (pas jednej linii u góry i u dołu), szyfruje się od prawej. Animują się więc naraz najwyżej 1-2 wiersze przy krawędzi. */

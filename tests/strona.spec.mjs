@@ -627,3 +627,29 @@ test('maszynologia: dyskretne dźwięki i przejście projektu tylko przy włącz
   await link.click(); await expect(page.locator('.pj-ov')).toBeVisible(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['zawal', 'p-VE']));
   expect(errs).toEqual([]);
 });
+
+// zaznaczenie ma barwić tylko tekst: wcięcia, puste wiersze i końce wierszy zostają przezroczyste i nie zasłaniają rycin
+for (const jezyk of ['pl', 'en']) test(`maszynologia: zaznaczenie widać tylko na tekście (${jezyk})`, async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.addInitScript(l => localStorage.setItem('krzyk-lang', l), jezyk);
+  await page.goto(BASE + '/maszynologia/'); await expect(page.locator('#nfo a.lk').first()).toBeAttached({ timeout: 15_000 });
+  const inp = page.locator('#t-in'); for (const c of ['cal', 'cowsay', 'tree', 'neofetch']) { await inp.fill(c); await inp.press('Enter'); await expect(inp).toHaveValue(''); }
+  // zaznacza całość elementu i liczy cyjanowe piksele na tekście wierszy oraz poza nim (`wiersze`: elementy, w których od pierwszego do ostatniego znaku wolno barwić)
+  const licz = async (sel, wiersze) => {
+    await page.locator(sel).evaluate(el => { el.scrollIntoView({ block: 'start', behavior: 'instant' }); el.scrollTop = 0; getSelection().selectAllChildren(el); });
+    await page.waitForTimeout(300); const png = await page.screenshot({ path: info.outputPath(`${sel.slice(1)}.png`) });
+    return page.evaluate(async ({ png, sel, wiersze }) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode(); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data, S = c.width / innerWidth, box = document.querySelector(sel).getBoundingClientRect();
+      const pola = [...document.querySelectorAll(wiersze)].flatMap(el => {   // prostokąty tekstu: od pierwszego do ostatniego znaku różnego od spacji
+        const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), zn = []; while (tw.nextNode()) [...tw.currentNode.data].forEach((g, i) => { if (/\S/.test(g)) zn.push([tw.currentNode, i]); });
+        if (!zn.length) return []; const r = document.createRange(); r.setStart(...zn[0]); r.setEnd(zn.at(-1)[0], zn.at(-1)[1] + 1); return [...r.getClientRects()]; });
+      const w = pola.map(() => 0); let poza = 0;
+      for (let y = Math.max(0, Math.ceil(box.top)); y < Math.min(innerHeight, box.bottom); y++) for (let X = Math.max(0, Math.ceil(box.left)); X < Math.min(innerWidth, box.right); X++) {
+        const i = (Math.floor((y + .5) * S) * c.width + Math.floor((X + .5) * S)) * 4; if (!(d[i] < 110 && d[i + 1] > 150 && d[i + 2] > 160)) continue;
+        let na = false; pola.forEach((r, k) => { if (X + 1 >= r.left - 1 && X <= r.right + 1 && y + 1 >= r.top - 2 && y <= r.bottom + 2) { na = true; w[k]++; } }); if (!na) poza++; }
+      return { poza, na: w.reduce((a, b) => a + b, 0), pola: w.filter(Boolean).length };
+    }, { png: png.toString('base64'), sel, wiersze });
+  };
+  const nfo = await licz('#nfo', '#nfo > span'); expect(nfo.pola).toBeGreaterThan(15); expect(nfo.na).toBeGreaterThan(5000); expect(nfo.poza).toBe(0);
+  const term = await licz('.t-out', '.t-out .tb'); expect(term.pola).toBeGreaterThan(5); expect(term.na).toBeGreaterThan(2000); expect(term.poza).toBe(0);
+});

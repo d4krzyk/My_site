@@ -19,6 +19,8 @@ button{-webkit-user-select:none;user-select:none}
 /* tam, gdzie tekst jest treścią (np. adres e-mail), dodaj klasę selectable; zaznaczenie w kolorach strony */
 .selectable{-webkit-user-select:text;user-select:text}
 ::selection{background:#3ff0ff;color:#000}
+/* Maszynologia: zaznaczenie barwi tylko tekst; wcięcia, puste wiersze i końce wierszy zostają przezroczyste (tekst wiersza siedzi w <span>, zob. render w maszyn.js i .sp w term.js) */
+#nfo::selection,.t-out::selection,.t-out .tl::selection,.t-out .sp::selection{background:transparent}
 :focus-visible{outline:1px dashed var(--cyan);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
