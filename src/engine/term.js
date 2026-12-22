@@ -48,7 +48,7 @@ const FILES = {
   '/home/daniel/projekty/remuz.io/README.md': P('REMUZ.IO', ['Praca dyplomowa: edytor wielościeżkowego audio w przeglądarce.', 'Wavesurfer.js: podgląd i edycja przebiegów fali w czasie rzeczywistym.', 'Stack: javascript · node.js']),
   '/home/daniel/projekty/musicclubapp/README.md': P('MUSICCLUBAPP', ['Aplikacja do poznawania ludzi o podobnym guście muzycznym.', 'Wspólni artyści i gatunki z katalogu Deezera ustawiają propozycje znajomych; posty, czat, powiadomienia, PL/EN.', 'Stack: spring boot · postgresql · react + vite · docker compose']),
   '/home/daniel/projekty/shadowdetection/README.md': P('SHADOWDETECTION', ['Szacowanie kierunku źródła światła z geometrii cieni na obrazie, w GIF-ach i wideo.', 'Dane: SBU Shadow Dataset, VIDIT.', 'Stack: python']),
-  '/home/daniel/projekty/gameinjava/README.md': P('GAMEINJAVA', ['Gra w Javie.', 'Stack: java']),
+  '/home/daniel/projekty/gameinjava/README.md': P('GAMEINJAVA', ['Karcianka 2D dla dwóch graczy: Kingdoms Towers Collide.', 'Stack: java, javafx']),
   '/home/daniel/projekty/visual-echoes-2.0/github.url': ['https://github.com/d4krzyk/MasterWorkVE-2.0'],
   '/home/daniel/projekty/wikirooms/github.url': ['https://github.com/d4krzyk/WikiRooms-Project'],
   '/home/daniel/projekty/remuz.io/github.url': ['https://github.com/d4krzyk/Remuz-io'],
@@ -79,7 +79,7 @@ const FILES_EN = {
   '/home/daniel/projekty/remuz.io/README.md': P('REMUZ.IO', ['Thesis project: a multitrack audio editor in the browser.', 'Wavesurfer.js: real-time waveform preview and editing.', 'Stack: javascript · node.js']),
   '/home/daniel/projekty/musicclubapp/README.md': P('MUSICCLUBAPP', ['An app for meeting people with a similar taste in music.', 'Shared artists and genres from the Deezer catalog drive friend suggestions; posts, chat, notifications, PL/EN.', 'Stack: spring boot · postgresql · react + vite · docker compose']),
   '/home/daniel/projekty/shadowdetection/README.md': P('SHADOWDETECTION', ['Estimating the direction of a light source from the geometry of shadows in an image, in GIFs and video.', 'Data: SBU Shadow Dataset, VIDIT.', 'Stack: python']),
-  '/home/daniel/projekty/gameinjava/README.md': P('GAMEINJAVA', ['A game in Java.', 'Stack: java']),
+  '/home/daniel/projekty/gameinjava/README.md': P('GAMEINJAVA', ['A 2D card game for two players: Kingdoms Towers Collide.', 'Stack: java, javafx']),
   '/home/daniel/doswiadczenie/msk-torman.txt': ['NOC OPERATOR · MSK TORMAN (UCI) · 10.2025 →', 'Operational oversight of the MSK TORMAN network in a NOC environment: network and systems monitoring,', 'recognizing and handling incidents, escalation to technical teams, documenting events.'],
   '/home/daniel/doswiadczenie/luxolis.txt': ['SOFTWARE ENGINEER · LUXOLIS · 09.2023 – 10.2023', 'Data preparation, model selection, API design, deployment and maintenance of AI-based solutions.'],
   '/home/daniel/doswiadczenie/pfeifer-langen.txt': ['INTERNSHIP · PFEIFER & LANGEN POLSKA · 08.2023 – 09.2023', 'Helpdesk, assisting with network infrastructure tasks, first work with Power BI (data visualization and analysis).'],
@@ -96,7 +96,7 @@ const DESC_EN = {
   '/home/daniel/doswiadczenie': 'work experience · NOC, AI, helpdesk', '/home/daniel/edukacja': 'education · UMK Toruń',
   '/home/daniel/projekty/visual-echoes-2.0': 'master\'s thesis · echo, image and depth', '/home/daniel/projekty/wikirooms': 'research and development project · fastapi, postgresql',
   '/home/daniel/projekty/remuz.io': 'thesis project · multitrack audio editor', '/home/daniel/projekty/musicclubapp': 'people with a similar taste in music',
-  '/home/daniel/projekty/shadowdetection': 'light direction from the geometry of shadows', '/home/daniel/projekty/gameinjava': 'a game in java',
+  '/home/daniel/projekty/shadowdetection': 'light direction from the geometry of shadows', '/home/daniel/projekty/gameinjava': 'a 2D card game in java',
 };
 const DESC = {
   '/': 'korzeń systemu', '/bin': 'polecenia', '/etc': 'konfiguracja systemu', '/home': 'katalogi domowe', '/proc': 'procesor i jądro', '/tmp': 'pliki tymczasowe (pusto)',
@@ -105,7 +105,7 @@ const DESC = {
   '/home/daniel/doswiadczenie': 'doświadczenie zawodowe · NOC, AI, helpdesk', '/home/daniel/edukacja': 'edukacja · UMK Toruń',
   '/home/daniel/projekty/visual-echoes-2.0': 'praca magisterska · echo, obraz i głębia', '/home/daniel/projekty/wikirooms': 'projekt badawczo-rozwojowy · fastapi, postgresql',
   '/home/daniel/projekty/remuz.io': 'praca dyplomowa · wielościeżkowy edytor audio', '/home/daniel/projekty/musicclubapp': 'ludzie o podobnym guście muzycznym',
-  '/home/daniel/projekty/shadowdetection': 'kierunek światła z geometrii cieni', '/home/daniel/projekty/gameinjava': 'gra w javie',
+  '/home/daniel/projekty/shadowdetection': 'kierunek światła z geometrii cieni', '/home/daniel/projekty/gameinjava': 'karcianka 2D w javie',
 };
 
 const norm = (cwd, p) => {
