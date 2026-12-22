@@ -59,6 +59,8 @@ Linki w Release info: przerysowanie tekstu NFO (animacja przewijania) czeka na p
 **W przyszłości projekty dostaną własne podstrony z prezentacją** (zob. plan niżej): animacja ma wtedy prowadzić do podstrony zamiast do GitHuba, więc
 miejsce docelowe jest jedną funkcją (`finish` w `openProject`), a sama animacja zostaje bez zmian.
 
+**Zaznaczanie tekstu (2026-12-22, uwaga autora):** podświetla się tylko tekst, od pierwszego do ostatniego znaku wiersza; wcięcia, puste wiersze i końce wierszy są przezroczyste, żeby nie zasłaniać rycin. W `render` (`maszyn.js`) tekst wiersza siedzi w jednym `<span>`, a wcięcia i znaki nowego wiersza leżą wprost w `<pre>`, które ma przezroczyste `::selection`; w terminalu robi to klasa `.sp` (`print` w `term.js`). `render` nie rusza DOM, gdy tekst się nie zmienił. Nowy tekst w NFO albo terminalu musi trzymać się tego podziału.
+
 ## Dźwięki działu Krzyk i wejścia Anxtan (2026-12-22)
 
 Wszystkie grają i pobierają się tylko przy włączonym dźwięku strony. Wspólny odtwarzacz próbek to `src/engine/probki.js` (brama i Krzyk; spóźniona próbka wchodzi od właściwego miejsca). Próbki to nagrania CC0 zmiksowane skryptem poza repozytorium **dokładnie pod czasy animacji**: zmieniając czas animacji, trzeba zmiksować próbkę od nowa.
