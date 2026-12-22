@@ -198,6 +198,50 @@ test('persony: maski patrzą na kursor, a w bezruchu jedna robi emotkę', async 
   expect(errs).toEqual([]);
 });
 
+// scenki między maskami (engine/scenki): start z haka, przerwanie najechaniem, „Wpatrzone” bez końca aż do ruchu
+const scenki = async page => {
+  await page.goto(BASE + '/krzyk/');
+  await page.waitForFunction(() => window.__krzykTest.maski);
+  await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(1200);
+};
+const scenka = page => page.evaluate(() => window.__krzykTest.maski.stan().scenka);
+
+test('persony: scenka rusza z haka, a najechanie ją przerywa', async ({ page }, info) => {
+  const errs = watch(page);
+  test.setTimeout(120_000);
+  await page.addInitScript(() => { window.__ac = 0; for (const n of ['AudioContext', 'webkitAudioContext']) if (window[n]) window[n] = class extends window[n] { constructor(...a) { super(...a); window.__ac++; } }; });
+  await scenki(page);
+  for (const i of [0, 1, 2, 3]) {
+    expect(await page.evaluate(i => window.__krzykTest.maski.scenka(i), i)).toBe(true);
+    await expect.poll(async () => (await scenka(page))?.e ?? 0, { timeout: 8000 }).toBeGreaterThan(.4);
+    const s = await scenka(page); expect(s.i).toBe(i); expect(s.off).toBe(false);
+    const hit = page.locator('.kp-hit').nth(1);
+    if (info.project.name === 'telefon') await hit.tap({ force: true }); else await hit.hover({ force: true });
+    await expect.poll(() => scenka(page), { timeout: 5000 }).toBe(null);
+    if (info.project.name !== 'telefon') await page.mouse.move(2, 2); else await page.waitForTimeout(4300);   // puknięta maska czuwa 4 s, dopóki nie zaśnie, scenki nie ruszają
+  }
+  expect(await page.evaluate(() => window.__ac)).toBe(0);   // dźwięk wyłączony: bez AudioContext
+  expect(await page.evaluate(() => window.__krzykTest.gl())).toBe(1);
+  expect(errs).toEqual([]);
+});
+
+test('persony: „Wpatrzone” trwa bez ruchu, a kończy się po ruchu kursora', async ({ page }) => {
+  const errs = watch(page);
+  await scenki(page);
+  await page.mouse.move(3, 3);
+  await page.evaluate(() => window.__krzykTest.maski.scenka(4));
+  await expect.poll(async () => (await page.evaluate(() => window.__krzykTest.maski.stan())).stoi, { timeout: 40_000 }).toBe(true);
+  const obraz = () => page.evaluate(() => document.querySelector('.kp-masks').toDataURL());
+  const a = await obraz(); await page.waitForTimeout(1500);
+  expect(await obraz()).toBe(a);                                                     // całkowity bezruch
+  await page.mouse.move(4, 4); await page.waitForTimeout(300);
+  expect((await scenka(page))?.off).toBe(false);                                     // drgnięcie do 3 px nie przerywa
+  await page.mouse.move(40, 30);
+  await expect.poll(() => scenka(page), { timeout: 5000 }).toBe(null);
+  expect(errs).toEqual([]);
+});
+
 test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) => {
   test.setTimeout(240_000);
   const errs = [];
