@@ -357,6 +357,30 @@ test('anxtan: stuknięcie we właz budzi twarz i sypie iskrami', async ({ page }
   await near(false); await expect.poll(() => wej().evaluate(() => NEAR), { timeout: 20_000 }).toBeLessThan(.1);
 });
 
+// wiatr i gazety (public/krzyk/anxtan/gazety.js): przez kadr co jakiś czas przelatuje gazeta, papier się nie rozciąga i nie wchodzi pod ziemię, a zmiana języka niczego nie przerywa
+test('anxtan: wiatr i gazety na ulicy', async ({ page }) => {
+  test.setTimeout(150_000); const errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.goto(`${BASE}/krzyk/anxtan/`);
+  const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url()));
+  await expect.poll(async () => await wej()?.evaluate(() => T0 !== null && now() > 1 && !!A.GAZ).catch(() => false), { timeout: 120_000 }).toBe(true);
+  const st = () => wej().evaluate(() => { const s = A.GAZ.stan(); return { ost: s.ost, lang: A.location.search }; }), a = await st();
+  await expect.poll(async () => (await st()).ost, { timeout: 15_000 }).toBeGreaterThan(a.ost);                      // świat idzie razem z pętlą ulicy
+  // zmiana języka: nowa ulica przejmuje gazety w tej samej chwili, w której były
+  const other = await page.evaluate(() => (document.documentElement.lang === 'en' ? 'pl' : 'en')); await page.locator('.lang-keys button', { hasText: other.toUpperCase() }).click();
+  await expect.poll(async () => (await st()).lang, { timeout: 60_000 }).toContain(`lang=${other}`); expect((await st()).ost).toBeGreaterThan(a.ost);
+  // trzy minuty symulacji poza obrazem
+  const r = await page.evaluate(async base => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-900px;width:64px;height:36px'; f.src = `${base}/krzyk/anxtan/ulica.html?w=64&h=36&lang=pl`; document.body.append(f);
+    await new Promise(ok => { const w = setInterval(() => { try { if (f.contentDocument.title.startsWith('ok')) { clearInterval(w); ok(); } } catch (e) {} }, 100); });
+    const A = f.contentWindow, o = { min: 9, naraz: 0, rozc: 0, nan: false, wiatr: [9, 0], nad: 0 }; A.street({ t: 0, ft: null, y: 0 });
+    for (let i = 1; i < 180 * 25; i++) { A.GAZ.krok(i / 25); const I = A.GAZ.info(); o.wiatr = [Math.min(o.wiatr[0], I.wiatr), Math.max(o.wiatr[1], I.wiatr)]; o.naraz = Math.max(o.naraz, I.lata.filter(l => l && l.klej === null).length); if (I.lata.some(l => l && l.c[1] > .5)) o.nad++;
+      if (i % 5 === 0) for (const s of A.GAZ.stan().A) { if (!s.zyje) continue; for (let k = 0; k < 35; k++) { const x = s.x[k * 3], y = s.x[k * 3 + 1]; if (!(Math.abs(x) < 20 && Math.abs(y) < 20)) o.nan = true; o.min = Math.min(o.min, y); if (k % 7 < 6) { const d = Math.hypot(x - s.x[k * 3 + 3], y - s.x[k * 3 + 4], s.x[k * 3 + 2] - s.x[k * 3 + 5]); o.rozc = Math.max(o.rozc, d / s.du); } } } }
+    o.ile = A.GAZ.info().ile; A.freeGL(); f.remove(); return o; }, BASE);
+  expect(r.nan).toBe(false); expect(r.min).toBeGreaterThan(-.01); expect(r.rozc).toBeLessThan(1.6);
+  expect(r.wiatr[0]).toBeLessThan(1); expect(r.wiatr[1]).toBeGreaterThan(3.5);                                       // spokój i podmuchy
+  expect(r.ile).toBeGreaterThan(8); expect(r.ile).toBeLessThan(30); expect(r.naraz).toBeLessThanOrEqual(2); expect(r.nad).toBeGreaterThan(300);
+  expect(errs).toEqual([]);
+});
+
 // kursor strony (klucz i oko) nie przechodzi do ramek sam: ulica i komora ładują ten sam moduł (public/krzyk/kursor.js)
 test('anxtan: kursor strony na ulicy i w komorze', async ({ page, isMobile }) => {
   test.skip(isMobile, 'na dotyku nie ma kursora');
@@ -580,7 +604,7 @@ test('anxtan: dźwięki ulicy, łapy, szybu i planszy tylko przy włączonym dź
   const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url())), graly = () => wej().evaluate(() => [...window.__glosTest]);
   await expect.poll(async () => await wej()?.evaluate(() => !!window.INFO && !!GL).catch(() => false), { timeout: 120_000 }).toBe(true);
   expect(pliki).toEqual([]);
-  await page.locator('.snd-icon').click(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['ulica', 'pokrywa']));      // włączony w trakcie: rusza od razu
+  await page.locator('.snd-icon').click(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['ulica', 'pokrywa', 'podmuch', 'trzepot', 'szura']));      // włączony w trakcie: rusza od razu
   await expect.poll(() => wej().evaluate(() => { if (clickT === null) document.getElementById('kb').click(); return clickT !== null; }), { timeout: 60_000, intervals: [100] }).toBe(true);
   await expect.poll(graly, { timeout: 30_000 }).toEqual(expect.arrayContaining(['lapa', 'szyb']));
   await expect.poll(graly, { timeout: 90_000 }).toContain('plansza');
