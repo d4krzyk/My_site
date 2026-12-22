@@ -404,3 +404,15 @@ test('persony: kliknięcie sypie iskrami', async ({ page, isMobile }) => {
     await expect.poll(() => page.evaluate(() => window.__krzykTest.iskry.n || 0)).toBe(i);
   }
 });
+
+test('brama: dźwięki grają tylko przy włączonym dźwięku', async ({ page }) => {
+  const errs = watch(page); test.setTimeout(90_000);
+  await page.addInitScript(() => { window.__krzykTest = {}; window.__ac = 0; for (const n of ['AudioContext', 'webkitAudioContext']) if (window[n]) window[n] = class extends window[n] { constructor(...a) { super(...a); window.__ac++; } }; });
+  const pliki = []; page.on('request', r => { if (r.url().includes('/gate/snd/')) pliki.push(r.url()); });
+  const zejdz = async () => { await page.goto('/My_site/'); await page.locator('#gEnter').click(); await expect(page.locator('.paths.ready')).toBeVisible({ timeout: 25_000 }); };
+  await zejdz(); expect(pliki).toEqual([]); expect(await page.evaluate(() => window.__ac)).toBe(0);
+  await page.evaluate(() => localStorage.setItem('krzyk-sound', 'on'));
+  await zejdz(); await page.locator('.path').first().click(); await page.waitForURL('**/krzyk/', { timeout: 20_000 });
+  expect(await page.evaluate(() => [...window.__krzykTest.brama].sort())).toEqual(['dno', 'dol', 'karta', 'kurtyna']);   // kolejność wczytania bywa różna
+  expect(errs).toEqual([]);
+});
