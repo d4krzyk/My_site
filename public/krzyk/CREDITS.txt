@@ -50,6 +50,11 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
   - VSCO 2 Community Edition by Versilian Studios, CC0 1.0 (bęben)
   - The Red Library, USC Cinema / Sunset Editorial (Communications, Machines_2, Metal, Tools, Creaks, Crashes, Foley_Props_1, Foley_Props_2, Foley_Props_4, Foley_Props_5), CC0 1.0
   - Stone Door (https://opengameart.org/content/stone-door), CC0 1.0
+    Przejście do profilu GitHub (p-GH.mp3): z tych samych zbiorów „Wood Sticks - Foley”, „Wooden Sticks”, „General Rustling”, „Struggle in Dirt” (Foley_Props_1 i 2),
+    „Long Door Squeak” (Creaks), bęben VSCO 2, Stone Door i synteza
+
+  Znak GitHuba w przejściu do profilu (src/engine/profilopen.js): kształt z Simple Icons (https://simpleicons.org), CC0 1.0. Logo i nazwa GitHub są znakami towarowymi
+  GitHub, Inc.; użyte tylko jako odnośnik do profilu autora, bez związku z firmą i bez jej poparcia.
 
   Muzyka komory Anxtan (public/krzyk/anxtan/snd/komora.mp3): własny utwór z próbek VSCO 2 Community Edition by Versilian Studios
   (https://github.com/sgossner/VSCO-2-CE), CC0 1.0 (kontrabas, trąbka z tłumikiem, pianino, bębny, talerze)

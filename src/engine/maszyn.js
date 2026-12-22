@@ -233,8 +233,8 @@ export function initMaszyn(root, opts) {
     initMaszGlos(); let nad = null; pre.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const a = e.target.closest && e.target.closest('a.lk'), k = a ? a.dataset.k : null; if (k !== nad && k) najedz(PROJECT_KEYS[k]); nad = k; });
     pre.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.lk'); if (!a) return; e.preventDefault();
       const url = a.href, key = PROJECT_KEYS[a.dataset.k], at = { x: e.clientX, y: e.clientY };
-      // projekty (A-F): animacja przejścia w kolorze projektu zaczyna się od razu, po niej repozytorium; dopóki trwa, kolejne kliknięcia są ignorowane.
-      // GitHub i LinkedIn autora otwierają się po krótkim błysku, bez animacji
+      // projekty (A-F) i profil GitHub (G): animacja przejścia zaczyna się od razu, po niej repozytorium albo profil; dopóki trwa, kolejne kliknięcia są ignorowane.
+      // linki bez animacji (LinkedIn) otwierają się po krótkim błysku
       if (key && !RM) { if (projectBusy()) return; a.classList.add('zap'); setTimeout(() => a.classList.remove('zap'), 260); openProject(key, url, at); return; }
       graj('enter'); a.classList.add('zap'); setTimeout(() => { a.classList.remove('zap'); window.open(url, '_blank', 'noopener'); }, RM ? 0 : 260); });
     // kopiowanie: sam tekst CV, bez wcięcia pod ryciny

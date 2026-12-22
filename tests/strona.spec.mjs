@@ -702,6 +702,23 @@ test('maszynologia: dyskretne dźwięki i przejście projektu tylko przy włącz
   expect(errs).toEqual([]);
 });
 
+// link do profilu GitHub: zawalenie strony, scena z pnączami i przejście w tej samej karcie; adres sprawdzamy na zablokowanym żądaniu (sieć zewnętrzna jest odcięta)
+test('maszynologia: przejście do profilu GitHub z linku i z terminala, Esc pomija', async ({ page }) => {
+  test.setTimeout(90_000); const errs = watch(page), cele = []; page.on('request', r => { if (r.isNavigationRequest() && r.url().includes('github.com')) cele.push(r.url()); });
+  const link = page.locator('a.lk[data-k="G"]').first(), ov = page.locator('.pj-ov'), PROFIL = 'https://github.com/d4krzyk';
+  const wejdz = async () => { await page.goto(BASE + '/maszynologia/'); await expect(link).toBeAttached({ timeout: 15_000 }); await page.waitForTimeout(3000); await expect(() => link.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: 15_000 }); await page.waitForTimeout(600); };
+  await wejdz(); await expect(link).toHaveAttribute('href', PROFIL); await link.click(); await expect(ov).toBeVisible();
+  await expect.poll(() => page.evaluate(() => { const c = document.querySelectorAll('.pj-ov canvas'); return c.length === 1 && c[0].style.visibility === ''; }), { timeout: 15_000 }).toBe(true); expect(cele).toEqual([]);   // scena gra, jeszcze bez przejścia
+  // na scenie są białe pnącza i zielone złączenia
+  await expect.poll(() => page.evaluate(() => { const c = document.querySelector('.pj-ov canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let z = 0, b = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 1] > 150 && d[i] < 140 && d[i + 2] < 140) z++; if (d[i] > 200 && d[i + 1] > 200) b++; } return z > 20 && b > 200; }), { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => cele, { timeout: 20_000 }).toEqual([PROFIL]);
+  // Esc w trakcie zawalania od razu przenosi na profil
+  cele.length = 0; await wejdz(); await link.click(); await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await expect.poll(() => cele, { timeout: 2500 }).toEqual([PROFIL]);
+  // terminal
+  cele.length = 0; await wejdz(); const inp = page.locator('#t-in'); await inp.fill('open gi'); await inp.press('Tab'); await expect(inp).toHaveValue('open github'); await inp.press('Enter');
+  await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await expect.poll(() => cele, { timeout: 2500 }).toEqual([PROFIL]); expect(errs).toEqual([]);
+});
+
 // zaznaczenie ma barwić tylko tekst: wcięcia, puste wiersze i końce wierszy zostają przezroczyste i nie zasłaniają rycin
 for (const jezyk of ['pl', 'en']) test(`maszynologia: zaznaczenie widać tylko na tekście (${jezyk})`, async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.addInitScript(l => localStorage.setItem('krzyk-lang', l), jezyk);
