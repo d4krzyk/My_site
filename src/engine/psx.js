@@ -1,5 +1,6 @@
 // pole wyborów działu Krzyk: modele 3D w potoku PS1 (niska rozdzielczość, drganie wierzchołków, najbliższy piksel)
 // walkman → muzyka, trzy maski → persony, kaseta miniDV (zapada się pod ziemię, potem kamera HC90E) → obraz, telefon → kontakt
+import { graj, najedz } from './krzykglos';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RM, loop, clamp, makeGlyph, drawGlyph } from './core';
@@ -42,6 +43,24 @@ export function fit(obj, size) {
   const g = new THREE.Group(); const b = new THREE.Box3().setFromObject(obj), d = b.getSize(new THREE.Vector3());
   const s = size / Math.max(d.x, d.y, d.z); obj.scale.setScalar(s); obj.position.sub(b.getCenter(new THREE.Vector3()).multiplyScalar(s)); g.add(obj); return g;
 }
+// Przejście startuje dokładnie od obrazu z kafelka: ta sama perspektywa (macierz rzutu kafelka przeliczona na okno, z jego obrotem), ta sama wielkość piksela
+// i to samo rozmycie brzegów; potem rzut, piksel i maska przechodzą płynnie w ustawienia nakładki. Bez tego model w chwili kliknięcia zmieniał kształt, pikselozę i jasność.
+// K: scena kafelka, pick: jego płótno, cv: płótno nakładki, dv: docelowy piksel, ring: koniec pełnego krycia maski CSS kafelka (%)
+function zKafelka(P, K, pick, cv, dv, ring = 70) {
+  const W = innerWidth, H = innerHeight, r = pick.getBoundingClientRect(), t = new DOMMatrix(getComputedStyle(pick.closest('[data-room]')).transform), a = Math.atan2(t.b, t.a), ca = Math.cos(a), sa = Math.sin(a);
+  const w = pick.offsetWidth, h = pick.offsetHeight, cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = K.cam.position.length(), HW = 3 * Math.tan(17.5 * Math.PI / 180);
+  const s0 = h / H * 3 / d, p0 = new THREE.Vector3((cx - W / 2) / (H / 2) * HW, -(cy - H / 2) / (H / 2) * HW, 0);        // świat kafelka → świat nakładki (kamera w z = 3)
+  K.cam.updateMatrixWorld(); const C = new THREE.Matrix4().set(w * ca / W, h * sa / W, 0, 2 * cx / W - 1, -w * sa / H, h * ca / H, 0, 1 - 2 * cy / H, 0, 0, 1, 0, 0, 0, 0, 1)
+    .multiply(K.cam.projectionMatrix).multiply(K.cam.matrixWorld.clone().invert()).multiply(new THREE.Matrix4().makeTranslation(p0.x, p0.y, p0.z).scale(new THREE.Vector3(s0, s0, s0)).invert()).multiplyScalar(3 / d);
+  const p1 = h / pick.height, M = new THREE.Matrix4(); let px = 0;
+  return { s0, p0,
+    // k: 0 = kamera kafelka, 1 = kamera nakładki; e: czas od startu (ms). Wołać tuż przed rysowaniem
+    set(k, e) {
+      const q = e < 130 ? Math.min(p1, dv) : e < 300 ? Math.min((p1 + dv) / 2, dv) : dv; if (q !== px) { px = q; P.resize(Math.ceil(W / px), Math.ceil(H / px)); }
+      P.cam.updateProjectionMatrix(); if (k < 1) { P.cam.updateMatrixWorld(); M.multiplyMatrices(C, P.cam.matrixWorld); const o = P.cam.projectionMatrix.elements; M.elements.forEach((v, i) => { o[i] = v + (o[i] - v) * k; }); }
+      const u = e / 350, g = 1 + 12 * u * u, m = u < 1 ? `radial-gradient(${w / 2 * g}px ${h / 2 * g}px at ${cx}px ${cy}px,#000 ${ring}%,transparent 100%)` : ''; cv.style.webkitMaskImage = cv.style.maskImage = m;
+    } };
+}
 export function lights(P, rim = 0x3ff0ff, rim2 = 0xc4121d) {
   P.scene.add(new THREE.AmbientLight(0x7a7f98, .85));
   const k = new THREE.DirectionalLight(0xfff2dc, .9); k.position.set(1.5, 2, 3); P.scene.add(k);
@@ -58,6 +77,8 @@ function grime(w, h, base, v, seed = 1) {
 
 /* ---------- pole wyborów ---------- */
 // kafelek kontaktu ma dwa układy: komputer = niski, szeroki pasek z leżącym telefonem (obrót o 90°, odchylony do tyłu jak położony na stole),
+// przejścia grają próbki zmiksowane pod swoje czasy: na wolnym urządzeniu gubią klatki, zamiast zwalniać i rozjeżdżać się z dźwiękiem
+const ZEGAR = 500;
 // telefon (≤700 px) = kafelek jak pozostałe, kwadratowy, z telefonem stojącym pionowo; przejście kontaktu startuje z tego, co stoi w kafelku
 const phonePort = () => matchMedia('(max-width:700px)').matches;
 const phoneLay = () => phonePort() ? { cw: 176, ch: 176, camZ: 2.05, tilt: 0, rz: 0 } : { cw: 210, ch: 90, camZ: 1.05, tilt: -.42, rz: Math.PI / 2 };
@@ -74,9 +95,9 @@ export function initRooms(root, { assets, go }) {
     const L0 = kind === 'phone' ? phoneLay() : null, P = ps1(cv, L0 ? L0.cw : 176, L0 ? L0.ch : 176);     // telefon: niski pasek (komputer) albo kwadratowy kafelek (telefon)
     lights(P);
     // zajętość jest wspólna dla wszystkich kart: dopóki trwa animacja jednej, pozostałe są zablokowane i przygaszone (inaczej animacje nakładają się na siebie)
-    const st = { hot: false, t0: 0, now: 0, get busy() { return room.busy; }, set busy(v) { setRoomBusy(v); } };
-    btn.addEventListener('pointerenter', () => { st.hot = true; }); btn.addEventListener('pointerleave', () => { st.hot = false; });
-    btn.addEventListener('focus', () => { st.hot = true; }); btn.addEventListener('blur', () => { st.hot = false; });
+    const st = { hot: false, h: 0, t0: 0, now: 0, get busy() { return room.busy; }, set busy(v) { setRoomBusy(v); } };
+    btn.addEventListener('pointerenter', e => { st.hot = true; if (!room.busy && e.pointerType !== 'touch') najedz(kind); }); btn.addEventListener('pointerleave', () => { st.hot = false; });
+    btn.addEventListener('focus', () => { st.hot = true; if (!room.busy && btn.matches(':focus-visible')) najedz(kind); }); btn.addEventListener('blur', () => { st.hot = false; });
     let tick = () => {}, draw = P.render, click = () => go(kind);
     btn.addEventListener('click', () => { if (room.busy) return; btn.classList.add('chosen'); click(); if (!room.busy) btn.classList.remove('chosen'); });
 
@@ -85,10 +106,11 @@ export function initRooms(root, { assets, go }) {
         P.cam.position.set(0, .15, 2.3); P.cam.lookAt(0, 0, 0);
         const phones = []; o.traverse(c => { if (c.isMesh && /^headphone|^headJack/i.test(c.material.name || '')) phones.push(c); });
         // klik: słuchawki zeskakują z walkmana i zakładają się na ekran (nakładka na cały ekran), potem sekcja muzyki
-        click = () => { if (RM) return go(kind); st.busy = true; phones.forEach(c => { c.visible = false; });
-          headphonesOn(assets, cv, o, () => go(kind, true), () => { phones.forEach(c => { c.visible = true; }); st.busy = false; }); };
-        tick = (t) => { o.rotation.y = .5 + Math.sin(t / 1600) * (st.hot ? .55 : .3);
-          o.position.y = Math.sin(t / 900) * .03 + (st.hot ? .06 : 0); o.rotation.z = .1 + Math.sin(t / 2100) * .05; };
+        // słuchawki znikają z kafelka dopiero w tej samej klatce, w której narysowała je nakładka (model wczytuje się chwilę)
+        click = () => { if (RM) return go(kind); st.busy = true;
+          headphonesOn(assets, P, cv, o, () => go(kind, true), () => { phones.forEach(c => { c.visible = true; }); st.busy = false; }, () => { phones.forEach(c => { c.visible = false; }); draw(); }); };
+        tick = (t) => { o.rotation.y = .5 + Math.sin(t / 1600) * (.3 + .25 * st.h);
+          o.position.y = Math.sin(t / 900) * .03 + .06 * st.h; o.rotation.z = .1 + Math.sin(t / 2100) * .05; };
       }).catch(() => {});
     }
     if (kind === 'heads') {
@@ -99,8 +121,8 @@ export function initRooms(root, { assets, go }) {
         ms.forEach((m, i) => { hk[i] += ((st.hot ? 1 : .35) - hk[i]) * .2; m.upd(dt, t / 1000, F.at(r.left + r.width * (.5 + XS[i] * .55), r.top + r.height / 2, r.width / 3), { em: E.em[i], hot: hk[i] }); }); };
       draw = () => drawMasks(P, ms);
       // klik: maski wylatują z karty, krążą w kręgu i otwierają heksagonalny portal, za którym jest sekcja person
-      click = () => { if (RM) return go(kind); st.busy = true; ms.forEach(m => { m.visible = false; });
-        personaPortal(cv, XS, () => go(kind, true), () => { ms.forEach(m => { m.visible = true; }); st.busy = false; }); };
+      click = () => { if (RM) return go(kind); st.busy = true;
+        personaPortal(P, cv, ms, () => go(kind, true), () => { ms.forEach(m => { m.visible = true; }); st.busy = false; }, () => { ms.forEach(m => { m.visible = false; }); draw(); }); };
     }
     if (kind === 'minidv') {
       const fc = grime(96, 96, [14, 12, 11], 18, 5), fx = fc.getContext('2d'), fd = fx.getImageData(0, 0, 96, 96);
@@ -118,16 +140,17 @@ export function initRooms(root, { assets, go }) {
         const lift = -new THREE.Box3().setFromObject(o).min.y; o.position.y += lift;
         P.cam.position.set(0, .62, 2.25); P.cam.lookAt(0, .32, 0);
         let sink = false;
-        click = () => { st.busy = true; sink = true; st.t0 = st.now; };
+        // koniec zapadania liczy zegar, a nie pętla kafelka: ta stoi, gdy gość odjedzie przewijaniem, i pole wyborów zostawało wtedy zablokowane
+        const kamera = () => { if (!cv.isConnected) return; sink = false; hc90e(assets, () => go(kind), () => { st.busy = false; tp.position.set(0, 0, 0); tp.rotation.set(0, 0, 0); }); };
+        const p0 = [0, 0]; click = () => { st.busy = true; sink = true; if (!RM) graj('kaseta'); st.t0 = performance.now(); p0[0] = tp.position.y; p0[1] = tp.rotation.z; setTimeout(kamera, RM ? 1 : 1500); };   // p0: skąd rusza (kaseta unosi się i kołysze), żeby nie przeskoczyła
         tick = (t) => {
-          if (!sink) { tp.rotation.set(0, Math.sin(t / 1700) * (st.hot ? .6 : .35), Math.sin(t / 2300) * .04); tp.position.set(0, Math.sin(t / 900) * .02 + (st.hot ? .05 : 0), 0); hole.scale.setScalar(.001); return; }
-          const e = t - st.t0, k = clamp(e / (RM ? 1 : 1500), 0, 1), dn = k < .18 ? k / .18 * .05 : .05 + Math.pow((k - .18) / .82, 1.7) * 1.1;
+          if (!sink) { tp.rotation.set(0, Math.sin(t / 1700) * (.35 + .25 * st.h), Math.sin(t / 2300) * .04); tp.position.set(0, Math.sin(t / 900) * .02 + .05 * st.h, 0); hole.scale.setScalar(.001); return; }
+          const e = performance.now() - st.t0, k = clamp(e / (RM ? 1 : 1500), 0, 1), dn = k < .18 ? k / .18 * .05 : .05 + Math.pow((k - .18) / .82, 1.7) * 1.1;
           const sh = (1 - k) * .03 * Math.sin(e / 23) + (Math.random() - .5) * .015 * (1 - k * .6);
-          tp.position.set(sh, -dn, 0); tp.rotation.z = Math.sin(e / 70) * .12 * (1 - k * .5) + k * .2;
+          const z0 = Math.max(0, 1 - e / 270); tp.position.set(sh * Math.min(1, e / 150), p0[0] * z0 - dn, 0); tp.rotation.z = p0[1] * z0 + Math.sin(e / 70) * .12 * (1 - k * .5) + k * .2;
           hole.scale.setScalar(Math.min(1, k * 2.2) * .9 + .05);
           if (!RM && k < .85) for (let n = 0; n < 2; n++) { const c = crumbs.find(c => !c.m.visible); if (!c) break;
             c.m.visible = true; c.m.position.set((Math.random() - .5) * .7, .02, (Math.random() - .5) * .2); c.v.set((Math.random() - .5) * .02, .015 + Math.random() * .025, (Math.random() - .2) * .012); c.t = 0; }
-          if (k >= 1) { sink = false; hc90e(assets, () => go(kind), () => { st.busy = false; tp.position.set(0, 0, 0); tp.rotation.set(0, 0, 0); }); }
         };
         const base = tick; tick = t => { base(t); crumbs.forEach(c => { if (!c.m.visible) return; c.t++; c.m.position.add(c.v); c.v.y -= .0025; c.m.rotation.x += .3; if (c.m.position.y < -.05 || c.t > 40) c.m.visible = false; }); };
       }).catch(() => {});
@@ -136,20 +159,22 @@ export function initRooms(root, { assets, go }) {
       loadPSX(P, assets.phone).then(m => {
         // w pliku ekran patrzy w +Y, a telefon leży wzdłuż X górą (słuchawka, antena) ku −X: najpierw ekran do kamery, potem góra do góry
         m.rotation.set(Math.PI / 2, 0, -Math.PI / 2, 'ZYX');
-        const o = fit(m, 1.1); P.scene.add(o); let lay = phoneLay(); const setCam = () => { lay = phoneLay(); P.resize(lay.cw, lay.ch); P.cam.position.set(0, 0, lay.camZ); P.cam.lookAt(0, 0, 0); }; setCam();
+        const o = fit(m, 1.1); P.scene.add(o); let lay = phoneLay(); const setCam = () => { lay = phoneLay(); P.resize(lay.cw, lay.ch); P.cam.position.set(0, 0, lay.camZ); P.cam.lookAt(0, 0, 0); draw(); }; setCam();
         matchMedia('(max-width:700px)').addEventListener('change', setCam);
         let ring = 0;
         // klik: telefon dzwoni, wylatuje z karty, kamera najeżdża na ekranik; krzyk na LCD, zielony szum przenosi do kontaktu
         // nakładka startuje od razu; telefon w karcie chowa się dopiero po pierwszej narysowanej klatce nakładki (bez przerwy, w której go nie widać)
         click = () => { if (RM) return go(kind); st.busy = true; ring = 0;
-          phoneCall(assets, cv, () => go(kind, true), () => { cv.style.visibility = ''; st.busy = false; }, () => { cv.style.visibility = 'hidden'; }); };
+          phoneCall(assets, P, cv, o, () => go(kind, true), () => { cv.style.visibility = ''; st.busy = false; }, () => { cv.style.visibility = 'hidden'; }); };
         // leży na boku: ekran do widza, słuchawka w lewo; przy najechaniu drga jak wibrujący telefon
         tick = (t) => { const r = ring ? Math.sin((t - st.t0) / 18) * .12 : 0, buzz = st.hot ? Math.sin(t / 40) * .035 : 0;
-          o.rotation.set(lay.tilt + Math.sin(t / 2000) * (lay.rz ? .04 : .06), Math.sin(t / 1700) * (lay.rz ? .16 : (st.hot ? .8 : .45)) + r, lay.rz + buzz + r * .5);
+          o.rotation.set(lay.tilt + Math.sin(t / 2000) * (lay.rz ? .04 : .06), Math.sin(t / 1700) * (lay.rz ? .16 : (.45 + .35 * st.h)) + r, lay.rz + buzz + r * .5);
           o.position.set(st.hot ? Math.sin(t / 33) * .006 : 0, Math.sin(t / 1000) * .012, 0); };
       }).catch(() => {});
     }
-    loop(cv, RM ? 4 : 20, (t, d) => { st.now = t; tick(t, d); draw(); });
+    // kafelek, który pęka albo się składa, stoi (jego odłamki to zrzut z chwili pęknięcia); po powrocie ruch idzie dalej od tego samego miejsca
+    let last = 0, off = 0;
+    loop(cv, RM ? 4 : 20, (t, d) => { const el = t - last; last = t; if (shat.frozen(btn)) { off += el; return; } st.now = t - off; st.h += ((st.hot ? 1 : 0) - st.h) * (RM ? 1 : .25); tick(st.now, d); draw(); });
   });
   return () => stop.forEach(f => f());
 }
@@ -158,7 +183,7 @@ export function initRooms(root, { assets, go }) {
    maski stają na wierzchołkach, zapalają się świece; potem znak zajmuje się ogniem od środka (żar → krew → węgiel),
    pękają szczeliny i wylewa się ciemność; po skoku do sekcji ciemność rozpada się na odłamki z płonącymi brzegami ---------- */
 let ppBusy = false;
-function personaPortal(pickCv, xs, arrive, done) {
+function personaPortal(K, pickCv, src, arrive, done, shown) {
   if (ppBusy) return; ppBusy = true;
   const ov = document.createElement('div'); ov.className = 'pp-ov'; ov.innerHTML = '<canvas class="pp-hex"></canvas><canvas class="pp-3d"></canvas>'; document.body.appendChild(ov);
   const [pc, cv] = ov.querySelectorAll('canvas'), W = Math.ceil(innerWidth / 3), H = Math.ceil(innerHeight / 3), CX = W / 2, CY = H / 2;
@@ -166,9 +191,8 @@ function personaPortal(pickCv, xs, arrive, done) {
   pc.width = W; pc.height = H; const x = pc.getContext('2d'); x.imageSmoothingEnabled = false;
   const ms = KINDS.map(k => makeMask(P, k));
   const HW = 3 * Math.tan(17.5 * Math.PI / 180), toW = (px, py) => [(px - CX) / (H / 2) * HW, -(py - CY) / (H / 2) * HW];
-  const r = pickCv.getBoundingClientRect(), s0 = (r.height / (2 * 2.9 * Math.tan(17.5 * Math.PI / 180))) / (innerHeight / (2 * HW));
-  const c0 = [(r.left + r.width / 2) / innerWidth * W, (r.top + r.height / 2) / innerHeight * H], pxPerW = (H / 2) / HW;
-  const START = xs.map(xw => [c0[0] + xw * s0 * pxPerW, c0[1]]), R = Math.min(W, H) * .34, MS = Math.min(.12, R / pxPerW * .18);
+  const Z = zKafelka(P, K, pickCv, cv, 3), s0 = Z.s0, pxPerW = (H / 2) / HW;
+  const START = src.map(m => [CX + (Z.p0.x + m.grp.position.x * s0) * pxPerW, CY - Z.p0.y * pxPerW]), R = Math.min(W, H) * .34, MS = Math.min(.12, R / pxPerW * .18);
   const hsh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], bt = (a, b) => (B4[(b & 3) * 4 + (a & 3)] + .5) / 16, seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
   const px = (a, b, c) => { x.fillStyle = c; x.fillRect(Math.round(a), Math.round(b), 1, 1); };
@@ -205,9 +229,12 @@ function personaPortal(pickCv, xs, arrive, done) {
         parts.push({ m: fm, p0: c.clone(), del: Math.random() * 220, sw: .25 + Math.random() * .5, side: new THREE.Vector3(-c.y, c.x, 0).normalize(), r0: new THREE.Euler(),
           spin: new THREE.Vector3((Math.random() - .5) * 9, (Math.random() - .5) * 9, (Math.random() - .5) * 9) }); } });
     return { G, target, parts }; };
+  // poza z kafelka (obrót głowy, kawałki, rogi, jasność): maski ruszają dokładnie z niej, bez przeskoku do „patrzy przed siebie”
+  let poza = null; const wezly = m => { const l = []; m.G.traverse(n => l.push(n)); return l; };
+  const zPozy = g => ms.forEach((m, i) => { const l = wezly(m); poza[i].n.forEach((q, j) => { const n = l[j]; if (!n) return; n.position.lerpVectors(q.p, n.position, g); n.quaternion.copy(q.q.clone().slerp(n.quaternion, g)); n.scale.lerpVectors(q.s, n.scale, g); }); });
   let finished = false, jumped = false, t0 = null;
   const end = () => { if (finished) return; finished = true; ov.remove(); P.r.dispose(); ppBusy = false; done(); };
-  loop(cv, 30, (t, d) => { if (finished) return; if (t0 === null) t0 = t; const e = t - t0;
+  loop(cv, 30, (t, d) => { if (finished) return; if (t0 === null) { t0 = t; graj('portal'); poza = src.map(m => ({ hot: m.amb.intensity, n: wezly(m).map(n => ({ p: n.position.clone(), q: n.quaternion.clone(), s: n.scale.clone() })) })); } const first = t === t0, e = t - t0;
     x.clearRect(0, 0, W, H);
     const g = ease(seg(e, 0, 700)), toV = ease(seg(e, 1500, 1900)), burnt = seg(e, 2150, 2500), rot = e / 4000;
     // krąg: maski krążą do 1,5 s, potem każda idzie do najbliższego wolnego wierzchołka pentaklu najkrótszym łukiem
@@ -218,14 +245,15 @@ function personaPortal(pickCv, xs, arrive, done) {
       if (goal) { const ta = -Math.PI / 2 + goal[i] * TAU / 5 + rot * .3; a += wrapA(ta - a) * toV; rr = 1 - (1 - .8 / 1.1) * toV; }
       const ex = CX + Math.cos(a) * R * 1.1 * rr, ey = CY + Math.sin(a) * R * 1.1 * rr;
       const [wx, wy] = toW(START[i][0] + (ex - START[i][0]) * g, START[i][1] + (ey - START[i][1]) * g);
-      m.grp.position.set(wx, wy, 0); m.grp.scale.setScalar((.265 * s0 + (MS - .265 * s0) * g) * m.size); m.grp.rotation.set(0, Math.sin(e / 500 + i) * .2, Math.sin(e / 700 + i * 2) * .06); m.upd(Math.min(.1, d / 1000), e / 1000, REST, { hot: 1 });
+      m.grp.position.set(wx, wy, 0); m.grp.scale.setScalar((.265 * s0 + (MS - .265 * s0) * g) * m.size); m.grp.rotation.set(0, Math.sin(e / 500 + i) * .2 * g, Math.sin(e / 700 + i * 2) * .06 * g); m.upd(Math.min(.1, d / 1000), e / 1000, REST, { hot: 1 }); if (g < 1) m.light((poza[i].hot / .85) + (m.amb.intensity - poza[i].hot) / .85 * g);
       const ember = burnt * (.75 + .25 * Math.sin(e / 45 + i)); m.tint(1 - ember * .55, 1 - ember * .85, 1 - ember * .92); });   // zwęglają się, żar pulsuje
+    if (g < 1) zPozy(g);
     // rozpad: maska pęka na wielokąty, które wirując wpadają do środka znaku i gasną
     if (e > SH && !frags) frags = ms.map(shatter);
     if (frags) frags.forEach(F => F.parts.forEach(q => { const k = clamp((e - SH - q.del) / 520, 0, 1), kk = k * k;
       q.m.position.lerpVectors(q.p0, F.target, kk).addScaledVector(q.side, Math.sin(k * Math.PI) * q.sw);
       q.m.rotation.set(q.r0.x + q.spin.x * k, q.r0.y + q.spin.y * k, q.r0.z + q.spin.z * k); q.m.scale.setScalar(Math.max(.001, 1 - kk)); q.m.visible = k < 1; }));
-    if (e < SH + 900) drawMasks(P, ms); else P.r.clear();
+    Z.set(g, e); if (e < SH + 900) drawMasks(P, ms); else P.r.clear(); if (first) shown();
     if (e < 3250) {
       br = e > 2000 ? seg(e, 2000, 2700) * R * 1.25 : -1;
       if (e > 400) { circ(R, seg(e, 400, 1000), -Math.PI / 2, 1); circ(R * .82, seg(e, 700, 1200), Math.PI / 2, 2); }
@@ -265,7 +293,9 @@ let fading = false;
 function fadeTo(href) {
   if (fading) return; fading = true;
   try { history.replaceState(null, '', '#k-persony'); } catch (e) {}           // powrót (albo odświeżenie) wraca na ekran wyboru
+  dispatchEvent(new CustomEvent('krzyk-persona-wybor'));                       // niebo milknie razem z obrazem
   if (RM) { location.href = href; return; }
+  graj('wybor');
   const ov = document.createElement('div'); ov.className = 'kp-fade'; ov.setAttribute('aria-hidden', 'true'); document.body.appendChild(ov);
   let k = 0; const id = setInterval(() => { ov.style.opacity = FADE[k++]; if (k >= FADE.length) { clearInterval(id); setTimeout(() => { location.href = href; }, 300); } }, 100);
 }
@@ -309,7 +339,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
       lastType = 'mouse';
       const href = b.getAttribute('href'); if (href && b.getAttribute('aria-disabled') !== 'true') { SC.stop(); fadeTo(href); }   // maski bez lokacji: bez reakcji na kliknięcie
     });
-  });
+  }, ZEGAR);
   const frame = (t, d) => {
     const dt = Math.min(.1, d / 1000), hr = host.getBoundingClientRect(), px = PXM(), cw = W * px, ch = H * px, halfW = halfH * W / H, now = performance.now();
     TITLE_ON.on = hr.bottom > innerHeight * .3 && hr.top < innerHeight * .7; if (!TITLE_ON.on) TITLE_ON.t = now;
@@ -351,7 +381,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
 /* ---------- walkman → muzyka: słuchawki wylatują z karty, obracają się wokół osi nauszników (pałąk idzie do tyłu, jakby
    zakładały się na głowę), nauszniki dochodzą do brzegów ekranu, ekran gaśnie ditherem i odsłania sekcję ---------- */
 let hpBusy = false;
-function headphonesOn(assets, pickCv, pickObj, arrive, done) {
+function headphonesOn(assets, K, pickCv, pickObj, arrive, done, shown) {
   if (hpBusy) return; hpBusy = true;
   const ov = document.createElement('div'); ov.className = 'hp-ov'; ov.innerHTML = '<canvas></canvas><canvas class="hp-dim"></canvas>'; document.body.appendChild(ov);
   const [cv, dimC] = ov.querySelectorAll('canvas'), lw = Math.ceil(innerWidth / 3), lh = Math.ceil(innerHeight / 3);
@@ -367,21 +397,18 @@ function headphonesOn(assets, pickCv, pickObj, arrive, done) {
     [...o.children].forEach(c => { if (c !== piv) piv.attach(c); });
     const T = new THREE.Group(); T.add(o); o.position.sub(pc); T.position.copy(pc); P.scene.add(T);   // T obraca się wokół osi nauszników
     // start dokładnie tam, gdzie słuchawki były w karcie: pozycja na ekranie i skala z rozmiaru płótna karty
-    const r = pickCv.getBoundingClientRect(), H = 3 * Math.tan(17.5 * Math.PI / 180), Wd = H * innerWidth / innerHeight;
-    const sx = ((r.left + r.width / 2) / innerWidth * 2 - 1) * Wd, sy = -((r.top + r.height / 2) / innerHeight * 2 - 1) * H;
-    const s0 = (r.height / (2 * 2.3 * Math.tan(17.5 * Math.PI / 180))) / (innerHeight / (2 * H));
-    const R0 = pickObj.rotation.clone(), start = new THREE.Vector3(sx, sy, 0).add(pc.clone().multiplyScalar(s0)), s1 = 2.6 * Math.min(1, innerWidth / innerHeight);
+    const Z = zKafelka(P, K, pickCv, cv, 3), s0 = Z.s0, s1 = 2.6 * Math.min(1, innerWidth / innerHeight); let R0 = null, start = null;
     let t0 = null;
-    loop(cv, 30, t => { if (finished) return; if (t0 === null) t0 = t; const e = t - t0;
+    loop(cv, 30, t => { if (finished) return; if (t0 === null) { t0 = t; graj('sluchawki'); R0 = pickObj.rotation.clone(); start = pc.clone().applyEuler(R0).add(pickObj.position).multiplyScalar(s0).add(Z.p0); } const first = t === t0, e = t - t0;
       const up = easeOut(clamp(e / 450, 0, 1)), put = ease(clamp((e - 380) / 1150, 0, 1));
       T.scale.setScalar(s0 + (s1 - s0) * put);
       T.position.set(start.x * (1 - put), start.y * (1 - put) + up * .5 * s0 * (1 - put) - .06 * put, put * 1.7);
       T.rotation.set(R0.x * (1 - put), R0.y * (1 - put), R0.z * (1 - put));
       piv.rotation.x = 1.3 * ease(clamp((e - 520) / 1000, 0, 1));                   // pałąk przechodzi nad głową widza (ku kamerze i w górę), nauszniki na boki
-      P.render();
+      Z.set(ease(clamp(e / 700, 0, 1)), e); P.render(); if (first) shown();
       const d = clamp((e - 1250) / 380, 0, 1); dx.clearRect(0, 0, dimC.width, dimC.height);
       if (d > 0) { const img = dx.createImageData(dimC.width, dimC.height), D = img.data; for (let yy = 0; yy < dimC.height; yy++) for (let xx = 0; xx < dimC.width; xx++) if (bthC(xx, yy) < d) D[(yy * dimC.width + xx) * 4 + 3] = 255; dx.putImageData(img, 0, 0); }
-      if (e > 1680) { arrive(); end(); } });
+      if (e > 1680) { arrive(); end(); } }, ZEGAR);
   }).catch(() => { arrive(); end(); });
 }
 const BAYC = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], bthC = (x, y) => (BAYC[(y & 3) * 4 + (x & 3)] + .5) / 16;
@@ -409,8 +436,9 @@ function hc90e(assets, arrive, done) {
     x.globalAlpha = Math.max(ns, .25); txt('● REC', 6, 4, Math.floor(re / 500) % 2 ? '#ff3030' : '#7a1010'); txt(tc(re), LW - 106, portrait ? 22 : 4, '#d8ffe0');
     x.globalAlpha = ns; if (Math.floor(re / 350) % 2) txt('NIGHTSHOT', 6, LH - 20, '#b6ffc8'); x.globalAlpha = 1; screenT.needsUpdate = true; };
   const screenT = P.tex(lcdC);
-  let finished = false;
-  const end = () => { if (finished) return; finished = true; arrive(); ov.classList.add('out'); setTimeout(() => { ov.remove(); P.r.dispose(); hcBusy = false; done(); }, 450); window.removeEventListener('keydown', key); };
+  let finished = false, ucisz = () => {}, t0 = null, start = 0;
+  const end = () => { if (finished) return; finished = true; if (performance.now() - start < 4900) ucisz(.3);   // pominięcie (Esc, klik)
+    arrive(); ov.classList.add('out'); setTimeout(() => { ov.remove(); P.r.dispose(); hcBusy = false; done(); }, 450); window.removeEventListener('keydown', key); };
   const key = e => { if (e.key === 'Escape') end(); }; window.addEventListener('keydown', key); ov.addEventListener('click', end);
   if (RM) { setTimeout(end, 50); return; }
   loadPSX(P, assets.hc90e).then(cam => {
@@ -420,9 +448,9 @@ function hc90e(assets, arrive, done) {
     scr.position.set(.1925, -.127, .2045); scr.rotation.y = Math.PI; inner.add(scr);
     const glow = new THREE.PointLight(0x5dff8a, 0, 1.4); P.scene.add(glow); P.scene.add(new THREE.AmbientLight(0x6a7088, .05));
     const lcdW = new THREE.Vector3(-.19, -.127, -.203), camA = new THREE.Vector3(.05, .02, 1.9), camB = new THREE.Vector3(-.19, -.127, .14), camC = new THREE.Vector3(-.19, -.127, -.03);
-    const OFF = 2.15; let t0 = null;
+    const OFF = 2.15;
     if (portrait) P.cam.up.set(1, 0, 0);                               // kamera obrócona o 90°: dłuższy bok LCD idzie w pionie
-    loop(cv, 24, (t) => { if (finished) return; if (t0 === null) t0 = t; const e = t - t0;
+    loop(cv, 24, (t) => { if (finished) return; if (t0 === null) { t0 = t; start = performance.now(); ucisz = graj('kamera'); } const e = t - t0;
       const k1 = easeOut(clamp((e - 300) / 1300, 0, 1)), r = 1 - k1;
       g.position.set(r * OFF, -r * .05, 0); g.rotation.set(0, -r * .5, r * .05);
       const k2 = ease(clamp((e - 800) / 2900, 0, 1)), k3 = ease(clamp((e - 3700) / 1300, 0, 1));
@@ -431,14 +459,14 @@ function hc90e(assets, arrive, done) {
       lcd(e, 1 - clamp((e - 3700) / 900, 0, 1));
       P.render();
       if (e > 5000) end();
-    });
+    }, ZEGAR);
   }).catch(end);
 }
 
 /* ---------- telefon → kontakt: telefon wylatuje z karty, kamera najeżdża na ekran modelu, aż LCD wypełni okno (na telefonie: szerokość);
    na ekranie „HALO? / CZY TO...?" i fala krzyku z wyciętym KRZYK; LCD rozsypuje się w zielony szum, który zalewa stronę i odsłania kontakt ---------- */
 let phBusy = false;
-function phoneCall(assets, pickCv, arrive, done, shown) {
+function phoneCall(assets, K, pickCv, pickObj, arrive, done, shown) {
   if (phBusy) return; phBusy = true;
   const ov = document.createElement('div'); ov.className = 'ph-ov'; ov.innerHTML = '<canvas></canvas><canvas></canvas><span class="hc-skip dos">[ Esc ] ' + (document.documentElement.lang === 'en' ? 'skip' : 'pomiń') + '</span>'; document.body.appendChild(ov);
   const [cv, c2] = ov.querySelectorAll('canvas'), W = innerWidth, H = innerHeight;
@@ -446,10 +474,9 @@ function phoneCall(assets, pickCv, arrive, done, shown) {
   c2.width = W; c2.height = H; const x = c2.getContext('2d');
   const tc = document.createElement('canvas'); tc.width = 168; tc.height = 96; const tx = tc.getContext('2d'), T = P.tex(tc);
   const keys = new THREE.PointLight(0x9dff7a, 0, 1.2); P.scene.add(keys);
-  const HW = 3 * Math.tan(17.5 * Math.PI / 180), r0 = pickCv.getBoundingClientRect();
-  const PL = phoneLay(), s0 = r0.height / H * 3 / PL.camZ, p0 = new THREE.Vector3((r0.left + r0.width / 2 - W / 2) / (H / 2) * HW, -(r0.top + r0.height / 2 - H / 2) / (H / 2) * HW, 0);
-  let finished = false, jumped = false, shownCb = false, t0 = null, o = null, scr = null;
-  const end = () => { if (finished) return; finished = true; if (!jumped) arrive(); ov.remove(); P.r.dispose(); removeEventListener('keydown', key); phBusy = false; done(); };
+  const Z = zKafelka(P, K, pickCv, cv, dv, phonePort() ? 70 : 75), s0 = Z.s0, p0 = Z.p0.clone(), R0 = new THREE.Euler();
+  let finished = false, jumped = false, shownCb = false, t0 = null, o = null, scr = null, ucisz = () => {};
+  const end = () => { if (finished) return; finished = true; if (!jumped) { ucisz(.3); arrive(); } ov.remove(); P.r.dispose(); removeEventListener('keydown', key); phBusy = false; done(); };
   const key = e => { if (e.key === 'Escape') end(); }; addEventListener('keydown', key); ov.addEventListener('click', end);
   const camT = new THREE.Vector3(), camN = new THREE.Vector3(), corner = new THREE.Vector3(), camA = new THREE.Vector3(0, 0, 3);
   // prostokąt ekranu na stronie (rzut rogów płaszczyzny LCD)
@@ -458,21 +485,21 @@ function phoneCall(assets, pickCv, arrive, done, shown) {
   loadPSX(P, assets.phone).then(m => {
     m.rotation.set(Math.PI / 2, 0, -Math.PI / 2, 'ZYX');
     // ekran w pliku: x od −2,35 do −0,53 (góra telefonu ku −X), z od −1,42 do 1,44, tuż nad przednią ścianką (y = 1)
-    scr = new THREE.Mesh(new THREE.PlaneGeometry(2.86, 1.82), new THREE.MeshBasicMaterial({ map: T }));
+    scr = new THREE.Mesh(new THREE.PlaneGeometry(2.86, 1.82), new THREE.MeshBasicMaterial({ map: T, transparent: true, opacity: 0 }));
     scr.position.set(-1.44, 1.015, .01); scr.rotation.set(-Math.PI / 2, Math.PI / 2, 0, 'YXZ'); m.add(scr);
     o = fit(m, 1.1); P.scene.add(o);
   }).catch(end);
-  loop(cv, 30, t => { if (finished || !o) return; if (t0 === null) t0 = t; const e = t - t0, lt = e - 500;
+  loop(cv, 30, t => { if (finished || !o) return; if (t0 === null) { t0 = t; ucisz = graj('telefon'); R0.copy(pickObj.rotation); p0.addScaledVector(pickObj.position, s0); } const e = t - t0, lt = e - 500;
     const k1 = ease(clamp(e / 1000, 0, 1)), ring = e < 900 ? Math.sin(e / 18) * .1 * (1 - e / 900) : 0;
-    o.position.lerpVectors(p0, new THREE.Vector3(0, 0, 0), k1); o.scale.setScalar(s0 + (1 - s0) * k1); o.rotation.set(PL.tilt * (1 - k1), ring, PL.rz * (1 - k1) + ring * .5);   // z leżącego na boku podnosi się do pionu
-    keys.intensity = e < 1400 ? (.6 + .4 * Math.sin(e / 50)) * 1.2 : 0; keys.position.set(o.position.x, o.position.y - .25, .5);
+    o.position.lerpVectors(p0, new THREE.Vector3(0, 0, 0), k1); o.scale.setScalar(s0 + (1 - s0) * k1); o.rotation.set(R0.x * (1 - k1), R0.y * (1 - k1) + ring, R0.z * (1 - k1) + ring * .5); scr.material.opacity = Math.min(1, Math.floor(e / 70) / 4);   // z leżącego na boku podnosi się do pionu
+    keys.intensity = e < 1400 ? (.6 + .4 * Math.sin(e / 50)) * 1.2 * Math.min(1, e / 300) : 0; keys.position.set(o.position.x, o.position.y - .25, .5);
     // kamera: z (0,0,3) na oś ekranu, w takiej odległości, żeby LCD zmieścił się w oknie (94%)
     o.updateMatrixWorld(true); scr.getWorldPosition(camT); camN.set(0, 0, 1).applyQuaternion(scr.getWorldQuaternion(new THREE.Quaternion()));
     const sw = 2.86 * scr.getWorldScale(corner).x, sh = 1.82 * corner.y, tn = Math.tan(17.5 * Math.PI / 180), d = Math.max(sh / (2 * tn * .94), sw / (2 * tn * (W / H) * .94));
     const k2 = ease(clamp((e - 900) / 1700, 0, 1)); P.cam.position.lerpVectors(camA, camT.clone().addScaledVector(camN, d), k2); P.cam.lookAt(new THREE.Vector3().lerpVectors(new THREE.Vector3(), camT, k2));
     const st = drawLCD(tx, lt, 0, 0, 168, 96); T.needsUpdate = true;
     const sx = (Math.random() - .5) * st.shake * 6, sy = (Math.random() - .5) * st.shake * 6; cv.style.transform = c2.style.transform = `translate(${sx | 0}px,${sy | 0}px)`;
-    P.render(); if (!shownCb) { shownCb = true; shown(); } x.clearRect(0, 0, W, H);
+    Z.set(k1, e); P.render(); if (!shownCb) { shownCb = true; shown(); } x.clearRect(0, 0, W, H);
     // od 2 s nad modelem ostry obraz LCD w pełnej rozdzielczości, dokładnie w rzucie ekranu
     const a2 = clamp((e - 2000) / 400, 0, 1); if (a2 > 0) { const [rx, ry, rx1, ry1] = rectOf(); x.fillStyle = `rgba(4,6,10,${.55 * a2})`; x.fillRect(0, 0, W, ry); x.fillRect(0, ry1, W, H - ry1); x.fillRect(0, ry, rx, ry1 - ry); x.fillRect(rx1, ry, W - rx1, ry1 - ry);   // obudowa przygasa, uwaga na ekranie
       x.globalAlpha = a2; drawLCD(x, lt, rx, ry, rx1 - rx, ry1 - ry); x.globalAlpha = 1;
@@ -488,7 +515,7 @@ function phoneCall(assets, pickCv, arrive, done, shown) {
           x.globalCompositeOperation = 'source-over'; }
         if (z > 1.1 && !jumped) { jumped = true; cv.style.visibility = 'hidden'; arrive(); }
         if (out >= .85) end(); } }
-  });
+  }, ZEGAR);
 }
 
 /* ---------- nagłówki person: nazwa to niskorozdzielcza, miękka tekstura (mapowanie afiniczne, przyciąganie wierzchołków do pikseli) na wstążce

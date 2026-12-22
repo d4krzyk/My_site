@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BASE } from '@/lib/base';
 import { getLang, applyLangStatic } from '@/lib/lang';
 import { setGuiBusy } from '@/lib/gui';
+import { tloPod } from '@/lib/sound';
 import CardsNav from '@/components/CardsNav';
 
 // lokacja Anxtan: wejście (ulica, włazem w dół, spadanie szybem) i komora. Całość to osobne strony w `public/krzyk/anxtan/`
@@ -17,6 +18,8 @@ export default function AnxtanEntry() {
     const on = e => { applyLangStatic(ref.current, e.detail); try { ref.current.querySelector('iframe').contentWindow.postMessage({ lang: e.detail }, '*'); } catch (err) {} };
     addEventListener('krzyk-lang', on); return () => removeEventListener('krzyk-lang', on);
   }, []);
+  // dźwięk strony (karty) prowadzi: ulica i muzyka komory schodzą na jego czas w tło
+  useEffect(() => tloPod((v, s) => { if (s) try { ref.current.querySelector('iframe').contentWindow.postMessage({ tlo: s }, '*'); } catch (e) {} }), []);
   useEffect(() => {
     // ramka zgłasza, że trwa animacja (łapa, spadanie, ładowanie, pobudka, zapalanie świateł): język i karty są wtedy przygaszone i nieczynne
     const on = e => { const f = ref.current?.querySelector('iframe'); if (f && e.source === f.contentWindow && e.data?.anx === 'busy') setGuiBusy(e.data.v); };

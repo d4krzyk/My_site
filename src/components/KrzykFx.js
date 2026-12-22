@@ -37,6 +37,7 @@ export default function KrzykFx({ children }) {
       for (let r = 0; r < RW; r++) { const lv = Math.round(r / (RW - 1) * 16); for (let q = 0; q < 4; q++) if (BAY[(r & 3) * 4 + q] < 16 - lv) x.fillRect(Math.round(q * PX * dpr), Math.round(r * PX * dpr), Math.ceil(PX * dpr), Math.ceil(PX * dpr)); }
       sec.style.setProperty('--kdm', 'url(' + c.toDataURL() + ')'); } catch (e) {}
     if (mu) import('@/engine/muzyka').then(({ initMuzyka }) => { if (alive) off.push(initMuzyka(mu, { bg: asset('/krzyk/bg-mid.webp'), tv: asset('/krzyk/3d/old_tv.glb'), vcr: asset('/krzyk/3d/vhs_player.glb'), tape: asset('/krzyk/3d/vhs_tape.glb'), clips: asset('/krzyk/clips.json'), remote: asset('/krzyk/3d/remote.glb') })); });
+    import('@/engine/krzykglos').then(({ initKrzykGlos, nieboGlos }) => { if (!alive) return; off.push(initKrzykGlos()); const n = sec.querySelector('.kp-sel'); if (n) off.push(nieboGlos(n)); });   // dźwięki: tylko przy włączonym dźwięku strony
     import('@/engine/krzyklang').then(({ initKrzykLang }) => { if (alive) off.push(initKrzykLang(sec)); });
     import('@/engine/krzykfx').then(({ initKrzykFx }) => { if (alive) off.push(initKrzykFx(sec, { pieces: n => asset(`/krzyk/pieces/${n}`) })); });
     // przewijanie sekcjami: wariant B (skok blokowy); ?klatki=a — taśma filmowa

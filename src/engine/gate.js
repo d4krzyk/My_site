@@ -1,4 +1,5 @@
 // brama (tunel, sztandary słońca i księżyca z paleniem i popiołem w sigile, okno z ramkami, pęknięcie okna)
+import { graj, initBramaGlos } from './bramaglos';
 import { RM, rnd, clamp, FONTS, loop, N, bth, makeGlyph, drawGlyph } from './core';
 export function initGate(root, opts){
   const $ = id => root.querySelector('#'+id);
@@ -463,11 +464,13 @@ FONTS().then(()=>{
   gate.querySelectorAll('.path').forEach((b,i)=>b.addEventListener('click',()=>{ if(picked||!gate.querySelector('.paths.ready')&&!RM) return; picked=true;
     gate.querySelectorAll('.path').forEach(o=>{ if(o!==b) o.classList.add('dim'); }); gate.querySelector('.paths').classList.add('locked');
     if(RM){ opts.onPath&&opts.onPath(i); return; }
-    import('./gatecards').then(({burnCard})=>burnCard(b,()=>{ opts.onPath&&opts.onPath(i); })); }));
+    graj('karta',0,i?.45:-.45);
+    import('./gatecards').then(({burnCard})=>burnCard(b,()=>{ graj('kurtyna'); opts.onPath&&opts.onPath(i); })); }));
   // kursor blokowy w przycisku
   loop(gate,2,(t)=>{ const cu=gate.querySelector('.enter .cur'); if(cu) cu.style.visibility=(Math.floor(t/500)%2)?'hidden':'visible'; });
   let falling=false, calm=false, f0=0, phase=0, done=false;
-  const go=(c0)=>{ calm=c0; falling=true; f0=-1; gate.classList.add('falling'); gate.dispatchEvent(new CustomEvent('descend',{detail:{calm:c0}})); };
+  initBramaGlos();
+  const go=(c0)=>{ graj('dol'); graj('dno',(c0?2600:4200)/1000-.2); calm=c0; falling=true; f0=-1; gate.classList.add('falling'); gate.dispatchEvent(new CustomEvent('descend',{detail:{calm:c0}})); };
   const build=()=>{ gate.querySelectorAll('[data-build]').forEach(el=>{ const full=el.textContent; const r=[...full].map(()=>Math.random()); let k=0;
     const iv=setInterval(()=>{ k+=.12; el.textContent=[...full].map((ch,i)=> ch===' '?' ': (k>r[i]+.5? ch : (k>r[i] ? '░▒▓'[Math.floor((k-r[i])*6)%3] : ' '))).join(''); if(k>1.6){ clearInterval(iv); el.textContent=full; } },40); }); };
   const rings=['═╪═╪═╪','░▒▓▒░ ','·÷·÷· ','╬═╬═╬═','○∙●∙○∙','≡ ≡ ≡ ','╤╧╤╧╤╧','♦·♦·♦·','┼─┼─┼─','▓░▓░▓░'], RC=rings.map(r=>[...r]);

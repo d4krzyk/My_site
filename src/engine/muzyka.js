@@ -4,13 +4,14 @@
 import * as THREE from 'three';
 import { RM, loop } from './core';
 import { ps1, loadPSX } from './psx';
-import { soundOn, setSound } from '../lib/sound';
+import { soundOn, setSound, volGain, tloPod } from '../lib/sound';
 import { tr } from '../lib/lang';
 import * as V from './vhssound';
 import { crtScreen } from './crt';
 import { cables, bed } from './meble';
 import { makeHL } from './muhl';
 import { windowView } from './okno';
+import { oko } from './cursor';
 
 // dwa układy sceny: komputer (poziomo 16:10) i telefon (pionowo: telewizor u góry, dywan z kasetą i pilotem pod nim, wariant „dwa piętra”)
 const PHONE = () => matchMedia('(max-width:700px)').matches;
@@ -188,7 +189,8 @@ export function initMuzyka(host, A) {
   let power = false, pwAt = -1e9, pwWas = false;   // przy każdym wejściu telewizor jest wyłączony, żeby sam nie szumiał
   // głośność filmu (przyciski z głośnikiem na pilocie): 0–10 kresek, pamiętana w przeglądarce; przy wyłączonym dźwięku strony film i tak jest wyciszony
   let vol = 8, volAt = -1e9; try { const q = parseInt(localStorage.getItem('krzyk-tv-vol'), 10); if (q >= 0 && q <= 10) vol = q; } catch (e) {}
-  const applyMute = () => { if (!yt) return; try { yt.el.volume = vol / 10; soundOn() ? yt.unMute() : yt.mute(); } catch (e) {} };
+  let podK = 1, podT = 1, podId = 0; const bezTla = tloPod(v => { podT = v; clearInterval(podId); podId = setInterval(() => { podK += Math.sign(podT - podK) * Math.min(.11, Math.abs(podT - podK)); if (podK === podT) clearInterval(podId); applyMute(); }, 50); });   // film schodzi płynnie pod inny dźwięk (np. karty)
+  const applyMute = () => { if (!yt) return; try { yt.el.volume = vol / 10 * Math.min(1, volGain()) * podK; soundOn() ? yt.unMute() : yt.mute(); } catch (e) {} };
   const setVol = dv => { if (dv > 0 && !soundOn()) setSound(true); else vol = Math.max(0, Math.min(10, vol + dv));   // „głośniej” przy wyłączonym dźwięku najpierw go włącza
     try { localStorage.setItem('krzyk-tv-vol', String(vol)); } catch (e) {} volAt = performance.now(); applyMute(); };
   // pasek głośności jak w starych telewizorach: napis i rząd kresek pośrodku dołu ekranu, gaśnie po ok. 2 s (rysowany na OSD, więc przechodzi przez filtr kineskopu)
@@ -211,12 +213,12 @@ export function initMuzyka(host, A) {
   const playClip = i => { const c = CLIPS[i]; if (!c) return; ytErr = false; ytState = -1; ytAt = performance.now(); shown = false;
     yt = yt || mkLocal(); yt.cue(c[2]); applyMute(); if (state === 'play') startClip(); };
   const stopClip = () => { try { if (yt && yt.pauseVideo) yt.pauseVideo(); } catch (e) {} ytState = -1; };
-  const onSnd = () => { applyMute(); if (!soundOn()) stopHiss(); }; addEventListener('krzyk-sound', onSnd);
+  const onSnd = () => { applyMute(); if (!soundOn()) stopHiss(); }; addEventListener('krzyk-sound', onSnd); addEventListener('krzyk-vol', applyMute);
   fetch(A.clips).then(r => r.json()).then(d => { CLIPS = (d.clips || []).filter(c => c.f).map((c, i) => ['KLIP ' + String(i + 1).padStart(2, '0'), c.title.replace(/^krzyk\s*[-–]\s*/i, '').toUpperCase(), new URL(c.f, new URL(A.clips, location.href)).href]); }).catch(() => {});
   V.setBase(new URL('snd/', new URL(A.clips, location.href)).href);   // próbki dźwięków magnetowidu (public/krzyk/snd), wczytują się dopiero przy włączonym dźwięku
 
   let alive = true;
-  const off = () => { alive = false; okno.stop(); stopHiss(); V.noSignal(false); try { crt.dispose(); } catch (e) {} removeEventListener('krzyk-sound', onSnd); try { if (yt) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
+  const off = () => { alive = false; bezTla(); clearInterval(podId); okno.stop(); stopHiss(); V.noSignal(false); try { crt.dispose(); } catch (e) {} removeEventListener('krzyk-sound', onSnd); removeEventListener('krzyk-vol', applyMute); try { if (yt) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
   const onKey = e => { if (e.key === 'Escape') { zin = false; zrem = false; } };
   let zin = false, zrem = false, zr = 0;   // zin: powiększony telewizor, zrem: powiększony pilot (z przyciskami)
   const tv = new THREE.Group(), vcr = new THREE.Group(), cas = new THREE.Group(), rem = new THREE.Group();
@@ -263,8 +265,11 @@ export function initMuzyka(host, A) {
     if (zin && zoom > .4) { zin = false; return; }
     const h = pick(e); if (h === 'tape') insert(); else if (h === 'power') setPower(!power); else if (h === 'vcr') eject(); else if (h === 'remote') { zrem = true; zin = false; if (RM) zr = 1; } else if (h === 'tv') { zin = true; zrem = false; if (RM) zoom = 1; } };
   let hov = '', hT = 0, hR = 0, hP = 0, HL = null;   // podświetlenie przedmiotu pod kursorem (muhl.js)
-  const onMove = e => { hov = zrem || zin ? '' : pick(e); room.style.cursor = (zrem && zr > .5 ? (pickPad(e) ? 'pointer' : 'zoom-out') : zin ? 'zoom-out' : pick(e) ? 'pointer' : 'default'); };
-  room.addEventListener('click', onClick); room.addEventListener('pointermove', onMove); room.addEventListener('pointerleave', () => { hov = ''; }); addEventListener('keydown', onKey);
+  // kursor strony: oko nad tym, co klikalne (przedmioty, przyciski pilota, powiększony telewizor), poza tym klucz; nigdy kursor systemowy.
+  // Myszka może stać, a przedmiot odlecieć, więc pętla sprawdza to samo miejsce co 0,2 s (mvE, mvT).
+  let mvE = null, mvT = 0;
+  const onMove = e => { hov = zrem || zin ? '' : pick(e); mvE = e.pointerType === 'touch' ? null : e; oko(room, zrem ? zr > .5 && !!pickPad(e) : zin || !!hov); };
+  room.addEventListener('click', onClick); room.addEventListener('pointermove', onMove); room.addEventListener('pointerleave', () => { hov = ''; mvE = null; }); addEventListener('keydown', onKey);
   // tylko dla testów (tests/, window.__krzykTest ustawia skrypt testu): położenie kasety na ekranie, żeby test kliknął ją jak gość
   if (window.__krzykTest) window.__krzykTest.tape = () => { const p = new THREE.Box3().setFromObject(cas).getCenter(new THREE.Vector3()).project(cam), rc = room.getBoundingClientRect();
     return { x: rc.left + (p.x + 1) / 2 * rc.width, y: rc.top + (1 - p.y) / 2 * rc.height, ready: cas.children.length > 0 && cas.visible, state }; };
@@ -379,7 +384,7 @@ export function initMuzyka(host, A) {
     const aimQ = () => { const o = new THREE.Object3D(); o.position.copy(remUp); o.lookAt(tvAim); return o.quaternion; };
 
     loop(host, RM ? 6 : 25, (t, dt) => {
-      if (!alive || !host.isConnected) return; tNow = t; const e = t - st0; let scr = .25, crtSrc = null;
+      if (!alive || !host.isConnected) return; tNow = t; if (mvE && t - mvT > 200) { mvT = t; onMove(mvE); } const e = t - st0; let scr = .25, crtSrc = null;
       // powiększenie ekranu: kamera najeżdża, aż ekran wypełni kadr; Esc albo kolejny klik cofa
       zoom += ((zin ? 1 : 0) - zoom) * (1 - Math.exp(-dt / 190)); if (Math.abs((zin ? 1 : 0) - zoom) < .002) zoom = zin ? 1 : 0;
       zr += ((zrem ? 1 : 0) - zr) * (1 - Math.exp(-dt / 190)); if (Math.abs((zrem ? 1 : 0) - zr) < .002) zr = zrem ? 1 : 0;

@@ -1,6 +1,6 @@
 // Odgłosy scenek między maskami (scenki.js): krótkie i rzadkie, tą samą syntezą i głosami co imiona person (voices.js), bez plików dźwiękowych.
 // Grają tylko przy włączonym dźwięku strony; bez niego nie powstaje AudioContext. Każda scenka ma własny węzeł głośności, więc przerwanie od razu ją wycisza.
-import { soundOn, audio } from '@/lib/sound';
+import { soundOn, audio, glowny } from '@/lib/sound';
 import { blip } from './voices';
 
 const ton = (c, o, t, { f, d, g = .3, typ = 'sine', lp = 0, a = .01 }) => {                   // pojedynczy ton: f = kolejne wysokości, d = czas, g = głośność, a = narastanie
@@ -30,7 +30,7 @@ const WPATRZONE = 4, NAR = 9.5, buczenie = (c, o, e) => { const t = c.currentTim
   const l = [48, 48, 72].map((f, i) => { const q = c.createOscillator(); q.type = i ? 'sawtooth' : 'sine'; q.frequency.value = f; q.connect(b); q.start(t); return q; }); return k => l.forEach(q => q.stop(k)); };
 
 export function glosy() {
-  let bus = null;
+  let bus = null, nast = 0;
   const ucisz = () => { if (!bus) return; const { g, c, stop } = bus, t = c.currentTime, d = stop ? .25 : .03; bus = null; if (stop) stop(t + d + .05); g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + d); setTimeout(() => g.disconnect(), d * 1000 + 80); };
   const wyl = e => { if (!e.detail) ucisz(); }, kar = () => { if (document.hidden) ucisz(); };
   addEventListener('krzyk-sound', wyl); document.addEventListener('visibilitychange', kar);
@@ -38,6 +38,6 @@ export function glosy() {
     graj(i, a, b) {                                                                             // odgłosy z przedziału czasu (a, b]
       const moj = () => { if (!soundOn() || document.hidden) return null; const au = audio(); if (!au || au.ctx.state !== 'running') return null;
         if (!bus) { const g = au.ctx.createGain(); g.connect(au.master); bus = { g, c: au.ctx }; } return bus; };
-      if (i === WPATRZONE) { if (b > .4 && !bus?.stop) { const q = moj(); if (q) q.stop = buczenie(q.c, q.g, b); } return; }   // także po włączeniu dźwięku albo powrocie na kartę w trakcie
-      for (const [t, f] of PLAN[i] || []) if (t > a && t <= b) { const q = moj(); if (!q) return; f(q.c, q.g, q.c.currentTime + .005); } } };
+      if (i === WPATRZONE) { if (bus?.stop && performance.now() > nast) { nast = performance.now() + 1000; glowny(2); } if (b > .4 && !bus?.stop) { const q = moj(); if (q) q.stop = buczenie(q.c, q.g, b); } return; }   // także po włączeniu dźwięku albo powrocie na kartę w trakcie
+      for (const [t, f] of PLAN[i] || []) if (t > a && t <= b) { const q = moj(); if (!q) return; glowny(1.2); f(q.c, q.g, q.c.currentTime + .005); } } };
 }

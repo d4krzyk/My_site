@@ -117,6 +117,27 @@ test('telewizor: kaseta rusza film z pliku', async ({ page }) => {
   expect(errs).toEqual([]);
 });
 
+// w pokoju z muzyką jest kursor strony (oko nad przedmiotem, klucz obok), a klik nie zmienia klas na <html> (to przerysowywało tło całej strony i robiło je na chwilę czarnym)
+test('muzyka: kursor strony, klik nie rusza tła', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'na dotyku nie ma kursora');
+  await page.goto(BASE + '/krzyk/');
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => document.getElementById('k-muzyka').scrollIntoView({ behavior: 'instant' }));
+  let at = null;
+  await expect.poll(async () => { const t = await page.evaluate(() => window.__krzykTest.tape && window.__krzykTest.tape()); const same = at && t && t.ready && Math.abs(t.x - at.x) < 1 && Math.abs(t.y - at.y) < 1; at = t; return !!same; }, { timeout: 30_000, intervals: [400] }).toBe(true);
+  const kur = () => page.evaluate(() => { const e = document.querySelector('.mu-room'); return { oko: e.hasAttribute('data-kz-eye'), wlasny: /url\(/.test(getComputedStyle(e).cursor) }; });
+  await page.mouse.move(at.x, at.y - 120); await page.mouse.move(at.x, at.y);
+  await expect.poll(kur).toEqual({ oko: true, wlasny: true });
+  await page.evaluate(() => { window.__zmiany = 0; new MutationObserver(m => { window.__zmiany += m.length; }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); });
+  await page.mouse.down();
+  expect(await page.evaluate(() => document.querySelector('.mu-room').getAttribute('data-kz'))).toBe('glow');
+  await page.mouse.up(); await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.__zmiany)).toBe(0);
+  const rog = await page.evaluate(() => { const r = document.querySelector('.mu-room').getBoundingClientRect(); return { x: r.left + r.width * .5, y: r.top + r.height * .06 }; });
+  await page.mouse.move(rog.x, rog.y);
+  await expect.poll(kur).toEqual({ oko: false, wlasny: true });
+});
+
 test('krzyk: przewijanie sekcjami', async ({ page }, info) => {
   await page.goto(BASE + '/krzyk/');
   await page.waitForTimeout(2500);
@@ -284,7 +305,17 @@ test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) 
   // z klawiatury: Enter budzi maskę, Tab wybiera strefę, Enter przybliża, Esc wraca
   const key = k => kom().evaluate(k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k })), k);
   await key('Enter');
+  // głos Anxtan: przy wyłączonym dźwięku nie ma AudioContext, włączenie dźwięku strony w trakcie go tworzy, wyłączenie ucisza od razu
+  const glos = () => kom().evaluate(() => window.__info().glos), dzwiek = v => page.evaluate(v => { localStorage.setItem('krzyk-sound', v ? 'on' : 'off'); window.dispatchEvent(new CustomEvent('krzyk-sound', { detail: v })); }, v);
+  expect(await glos()).toBe(null);
+  await dzwiek(true); expect(await glos()).toMatch(/running|suspended/);
+  await dzwiek(false); expect(await glos()).toBe(null);
   await page.waitForTimeout(500);
+  // muzyka: rusza po zapaleniu świateł, tylko przy włączonym dźwięku, i milknie od razu po wyłączeniu
+  const muz = () => kom().evaluate(() => window.__info().muz);
+  await page.waitForTimeout(3000); expect((await muz()).gra).toBe(false);
+  await dzwiek(true); await expect.poll(async () => (await muz()).gra, { timeout: 15_000 }).toBe(true);
+  await dzwiek(false); await expect.poll(async () => (await muz()).gra).toBe(false);
   await key('Tab');
   expect(await kom().evaluate(() => window.__info().S.hov)).toBeTruthy();
   await expect.poll(() => kom().evaluate(() => { const i = window.__info(); return i.spj.id === i.S.hov && i.spj.k > .8; }), { timeout: 20_000 }).toBe(true);   // światło z oczu Anxtan pada na wybrany cel
@@ -321,6 +352,39 @@ test('anxtan: stuknięcie we właz budzi twarz i sypie iskrami', async ({ page }
   const near = k => wej().evaluate(k => { faces = [now() + 60]; touchArm = null; const b = c.getBoundingClientRect(), m = rect; c.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: b.left + (k ? (m[0] + m[2]) / 2 : 1) * PX, clientY: b.top + (k ? m[1] * .4 + m[3] * .6 : 1) * PX })); }, k);
   await near(true); await expect.poll(() => wej().evaluate(() => NEAR > .8 && clickable(now())), { timeout: 20_000 }).toBe(true);
   await near(false); await expect.poll(() => wej().evaluate(() => NEAR), { timeout: 20_000 }).toBeLessThan(.1);
+});
+
+// kursor strony (klucz i oko) nie przechodzi do ramek sam: ulica i komora ładują ten sam moduł (public/krzyk/kursor.js)
+test('anxtan: kursor strony na ulicy i w komorze', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'na dotyku nie ma kursora');
+  test.setTimeout(200_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });      // właz klikalny od razu, bez animacji
+  await page.goto(`${BASE}/krzyk/anxtan/`);
+  const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url())), kom = () => page.frames().find(f => /komora\.html/.test(f.url()));
+  await expect.poll(async () => await wej()?.evaluate(() => T0 !== null && !!rect && lastHot === true).catch(() => false), { timeout: 120_000 }).toBe(true);
+  // stan pod kursorem: element na wierzchu to płótno, a jego kursor to obrazek strony
+  const kur = (f, x, y) => f.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return { id: e.id, oko: e.hasAttribute('data-kz-eye'), wlasny: /url\(/.test(getComputedStyle(e).cursor), html: document.documentElement.className }; }, [x, y]);
+  const blysk = f => f.evaluate(() => { window.__blysk = 0; new MutationObserver(() => { if (document.getElementById('c').getAttribute('data-kz') === 'glow') window.__blysk++; }).observe(document.getElementById('c'), { attributes: true }); });
+  await page.mouse.move(6, 300); await page.mouse.move(8, 300);
+  await expect.poll(() => kur(wej(), 8, 300)).toEqual({ id: 'c', oko: false, wlasny: true, html: '' });
+  const w = await wej().evaluate(() => { const b = c.getBoundingClientRect(); return [b.left + (rect[0] + rect[2]) / 2 * PX, b.top + (rect[1] + rect[3]) / 2 * PX]; });
+  await page.mouse.move(...w); await expect.poll(() => kur(wej(), ...w)).toEqual({ id: 'c', oko: true, wlasny: true, html: '' });
+  await blysk(wej()); await page.mouse.click(...w);
+  await expect.poll(() => wej().evaluate(() => window.__blysk)).toBeGreaterThan(0);
+  await expect.poll(() => wej().evaluate(() => !!room && !busyNow()), { timeout: 120_000 }).toBe(true);
+  // komora: maska na wodzie, potem przedmiot i „wróć”
+  const poz = f => kom().evaluate(f => { const q = f === 'mask' ? window.__info().mask : window.__info().items.find(i => i[0] === f).slice(2), c = document.getElementById('c'), b = c.getBoundingClientRect(), s = b.width / c.width; return [q[0] * s + b.left, q[1] * s + b.top]; }, f);
+  const nad = async (f, id = 'c') => expect.poll(async () => { const p = await poz(f); await page.mouse.move(p[0] + Math.random(), p[1]); return kur(kom(), ...p); }, { timeout: 20_000 }).toEqual({ id, oko: true, wlasny: true, html: '' });
+  const obok = () => expect.poll(async () => { await page.mouse.move(650 + Math.random() * 4, 6); return kur(kom(), 652, 6); }, { timeout: 20_000 }).toEqual({ id: 'c', oko: false, wlasny: true, html: '' });
+  await obok(); await nad('mask'); await obok(); await nad('mask');
+  await blysk(kom()); await page.mouse.down(); await page.mouse.up();
+  await expect.poll(() => kom().evaluate(() => window.__blysk)).toBeGreaterThan(0);
+  await expect.poll(() => wej().evaluate(() => busyNow()), { timeout: 60_000 }).toBe(false);
+  await nad('crt'); await page.mouse.down(); await page.mouse.up();
+  await expect.poll(() => kom().evaluate(() => window.S.zone), { timeout: 20_000 }).toBe('office');
+  await page.waitForTimeout(1500);
+  await expect.poll(async () => { await page.mouse.move(680 + Math.random() * 4, 850); return kur(kom(), 682, 850); }).toEqual({ id: 'c', oko: true, wlasny: true, html: '' });   // „wróć”
+  await obok();
 });
 
 test('anxtan: komora na dotyk (pełny kadr, przesuwanie, strefa, przedmiot, wróć)', async ({ page }) => {
@@ -363,10 +427,16 @@ test('krzyk: kafelki rozpadają się i wracają', async ({ page }) => {
   await page.evaluate(() => document.querySelector('[data-room]').scrollIntoView({ block: 'center', behavior: 'instant' }));
   await page.waitForTimeout(1500);
   const n = await page.locator('[data-room]').count(), gone = page.locator('[data-room].k-gone');
-  await page.evaluate(() => window.__krzykTest.rooms(true, document.querySelector('[data-room]').dataset.room));
+  // w chwili kliknięcia widać dalej prawdziwe kafelki (całe, bez dziur), a nakładka jest pusta: obraz nie przeskakuje; odłamki przejmuje po jednym
+  const start = await page.evaluate(() => { const T = window.__krzykTest, el = [...document.querySelectorAll('[data-room]')]; T.rooms(true, el[0].dataset.room); T.rozpad.hold();
+    const stan = () => { const o = document.querySelector('.k-shard-ov'), d = o.getContext('2d').getImageData(0, 0, o.width, o.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return { px: n, gone: el.filter(e => e.classList.contains('k-gone')).length, clip: el.filter(e => e.style.clipPath).length }; };
+    const a = stan(); let b = a; for (let t = .1; t < T.rozpad.T && !b.clip; t += .1) { T.rozpad.draw(t); b = stan(); } T.rozpad.draw(0); const c = stan(); T.rooms(true, el[0].dataset.room); return { a, b, c }; });
+  expect(start.a).toEqual({ px: 0, gone: 0, clip: 0 }); expect(start.b.clip).toBeGreaterThan(0); expect(start.c).toEqual(start.a);
   await expect(gone).toHaveCount(n - 1, { timeout: 20_000 });
   await page.evaluate(() => window.__krzykTest.rooms(false));
   await expect(gone).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('.k-shard-ov')).toHaveCount(0, { timeout: 30_000 });
+  expect(await page.evaluate(() => [...document.querySelectorAll('[data-room]')].filter(e => e.style.clipPath || e.style.transform || e.style.transition).length)).toBe(0);
 });
 
 // iskry po kliknięciu na ekranie wyboru: każdy klik (także w puste miejsce i w maskę bez lokacji) daje znak na płótnie iskier
@@ -382,4 +452,114 @@ test('persony: kliknięcie sypie iskrami', async ({ page, isMobile }) => {
     await press(x, y);
     await expect.poll(() => page.evaluate(() => window.__krzykTest.iskry.n || 0)).toBe(i);
   }
+});
+
+test('brama: dźwięki grają tylko przy włączonym dźwięku', async ({ page }) => {
+  const errs = watch(page); test.setTimeout(90_000);
+  await page.addInitScript(() => { window.__krzykTest = {}; window.__ac = 0; for (const n of ['AudioContext', 'webkitAudioContext']) if (window[n]) window[n] = class extends window[n] { constructor(...a) { super(...a); window.__ac++; } }; });
+  const pliki = []; page.on('request', r => { if (r.url().includes('/gate/snd/')) pliki.push(r.url()); });
+  const zejdz = async () => { await page.goto('/My_site/'); await page.locator('#gEnter').click(); await expect(page.locator('.paths.ready')).toBeVisible({ timeout: 25_000 }); };
+  await zejdz(); expect(pliki).toEqual([]); expect(await page.evaluate(() => window.__ac)).toBe(0);
+  await page.evaluate(() => localStorage.setItem('krzyk-sound', 'on'));
+  await zejdz(); await page.locator('.path').first().click(); await page.waitForURL('**/krzyk/', { timeout: 20_000 });
+  expect(await page.evaluate(() => [...window.__krzykTest.brama].sort())).toEqual(['dno', 'dol', 'karta', 'kurtyna']);   // kolejność wczytania bywa różna
+  expect(errs).toEqual([]);
+});
+
+test('dźwięk: plus i minus tylko przy włączonym, głośność zostaje w pamięci', async ({ page }) => {
+  const errs = watch(page); await page.addInitScript(() => localStorage.setItem('krzyk-lang', 'pl')); await page.goto('/My_site/maszynologia/');
+  const ik = page.locator('.snd-icon'), v = page.locator('.snd-v'), poziom = () => page.locator('.snd-vol').getAttribute('aria-label');
+  await expect(ik).toBeVisible(); await expect(v).toHaveCount(0);
+  await ik.click(); await expect(v).toHaveCount(2); expect(await poziom()).toBe('Głośność 5 z 8');
+  await page.locator('.snd-vol').evaluate(e => Promise.all(e.getAnimations().map(q => q.finished)));                              // już wysunięte zza oscyloskopu
+  const [a, b, c] = await Promise.all([v.nth(0), v.nth(1), ik.locator('canvas')].map(l => l.boundingBox()));   // dwa kwadraty nad ikonką, razem jej szerokość
+  expect(a.width).toBe(a.height); expect(b.y).toBe(a.y); expect(a.width + b.width).toBe(c.width); expect(b.x).toBe(a.x + a.width); expect(a.y + a.height).toBeLessThanOrEqual(c.y);
+  for (let i = 0; i < 5; i++) await v.nth(1).click({ force: true });
+  expect(await poziom()).toBe('Głośność 8 z 8'); await expect(v.nth(1)).toHaveAttribute('aria-disabled', 'true');
+  await v.nth(0).click(); expect(await page.evaluate(() => localStorage.getItem('krzyk-vol'))).toBe('7');
+  await page.reload(); await expect(v).toHaveCount(2); expect(await poziom()).toBe('Głośność 7 z 8');
+  await ik.click(); await expect(v).toHaveCount(0); expect(errs).toEqual([]);
+});
+
+test('krzyk: dźwięki wejścia, kafelków i nieba tylko przy włączonym dźwięku', async ({ page, isMobile }) => {
+  const errs = watch(page); test.setTimeout(150_000);
+  await page.addInitScript(() => { window.__krzykTest = {}; window.__ac = 0; for (const n of ['AudioContext', 'webkitAudioContext']) if (window[n]) window[n] = class extends window[n] { constructor(...a) { super(...a); window.__ac++; } }; });
+  const pliki = []; page.on('request', r => { if (r.url().includes('/krzyk/snd/')) pliki.push(r.url()); });
+  const graly = () => page.evaluate(() => window.__krzykTest.krzyk || []), kafelek = k => page.locator(`[data-room="${k}"]`);
+  const wolne = () => expect.poll(() => page.evaluate(() => !document.querySelector('.rooms-busy, .k-shatter')), { timeout: 30_000 }).toBe(true);
+  await page.goto('/My_site/krzyk/'); await expect(page.locator('.krzyk.dev')).toHaveCount(1, { timeout: 20_000 });
+  await kafelek('walkman').scrollIntoViewIfNeeded(); await kafelek('walkman').hover(); await page.waitForTimeout(1800);
+  expect(pliki).toEqual([]); expect(await page.evaluate(() => window.__ac)).toBe(0);
+  await page.evaluate(() => localStorage.setItem('krzyk-sound', 'on'));
+  await page.goto('/My_site/krzyk/'); await expect.poll(graly, { timeout: 20_000 }).toEqual(expect.arrayContaining(['kolaz', 'stempel']));
+  await expect.poll(async () => (await graly()).some(n => n.startsWith('klaw')), { timeout: 20_000 }).toBe(true);
+  for (const [k, n] of [['walkman', 'sluchawki'], ['heads', 'portal'], ['minidv', 'kamera'], ['phone', 'telefon']]) {
+    await kafelek(k).scrollIntoViewIfNeeded(); await wolne(); await page.evaluate(() => { window.__krzykTest.krzyk = []; });
+    if (!isMobile) { await kafelek(k).hover(); await expect.poll(graly).toEqual(expect.arrayContaining([expect.stringMatching(/^na-/)])); }
+    await kafelek(k).click(); await expect.poll(graly, { timeout: 30_000 }).toEqual(expect.arrayContaining(['rozpad', n]));
+    await expect.poll(() => page.evaluate(() => !!document.querySelector('.rooms-busy')), { timeout: 30_000 }).toBe(false);
+    if (k === 'heads') { const niebo = () => page.evaluate(() => window.__krzykTest.nieboGlos()); await expect.poll(async () => (await niebo()).g, { timeout: 15_000 }).toBeGreaterThan(.5); }
+  }
+  await kafelek('phone').scrollIntoViewIfNeeded(); await expect.poll(graly, { timeout: 15_000 }).toContain('powrot');
+  expect((await page.evaluate(() => window.__krzykTest.nieboGlos())).k).toBe(0);                                                          // poza ekranem wyboru niebo milczy
+  expect(errs).toEqual([]);
+});
+
+test('krzyk: odjechanie od klikniętej kasety nie blokuje kafelków', async ({ page }) => {
+  const errs = watch(page); await page.addInitScript(() => { window.__krzykTest = {}; });
+  await page.goto('/My_site/krzyk/'); await expect(page.locator('.krzyk.dev')).toHaveCount(1, { timeout: 20_000 });
+  const kas = page.locator('[data-room="minidv"]'), zajete = () => page.evaluate(() => !!document.querySelector('.rooms-busy'));
+  await kas.scrollIntoViewIfNeeded(); await page.waitForTimeout(2500);                                       // model kasety jest wczytany
+  await kas.click(); expect(await zajete()).toBe(true);
+  await page.evaluate(() => { document.documentElement.classList.remove('k-snap'); scrollTo(0, 0); });      // gość odjeżdża, zanim kaseta się zapadnie
+  await expect(page.locator('.hc-ov')).toHaveCount(1, { timeout: 15_000 }); await expect.poll(zajete, { timeout: 30_000 }).toBe(false);
+  expect(errs).toEqual([]);
+});
+
+test('anxtan: dźwięki ulicy, łapy, szybu i planszy tylko przy włączonym dźwięku', async ({ page }) => {
+  test.setTimeout(240_000); const errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.addInitScript(() => { window.__glosTest = []; });
+  const pliki = []; page.on('request', r => { if (/anxtan\/snd\/(?!komora)/.test(r.url())) pliki.push(r.url()); });
+  await page.goto(`${BASE}/krzyk/anxtan/`);
+  const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url())), graly = () => wej().evaluate(() => [...window.__glosTest]);
+  await expect.poll(async () => await wej()?.evaluate(() => !!window.INFO && !!GL).catch(() => false), { timeout: 120_000 }).toBe(true);
+  expect(pliki).toEqual([]);
+  await page.locator('.snd-icon').click(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['ulica', 'pokrywa']));      // włączony w trakcie: rusza od razu
+  await expect.poll(() => wej().evaluate(() => { if (clickT === null) document.getElementById('kb').click(); return clickT !== null; }), { timeout: 60_000, intervals: [100] }).toBe(true);
+  await expect.poll(graly, { timeout: 30_000 }).toEqual(expect.arrayContaining(['lapa', 'szyb']));
+  await expect.poll(graly, { timeout: 90_000 }).toContain('plansza');
+  await expect.poll(() => wej().evaluate(() => room && GL.info().graja.length === 0), { timeout: 90_000 }).toBe(true);
+  expect(errs).toEqual([]);
+});
+
+test('dźwięk: niebo person schodzi w tło, gdy prowadzi inny dźwięk, i wraca', async ({ page }) => {
+  const errs = watch(page); test.setTimeout(60_000);
+  await page.addInitScript(() => { window.__krzykTest = {}; try { localStorage.setItem('krzyk-sound', 'on'); } catch (e) {} });
+  await page.goto('/My_site/krzyk/#k-persony'); await page.locator('.cards-nav .deck').click(); await expect.poll(() => page.evaluate(() => window.__krzykTest.karty || []), { timeout: 15_000 }).toContain('rozklad');
+  const tlo = () => page.evaluate(() => window.__krzykTest.nieboGlos().tlo);
+  await expect.poll(tlo, { timeout: 10_000 }).toBe(1); await page.evaluate(() => dispatchEvent(new CustomEvent('krzyk-glos-glowny', { detail: 2 }))); expect(await tlo()).toBeLessThan(.5);
+  await expect.poll(tlo, { timeout: 5_000 }).toBe(1); expect(errs).toEqual([]);
+});
+
+test('język: suwak klika tylko przy włączonym dźwięku i tylko przy zmianie', async ({ page }) => {
+  const errs = watch(page); await page.addInitScript(() => { window.__krzykTest = {}; if (!sessionStorage.getItem('raz')) { sessionStorage.setItem('raz', '1'); localStorage.setItem('krzyk-lang', 'pl'); } });
+  const pliki = []; page.on('request', r => { if (r.url().includes('/suwak.mp3')) pliki.push(r.url()); });
+  await page.goto('/My_site/maszynologia/'); const k = l => page.locator('.lang-keys button', { hasText: l }), wolny = () => expect(page.locator('.lang-keys')).not.toHaveClass(/busy/, { timeout: 8_000 });
+  await k('EN').click(); await wolny(); expect(pliki).toEqual([]);
+  await page.locator('.snd-icon').click(); await k('PL').click(); await expect.poll(() => page.evaluate(() => window.__krzykTest.jezyk || [])).toEqual(['suwak']);
+  await wolny(); await k('PL').click(); await page.waitForTimeout(400); expect(await page.evaluate(() => window.__krzykTest.jezyk)).toEqual(['suwak']); expect(errs).toEqual([]);
+});
+
+test('karty: najechanie, rozkład, zwijanie i wybór mają dźwięk tylko przy włączonym dźwięku', async ({ page, isMobile }) => {
+  const errs = watch(page); test.setTimeout(60_000);
+  await page.addInitScript(() => { window.__krzykTest = {}; });
+  const pliki = []; page.on('request', r => { if (r.url().includes('/gate/snd/')) pliki.push(r.url()); });
+  const graly = () => page.evaluate(() => (window.__krzykTest.karty || []).filter((n, i) => n !== 'najazd' || i)), otworz = async () => { await page.locator('.cards-nav .deck').click(); await expect(page.locator('.scard:enabled .sr').first()).toBeVisible({ timeout: 15_000 }); };
+  await page.goto('/My_site/maszynologia/'); await otworz(); await page.keyboard.press('Escape'); await expect(page.locator('.spread')).toBeHidden(); expect(pliki).toEqual([]);
+  await page.locator('.snd-icon').click();
+  if (!isMobile) { await page.waitForTimeout(2600); /* tuż po zwinięciu ikonka celowo milczy */ await page.locator('.cards-nav .deck').hover(); await expect.poll(() => page.evaluate(() => window.__krzykTest.karty || [])).toEqual(['najazd']); }   // na dotyku najechania nie ma
+  await otworz(); await expect.poll(graly).toEqual(['rozklad']);
+  await page.keyboard.press('Escape'); await expect(page.locator('.spread')).toBeHidden(); await expect.poll(graly).toEqual(['rozklad', 'zwin']);
+  await otworz(); await page.locator('.scard:enabled').first().click(); await expect.poll(graly, { timeout: 10_000 }).toEqual(['rozklad', 'zwin', 'rozklad', 'wybierz', 'kurtyna']);
+  expect(errs).toEqual([]);
 });

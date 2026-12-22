@@ -7,11 +7,12 @@ export const FONTS = () => Promise.race([Promise.all([document.fonts.load('16px 
 /* widoczność + pętla o stałej liczbie klatek */
 const vis = new WeakMap();
 const io = new IntersectionObserver(es => es.forEach(e => vis.set(e.target, e.isIntersecting)), {rootMargin:'150px'});
-export function loop(el, fps, fn){
+// max: najdłuższy krok czasu na klatkę (ms); przejścia z dźwiękiem mają większy, żeby na wolnym urządzeniu gubiły klatki, a nie zwalniały względem próbki
+export function loop(el, fps, fn, max=100){
   // element obserwujemy raz: ponowne observe() nie wywołuje już zdarzenia, więc reset flagi zatrzymałby pętle na zawsze
   if(!vis.has(el)){ vis.set(el,false); io.observe(el); }
   let acc=0, t=0, prev=performance.now();
-  (function f(now){ if(!el.isConnected){ io.unobserve(el); return; } requestAnimationFrame(f); const dt=Math.min(100,now-prev); prev=now; if(!vis.get(el)) return;
+  (function f(now){ if(!el.isConnected){ io.unobserve(el); return; } requestAnimationFrame(f); const dt=Math.min(max,now-prev); prev=now; if(!vis.get(el)) return;
     acc+=dt; t+=dt; const step=1000/fps; if(acc<step) return; const d=acc; acc%=step; fn(t,d); })(prev);
 }
 
