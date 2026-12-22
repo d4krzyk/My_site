@@ -23,7 +23,7 @@ export function sharedRenderer(canvas) {
   const x = canvas.getContext('2d');
   let cc = 0x000000, ca = 0, w = canvas.width || 1, h = canvas.height || 1;
   const api = {
-    domElement: canvas, autoClear: true,
+    domElement: canvas, autoClear: true, blend: 'lighter',
     setPixelRatio() {},
     setSize(nw, nh) { w = Math.max(1, Math.round(nw)); h = Math.max(1, Math.round(nh)); canvas.width = w; canvas.height = h; },
     setClearColor(c, a) { cc = c; ca = a == null ? 1 : a; },
@@ -31,8 +31,9 @@ export function sharedRenderer(canvas) {
     render(scene, cam) {
       const s = shared(w, h), r = s.r;
       r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setClearColor(cc, ca); r.clear(); r.render(scene, cam);
-      // autoClear wyłączone = kolejne przejścia sumują się (napisy person z echem): dodajemy obraz addytywnie zamiast go zastępować
-      x.save(); x.globalCompositeOperation = api.autoClear ? 'copy' : 'lighter';
+      // autoClear wyłączone = kolejne przejścia sumują się (napisy person z echem): dodajemy obraz addytywnie zamiast go zastępować;
+      // blend = 'source-over': kolejne sceny jedna na drugiej (maski person, każda ze swoim światłem)
+      x.save(); x.globalCompositeOperation = api.autoClear ? 'copy' : api.blend;
       x.drawImage(s.cv, 0, s.cv.height - h, w, h, 0, 0, w, h); x.restore();
     },
     dispose() {},                                        // wspólny renderer żyje do końca strony

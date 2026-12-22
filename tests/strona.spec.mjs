@@ -182,6 +182,22 @@ test('persony: ekran wyboru (Anxtan prowadzi do lokacji, Stoir nie)', async ({ p
   expect(errs).toEqual([]);
 });
 
+test('persony: maski patrzą na kursor, a w bezruchu jedna robi emotkę', async ({ page }, info) => {
+  const errs = watch(page), phone = info.project.name === 'telefon';
+  await page.addInitScript(() => { window.__krzykTest = window.__krzykTest || {}; });
+  await page.goto(BASE + '/krzyk/');
+  await page.waitForFunction(() => window.__krzykTest.maski);
+  await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
+  const st = () => page.evaluate(() => window.__krzykTest.maski.stan());
+  if (!phone) {   // głowa odwraca się za kursorem (obrót wokół osi pionowej: w prawo dodatni, w lewo ujemny)
+    const { width, height } = page.viewportSize();
+    await page.mouse.move(width - 5, height / 2, { steps: 4 }); await expect.poll(async () => (await st()).rot.every(r => r[1] > .1), { timeout: 8000 }).toBe(true);
+    await page.mouse.move(5, height / 2, { steps: 4 }); await expect.poll(async () => (await st()).rot.every(r => r[1] < -.1), { timeout: 8000 }).toBe(true);
+  }
+  await expect.poll(async () => (await st()).em.filter(e => e !== null).length, { timeout: 25_000 }).toBe(1);   // zawsze jedna naraz
+  expect(errs).toEqual([]);
+});
+
 test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) => {
   test.setTimeout(240_000);
   const errs = [];

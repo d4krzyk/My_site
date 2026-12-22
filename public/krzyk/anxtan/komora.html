@@ -21,6 +21,7 @@ body.fit #wrap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%)} b
 <script type=importmap>{"imports":{"three":"./three/build/three.module.js"}}</script>
 <script type=module>
 import * as THREE from 'three';
+import { anxParts, anxMotion, WAT, ANX_EM } from './maska.js';
 import { GLTFLoader } from './three/examples/jsm/loaders/GLTFLoader.js';
 // Lokacja Anxtan: komora zbiorcza kanału z tajnym biurem badawczym we wnęce.
 // Kadr: lewy górny róg na maskę, prawa strona prześcieradło na moście z rur (projekcja), lewy dół biuro we wnęce, środek kanał z wodą i półkami dla szczurów.
@@ -115,15 +116,13 @@ function maskTex(seedM) {
   E.forEach(ex => hole(() => x.ellipse(ex, EY, 9, 11, 0, 0, 7))); hole(() => x.ellipse(64, 120, 5, 7, 0, 0, 7));
   return nearest(new THREE.CanvasTexture(c));
 }
+// model i ruch z maska.js (te same co na ekranie wyboru): cała twarz i trzy oderwane kawałki; na wodzie leżą rozrzucone, po kliknięciu wstają i składają się w lewitującą całość
+const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches, MP = [], MM = [];
 function makeMask() {
-  const g = new THREE.SphereGeometry(1, 14, 12, Math.PI / 2 - 1.15, 2.3, .3, 2.45), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { let X = p.getX(i), Y = p.getY(i), Z = p.getZ(i);
-    if (Y < 0) { const f = 1 - .32 * Math.pow(-Y, 1.3); X *= f; Z *= f; }
-    if (Z > .7 && Math.abs(X) < .16 && Y > -.28 && Y < .12) Z += .14;
-    if (Z > .55 && Math.abs(X) > .18 && Math.abs(X) < .52 && Y > 0 && Y < .34) Z -= .06;
-    p.setXYZ(i, X * .78, Y * 1.05, Z * .7); }
-  const gf = g.toNonIndexed(); gf.computeVertexNormals();
-  const m = mk(maskTex(11), { aT: .5, side: THREE.DoubleSide }); return new THREE.Mesh(gf, m);
+  const geo = (T, c) => { const g = new THREE.BufferGeometry(), v = T.flat(); g.setAttribute('position', new THREE.Float32BufferAttribute(v.flatMap(q => [q[0] - c[0], q[1] - c[1], q[2] - c[2]]), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(v.flatMap(q => [q[3], q[4]]), 2)); g.computeVertexNormals(); return g; };
+  const skin = mk(maskTex(11), { aT: .5, side: THREE.DoubleSide }), wall = mk(ctex(2, 2, x => { x.fillStyle = '#6f787c'; x.fillRect(0, 0, 2, 2); }), { side: THREE.DoubleSide }), G = new THREE.Group(); MM.push(skin, wall);
+  anxParts().forEach(p => { const h = new THREE.Group(); h.matrixAutoUpdate = false; h.add(new THREE.Mesh(geo(p.skin, p.c), skin), new THREE.Mesh(geo(p.wall, p.c), wall)); G.add(h); MP.push({ k: p.k, c: V(...p.c), h }); });
+  return G;
 }
 
 // ================= post: powieki, zawrót głowy, wyróżnienie przedmiotu (obrys, połysk), łagodniejsza paleta =================
@@ -871,15 +870,15 @@ const MASK0 = V(GRATE.x, WL, GRATE.z);
 let mask, EYES = [], HALOS = [], beamP, beamG, beamS, PRJO;
 // oczy maski: świecące kule za otworami (widać je przez dziury w teksturze) i miękka poświata przed nimi
 function maskEyes() {
-  const g = mask.geometry, uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal;
+  const F = MP.find(p => p.k === '.').h, g = F.children[0].geometry, uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal;
   [[42 / 128, 1 - 68 / 160], [86 / 128, 1 - 68 / 160]].forEach(([eu, ev]) => { const P = V(0, 0, 0), N = V(0, 0, 0); let w = 0;
     for (let i = 0; i < uv.count; i++) { const d = Math.hypot(uv.getX(i) - eu, (uv.getY(i) - ev) * .8); if (d < .09) { const k = .09 - d; P.x += p.getX(i) * k; P.y += p.getY(i) * k; P.z += p.getZ(i) * k; N.x += n.getX(i) * k; N.y += n.getY(i) * k; N.z += n.getZ(i) * k; w += k; } }
     P.divideScalar(w); N.normalize(); if (N.z < 0) N.negate();
-    const e = new THREE.Mesh(new THREE.SphereGeometry(.11, 6, 4), mk(null, { tint: 0, emis: 0 })); e.position.copy(P).addScaledVector(N, -.1); mask.add(e); EYES.push(e);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(.11, 6, 4), mk(null, { tint: 0, emis: 0 })); e.position.copy(P).addScaledVector(N, -.1); F.add(e); EYES.push(e);
     const h = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { k: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: 'varying vec2 vU; void main(){ vU=uv-.5; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); vec3 sx=vec3(length(modelMatrix[0].xyz),0.,0.); c.xy+=position.xy*sx.x; gl_Position=projectionMatrix*c; }',
       fragmentShader: 'uniform float k; varying vec2 vU; void main(){ float r=length(vU)*2.; float g=exp(-r*r*5.)*.9+exp(-r*r*40.)*.8; gl_FragColor=vec4(vec3(.55,.95,1.)*g*k,1.); }' }));
-    h.position.copy(P).addScaledVector(N, .06); h.scale.setScalar(.75); h.renderOrder = 5; mask.add(h); HALOS.push(h); });
+    h.position.copy(P).addScaledVector(N, .06); h.scale.setScalar(.75); h.renderOrder = 5; F.add(h); HALOS.push(h); });
 }
 function build() {
   architecture(); pipes(); makeWater();
@@ -916,7 +915,7 @@ function build() {
   light('cage', -4.55, 1.95, -10.45, [1.0, 1.66, 1.86], 6.3);   // zimna lampa nad drzwiami w głębi
   light('ledge', 0, 1.4, -2.4, [.3, .36, .44], 8.5);           // słaba poświata nad kanałem po zapaleniu świateł (półki, szczury)
   vegetation(); dress();
-  mask = makeMask(); mask.material.uniforms.eT.value = 1; sc.add(mask); maskEyes();
+  mask = makeMask(); MM.forEach(m => { m.uniforms.eT.value = 1; }); sc.add(mask); maskEyes();
 }
 
 const filmC = document.createElement("canvas"); filmC.width = 64; filmC.height = 48; const filmT = nearest(new THREE.CanvasTexture(filmC)); filmT.wrapS = filmT.wrapT = THREE.ClampToEdgeWrapping; U.FILM.value = filmT;
@@ -1069,6 +1068,27 @@ window.hoverMask = (v, t) => { v = +v; if (Math.abs((S.mhV || 0) - v) > .004) { 
 const maskHov = t => { const v = S.mhV || 0; return v + ((S.mhV0 || 0) - v) * Math.exp(-Math.max(0, t - (S.mhT || 0)) * 5); };
 window.activate = t => { if (!isFinite(ACT)) ACT = t; };
 const zc = (.4 + ZB) / 2, wave = (x, z, t) => Math.sin(x * 3 + t * 1.2 - (z - zc) * .7) * .018 + Math.sin(-(z - zc) * 1.7 - t * .9) * .013;
+// maska: przed kliknięciem kawałki unoszą się osobno na wodzie; gdy maska wstaje, wracają łukiem po kolei (szczęka, skroń, czoło), domykają się i puszczają do luźnego ustawienia.
+// W rogu rusza się jak na ekranie wyboru: patrzy na kursor, kuli się, gdy jest blisko, i co ok. 15 s ma swoją „panikę” (kawałki krążą).
+const MO = anxMotion(anxParts(), STILL), JOIN = ['G', 'B', 'A'], ME = { t: 0, em: null, next: 15, x: 0, y: 0, sp: 0 };
+const REST0 = { yaw: 0, pitch: 0, sp: 0, near: 0, dir: 0 }, ONE = V(1, 1, 1), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _w = new THREE.Matrix4(), DA = [V(0, 0, 0), new THREE.Quaternion(), V(0, 0, 0)], DB = [V(0, 0, 0), new THREE.Quaternion(), V(0, 0, 0)];
+window.LOOKAT = null;                                                       // kursor w pikselach sceny (ustawia sterowanie)
+function maskMove(t, a, k, sz) {
+  const dt = Math.min(.1, Math.max(0, t - ME.t)); ME.t = t; let c = REST0;
+  if (k > 0 && LOOKAT && MASKSCR && !STILL) { const [x, y] = LOOKAT, dx = x - MASKSCR[0], dy = y - MASKSCR[1], ds = Math.hypot(dx, dy), w = MASKSCR[2] * 2.6; ME.sp = lerp(ME.sp, dt > 0 ? Math.hypot(x - ME.x, y - ME.y) / dt * 2 : 0, .4); ME.x = x; ME.y = y;
+    c = { yaw: Math.max(-.58, Math.min(.58, Math.atan(dx / (w * 2)))) * k, pitch: Math.max(-.4, Math.min(.4, Math.atan(dy / (w * 2)))) * k, sp: ME.sp, near: (1 - cl((ds - w * .3) / w)) * k, dir: Math.atan2(dx, dy === 0 ? 1e-3 : -dy) }; }
+  if (k >= 1 && !STILL) { if (ME.em === null) { ME.next -= dt; if (ME.next < 0 && c.near < .3) { ME.em = 0; ME.next = 12 + fh(Math.floor(t), 3, 7) * 6; } } else if ((ME.em += dt) >= ANX_EM) ME.em = null; }
+  const o = MO.step(dt, t, c, ME.em, 0, k);
+  mask.position.copy(_p); if (k > 0) { _q.setFromEuler(_e.set(o.rot[0] * k, o.rot[1] * k, o.rot[2] * k)); mask.quaternion.multiply(_q); mask.position.add(V(o.pos[0], o.pos[1], o.pos[2]).multiplyScalar(sz * k).applyQuaternion(cam.quaternion)); }
+  mask.scale.setScalar(sz); mask.updateMatrix(); _w.copy(mask.matrix).invert();
+  MP.forEach((p, i) => { const q = o.parts[i], j = JOIN.indexOf(p.k), t0 = .8 + j * .42, u = j < 0 ? 1 : isFinite(ACT) ? sm(cl((a - t0) / .85)) : 0, fit = isFinite(ACT) ? sm(cl((a - t0 - .85) / .8)) : 0, f = j < 0 ? 0 : fit;
+    DB[0].set(lerp(p.c.x, q.p[0], f), lerp(p.c.y, q.p[1], f), lerp(p.c.z, q.p[2], f)); DB[1].setFromEuler(_e.set(q.r[0] * f, q.r[1] * f, q.r[2] * f));
+    if (u < 1) { const w = WAT[p.k], n = p.k.charCodeAt(0), t2 = STILL ? 0 : Math.floor(t * 12) / 12, x = _p.x + (p.c.x + w[0] * 1.15 + Math.sin(t2 * .8 + n) * .05) * .3, z = MASK0.z - (p.c.y + w[1] * 1.15 + Math.sin(t2 * 1.1 + n) * .05) * .3;   // na wodzie: płasko, każdy kawałek dryfuje osobno
+      _m.compose(V(x, WL + wave(x, z, t) + .012, z), new THREE.Quaternion().setFromEuler(_e.set(-Math.PI / 2 + .18 + Math.sin(t2 * 1.3 + n) * .05, (w[4] || 0) + Math.sin(t2 * .9 + n) * .06, w[3] + Math.sin(t2 * .7 + n) * .08)), V(.3, .3, .3)).premultiply(_w).decompose(...DA);
+      const b = Math.sin(u * Math.PI); DB[0].lerpVectors(DA[0], DB[0], u); DB[0].z += .5 * b; DB[0].y += .35 * b * (p.k === 'A' ? 1 : .2); DB[1].copy(DA[1].slerp(DB[1], u)); }
+    p.h.matrix.compose(DB[0], DB[1], ONE); });
+  mask.updateMatrixWorld(true);
+}
 const SWARM0 = 9.8;
 let MASKSCR = null;
 window.EV = [];
@@ -1113,15 +1133,14 @@ window.view = function (t) {
     const q1 = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.05, .45, 0))); mask.quaternion.slerp(q1, fly); }
   if (a > 4.4) _p.y += Math.sin(t12 * 2.1) * .012;
   if (rise > 0) mask.rotateZ(Math.sin(t * 19) * .025 * rise);
-  mask.position.copy(_p); const sz = lerp(.3, .085, fly); mask.scale.setScalar(sz); mask.updateMatrixWorld();
+  const sz = lerp(.3, .085, fly); maskMove(t, a, on(seg(a, 3.8, 4.8)), sz);
   const mh = maskHov(t), mg = mh * (1 - on(seg(a, .5, 1.3))), pre = (seg(t, 2.5, 5) * (.06 + .03 * Math.sin(t * 1.6)) + mh * (.78 + .12 * Math.sin(t * 5))) * (1 - on(seg(a, .5, 1.3)));   // przed kliknięciem ledwo tli się, świeci tym mocniej, im bliżej kursor; po kliknięciu jasność przechodzi bez przygaśnięcia w pełne światło
   const eyeK = Math.max(pre * .8, on(seg(a, 0, .8)));
   EYES.forEach(e => e.material.uniforms.emis.value.setRGB(.75 * eyeK, 1 * eyeK, 1 * eyeK)); HALOS.forEach(h => h.material.uniforms.k.value = eyeK * (.85 + .15 * Math.sin(t * 3.1)) * (1 - .35 * fly) * (1 + .6 * mg + 1.3 * on(seg(a, 0, .35)) * (1 - on(seg(a, .5, 2)))));   // klik: aura rozbłyska i opada do stałej poświaty
   L.mask.p.copy(mask.localToWorld(V(0, .2, 2.4))); U.lr.value[L.mask.i] = lerp(3.2, .9, fly); setL('mask', Math.max(pre * 1.6, on(seg(a, 0, .8)) * 1.15) * (1 - .55 * fly));
-  mask.material.uniforms.emis.value.setRGB(.03 + .2 * mg, .035 + .26 * mg, .035 + .27 * mg); mask.material.uniforms.stu.value = fly;
-  const wet = 1 - on(seg(a, 1.6, 3.5)); mask.material.uniforms.tint.value.setRGB(1 - .2 * wet, 1 - .12 * wet, 1 - .08 * wet);
-  const inC = fly > .6; mask.material.depthTest = !inC; mask.renderOrder = inC ? 99 : 0; mask.material.transparent = inC; EYES.forEach(e => { e.material.depthTest = !inC; e.renderOrder = inC ? 99 : 0; e.material.transparent = inC; });
-  HALOS.forEach(h => { h.material.depthTest = !inC; h.renderOrder = inC ? 100 : 5; });
+  MM.forEach(m => { m.uniforms.emis.value.setRGB(.03 + .2 * mg, .035 + .26 * mg, .035 + .27 * mg); m.uniforms.stu.value = fly; });
+  const wet = 1 - on(seg(a, 1.6, 3.5)); MM.forEach(m => m.uniforms.tint.value.setRGB(1 - .2 * wet, 1 - .12 * wet, 1 - .08 * wet));
+  const inC = fly > .6; mask.visible = !inC;   // w rogu maska rysuje się po scenie, na czystej głębi (własne kawałki zasłaniają się poprawnie, a ściany jej nie przecinają)
   setL('glow', Math.max(mg * .8, on(seg(a, 0, .6)) * (1 - on(seg(a, 1.8, 3.2))) * 1.5));
   WU.ringP.value.copy(MASK0); WU.ringT.value = isFinite(ACT) ? a : -1; WU.ringK.value = on(1 - seg(a, 3, 5));
   WU.hintT.value = (!isFinite(ACT) || a < 0) && t > T_.hint ? ((t - T_.hint) % 4) : -1;
@@ -1147,7 +1166,7 @@ window.view = function (t) {
     setL('zhl', k * 7.5 * ({ office: 1, tech: 1.5, screen: .55 }[zh] ?? 1), Z.c.clone().lerp(Z.p, zh === 'screen' ? .55 : .42).add(V(0, zh === 'screen' ? -.2 : .45, 0))); } else setL('zhl', 0);
   }
   r.setRenderTarget(rt); r.setClearColor(0); r.clear(); r.render(sc, cam);
-  ribFrame(t, on(seg(a, 4.5, 5.4))); r.autoClear = false; r.render(RIB.sc, cam); r.autoClear = true;   // imię persony obok maski w rogu
+  ribFrame(t, on(seg(a, 4.5, 5.4))); r.autoClear = false; if (inC) { mask.visible = true; r.clearDepth(); r.render(mask, cam); } r.render(RIB.sc, cam); r.autoClear = true;   // imię persony obok maski w rogu
   { const sp = _p.clone().project(cam); MASKSCR = [(sp.x + 1) / 2 * W, (1 - sp.y) / 2 * H, Math.max(8, sz * 60 * W0 / 400 / Math.max(.3, cam.position.distanceTo(_p)))]; }
   // oglądanie przedmiotu: przyciemnienie sceny i przedmiot na całym ekranie
   const ki = S.insp ? seg(t, S.it, S.it + .5) : 1 - seg(t, S.iout, S.iout + .35), kis = Math.floor(ki * 6) / 6;
@@ -1171,7 +1190,7 @@ window.view = function (t) {
 await loadAll(); build(); await Promise.all(WAIT); concepts();
 window.shot = () => cv.toDataURL();
 window.__IO = () => IOBJ; window.__IL = IL; window.__I = ITEMS; window.__T = THREE; window.__B = () => beamS; window.__SC = sc;
-window.__info = () => ({ items: ITEMS.map(i => { const b = new THREE.Box3().setFromObject(i.obj), c = b.getCenter(V(0, 0, 0)).project(cam); return [i.id, i.zone, +((c.x + 1) / 2 * W).toFixed(0), +((1 - c.y) / 2 * H).toFixed(0)]; }), mask: MASKSCR, S: { zone: S.zone, insp: S.insp && S.insp.id, hov: S.hov } });
+window.__me = () => ME; window.__info = () => ({ items: ITEMS.map(i => { const b = new THREE.Box3().setFromObject(i.obj), c = b.getCenter(V(0, 0, 0)).project(cam); return [i.id, i.zone, +((c.x + 1) / 2 * W).toFixed(0), +((1 - c.y) / 2 * H).toFixed(0)]; }), mask: MASKSCR, S: { zone: S.zone, insp: S.insp && S.insp.id, hov: S.hov } });
 // ===== sterowanie na żywo: najechanie, klik, dotyk (najpierw wyróżnienie, drugie dotknięcie otwiera), powrót dolnym pasem albo Esc =====
 const NOPICK = new Set(); let PICKS = null;
 function pick(cx, cy) {
@@ -1206,6 +1225,7 @@ if (LIVE) {
   // w ciemności maska świeci tym mocniej, im bliżej niej jest kursor albo przytrzymany palec (liczone co klatkę, bo widok obraca się za kursorem)
   let mp = null; const maskNear = () => { if (isFinite(ACT) || !MASKSCR) return; const R = MASKSCR[2] * 1.4, far = Math.max(150, W * .42); hoverMask(mp ? Math.pow(1 - cl((Math.hypot(mp[0] - MASKSCR[0], mp[1] - MASKSCR[1]) - R) / far), 1.8) : 0, now()); };
   cv.addEventListener('pointerleave', () => { mp = null; });
+  for (const n of ['pointermove', 'pointerdown']) cv.addEventListener(n, e => { LOOKAT = pos(e); }); for (const n of ['pointerleave', 'pointerup']) cv.addEventListener(n, e => { if (n === 'pointerleave' || e.pointerType === 'touch') LOOKAT = null; });   // maska w rogu patrzy na kursor albo na palec
   cv.addEventListener('pointermove', e => { const [x, y] = pos(e), T = e.pointerType === 'touch'; S.touch = T; if (T && mp) mp = [x, y]; if (!T) { lx = (e.clientX / innerWidth - .5) * 2; ptrY(y / H); }
     if (T && pan && !S.insp) { const dx = x - pan.x; if (!pan.on && Math.hypot(x - pan.x0, y - pan.y0) > 9) pan.on = true; if (pan.on) { const d = dx / W * HF() * 1.15; turn(d); vel = vel * .5 + d / Math.max(.008, (e.timeStamp - pan.t) / 1000) * .5; } pan.x = x; pan.t = e.timeStamp; return; }
     if (dn && S.insp) { drag((x - dn[0]) * .03, (y - dn[1]) * .03); dn = [x, y]; S.drag = true; return; }
