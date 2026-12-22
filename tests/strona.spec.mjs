@@ -211,7 +211,8 @@ test('persony: maski patrzą na kursor, a w bezruchu jedna robi emotkę', async 
   await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
   const st = () => page.evaluate(() => window.__krzykTest.maski.stan());
   if (!phone) {   // głowa odwraca się za kursorem (obrót wokół osi pionowej: w prawo dodatni, w lewo ujemny)
-    const { width, height } = page.viewportSize();
+    // kursor stoi, więc po 4 s ruszyłaby emotka i na wolnej maszynie zabrałaby głowę w trakcie sprawdzania: przy każdym odczycie jest odkładana
+    const { width, height } = page.viewportSize(), st = () => page.evaluate(() => { const m = window.__krzykTest.maski, s = m.stan(); m.cisza(); return s; });
     await page.mouse.move(width - 5, height / 2, { steps: 4 }); await expect.poll(async () => (await st()).rot.every(r => r[1] > .1), { timeout: 8000 }).toBe(true);
     await page.mouse.move(5, height / 2, { steps: 4 }); await expect.poll(async () => (await st()).rot.every(r => r[1] < -.1), { timeout: 8000 }).toBe(true);
   }
@@ -315,7 +316,9 @@ test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) 
   const muz = () => kom().evaluate(() => window.__info().muz);
   await page.waitForTimeout(3000); expect((await muz()).gra).toBe(false);
   await dzwiek(true); await expect.poll(async () => (await muz()).gra, { timeout: 15_000 }).toBe(true);
-  await dzwiek(false); await expect.poll(async () => (await muz()).gra).toBe(false);
+  // otoczenie z akustyką kanału: źródła w scenie, tylko przy włączonym dźwięku
+  const oto = () => kom().evaluate(() => window.__info().oto); await expect.poll(async () => (await oto()).gra, { timeout: 15_000 }).toBe(true); expect((await oto()).zrodla).toEqual(expect.arrayContaining(['woda', 'leje', 'wiatrak', 'proj', 'tyka', 'f2', 'szczury']));
+  await dzwiek(false); await expect.poll(async () => (await muz()).gra).toBe(false); expect((await oto()).gra).toBe(false);
   await key('Tab');
   expect(await kom().evaluate(() => window.__info().S.hov)).toBeTruthy();
   await expect.poll(() => kom().evaluate(() => { const i = window.__info(); return i.spj.id === i.S.hov && i.spj.k > .8; }), { timeout: 20_000 }).toBe(true);   // światło z oczu Anxtan pada na wybrany cel
@@ -387,6 +390,41 @@ test('anxtan: kursor strony na ulicy i w komorze', async ({ page, isMobile }) =>
   await obok();
 });
 
+// tabletki w fiolce i napój w butelce (fizyka.js): nic nie wychodzi za ścianki, bryły się nie przenikają, a po ruchu wszystko się uspokaja
+test('anxtan: fizyka tabletek i napoju', async ({ page }) => {
+  await page.goto(`${BASE}/krzyk/CREDITS.txt`);
+  const w = await page.evaluate(async base => {
+    const m = await import(`${base}/krzyk/anxtan/fizyka.js`); let s = 3; const los = () => (s = s * 16807 % 2147483647) / 2147483647;
+    const sciany = [...Array.from({ length: 6 }, (_, i) => [Math.cos(i * Math.PI / 3), 0, Math.sin(i * Math.PI / 3), 1.5]), [0, -1, 0, 3.85], [0, 1, 0, 1.95]];
+    const F = m.fiolka(sciany, Array.from({ length: 15 }, (_, i) => i % 3 ? m.KRAZEK : m.KAPSULKA), los, -3.85); let sciana = 0, a = 0;
+    const krok = () => m.krokFiolki(F, [-Math.sin(a), -Math.cos(a), 0], [0, 0, Math.sin(a / 2), Math.cos(a / 2)], .04);
+    for (let k = 0; k < 60; k++) krok(); for (let k = 0; k < 120; k++) { a += (k < 60 ? 2.3 : -1.5) * .04; krok(); sciana = Math.max(sciana, m.przenikanie(F).sciana); } for (let k = 0; k < 120; k++) krok();
+    const P = Array.from({ length: 420 }, () => [los() - .5, los() * 2, los() - .5]), L = m.napoj(P, .5); let b = 0, przechyl = 0, obj = 0;
+    for (let k = 0; k < 160; k++) { if (k < 10) b += .12; const c = Math.cos(b), z = Math.sin(b), M = [c, z, 0, 0, -z, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; m.krokNapoju(L, [0, 0, Math.sin(b / 2), Math.cos(b / 2)], M, .04); przechyl = Math.max(przechyl, Math.abs(L.n[0]));
+      obj = Math.max(obj, Math.abs(P.filter(p => (p[0] * c - p[1] * z) * L.n[0] + (p[0] * z + p[1] * c) * L.n[1] + p[2] * L.n[2] < L.d).length / 420 - .5)); }
+    return { sciana, koniec: m.przenikanie(F), przechyl, obj, spokoj: Math.hypot(L.n[0], L.n[2]) };
+  }, BASE);
+  expect(w.sciana).toBeLessThan(.05); expect(w.koniec.sasiad).toBeLessThan(.09); expect(w.koniec.ruch).toBeLessThan(6);
+  expect(w.przechyl).toBeGreaterThan(.1); expect(w.obj).toBeLessThan(.03); expect(w.spokoj).toBeLessThan(.02);
+});
+
+// uśpienie karty na telefonie: grafika przepada, płótna tekstur są puste; po powrocie mają odzyskać piksele (zapas.js)
+test('anxtan: komora po uśpieniu karty odzyskuje tekstury', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => { window.__pl = []; const o = document.createElement.bind(document); document.createElement = (t, ...a) => { const e = o(t, ...a); if (t === 'canvas') window.__pl.push(e); return e; }; });
+  await page.goto(`${BASE}/krzyk/anxtan/komora.html?live&fit&lang=pl`);
+  await expect.poll(() => page.title(), { timeout: 90_000 }).toBe('ok');
+  await page.waitForTimeout(1500);
+  const pelne = () => page.evaluate(() => window.__pl.filter(c => { if (c.isConnected || !c.width || c.width > 256) return false; const x = c.getContext('2d'); return x && x.getImageData(0, 0, c.width, c.height).data.some(v => v); }).length);
+  const przed = await pelne(); expect(przed).toBeGreaterThan(50);
+  await page.evaluate(() => { const g = document.getElementById('c').getContext('webgl2') || document.getElementById('c').getContext('webgl'); window.__utrata = g.getExtension('WEBGL_lose_context'); window.__utrata.loseContext();
+    window.__pl.forEach(c => { const x = !c.isConnected && c.getContext('2d'); if (x) x.clearRect(0, 0, c.width, c.height); }); });
+  expect(await pelne()).toBeLessThan(5);
+  await page.waitForTimeout(300); await page.evaluate(() => window.__utrata.restoreContext());
+  await expect.poll(pelne, { timeout: 20_000 }).toBeGreaterThan(przed * .7)   /* reszta to płótna pomocnicze, nie tekstury */;
+});
+
 test('anxtan: komora na dotyk (pełny kadr, przesuwanie, strefa, przedmiot, wróć)', async ({ page }) => {
   test.setTimeout(200_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -416,6 +454,13 @@ test('anxtan: komora na dotyk (pełny kadr, przesuwanie, strefa, przedmiot, wró
   await tap(...scr(await at('crt')));
   await expect.poll(async () => (await S())[1], { timeout: 15_000 }).toBe('crt');
   expect(await kom().evaluate(() => +getComputedStyle(document.getElementById('back')).opacity)).toBeGreaterThan(.5);
+  // obrót: nawet bardzo szybkie przeciągnięcie przez cały ekran nie obraca przedmiotu na drugą stronę; dwa palce przybliżają
+  const ob = () => kom().evaluate(() => window.__info().ob), y0 = (await ob()).y;
+  await fire('pointerdown', 20, k.H * .4); await fire('pointermove', k.W * .5, k.H * .4); await fire('pointermove', k.W - 10, k.H * .4); await fire('pointerup', k.W - 10, k.H * .4);
+  await expect.poll(async () => (await ob()).y - y0, { timeout: 15_000 }).toBeGreaterThan(.4); expect((await ob()).y - y0).toBeLessThan(1.6);
+  const palec = (type, id, x) => kom().evaluate(([type, id, x, y]) => document.getElementById('c').dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerType: 'touch', pointerId: id, isPrimary: id === 7, bubbles: true })), [type, id, x, k.H * .4]);
+  await palec('pointerdown', 7, k.W * .45); await palec('pointerdown', 8, k.W * .55); await palec('pointermove', 8, k.W * .7); await palec('pointermove', 7, k.W * .3); await palec('pointerup', 7, k.W * .3); await palec('pointerup', 8, k.W * .7);
+  await expect.poll(async () => (await ob()).z, { timeout: 15_000 }).toBeGreaterThan(1.4); expect((await S())[1]).toBe('crt');
   await tap(k.W / 2, k.H - 12);
   await expect.poll(S, { timeout: 15_000 }).toEqual(['office', null]);
 });
@@ -462,8 +507,16 @@ test('brama: dźwięki grają tylko przy włączonym dźwięku', async ({ page }
   await zejdz(); expect(pliki).toEqual([]); expect(await page.evaluate(() => window.__ac)).toBe(0);
   await page.evaluate(() => localStorage.setItem('krzyk-sound', 'on'));
   await zejdz(); await page.locator('.path').first().click(); await page.waitForURL('**/krzyk/', { timeout: 20_000 });
-  expect(await page.evaluate(() => [...window.__krzykTest.brama].sort())).toEqual(['dno', 'dol', 'karta', 'kurtyna']);   // kolejność wczytania bywa różna
-  expect(errs).toEqual([]);
+  const byly = await page.evaluate(() => [...new Set(window.__krzykTest.brama)].filter(n => !['ramka', 'sztandary'].includes(n)).sort());   // kolejność wczytania bywa różna, a ramka i sztandary na wolnej maszynie wypadają po kliknięciu
+  expect(byly).toEqual(['dno', 'dol', 'karta', 'kurtyna', 'tlo']); expect(errs).toEqual([]);
+});
+
+test('brama: w czasie czekania słychać tło, a sztandary i ramka powstają z dźwiękiem', async ({ page }) => {
+  const errs = watch(page); await page.addInitScript(() => { window.__krzykTest = {}; }); await page.goto('/My_site/');
+  await expect(page.locator('#gEnter')).toBeVisible(); await page.waitForTimeout(3500); expect(await page.evaluate(() => window.__krzykTest.brama || [])).toEqual([]);
+  await page.locator('.snd-icon').click();                                            // dopiero teraz dźwięk: sztandary i ramka powstają jeszcze raz, żeby było je słychać
+  await expect.poll(() => page.evaluate(() => [...new Set(window.__krzykTest.brama || [])].sort()), { timeout: 15_000 }).toEqual(['ramka', 'ramkaz', 'sztandary', 'tlo']);
+  await expect(page.locator('#gFrame')).not.toHaveClass(/swap/); expect(errs).toEqual([]);
 });
 
 test('dźwięk: plus i minus tylko przy włączonym, głośność zostaje w pamięci', async ({ page }) => {
@@ -561,5 +614,16 @@ test('karty: najechanie, rozkład, zwijanie i wybór mają dźwięk tylko przy w
   await otworz(); await expect.poll(graly).toEqual(['rozklad']);
   await page.keyboard.press('Escape'); await expect(page.locator('.spread')).toBeHidden(); await expect.poll(graly).toEqual(['rozklad', 'zwin']);
   await otworz(); await page.locator('.scard:enabled').first().click(); await expect.poll(graly, { timeout: 10_000 }).toEqual(['rozklad', 'zwin', 'rozklad', 'wybierz', 'kurtyna']);
+  expect(errs).toEqual([]);
+});
+
+test('maszynologia: dyskretne dźwięki i przejście projektu tylko przy włączonym dźwięku', async ({ page, isMobile }) => {
+  const errs = watch(page); await page.addInitScript(() => { window.__krzykTest = {}; }); const pliki = []; page.on('request', r => { if (r.url().includes('/maszyn/snd/')) pliki.push(r.url()); });
+  const link = page.locator('a.lk[data-k="A"]').first(), graly = () => page.evaluate(() => [...(window.__krzykTest.maszyn || [])]);
+  await page.goto('/My_site/maszynologia/'); await expect(link).toBeAttached({ timeout: 15_000 }); await page.waitForTimeout(2500); expect(pliki).toEqual([]);
+  await page.evaluate(() => localStorage.setItem('krzyk-sound', 'on')); await page.reload(); await expect.poll(graly, { timeout: 15_000 }).toEqual(['start']);
+  await page.waitForTimeout(2500); await page.mouse.wheel(0, 500); await page.waitForTimeout(900); expect(await graly()).toEqual(['start']);   // przewijanie i czytanie są ciche
+  await expect(() => link.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: 15_000 }); /* plik NFO układa się jeszcze od nowa i podmienia linki */ await page.waitForTimeout(800); if (!isMobile) { await link.hover(); await expect.poll(graly).toEqual(['start', 'najedz']); }
+  await link.click(); await expect(page.locator('.pj-ov')).toBeVisible(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['zawal', 'p-VE']));
   expect(errs).toEqual([]);
 });

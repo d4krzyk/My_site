@@ -4,6 +4,7 @@
 //   Nugis: miękki jester z rogami na sprężynach; przekrzywia głowę i podskakuje na szybki ruch myszką; emotka „sprężyna”.
 //   Scenki całej trójki na ekranie wyboru (scenki.js) podają każdej masce pozę `act`: obrót, drżenie, kawałki, rogi; do tego reflektor, oczy i odlatujący kawałek.
 //   Stoir: kamienna katedra, ostra broda; ustawia się na kursor jednym szarpnięciem jak manekin; emotka „spod brwi” (głowa opada i patrzy groźnie spod czoła).
+import { zapas } from '../../public/krzyk/anxtan/zapas.js';
 import * as THREE from 'three';
 import { RM } from './core';
 import { cl, mix, ap, ez, hs, anxParts, anxMotion, ANX_EM, HOV } from '../../public/krzyk/anxtan/maska.js';
@@ -15,7 +16,7 @@ const SIZE = { haunt: 1, sleaze: .9, sacral: .96 };   // Nugis ma szerokie rogi,
 
 /* ---------- tekstury (1 lękowa / haunted, 2 wyluzowana / indie sleaze, 3 poważna / gotycka sakralna) ---------- */
 function maskTex(kind, seed) {
-  const W = 128, H = 160, c = document.createElement('canvas'), hi = kind === 'sacral' ? 2 : 1; c.width = W * hi; c.height = H * hi; const x = c.getContext('2d');
+  const W = 128, H = 160, c = document.createElement('canvas'), hi = kind === 'sacral' ? 2 : 1; c.width = W * hi; c.height = H * hi; const x = c.getContext('2d', { willReadFrequently: true });
   let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const base = { haunt: '#dfe4e2', sleaze: '#f4e9f0', sacral: '#e6e2e4', void: '#120607' }[kind];
   x.fillStyle = base; x.fillRect(0, 0, W, H);
@@ -72,7 +73,7 @@ function maskTex(kind, seed) {
   return c;
 }
 
-const TEX = {}, texOf = k => { if (!TEX[k]) { const t = TEX[k] = new THREE.CanvasTexture(maskTex(k, SEED[k])); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; } return TEX[k]; };
+const TEX = {}, texOf = k => { if (!TEX[k]) { const t = TEX[k] = zapas(new THREE.CanvasTexture(maskTex(k, SEED[k]))); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; } return TEX[k]; };
 
 /* ---------- wspólne: materiał z drżeniem wierzchołków, geometria, scena ze światłami ---------- */
 function snapMat(P, o, phong) {

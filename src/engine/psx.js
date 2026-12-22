@@ -1,5 +1,6 @@
 // pole wyborów działu Krzyk: modele 3D w potoku PS1 (niska rozdzielczość, drganie wierzchołków, najbliższy piksel)
 // walkman → muzyka, trzy maski → persony, kaseta miniDV (zapada się pod ziemię, potem kamera HC90E) → obraz, telefon → kontakt
+import { zapas } from '../../public/krzyk/anxtan/zapas.js';
 import { graj, najedz } from './krzykglos';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -22,7 +23,8 @@ export function ps1(canvas, lowW, lowH, { clear = 0x000000, alpha = 0, fog = nul
   const snap = new THREE.Vector2(lowW / 2.5, lowH / 2.5), half = new THREE.Vector2(lowW / 2, lowH / 2);   // half: drżenie wierzchołków co piksel (maski)
   const mat = o => { const m = new THREE.MeshLambertMaterial(o); m.onBeforeCompile = sh => { sh.uniforms.uSnap = { value: snap };
     sh.vertexShader = 'uniform vec2 uSnap;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vec4 sp=gl_Position; sp.xy=floor(sp.xy/sp.w*uSnap)/uSnap*sp.w; gl_Position=sp;'); }; return m; };
-  const tex = c => { const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
+  // zapas: kopia pikseli na wypadek uśpienia karty (zob. zapas.js), inaczej modele wracają czarne
+  const tex = c => { const t = zapas(new THREE.CanvasTexture(c)); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
   const resize = (w, h) => { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); snap.set(w / 2.5, h / 2.5); half.set(w / 2, h / 2); };
   return { r, scene, cam, mat, tex, half, resize, render: () => r.render(scene, cam) };
 }
@@ -69,7 +71,7 @@ export function lights(P, rim = 0x3ff0ff, rim2 = 0xc4121d) {
 }
 // chropowata, ciemna podłoga (grudki, rysy) jako tekstura
 function grime(w, h, base, v, seed = 1) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), id = x.createImageData(w, h); let s = seed;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }), id = x.createImageData(w, h); let s = seed;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < w * h; i++) { const n = (r() - .5) * v + (r() < .03 ? 40 : 0); id.data[i * 4] = base[0] + n; id.data[i * 4 + 1] = base[1] + n; id.data[i * 4 + 2] = base[2] + n; id.data[i * 4 + 3] = 255; }
   x.putImageData(id, 0, 0); return c;
@@ -374,7 +376,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
   };
   let recznie = false; loop(cv, RM ? 4 : 24, (t, d) => { if (!recznie) frame(t, d); });
   // hak testowy: emotka(i), scenka(i, laska w s), stop(), hold() i klatka(t, dt) do nagrań klatka po klatce, stan()
-  if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.maski = { emotka: i => E.start(i), scenka: (i, l = 0) => { E.cisza(); laska = performance.now() + l * 1000; px0 = null; swiezo = true; return SC.start(i); }, stop: () => SC.stop(), hold: (v = true) => { recznie = v; }, klatka: frame, stan: () => ({ scenka: SC.gra ? SC.stan() : null, stoi: SC.stoi, poz: ms.map(m => [m.grp.position.x, m.grp.position.y, m.grp.scale.x]), em: [...E.em], rot: ms.map(m => m.G.rotation.toArray().slice(0, 3)), z: ms.map(m => m.G.position.z * m.grp.scale.x) }) };   // hak testowy
+  if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.maski = { emotka: i => E.start(i), scenka: (i, l = 0) => { E.cisza(); laska = performance.now() + l * 1000; px0 = null; swiezo = true; return SC.start(i); }, stop: () => SC.stop(), cisza: () => { SC.stop(); E.cisza(); }, hold: (v = true) => { recznie = v; }, klatka: frame, stan: () => ({ scenka: SC.gra ? SC.stan() : null, stoi: SC.stoi, poz: ms.map(m => [m.grp.position.x, m.grp.position.y, m.grp.scale.x]), em: [...E.em], rot: ms.map(m => m.G.rotation.toArray().slice(0, 3)), z: ms.map(m => m.G.position.z * m.grp.scale.x) }) };   // hak testowy
   return () => { ro.disconnect(); offs.forEach(f => f()); dispatchEvent(new CustomEvent('krzyk-persona-hot', { detail: -1 })); };
 }
 
@@ -421,7 +423,7 @@ function hc90e(assets, arrive, done) {
   // pionowy ekran (telefon): cały widok obrócony o 90°, kamera trzymana pionowo, obraz na LCD w formacie 9:16
   const portrait = innerHeight > innerWidth;
   const cv = ov.querySelector('canvas'); const P = ps1(cv, portrait ? 216 : 384, portrait ? 384 : 216, { clear: 0x000000, alpha: 1 });
-  const lcdC = document.createElement('canvas'); lcdC.width = 256; lcdC.height = 144; const x = lcdC.getContext('2d'); x.imageSmoothingEnabled = false;
+  const lcdC = document.createElement('canvas'); lcdC.width = 256; lcdC.height = 144; const x = lcdC.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false;
   const LW = portrait ? 144 : 256, LH = portrait ? 256 : 144;   // logiczny układ ekranu LCD (po obrocie)
   const img = new Image(); img.src = assets.lcd;
   const tc = ms => { const s = Math.floor(ms / 1000), f = Math.floor(ms / 40) % 25; return `0:${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}:${String(f).padStart(2, '0')}`; };
@@ -472,7 +474,7 @@ function phoneCall(assets, K, pickCv, pickObj, arrive, done, shown) {
   const [cv, c2] = ov.querySelectorAll('canvas'), W = innerWidth, H = innerHeight;
   const dv = W < 700 ? 2 : 3, P = ps1(cv, Math.ceil(W / dv), Math.ceil(H / dv), { alpha: 0 }); lights(P); P.cam.position.set(0, 0, 3); P.cam.lookAt(0, 0, 0);
   c2.width = W; c2.height = H; const x = c2.getContext('2d');
-  const tc = document.createElement('canvas'); tc.width = 168; tc.height = 96; const tx = tc.getContext('2d'), T = P.tex(tc);
+  const tc = document.createElement('canvas'); tc.width = 168; tc.height = 96; const tx = tc.getContext('2d', { willReadFrequently: true }), T = P.tex(tc);
   const keys = new THREE.PointLight(0x9dff7a, 0, 1.2); P.scene.add(keys);
   const Z = zKafelka(P, K, pickCv, cv, dv, phonePort() ? 70 : 75), s0 = Z.s0, p0 = Z.p0.clone(), R0 = new THREE.Euler();
   let finished = false, jumped = false, shownCb = false, t0 = null, o = null, scr = null, ucisz = () => {};
@@ -540,10 +542,10 @@ export function initPersonaTitles(parts) {
       fragmentShader: `uniform sampler2D map; uniform vec3 tint; uniform float gain; varying vec3 vUW; varying vec3 vCol;
         void main(){ vec2 uv = vUW.xy / vUW.z; vec4 t = texture2D(map, uv); vec3 c = min(vec3(1.0), t.rgb * t.a * tint * vCol * gain); gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }` });   // addytywnie, alfa = jasność (premultiplied), tło strony prześwituje
     scene.add(new THREE.Mesh(geo, mat));
-    const paint = () => { const c = document.createElement('canvas'); c.width = 192; c.height = 42; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
+    const paint = () => { const c = document.createElement('canvas'); c.width = 192; c.height = 42; const x = c.getContext('2d', { willReadFrequently: true }); x.textAlign = 'center'; x.textBaseline = 'middle';
       let fs = 34; x.font = fs + 'px "Special Elite K"'; const mw = x.measureText(name).width; if (mw > 178) { fs = Math.floor(fs * 178 / mw); x.font = fs + 'px "Special Elite K"'; }   // tekstura 192×42: czytelniejsze litery niż 128×28
       x.lineJoin = 'round'; x.fillStyle = '#fff'; x.fillText(name, 96, 22); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.strokeText(name, 96, 22);
-      const t = new THREE.CanvasTexture(c); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; mat.uniforms.map.value = t; };
+      const t = zapas(new THREE.CanvasTexture(c)); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; mat.uniforms.map.value = t; };
     (document.fonts && document.fonts.load ? document.fonts.load('34px "Special Elite K"') : Promise.resolve()).then(paint, paint);
     // rozdzielczość: ~1/3 rozmiaru na ekranie, kamera tak, by wstążka wypełniała szerokość
     const size = () => { const w = Math.max(60, Math.round(cv.clientWidth / 2.3)), hh = Math.max(20, Math.round(cv.clientHeight / 2.3)); r.setSize(w, hh, false);   /* piksel ~2,3 px ekranu (wcześniej 3: litery zlewały się) */ res.set(w, hh); cam.aspect = w / hh;

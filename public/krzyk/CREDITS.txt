@@ -43,7 +43,12 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
 
   Dźwięki bramy (public/gate/snd/), zmiksowane z nagrań CC0 1.0:
   - VSCO 2 Community Edition by Versilian Studios (https://github.com/sgossner/VSCO-2-CE), CC0 1.0 (bęben, gong, talerz)
-  - The Red Library, USC Cinema / Sunset Editorial (https://archive.org/details/Red_Library_Creaks i siostrzane zbiory: Doors, Fire, Nature_Wind, Foley_Props_2), CC0 1.0
+  - The Red Library, USC Cinema / Sunset Editorial (https://archive.org/details/Red_Library_Creaks i siostrzane zbiory: Doors, Fire, Nature_Wind, Foley_Props_2, Air_Industry), CC0 1.0
+  - Stone Door (https://opengameart.org/content/stone-door), CC0 1.0
+
+  Dźwięki Maszynologii (public/maszyn/snd/), miks własny z syntezy i nagrań CC0 1.0:
+  - VSCO 2 Community Edition by Versilian Studios, CC0 1.0 (bęben)
+  - The Red Library, USC Cinema / Sunset Editorial (Communications, Machines_2, Metal, Tools, Creaks, Crashes, Foley_Props_1, Foley_Props_2, Foley_Props_4, Foley_Props_5), CC0 1.0
   - Stone Door (https://opengameart.org/content/stone-door), CC0 1.0
 
   Muzyka komory Anxtan (public/krzyk/anxtan/snd/komora.mp3): własny utwór z próbek VSCO 2 Community Edition by Versilian Studios
@@ -53,7 +58,7 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
   i wejścia Anxtan (public/krzyk/anxtan/snd/ bez komora.mp3), miks własny z syntezy i nagrań CC0 1.0:
   - VSCO 2 Community Edition by Versilian Studios (https://github.com/sgossner/VSCO-2-CE), CC0 1.0 (bęben, gong, talerz smyczkiem)
   - The Red Library, USC Cinema / Sunset Editorial (https://archive.org/details/Red_Library_Foley_Props_1 i siostrzane zbiory: Foley_Props_2, Foley_Props_4,
-    Metal, Machines_2, Crashes, Ambience_2, Creaks, Fire, Nature_Wind, Water_1), CC0 1.0
+    Metal, Machines_2, Crashes, Ambience_2, Creaks, Fire, Nature_Wind, Water_1, Water_2, Machines_1, Communications, Foley_Props_5, Air_Industry, Tools), CC0 1.0
 
   Dźwięki magnetowidu (public/krzyk/snd/: pozostałe): darmowe nagrania z Pixabay / freesound, przycięte; użycie niekomercyjne
 

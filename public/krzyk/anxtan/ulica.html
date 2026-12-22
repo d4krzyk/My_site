@@ -1,8 +1,8 @@
 <!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><canvas id=c style="width:720px;height:540px;image-rendering:pixelated;display:block"></canvas>
 <script type=importmap>{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
 <script type=module>
-import * as THREE from 'three'; import {GLTFLoader} from './three/examples/jsm/loaders/GLTFLoader.js'; import { BufferGeometryUtils as BGU } from './three/examples/jsm/utils/BufferGeometryUtils.js'; import {SimplifyModifier} from 'three/addons/modifiers/SimplifyModifier.js';
-const QS=new URLSearchParams(location.search), W=+QS.get('w')||240, H=+QS.get('h')||180; const r=new THREE.WebGLRenderer({canvas:c,preserveDrawingBuffer:true,antialias:false}); r.setPixelRatio(1); r.setSize(W,H,false);
+import * as THREE from 'three'; import {zapas,pilnuj} from './zapas.js'; import {GLTFLoader} from './three/examples/jsm/loaders/GLTFLoader.js'; import { BufferGeometryUtils as BGU } from './three/examples/jsm/utils/BufferGeometryUtils.js'; import {SimplifyModifier} from 'three/addons/modifiers/SimplifyModifier.js';
+const QS=new URLSearchParams(location.search), W=+QS.get('w')||240, H=+QS.get('h')||180; const r=new THREE.WebGLRenderer({canvas:c,preserveDrawingBuffer:true,antialias:false}); pilnuj(c); r.setPixelRatio(1); r.setSize(W,H,false);
 const sc=new THREE.Scene();
 const U={GY:{value:-99},DBG:{value:+(window.DBG||0)},t:{value:0},res:{value:new THREE.Vector2(W/2,H/2)},L:{value:new THREE.Vector3(-.5,.7,.6).normalize()}};
 const vs=`attribute float bulge; attribute vec3 rp; varying vec3 vR; uniform vec2 res; uniform vec3 L; varying vec3 vW; varying float vB; varying float vLit; varying vec3 vN; varying vec3 vV;
@@ -212,8 +212,8 @@ sky.renderOrder=-1; world.add(sky);
 const TAU=Math.PI*2, c01=v=>(v<0?0:v>1?1:v);
 const BAY4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 const hash=(a,b=0)=>{ let h=(a*374761393+b*668265263)|0; h=(h^(h>>>13))*1274126177|0; return ((h^(h>>>16))>>>0)/4294967296; };
-const cvs2=(w,h,f)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; f(c.getContext('2d'),w,h); return c; };
-const ctex=c=>{ const t=new THREE.CanvasTexture(c); t.magFilter=t.minFilter=THREE.NearestFilter; t.generateMipmaps=false; return t; };
+const cvs2=(w,h,f)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; f(c.getContext('2d', { willReadFrequently: true }),w,h); return c; };
+const ctex=c=>{ const t=zapas(new THREE.CanvasTexture(c)); t.magFilter=t.minFilter=THREE.NearestFilter; t.generateMipmaps=false; return t; };
 const EN=/lang=en/.test(location.search);
 const BRAND=EN?['FEAR CORP.','WE CARE ABOUT YOUR CONCERNS']:['LĘK S.A.','DBAMY O TWOJE OBAWY'];
 // wygenerowane skryptem atlasu (poza repozytorium): prostokąty tekstur w ulica.png [x, y, w, h] w pikselach
@@ -557,7 +557,7 @@ function coverGeo(){
 // tekstura żeliwa 256×256: sześciokątne pierścienie żeber, gęsta kratka romboidalnych guzków (widać na nich każde rozciągnięcie), rdza w zagłębieniach,
 // wytarte krawędzie, napis FEAR CORP. / LĘK S.A. przy brzegu
 function coverTex(){
-  const S=64, c=document.createElement('canvas'); c.width=c.height=S; const x=c.getContext('2d'), im=x.createImageData(S,S), d=im.data;
+  const S=64, c=document.createElement('canvas'); c.width=c.height=S; const x=c.getContext('2d', { willReadFrequently: true }), im=x.createImageData(S,S), d=im.data;
   let sd=7; const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const hsh=(a,b)=>{ const s=Math.sin(a*127.1+b*311.7)*43758.5453; return s-Math.floor(s); };
   const vn=(a,b)=>{ const i=Math.floor(a),j=Math.floor(b),f=a-i,g=b-j,u=f*f*(3-2*f),v=g*g*(3-2*g); return (hsh(i,j)*(1-u)+hsh(i+1,j)*u)*(1-v)+(hsh(i,j+1)*(1-u)+hsh(i+1,j+1)*u)*v; };
@@ -579,7 +579,7 @@ function coverTex(){
     d[i*4]=Math.min(255,r*255); d[i*4+1]=Math.min(255,g*255); d[i*4+2]=Math.min(255,b*255); d[i*4+3]=255; }
   x.putImageData(im,0,0);
   // napis w rowku brzegu (u dołu, ku kamerze) i u góry
-  const t=new THREE.CanvasTexture(c); t.magFilter=t.minFilter=THREE.NearestFilter; t.generateMipmaps=false; return t;
+  const t=zapas(new THREE.CanvasTexture(c)); t.magFilter=t.minFilter=THREE.NearestFilter; t.generateMipmaps=false; return t;
 }
 coverU={P:{value:0},t:{value:0},tex:{value:coverTex()},res:U.res,clay:{value:0},L:{value:new THREE.Vector3(-1.6,3.6,-.8)}};
 const cvs=`attribute float hb; varying float vH; attribute float fi; varying float vF; attribute float st; attribute float cv; varying float vC; uniform vec2 res; uniform vec3 L; varying vec2 vU; varying float vLit; varying float vS; varying vec3 vW; varying float vNy;
@@ -920,8 +920,8 @@ const box=(gs,c,sz,B)=>{ const g=new THREE.BoxGeometry(...sz); g.applyMatrix4(ne
 
 
 // litery: płaskie, bez grubości; każda z 3×4 komórek po 2 trójkąty, które zlatują się z rozsypki (budowanie z wielokątów)
-function glyph(ch,font='"Special Elite K"',px=21,W=20,H=26,by=20){ const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.fillStyle='#fff'; x.font=px+'px '+font;
-  x.textAlign='center'; x.textBaseline='alphabetic'; x.fillText(ch,W/2,by); const t=new THREE.CanvasTexture(cv); t.magFilter=t.minFilter=THREE.NearestFilter; return t; }
+function glyph(ch,font='"Special Elite K"',px=21,W=20,H=26,by=20){ const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d', { willReadFrequently: true }); x.fillStyle='#fff'; x.font=px+'px '+font;
+  x.textAlign='center'; x.textBaseline='alphabetic'; x.fillText(ch,W/2,by); const t=zapas(new THREE.CanvasTexture(cv)); t.magFilter=t.minFilter=THREE.NearestFilter; return t; }
 const GX=3, GY=4, LW=.36, LH=.47;
 const lmat=tex=>new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:false,uniforms:{fd:{value:1},tex:{value:tex},lit:{value:1},cy:{value:0}},
   vertexShader:`varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; ${SNAP} }`,
@@ -946,15 +946,15 @@ function letter(ch,gl,gx=GX,gy=GY){ const geo=new THREE.BufferGeometry(), pos=[]
   const gw=new THREE.Mesh(new THREE.PlaneGeometry(LW*2.2,LH*1.9),glowMat(m.material.uniforms.tex.value)); gw.position.z=-.01; gw.renderOrder=2; m.add(gw);   // własna poświata litery
   return {m,g2,gw,base:Float32Array.from(pos),tri}; }
 function glowMat(tex){ const src=tex.image, cv=document.createElement('canvas'); cv.width=Math.round(src.width*2.2); cv.height=Math.round(src.height*1.9);
-  const x=cv.getContext('2d'); x.filter='blur('+(src.width*.12)+'px)'; for(let k=0;k<2;k++) x.drawImage(src,(cv.width-src.width)/2,(cv.height-src.height)/2);
-  const t=new THREE.CanvasTexture(cv); t.magFilter=t.minFilter=THREE.NearestFilter; t.generateMipmaps=false;
+  const x=cv.getContext('2d', { willReadFrequently: true }); x.filter='blur('+(src.width*.12)+'px)'; for(let k=0;k<2;k++) x.drawImage(src,(cv.width-src.width)/2,(cv.height-src.height)/2);
+  const t=zapas(new THREE.CanvasTexture(cv)); t.magFilter=t.minFilter=THREE.NearestFilter; t.generateMipmaps=false;
   return new THREE.ShaderMaterial({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,uniforms:{tx:{value:t},k:{value:0}},
     vertexShader:`varying vec2 vU; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); ${SNAP} }`,
     fragmentShader:`uniform sampler2D tx; uniform float k; varying vec2 vU; ${BAY} void main(){ float a=texture2D(tx,vU).a; vec3 v=vec3(.25,.85,1.)*a*a*k*.85; gl_FragColor=vec4(floor(v*31.+bay(gl_FragCoord.xy))/31.,1.); }`}); }
 WORDS.forEach(([w,phi],wi)=>{ [...w].forEach((ch,k)=>{ if(ch===' ') return; L.push({...letter(ch),phi,k,wi,y0:2.6+wi*SP+k*.32+(wi===LAST?WAITL*RV:0)}); }); });
 const AW=EN?'YOU DIE?':'UMRZESZ?';   // dokończenie ostatniego „CO JEŚLI…” / „WHAT IF…”
 const AX=[...AW].map((ch,k)=>ch===' '?null:({...letter(ch,glyph(ch,'"'+UF+'"',30,32,42,31),7,9),k})).filter(Boolean);
-{ const mx=document.createElement('canvas').getContext('2d'); mx.font='30px "'+UF+'"';   // odstępy wg prawdziwej szerokości liter (stały krok rozjeżdżał „UMRZE S Z ?”)
+{ const mx=document.createElement('canvas').getContext('2d', { willReadFrequently: true }); mx.font='30px "'+UF+'"';   // odstępy wg prawdziwej szerokości liter (stały krok rozjeżdżał „UMRZE S Z ?”)
   const adv=[...AW].map(ch=>(mx.measureText(ch).width/32*LW+.03)*.8); let x=0; const cx=adv.map(w=>{ const c=x+w/2; x+=w; return c; });
   for(const l of AX) l.x=cx[l.k]-x/2; }   // drobna siatka: rozpada się na drobne trójkąty
 

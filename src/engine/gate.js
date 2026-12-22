@@ -1,5 +1,6 @@
 // brama (tunel, sztandary słońca i księżyca z paleniem i popiołem w sigile, okno z ramkami, pęknięcie okna)
-import { graj, initBramaGlos } from './bramaglos';
+import { graj, byl, initBramaGlos } from './bramaglos';
+import { soundOn } from '../lib/sound';
 import { RM, rnd, clamp, FONTS, loop, N, bth, makeGlyph, drawGlyph } from './core';
 export function initGate(root, opts){
   const $ = id => root.querySelector('#'+id);
@@ -48,7 +49,9 @@ function tornTab(img, canvas, host, seed, art, side){
   let burn=null;
   // zapłon przy wczytaniu: sztandar nie rozjaśnia się, tylko powstaje z płomienia na krawędziach (odwrócone spalenie): ogień rozpala się przy brzegu,
   // a jego czoło sunie w głąb pola BV, zostawiając za sobą materiał; przed czołem nic jeszcze nie istnieje
-  let ign=RM?null:{t0:-1, dur:1900, delay:side?800:350};
+  // 'ignite': jeszcze raz (gość dopiero teraz włączył dźwięk, a sztandary powstały w ciszy)
+  const zapal=()=>RM?null:{t0:-1, dur:1900, delay:side?800:350}; let ign=zapal();
+  host.addEventListener('ignite',()=>{ if(!burn) ign=zapal(); });
   host.addEventListener('descend',e=>{ ign=null; burn={t0:-1, dur:e.detail.calm?1150:1750, calm:e.detail.calm, map:toAsh()}; });
   host.addEventListener('reset',()=>{ burn=null; gone.fill(0); canvas.style.visibility='visible'; });
   const draw=(t)=>{
@@ -64,7 +67,7 @@ function tornTab(img, canvas, host, seed, art, side){
       glT[xx]=(RM?.8:.7+.5*(.5+.5*N(xx*.11+seed*3,t/260)))*(.85+p); glB[xx]=(RM?.8:.7+.5*(.5+.5*N(xx*.11+seed*3+4,t/260+1)))*(.85+p);
     }
     const BAND=.055, CHAR=.05; let spawn=0;
-    let Q=2; if(ign){ if(ign.t0<0) ign.t0=t+ign.delay; Q=t<ign.t0?-1:(t-ign.t0)/ign.dur*1.4; if(Q>1.5) ign=null; }
+    let Q=2; if(ign){ if(ign.t0<0&&t){ ign.t0=t+ign.delay; if(!side) graj('sztandary'); } Q=ign.t0<0?-1:t<ign.t0?-1:(t-ign.t0)/ign.dur*1.4; if(Q>1.5) ign=null; }
     const M=burn&&burn.map;
     for(let xx=0;xx<w;xx++){
       const tp=tpA[xx], bp=bpA[xx];
@@ -342,6 +345,7 @@ function gateOuter(pre){
   // odtwarzanie w przód (budowanie) albo wstecz (znikanie); kolejne wywołanie lub przerysowanie przerywa poprzednie
   function run(dir,done){
     if(!cur){ done&&done(); return; }
+    graj(dir>0?'ramka':'ramkaz');
     const my=++tok; busy=true; const DUR=dir>0?1300:800; let t0=-1,last=0;
     const step=now=>{ if(my!==tok) return; if(t0<0) t0=now; if(now-last<1000/18){ requestAnimationFrame(step); return; } last=now;
       const p=Math.min(1,(now-t0)/DUR); cur.frameAt(dir>0?p:1-p);
@@ -469,7 +473,13 @@ FONTS().then(()=>{
   // kursor blokowy w przycisku
   loop(gate,2,(t)=>{ const cu=gate.querySelector('.enter .cur'); if(cu) cu.style.visibility=(Math.floor(t/500)%2)?'hidden':'visible'; });
   let falling=false, calm=false, f0=0, phase=0, done=false;
-  initBramaGlos();
+  initBramaGlos(gate);
+  // Sztandary i ramka powstają od razu po wczytaniu, a wtedy dźwięk bywa jeszcze wyłączony albo wstrzymany przez przeglądarkę do pierwszego gestu. Gdy ruszy, a ich ognia nikt nie słyszał, powstają jeszcze raz.
+  if(!RM&&!opts.skip){ let raz=false;
+    const odNowa=()=>setTimeout(()=>{ if(raz||!soundOn()||!gate.isConnected||falling||byl('sztandary')) return; raz=true; gate.dispatchEvent(new CustomEvent('ignite')); const fr=$('gFrame'); if(fr.classList.contains('swap')||!fr._gOut) return;
+      const me=++lt, ukryty=$('gCalm').hidden; fr.classList.add('swap'); fr._gOut(()=>{ if(me!==lt||!gate.isConnected) return; frame(); fr.classList.remove('swap'); $('gCalm').hidden=ukryty; }); },450);
+    const naDzwiek=e=>{ if(!gate.isConnected) removeEventListener('krzyk-sound',naDzwiek); else if(e.detail) odNowa(); }, naGest=()=>{ for(const n of ['pointerdown','keydown']) removeEventListener(n,naGest,true); odNowa(); };
+    addEventListener('krzyk-sound',naDzwiek); for(const n of ['pointerdown','keydown']) addEventListener(n,naGest,true); }
   const go=(c0)=>{ graj('dol'); graj('dno',(c0?2600:4200)/1000-.2); calm=c0; falling=true; f0=-1; gate.classList.add('falling'); gate.dispatchEvent(new CustomEvent('descend',{detail:{calm:c0}})); };
   const build=()=>{ gate.querySelectorAll('[data-build]').forEach(el=>{ const full=el.textContent; const r=[...full].map(()=>Math.random()); let k=0;
     const iv=setInterval(()=>{ k+=.12; el.textContent=[...full].map((ch,i)=> ch===' '?' ': (k>r[i]+.5? ch : (k>r[i] ? '░▒▓'[Math.floor((k-r[i])*6)%3] : ' '))).join(''); if(k>1.6){ clearInterval(iv); el.textContent=full; } },40); }); };

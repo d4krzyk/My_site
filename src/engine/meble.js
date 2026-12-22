@@ -71,7 +71,7 @@ export function cables({ P, scene }) {
 export function bed({ P, scene, x0 }) {
   const g = new THREE.Group(); scene.add(g);
   const R = rng(77);
-  const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return P.tex(c); };
+  const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d', { willReadFrequently: true }), w, h); return P.tex(c); };
   const add = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
   const bx = (w, h, d, m, x, y, z) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z);
   const X0 = x0, X1 = X0 + .8, BW = X1 - X0, CX = (X0 + X1) / 2, ZH = -1.68, L = 1.95, CZ = ZH + L / 2, top = .36;
