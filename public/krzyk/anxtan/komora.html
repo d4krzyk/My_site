@@ -51,7 +51,7 @@ const U = {
   lp: { value: Array.from({ length: NL }, () => new THREE.Vector3()) }, lc: { value: Array.from({ length: NL }, () => new THREE.Vector3()) },
   lr: { value: new Array(NL).fill(1) }, amb: { value: new THREE.Vector3(.01, .011, .014) },
   fogC: { value: new THREE.Vector3(0, 0, 0) }, fogD: { value: .09 }, uSnap: { value: new THREE.Vector2(SNW, SNH) }, uAff: { value: .6 },
-  dkK: { value: 1 }, PM: { value: new THREE.Matrix4() }, PP: { value: new THREE.Vector3() }, PI: { value: 0 }, FILM: { value: null }, tm: { value: 0 }, VZ: { value: 1 },
+  dkK: { value: 1 }, PM: { value: new THREE.Matrix4() }, PP: { value: new THREE.Vector3() }, PI: { value: 0 }, FILM: { value: null }, tm: { value: 0 },
 };
 const LDECL = `uniform vec3 lp[${NL}]; uniform vec3 lc[${NL}]; uniform float lr[${NL}]; uniform vec3 amb; uniform vec3 fogC; uniform float fogD; uniform float tm;
 uniform mat4 PM; uniform vec3 PP; uniform float PI; uniform sampler2D FILM;
@@ -68,7 +68,6 @@ const FS = `uniform sampler2D map; uniform vec3 tint; uniform vec3 emis; uniform
 varying vec2 vU; varying vec3 vUW; varying vec3 vW; varying vec3 vN; ${LDECL} ${BAY}
 float h3(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
 float vn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
-//VEIN
 void main(){ vec2 uv=mix(vU, vUW.xy/vUW.z, uAff); vec4 tx=hasMap>.5?texture2D(map,uv):vec4(1.); if(tx.a<aT) discard;
  if(blend<.5 && alpha<1. && bay(gl_FragCoord.xy)>alpha) discard;
  vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n;
@@ -80,48 +79,19 @@ void main(){ vec2 uv=mix(vU, vUW.xy/vUW.z, uAff); vec4 tx=hasMap>.5?texture2D(ma
    float rs=smoothstep(.62,.8,m*.7+n*.4)*gr; rs=step(bay(gl_FragCoord.xy),rs); al=mix(al,vec3(.32,.18,.1)*(.6+dot(al,vec3(.4))),rs*.8); }
  vec3 c=al*lite(vW,n)+proj(vW,n)*(al*.8+.12)*pRecv+emis*mix(vec3(1.),tx.rgb,eT);
 
-#ifdef VEINS
- c+=veins(vW,al);
-#endif
  vec3 o=fog(c,vW);
  if(stu>0.){ vec3 q=normalize((viewMatrix*vec4(n,0.)).xyz);   // maska w rogu: te same światła co na ekranie wyboru person (lights() w psx.js), liczone względem kamery
    vec3 s=vec3(.407,.423,.507)+vec3(.9,.855,.776)*max(dot(q,vec3(.384,.512,.768)),0.)+vec3(.123,.47,.5)*max(dot(q,vec3(-.905,.302,-.302)),0.)+vec3(.26,.03,.045)*max(dot(q,vec3(.802,-.267,-.535)),0.);
    o=mix(o,tx.rgb*s*.72,stu); }
  gl_FragColor=vec4(o,blend>.5?alpha:1.); }`;
-// żyły z szybu, którym spadliśmy (te same linie wygiętego szumu co nv1/nv2 w ulica.html): rozchodzą się od otworu po sklepieniu i ścianach na boki
-// i gasną przy bocznych krawędziach głównego widoku (VZ: tangens połowy kąta w poziomie). A = metry po łuku od szczytu sklepienia, Z = metry od szybu w głąb.
-const SHX = '.15', SHZ = '2.25', TOPV = '5.4', VEIN = `uniform float VZ;
-float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float pn(vec2 p,float n){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=mod(i.x,n), b=mod(i.x+1.,n); return mix(mix(hh(vec2(a,i.y)),hh(vec2(b,i.y)),f.x),mix(hh(vec2(a,i.y+1.)),hh(vec2(b,i.y+1.)),f.x),f.y);}
-// obrót wzoru dobrany tak, żeby końce żył było widać po obu bokach kadru
-vec2 pol(vec2 m){ return vec2(fract(atan(m.x,m.y)/6.2831853+${PORT ? '1.13' : '1.58'}),length(m)); }
-vec2 wv(vec2 q){ return vec2(pn(vec2(q.x*12.,q.y*1.1),12.),pn(vec2(q.x*12.,q.y*1.1+40.),12.))-.5; }
-float nv1(vec2 m){ vec2 q=pol(m), w=wv(q); return pn(vec2(q.x*11.+w.x*1.5,q.y*.42+w.y*1.1),11.)*.7+pn(vec2(q.x*34.+w.y*2.,q.y*1.5+w.x*2.+5.),34.)*.3; }
-float nv2(vec2 m){ vec2 q=pol(m), w=wv(q); return pn(vec2(q.x*26.+w.y*1.8,q.y*1.0+w.x*1.8+9.),26.)*.72+pn(vec2(q.x*78.,q.y*3.+3.),78.)*.28; }
-vec3 veins(vec3 p, vec3 al){
-  vec2 m; float sx=${SHX}; 
-  if(p.y>${TOPV}-.09&&length(p.xz-vec2(sx,${SHZ}))<.6){ vec2 d=normalize(vec2(p.x-sx,${SHZ}-p.z)); m=d*max(.05,.55-(p.y-${TOPV})*.16); }   // wnętrze szybu
-  else { float A=p.y>2.4?sign(p.x)*acos(clamp(abs(p.x)/5.,0.,1.))*-4.12+sign(p.x)*6.47:sign(p.x)*(6.47+2.4-p.y); m=vec2(A-sx,${SHZ}-p.z); }
-  vec2 vi=floor(m*48.); m=(vi+.5)/48.; float R=length(m);                                                // duże teksele (ok. 2 cm), jak w szybie
-  float az=abs(p.x+.05*(${SHZ}-p.z))/max(${SHZ}+.1-p.z,.01); if(p.z>${SHZ}+.1) az=9.;                       // kąt od osi głównego widoku
-  float side=smoothstep(VZ*.60,VZ*.86,az+(pn(m*1.7+30.,999.)-.5)*VZ*.22);
-  side*=(1.-smoothstep(2.9,3.4,p.z))*smoothstep(-6.2,-4.6,p.z); side*=smoothstep(.15,.9,p.y); if(side<=0.) return vec3(0.);
-  float fr=pn(m*16.+200.,999.), lv=smoothstep(.2,.5,pn(m*.6+60.,999.))*.6+.4, e=.0226, a0=nv1(m), b0=nv2(m);
-  float g1=length(vec2(nv1(m+vec2(e,0.)),nv1(m+vec2(0.,e)))-a0)/e, g2=length(vec2(nv2(m+vec2(e,0.)),nv2(m+vec2(0.,e)))-b0)/e;
-  float wd=(.6+.9*pn(m*1.3+7.,999.))*mix(1.5,.8,smoothstep(.6,6.,R));                                    // przy szybie grubsze, dalej cieńsze
-  float r1=abs(a0-.5)/max(g1,.13)/wd+(fr-.5)*.03, r2=abs(b0-.5)/max(g2,.25)/wd+(fr-.5)*.025, near=(1.-smoothstep(.1,.6,r1))*smoothstep(1.1,2.4,R);
-  float hm=lv*side*clamp(.55+dot(al,vec3(1.5)),.5,1.25);
-  float pul=.35+.65*pow(max(0.,sin(tm*2.6-R*.9)),2.), vf=exp(-length(p-cameraPosition)*.07);
-  float core=((1.-smoothstep(0.,.045,r1))*.55+(1.-smoothstep(0.,.03,r2))*.3*near)*hm, halo=((1.-smoothstep(0.,.13,r1))*.9+(1.-smoothstep(0.,.07,r2))*.35*near)*hm;
-  float q=floor(clamp(halo*.55+core*.95,0.,1.)*5.+(bay(vi+400.)-.5)*.7+(fr-.5)*2.2*step(.04,halo)+.2);   // 5 stałych odcieni, dither wpieczony w teksele
-  return (q<.5?vec3(0.):q<1.5?vec3(.012,.075,.065):q<2.5?vec3(.02,.17,.145):q<3.5?vec3(.05,.33,.28):vec3(.13,.55,.46))*(.5+.8*pul)*vf*1.25; }`;
 const TL = new THREE.TextureLoader(), WAIT = [];
 const nearest = t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 const tx = n => { const t = TL.load('tex/' + n + '.png'); WAIT.push(new Promise(res => { const iv = setInterval(() => { if (t.image && t.image.complete && t.image.naturalWidth) { clearInterval(iv); res(); } }, 10); })); return nearest(t); };
 const ctex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); f(x, w, h); return nearest(new THREE.CanvasTexture(c)); };
 const mk = (map, o = {}) => new THREE.ShaderMaterial({
   uniforms: { ...U, map: { value: map }, hasMap: { value: map ? 1 : 0 }, tint: { value: new THREE.Color(o.tint ?? 0xffffff) }, emis: { value: new THREE.Color(o.emis ?? 0) },
-    rep: { value: new THREE.Vector2(...(o.rep || [1, 1])) }, scroll: { value: new THREE.Vector2() }, aT: { value: o.aT ?? 0 }, alpha: { value: o.alpha ?? 1 }, pRecv: { value: o.pRecv ?? 1 }, blend: { value: o.blend ? 1 : 0 }, eT: { value: o.eT ?? .6 }, gr: { value: o.gr ?? 0 }, stu: { value: 0 } },
-  vertexShader: VS, fragmentShader: o.vein ? '#define VEINS\n' + FS.replace('//VEIN', () => VEIN) : FS, side: o.side ?? THREE.FrontSide, transparent: !!o.blend, depthWrite: !o.blend,
+    rep: { value: new THREE.Vector2(...(o.rep || [1, 1])) }, scroll: { value: new THREE.Vector2() }, aT: { value: o.aT ?? 0 }, alpha: { value: o.alpha ?? 1 }, pRecv: { value: o.pRecv ?? 1 }, blend: { value: o.blend ? 1 : 0 }, eT: { value: o.eT ?? .6 }, gr: { value: o.gr ?? 0 }, stu: { value: 0 }, ...(o.aff === undefined ? {} : { uAff: { value: o.aff } }) },
+  vertexShader: VS, fragmentShader: FS, side: o.side ?? THREE.FrontSide, transparent: !!o.blend, depthWrite: !o.blend,
 });
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;
@@ -194,7 +164,7 @@ const LEDGE = .36, LY = WL + .2;                           // półki dla szczur
 const SHAFT = V(.15, 0, 2.25), GRATE = V(.2, 0, -4.6);
 const TOP = WALLH + VRY;
 const vaultY = x => WALLH + VRY * Math.sqrt(Math.max(0, 1 - (x / R5) ** 2));
-const TEX = { wall: tx('wall'), brick: tx('cegla'), vault: tx('vault'), walk: tx('walk'), chan: tx('chan2'), mud: tx('mud'), dark: tx('dark'), water: tx('water'), wdirt: tx('wdirt'),
+const TEX = { wall: tx('wall'), brick: tx('cegla'), beton: tx('beton'), vault: tx('vault'), walk: tx('walk'), chan: tx('chan2'), mud: tx('mud'), dark: tx('dark'), water: tx('water'), wdirt: tx('wdirt'),
   mtop: tx('mat_top'), mside: tx('mat_side'), proj: tx('proj'), reel: tx('reel'), sheet: tx('sheet'), rust: tx('rust'), gmetal: tx('gmetal'), metal: tx('metal'),
   mold: [tx('mold0'), tx('mold2'), tx('mold1')], door: tx('door'), dframe: tx('dframe'), shelf: tx('shelf'), streak: [tx('streak'), tx('streak2')], cork: tx('cork'), slime: [tx('slime0'), tx('slime1')], vine: [tx('vine0'), tx('vine1'), tx('vine2')] };
 const L = {}; let ln = 0;
@@ -202,7 +172,95 @@ const light = (name, x, y, z, rgb, R) => { const i = ln++; U.lp.value[i].set(x, 
 const setL = (name, k, p) => { const l = L[name]; if (p) { l.p.copy(p); } U.lp.value[l.i].copy(l.p); U.lc.value[l.i].copy(l.rgb).multiplyScalar(k); };
 const WATERS = [];
 
-const RIBZ = [1.0, -1.6, -3.55, -5.7, -8.5, -11.0];
+const CAGEU = { value: V(0, 0, 0) }, RIBZ = [1.0, -1.6, -3.55, -5.7, -8.5, -11.0];
+// żyły z szybu, którym spadliśmy: żywa tkanka jako siatka 3D (rurki 5–6 boków wrośnięte w mur, z brudem przy styku).
+// Wychodzą z otworu, idą po bokach sklepienia i kończą się przy bocznych krawędziach głównego widoku. Punkt (A, Z): A = metry po łuku od szczytu, Z = metry od szybu w głąb.
+// ?zyly=a „tętnice” (kilka grubych pni), ?zyly=b „korzenie” (pień, cienkie odnogi, napięta błona)
+const RMV = matchMedia('(prefers-reduced-motion: reduce)').matches, VEINT = { value: 0 }, ZYLY = Q.get('zyly') === 'b' ? 'b' : 'a';
+function veins3d() {
+  let sd = ZYLY === 'b' ? 5527 : 2203; const rd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, B = ZYLY === 'b';
+  const AR = 4.12, AC = 6.47, SMAX = 3.0, vz = Math.tan(cam.fov * Math.PI / 360) * W / H;
+  const hump = z => { let h = 0; RIBZ.forEach(q => { h = Math.max(h, 1 - sm(cl((Math.abs(z - q) - .19) / .2))); }); return h * .2; };   // żyła przełazi przez żebro
+  const surf = (A, Z) => { const s = A < 0 ? -1 : 1, a = Math.abs(A), z = SHAFT.z - Z; let p, n;
+    if (a <= AC) { const ph = (AC - a) / AR; p = V(s * R5 * Math.cos(ph), WALLH + VRY * Math.sin(ph), z); n = V(-s * Math.cos(ph) / R5, -Math.sin(ph) / VRY, 0).normalize(); p.addScaledVector(n, hump(z)); }
+    else { p = V(s * X1, WALLH - (a - AC), z); n = V(-s, 0, 0); }
+    const R = Math.hypot(A - SHAFT.x, Z); p.addScaledVector(n, .09 * (1 - sm(cl((R - .6) / .6)))); return { p, n, A, Z }; };
+  const aOf = (s, y) => y >= WALLH ? s * (AC - AR * Math.asin(cl((y - WALLH) / VRY))) : s * (AC + WALLH - y);
+  const azOf = q => { const d = SEAT.p.z - q.p.z; return d <= .05 ? 9 : Math.abs(q.p.x + .05 * d) / d; };
+  // koniec pnia: miejsce na wysokości y, które w głównym widoku wypada w ułamku k połowy kadru
+  const endAt = (s, y, k) => { const A = aOf(s, y); let Z = .5; while (Z < 12 && azOf(surf(A, Z)) > vz * k) Z += .05; return [A, Z]; };
+  const wob = (f, a) => { const p1 = rd() * 9, p2 = rd() * 9, p3 = rd() * 9; return x => a * (Math.sin(x * f + p1) * .55 + Math.sin(x * f * 2.3 + p2) * .3 + Math.sin(x * f * 4.7 + p3) * .15); };
+  const paths = [];
+  const finish = (nd, r0, r1, s0, sink = true) => { let s = s0; const N = nd.length, lump = wob(4.3, .3); nd.forEach((q, i) => { if (i) s += q.p.distanceTo(nd[i - 1].p); const u = i / (N - 1); q.s = s; q.r = lerp(r0, r1, Math.pow(u, .85)) * (1 + lump(s)); if (sink) q.d = -1.5 * q.r * sm(cl((u - .86) / .14)); }); nd.k = paths.length; paths.push(nd); return nd; };
+  // pień: ścianą szybu w dół, przez brzeg otworu i łukiem do celu; bow = jak bardzo wybrzusza się na bok
+  const trunk = (A1, Z1, r0, r1, bow, ang) => { const nd = [], dir = V(Math.cos(ang), 0, -Math.sin(ang)), sw = wob(2.1, .2);
+    for (let y = 2.0; y > .35; y -= .2) { const a = ang + sw(y) * .8, d = V(Math.cos(a), 0, -Math.sin(a)); nd.push({ p: V(SHAFT.x + d.x * .55, TOP - .06 + y, SHAFT.z + d.z * .55), n: d.clone().negate() }); }
+    // łuk przez brzeg otworu
+    const rim = surf(SHAFT.x + Math.cos(ang) * .87, Math.sin(ang) * .87); for (let k = 0; k < 6; k++) { const f = k / 6 * Math.PI / 2, d = dir, R = .57 + .30 * (1 - Math.cos(f)); nd.push({ p: V(SHAFT.x + d.x * R, rim.p.y + .02 + .32 * (1 - Math.sin(f)), SHAFT.z + d.z * R), n: d.clone().multiplyScalar(-Math.cos(f)).add(V(0, -Math.sin(f), 0)).normalize() }); }
+    const A0 = SHAFT.x + Math.cos(ang) * .87, Z0 = Math.sin(ang) * .87, L0 = Math.hypot(A1 - A0, Z1 - Z0), n = Math.ceil(L0 / .15), s = Math.sign(A1), w1 = wob(1.7, .46), w2 = wob(2.0, .42);
+    for (let i = 0; i <= n; i++) { const u = i / n, e = Math.sin(Math.PI * u), f = Math.min(1, u * 4) * Math.min(1, (1 - u) * 5); nd.push(surf(lerp(A0, A1, u) + s * bow * e + w1(u * L0) * f, lerp(Z0, Z1, u) - .25 * bow * e + w2(u * L0) * f)); }
+    return finish(nd, r0, r1, 0); };
+  // odnoga: odchodzi od pnia pod kątem i błądzi; nie wchodzi w środek głównego kadru
+  const branch = (par, i, side, len, r0, lim, turn = .8) => { const a = par[i], b = par[Math.min(par.length - 1, i + 1)], c = par[i - 1]; if (a.A === undefined || c.A === undefined) return null;
+    let h = Math.atan2(b.Z - c.Z, b.A - c.A) + side * turn, A = a.A, Z = a.Z; const nd = [{ ...a, p: a.p.clone() }], n = Math.ceil(len / .13), w = wob(5, .5);
+    for (let k = 1; k <= n; k++) { const hh = h + w(k * .13) - side * .35 * Math.min(1, k / 6); A += Math.cos(hh) * .13; Z += Math.sin(hh) * .13; const q = surf(A, Z); if (q.p.y < .25 || Z < -.95 || Math.hypot(A - SHAFT.x, Z) < .75) break; if (azOf(q) < vz * lim) break; nd.push(q); }
+    if (nd.length < 5) return null; nd.par = par; nd.i0 = i; nd.side = side; return finish(nd, r0, r0 * .22, a.s); };
+  const HI = PORT ? [4.95, 5.12] : [3.45, 2.98], KE = PORT ? .74 : .72;
+  [-1, 1].forEach(s => {
+    const [A1, Z1] = endAt(s, HI[0], KE), [A2, Z2] = endAt(s, HI[1], KE + .1), base = s > 0 ? 0 : Math.PI, T = [];
+    if (!B) { T.push(trunk(A1, Z1, .17, .05, 1.0, base + s * .62)); T.push(trunk(A2, Z2, .125, .04, PORT ? 1.1 : .9, base + s * .1)); T.push(trunk(aOf(s, 1.1 + rd() * .3), .55 + rd() * .5, .135, .035, .3, base - s * .42)); }
+    else { T.push(trunk(A1, Z1, .19, .045, .9, base + s * .45)); T.push(trunk(aOf(s, .9 + rd() * .3), .7, .11, .02, .3, base - s * .35)); }
+    T.forEach((tr, ti) => { const n = tr.length; let sg = 1; const every = B ? 4 : 13;
+      for (let i = 13 + (rd() * 3 | 0); i < n - 5; i += every + (rd() * (B ? 3 : 5) | 0)) { sg = -sg; const u = i / n, br = branch(tr, i, sg, (B ? 1.5 : 1.25) * (1.25 - u * .8) * (.7 + rd() * .6), tr[i].r * (B ? .42 : .55), KE - .02, B ? .7 : .75);
+        if (B && br) { const m = br.length; for (let j = 4, g2 = -sg; j < m - 3; j += 4, g2 = -g2) branch(br, j, g2, .35 + rd() * .55, br[j].r * .62, KE - .02, .75); } } }); });
+  // ---- siatka
+  const P = [], O = [], S = [], I = [], SP = [], SV = [], SI = []; const vert = (c, o, s, u, k, r) => { P.push(c.x + o.x, c.y + o.y, c.z + o.z); O.push(o.x, o.y, o.z); S.push(s, u, k, r); return P.length / 3 - 1; };
+  paths.forEach(nd => { const M = nd[0].r > .05 ? 6 : nd[0].r > .022 ? 5 : 4, N = nd.length; let prev = null, ps = null;
+    nd.forEach((q, i) => { const t = nd[Math.min(N - 1, i + 1)].p.clone().sub(nd[Math.max(0, i - 1)].p).normalize(), b = t.clone().cross(q.n).normalize(), n = b.clone().cross(t).normalize(), c = q.p.clone().addScaledVector(q.n, q.r * .22 + (q.d || 0)); q.b = b;
+      const ring = []; for (let k = 0; k <= M; k++) { const a = k / M * Math.PI * 2; ring.push(vert(c, b.clone().multiplyScalar(Math.cos(a) * q.r * 1.12).addScaledVector(n, Math.sin(a) * q.r * .92), q.s, k / M, 0, q.r)); }
+      if (prev) for (let k = 0; k < M; k++) I.push(prev[k], prev[k + 1], ring[k], prev[k + 1], ring[k + 1], ring[k]); prev = ring;
+      // brud i cień w zapadniętym styku z murem
+      const wd = q.r * 3.1 + .03, g = [-1, 0, 1].map(e => { const v = q.p.clone().addScaledVector(b, e * wd).addScaledVector(q.n, .012); SP.push(v.x, v.y, v.z); SV.push(e, q.s, i === N - 1 || q.A === undefined || Math.hypot(q.A - SHAFT.x, q.Z) < 1.05 ? 0 : 1); return SP.length / 3 - 1; });
+      if (ps) for (let k = 0; k < 2; k++) SI.push(ps[k], ps[k + 1], g[k], ps[k + 1], g[k + 1], g[k]); ps = g; }); });
+  // błona napięta w rozwidleniach (wariant B)
+  if (B) paths.filter(b => b.par && b[0].r > .02).forEach(b => { const m = Math.min(b.length - 2, 7, b.par.length - 1 - b.i0); if (m < 4) return; let last = null;
+    for (let j = 0; j <= m; j++) { const e = b[j], f = b.par[b.i0 + j]; if (f.A === undefined) return; const row = [];
+      for (let k = 0; k <= 4; k++) { const u = k / 4, q = surf(lerp(e.A, f.A, u), lerp(e.Z, f.Z, u)), lift = lerp(e.r, f.r, u) * .75 * (1 - .7 * Math.sin(Math.PI * u)) + .02; row.push(vert(q.p, q.n.clone().multiplyScalar(lift), lerp(e.s, f.s, u), u, 1 + j / m, .03)); }
+      if (last) for (let k = 0; k < 4; k++) I.push(last[k], last[k + 1], row[k], last[k + 1], row[k + 1], row[k]); last = row; } });
+  const at = (g, n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
+  const U3 = { ...U, VT: VEINT, BET: { value: TEX.beton }, rep: { value: new THREE.Vector2(1, 1) }, scroll: { value: new THREE.Vector2() } };
+  // tętno: dwa uderzenia (mocne i słabsze), fala biegnie od szybu na zewnątrz
+  const BEAT = `uniform float VT; float bp(float x){ return exp(-x*x*190.); } float beat(float s){ float f=fract(VT/1.7-s/3.6); return bp(f-.18)+.55*bp(f-.40)+bp(f-1.18); }`;
+  const g = new THREE.BufferGeometry(); at(g, 'position', P, 3); at(g, 'aO', O, 3); at(g, 'aS', S, 4); g.setIndex(I);
+  const VN = `vec2 hq(vec2 p){ return p; } float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n2(vec2 p,float n){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=mod(i.x,n),b=mod(i.x+1.,n); return mix(mix(hh(vec2(a,i.y)),hh(vec2(b,i.y)),f.x),mix(hh(vec2(a,i.y+1.)),hh(vec2(b,i.y+1.)),f.x),f.y); }`;
+  const m = new THREE.ShaderMaterial({ uniforms: U3, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -40, vertexShader: `uniform vec2 uSnap; attribute vec3 aO; attribute vec4 aS; varying vec4 vS; varying vec3 vW, vN; varying float vB; ${BEAT}
+    void main(){ float b=beat(aS.x), kd=step(aS.z,.5); vec3 q=position+aO*(b*mix(.35,.30,kd)-.04); q+=normalize(aO+1e-5)*(1.-kd)*.008*sin(VT*1.7+aS.x*9.); vB=b; vS=aS; vN=normalize(aO+1e-6); vW=q;
+      vec4 p=projectionMatrix*viewMatrix*vec4(q,1.); if(p.w>.02) p.xy=floor(p.xy/p.w*uSnap+.5)/uSnap*p.w; gl_Position=p; }`,
+    fragmentShader: `varying vec4 vS; varying vec3 vW, vN; varying float vB; ${LDECL} ${BAY} ${VN}
+    void main(){ bool mem=vS.z>.5; float cells=mem?14.:16.; vec2 tq=floor(vec2(vS.y*cells,vS.x*52.)); vec2 q=(tq+.5)/vec2(cells,52.); float dt=.3+.4*hh(tq+3.);
+      vec3 n=normalize(vN), Vv=normalize(cameraPosition-vW); float fc=max(dot(n,Vv),0.);
+      // mięso: podłużne włókna, przewężenia, sine plamy; kilka stałych odcieni wpieczonych w teksele
+      float fib=n2(vec2(q.x*(mem?9.:8.),q.y*2.4),mem?9.:8.), blo=n2(vec2(q.x*4.,q.y*4.),4.), pore=hh(tq);
+      float f=floor((fib*.55+blo*.35+pore*.18)*4.+dt*.6)/4.; vec3 al=mix(vec3(.12,.045,.055),vec3(.50,.235,.225),f); al=mix(al,vec3(.13,.17,.17),step(.62,blo)*.55);
+      float cut=mem?(vS.z-1.)-(1.-.42*sin(3.14159*q.x)):0.; if(mem&&(cut>0.||(hh(tq+7.)<.10&&vS.z>1.45))) discard;
+      vec3 c=al*(lite(vW,n)*1.4+vec3(.38,.36,.37)*(.08+.92*fc*fc));
+      // światło płynie w środku: prześwieca przez cieńszą skórę między włóknami, najmocniej na wprost, wędruje z tętnem
+      float b=floor(clamp(vB,0.,1.)*6.+.5)/6., thin=smoothstep(.62,.30,fib)*.50+.62*smoothstep(.16,.03,abs(n2(vec2(q.x*4.+7.,q.y*3.1),4.)-.5)); if(mem){ float ca=abs(n2(vec2(q.x*5.,q.y*3.+4.),5.)-.5); thin=.35+.65*step(ca,.07); }
+      float k=thin*(mem?.55:pow(fc,1.6))*(.20+1.05*b); float lv=floor(clamp(k,0.,1.)*5.+dt*.85);
+      vec3 gl=lv<.5?vec3(0.):lv<1.5?vec3(.015,.10,.105):lv<2.5?vec3(.04,.24,.25):lv<3.5?vec3(.10,.46,.47):vec3(.32,.78,.78); c+=gl;
+      // mokry połysk od księżyca w szybie
+      vec3 Ls=normalize(vec3(${SHAFT.x.toFixed(2)},${(TOP + .6).toFixed(1)},${SHAFT.z.toFixed(2)})-vW), Hh=normalize(Ls*.5+Vv+vec3(0.,.35,0.)); float sp=pow(max(dot(n,Hh),0.),22.)*(.55+.45*blo); sp=floor(sp*3.+dt*.7)/3.; c+=vec3(.30,.36,.40)*sp*(.55+.45*b);
+      c*=mix(.42,1.,smoothstep(-.35,.45,dot(n,Vv)));
+      gl_FragColor=vec4(fog(c,vW),1.); }` });
+  const M1 = add(new THREE.Mesh(g, m)); M1.frustumCulled = false; NOVEIN.push(M1);
+  const g2 = new THREE.BufferGeometry(); at(g2, 'position', SP, 3); at(g2, 'aS', SV, 3); g2.setIndex(SI);
+  const m2 = new THREE.ShaderMaterial({ uniforms: U3, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, vertexShader: `uniform vec2 uSnap; attribute vec3 aS; varying vec3 vS; varying vec3 vW; void main(){ vS=aS; vW=position; vec4 p=projectionMatrix*viewMatrix*vec4(position,1.); if(p.w>.02) p.xy=floor(p.xy/p.w*uSnap+.5)/uSnap*p.w; gl_Position=p; }`,
+    fragmentShader: `uniform sampler2D BET; varying vec3 vS, vW; ${LDECL} ${BAY} ${VN} ${BEAT} void main(){ vec2 tq=floor(vec2(vS.x*7.,vS.y*45.)); float a=(1.-abs(vS.x))*1.9*vS.z+(hh(tq)-.5)*.55*vS.z; a=floor(clamp(a,0.,1.)*4.)/4.*.92; if(a<=0.) discard;
+      vec3 c=vec3(.03,.018,.016)*lite(vW,vec3(0.,-1.,0.))+texture2D(BET,vec2(vW.z,vW.x+vW.y)/2.4).rgb*vec3(.10,.50,.52)*floor((.12+beat(vS.y))*(1.-abs(vS.x))*5.+.5)/5.;/* światło żyły kładzie się na murze */ gl_FragColor=vec4(fog(c,vW),a); }` });
+  const M2 = add(new THREE.Mesh(g2, m2)); M2.renderOrder = 1; M2.frustumCulled = false; NOVEIN.push(M2);
+  window.VEININFO = { tris: I.length / 3, paths: paths.length };
+}
+const NOVEIN = [];
 // zacieki rdzy i wilgoci na ścianach, kałuże i kratki ściekowe w posadzce (nigdzie w biurze); własny los, żeby nie przestawiać reszty sceny
 function damp() {
   let sd = 977; const rd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -220,7 +278,7 @@ function damp() {
   const gm = mk(gt, { tint: 0xc8c8c8 }); gm.polygonOffset = true; gm.polygonOffsetFactor = gm.polygonOffsetUnits = -2;
   GRATES.forEach(([x, z]) => { const p = plane(.72, .54, 2, 2, gm); p.rotation.x = -Math.PI / 2; add(p, x, .008, z); });
   // kałuże: ciemna, mokra plama o nieregularnym brzegu, w której odbijają się światła
-  const PFS = `uniform sampler2D BRK; varying vec2 vU; varying vec3 vUW; varying vec3 vW; varying vec3 vN; ${LDECL} ${BAY}
+  const PFS = `uniform sampler2D BRK, BET; varying vec2 vU; varying vec3 vUW; varying vec3 vW; varying vec3 vN; uniform vec3 CAGEC; ${LDECL} ${BAY}
     float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float vn2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }
     void main(){ vec2 w=(floor(vW.xz*52.)+.5)/52.; vec2 q=(vU-.5)*2.; float k=dot(q,q)+(vn2(w*2.6)-.5)*.95+(vn2(w*9.)-.5)*.3; if(k>.72) discard;
       float deep=smoothstep(.72,.5,k); if(deep<.5&&bay(gl_FragCoord.xy)>deep+.45) discard;
@@ -228,16 +286,19 @@ function damp() {
       for(int i=0;i<${NL};i++){ vec3 Ld=lp[i]-vW; float l=length(Ld), at=clamp(1.-l/(lr[i]*1.5),0.,1.); sp+=lc[i]*pow(max(dot(reflect(-Ld/l,n),V),0.),26.)*at; }
       // odbicie ścian: promień trafia w ścianę boczną albo końcową, stamtąd cegła i światło
       vec3 R=reflect(-V,n), wn; float tx=((R.x>0.?5.:-5.)-vW.x)/R.x, tz=((R.z>0.?3.4:-13.)-vW.z)/R.z, T=min(tx,tz); vec3 hp=vW+R*T; wn=tx<tz?vec3(-sign(R.x),0.,0.):vec3(0.,0.,-sign(R.z));
-      vec3 mir=texture2D(BRK,vec2(tx<tz?hp.z:hp.x,hp.y)/2.4).rgb*lite(hp+wn*.05,wn)*(1.-smoothstep(2.4,4.5,hp.y)); sp+=proj(hp,wn)*.12;
-      vec3 li=lite(vW,vec3(0.,1.,0.)); float fr=pow(1.-max(dot(V,n),0.),2.5), rim=smoothstep(.60,.70,k);
-      vec3 c=li*(vec3(.02,.026,.024)+vec3(.30,.36,.35)*fr*.5+vec3(.05)*rim)+mir*(.45+.8*fr)+min(sp*.55,vec3(.6));
-      gl_FragColor=vec4(fog(c,vW),.72); }`;
-  PUDS.forEach(([x, z, w, d]) => { const p = plane(w, d, 4, 4, new THREE.ShaderMaterial({ uniforms: { ...U, BRK: { value: TEX.brick }, rep: { value: new THREE.Vector2(1, 1) }, scroll: { value: new THREE.Vector2() } }, vertexShader: VS, fragmentShader: PFS, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); p.rotation.x = -Math.PI / 2; add(p, x, .005, z); p.renderOrder = 1; });
+      vec2 mu=vec2(tx<tz?hp.z:hp.x,hp.y)/2.4; vec3 mir=(tx<tz&&R.x>0.?texture2D(BRK,mu).rgb:texture2D(BET,mu).rgb)*lite(hp+wn*.05,wn)*(1.-smoothstep(2.4,4.5,hp.y)); sp+=proj(hp,wn)*.12;
+      // lampa nad drzwiami odbija się jako pionowa, drżąca smuga (fala rozciąga odbicie w stronę patrzącego)
+      { vec3 Ld=normalize(vec3(-4.8,1.95,-10.45)-vW); float az=atan(R.z,-R.x)-atan(Ld.z,-Ld.x), el=asin(clamp(R.y,-1.,1.))-asin(Ld.y); az+=(vn2(vec2(w.x*16.+tm*.5,w.y*3.))-.5)*.13;
+        float st=exp(-az*az/.006)*exp(-el*el/.16)*step(vW.x,-1.5)*step(vW.z,-8.); st=floor(st*4.+bay(gl_FragCoord.xy)*.9)/4.; sp+=CAGEC*st*2.6; }
+      vec3 li=lite(vW,vec3(0.,1.,0.)); float fr=pow(1.-max(dot(V,n),0.),2.5), rim=smoothstep(.57,.61,k), glint=rim*(.35+.65*step(.45,vn2(w*13.)));
+      vec3 c=li*(vec3(.02,.026,.024)+vec3(.30,.36,.35)*fr*.5+vec3(.62,.70,.68)*glint)+mir*(.45+.8*fr)+min(sp*.55,vec3(.8));
+      gl_FragColor=vec4(fog(c,vW),mix(.60,.85,max(rim,clamp(sp.g,0.,1.)))); }`;
+  PUDS.forEach(([x, z, w, d]) => { const p = plane(w, d, 4, 4, new THREE.ShaderMaterial({ uniforms: { ...U, BRK: { value: TEX.brick }, CAGEC: CAGEU, BET: { value: TEX.beton }, rep: { value: new THREE.Vector2(1, 1) }, scroll: { value: new THREE.Vector2() } }, vertexShader: VS, fragmentShader: PFS, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); p.rotation.x = -Math.PI / 2; add(p, x, .005, z); p.renderOrder = 1; });
 }
-const GRATES = [[-2.0, -2.0], [-2.0, -9.2], [2.0, -4.3], [2.0, -10.2]], PUDS = [[-2.5, -2.3, 1.9, 1.5], [-3.0, -10.95, 2.1, 1.5], [-2.3, -8.7, 1.5, 1.2], [2.6, -3.9, 1.9, 1.7], [3.8, -1.7, 1.5, 1.3], [2.5, -9.6, 2.0, 1.6], [-3.6, .6, 1.6, 1.2], [2.6, 1.2, 1.5, 1.1]];
+const GRATES = [[-2.0, -2.0], [-2.0, -9.2], [2.0, -4.3], [2.0, -10.2]], PUDS = [[-2.5, -2.3, 1.9, 1.5], [-3.5, -10.6, 1.25, .95], [-2.3, -8.7, 1.5, 1.2], [2.6, -3.9, 1.9, 1.7], [3.8, -1.7, 1.5, 1.3], [2.5, -9.6, 2.0, 1.6], [-3.6, .6, 1.6, 1.2], [2.6, 1.2, 1.5, 1.1]];
 function architecture() {
   const D = ZF - ZB;   // TD: powtórzenia tekstury posadzki na metr, te same w obu osiach (bez rozciągania)
-  const mV = mk(TEX.brick, { rep: [D / 2.4, 5], tint: 0xb8b0a8, vein: 1 }), TD = 3 / (X1 - CW), mF = mk(TEX.walk, { rep: [3, (D + .4) * TD] }), mC = mk(TEX.chan, { rep: [12, 1] }), mM = mk(TEX.mud, { rep: [2, 8], tint: 0x5a5444 });
+  const mV = mk(TEX.beton, { rep: [D / 2.4, 5], tint: 0xb4b0a8 }), TD = 3 / (X1 - CW), mF = mk(TEX.walk, { rep: [3, (D + .4) * TD] }), mC = mk(TEX.chan, { rep: [12, 1] }), mM = mk(TEX.mud, { rep: [2, 8], tint: 0x5a5444 });
   [[X0, -CW], [CW, X1]].forEach(([a, b]) => { const p = plane(b - a, D + .4, 9, 40, mF); p.rotation.x = -Math.PI / 2; add(p, (a + b) / 2, 0, (ZF + ZB) / 2 - .2); });
   { const p = plane(2 * CW, ZF - .4, 3, 4, mk(TEX.walk, { rep: [2 * CW * TD, (ZF - .4) * TD], tint: 0x9a968a })); p.rotation.x = -Math.PI / 2; add(p, 0, 0, (ZF + .4) / 2); }
   // ściany kanału (beton z pasem mchu przy linii wody), dno z mułu, czoło pod podestem
@@ -269,12 +330,12 @@ function architecture() {
     const g = new THREE.BufferGeometry(); g.setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(Uv, 2)); g.computeVertexNormals();
     return add(new THREE.Mesh(g, m)); };
   const rag = (base, amp, f) => a => base + amp * (Math.sin(a * f) * .5 + Math.sin(a * f * 2.3 + 1.3) * .3 + Math.sin(a * 13 + .7) * .2);
-  collar(SHAFT.x, SHAFT.z, () => .55, rag(1.12, .09, 5), mk(TEX.brick, { rep: [.5, .2], tint: 0x8a847a, side: THREE.DoubleSide, vein: 1 }));
+  collar(SHAFT.x, SHAFT.z, () => .55, rag(1.12, .09, 5), mk(TEX.beton, { rep: [.5, .2], tint: 0x8a847a, side: THREE.DoubleSide }));
   const rect = (hx, hz) => a => Math.min(hx / Math.max(1e-3, Math.abs(Math.cos(a))), hz / Math.max(1e-3, Math.abs(Math.sin(a))));
   collar(GRATE.x, GRATE.z, rect(.55, .45), a => rect(.8, .72)(a) + Math.sin(a * 7) * .03, mk(TEX.chan, { rep: [1, 1], tint: 0x7a786e, side: THREE.DoubleSide }), 64);
   // prawa ściana w całości; lewa z otworem wnęki biura
-  { const p = plane(D, WALLH, 40, 6, mk(TEX.brick, { rep: [D / 2.4, 1], vein: 1 })); p.rotation.y = -Math.PI / 2; add(p, X1, WALLH / 2, (ZF + ZB) / 2); }
-  const wl = (z0, z1, y0, y1) => { const p = plane(z0 - z1, y1 - y0, Math.max(1, Math.round((z0 - z1) * 2.5)), 6, mk(TEX.brick, { rep: [(z0 - z1) / 2.4, (y1 - y0) / 2.4], vein: z0 > -3 || y0 > 0 })); p.rotation.y = Math.PI / 2; add(p, X0, (y0 + y1) / 2, (z0 + z1) / 2); };
+  { const p = plane(D, WALLH, 40, 6, mk(TEX.brick, { rep: [D / 2.4, 1], aff: .2 })); p.rotation.y = -Math.PI / 2; add(p, X1, WALLH / 2, (ZF + ZB) / 2); }
+  const wl = (z0, z1, y0, y1) => { const p = plane(z0 - z1, y1 - y0, Math.max(1, Math.round((z0 - z1) * 2.5)), 6, mk(TEX.beton, { aff: .2, rep: [(z0 - z1) / 2.4, (y1 - y0) / 2.4] })); p.rotation.y = Math.PI / 2; add(p, X0, (y0 + y1) / 2, (z0 + z1) / 2); };
   wl(ZF, NZ0, 0, WALLH); wl(NZ1, ZB, 0, WALLH); wl(NZ0, NZ1, NH, WALLH);
   // wnęka: dawna komora pomp, niższa, betonowa; nadproże z dwuteownika, poszarpane brzegi cegły
   { const nw = mk(TEX.wall, { rep: [1.6, 1], tint: 0x6e6a62 }), nd = mk(TEX.dark, { rep: [2, 1] }), L0 = NZ0 - NZ1, Dp = X0 - NX;
@@ -308,20 +369,23 @@ function architecture() {
     sh.lineTo(X0, CB);
     const ho = new THREE.Path(); ho.moveTo(-CW, CB); ho.lineTo(CW, CB); ho.lineTo(CW, .9); for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; ho.lineTo(Math.cos(a) * CW, .9 + Math.sin(a) * 1.0); } ho.lineTo(-CW, CB); sh.holes.push(ho);
     const g = new THREE.ShapeGeometry(sh, 6); const p = g.attributes.position, u = []; for (let i = 0; i < p.count; i++) u.push(p.getX(i) / 2.4, p.getY(i) / 2.4); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
-    add(new THREE.Mesh(g, mk(TEX.brick)), 0, 0, ZB);
+    add(new THREE.Mesh(g, mk(TEX.beton, { aff: 0 })), 0, 0, ZB);   // duże trójkąty: bez mapowania afinicznego, inaczej faktura się rozciąga
+    // naturalne krawędzie między cegłą po prawej a betonem: narożny pilaster i gzyms pod sklepieniem
+    const pm = mk(TEX.beton, { rep: [.16, 1], tint: 0xd0ccc0, aff: 0 }); box(.38, WALLH, .38, pm, X1 - .19, WALLH / 2, ZB + .19); box(.46, .12, .46, mk(TEX.beton, { rep: [.2, .06], tint: 0xb0aca0 }), X1 - .23, .06, ZB + .23);
+    box(.13, .14, D, mk(TEX.beton, { rep: [D / 2.4, .06], tint: 0xa8a498 }), X1 - .065, WALLH + .03, (ZF + ZB) / 2);
     const tg = new THREE.CylinderGeometry(CW, CW, 7, 12, 4, true, -Math.PI / 2, Math.PI); const tm = mk(TEX.chan, { rep: [3, 2], side: THREE.BackSide, tint: 0x7a7a70 });
     const t = add(new THREE.Mesh(tg, tm), 0, .9, ZB - 3.5); t.rotation.x = Math.PI / 2;
     [-1, 1].forEach(s => { const p = plane(7, 1.95, 6, 2, tm); p.rotation.y = s * Math.PI / 2; add(p, -s * CW, CB + .97, ZB - 3.5); }); }
-  { const p = plane(X1 - X0, WALLH + VRY, 10, 6, mk(TEX.brick, { rep: [(X1 - X0) / 2.4, (WALLH + VRY) / 2.4] })); p.rotation.y = Math.PI; add(p, 0, (WALLH + VRY) / 2, ZF); }
-  // żebra sklepienia: murowane łuki co ok. 2,5 m (omijają szyb, kratkę burzową i most z rur)
-  { const HW = .17, DP = .2, NR = 28, rm = mk(TEX.brick, { rep: [1, 1], tint: 0xc8c0b4, side: THREE.DoubleSide, vein: 1 }); rm.uniforms.tint.value.multiplyScalar(1.7);
+  { const p = plane(X1 - X0, WALLH + VRY, 10, 6, mk(TEX.beton, { rep: [(X1 - X0) / 2.4, (WALLH + VRY) / 2.4] })); p.rotation.y = Math.PI; add(p, 0, (WALLH + VRY) / 2, ZF); }
+  // żebra sklepienia: betonowe łuki co ok. 2,5 m (omijają szyb, kratkę burzową i most z rur)
+  { const HW = .17, DP = .2, NR = 28, rm = mk(TEX.beton, { rep: [1, 1], tint: 0xc8c0b4, side: THREE.DoubleSide }); rm.uniforms.tint.value.multiplyScalar(1.7);
     RIBZ.forEach(zr => { const P = [], Uv = [], I = [], pt = (a, d) => [-Math.cos(a) * (R5 - d), WALLH + Math.sin(a) * (VRY - d)];
       for (let i = 0; i <= NR; i++) { const a = Math.PI * i / NR, u = a * 4.12 / 2.4; [[0, HW, 0], [DP, HW, .083], [DP, -HW, .225], [0, -HW, .308]].forEach(([d, z, v]) => { const [x, y] = pt(a, d); P.push(x, y, zr + z); Uv.push(v, u); }); }
       for (let i = 0; i < NR; i++) for (let k = 0; k < 3; k++) { const a = i * 4 + k, b = a + 1, c = a + 4, d = c + 1; I.push(a, c, b, b, c, d); }
       let g = new THREE.BufferGeometry(); g.setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(Uv, 2)); g = g.toNonIndexed(); g.computeVertexNormals(); add(new THREE.Mesh(g, rm)); }); }
-  damp();
+  damp(); veins3d();
   // szyb nad materacem i niebo
-  { const g = new THREE.CylinderGeometry(.55, .55, 3, 10, 3, true); const m = mk(TEX.chan, { side: THREE.BackSide, rep: [2, 2], tint: 0x8a8a80, vein: 1 });
+  { const g = new THREE.CylinderGeometry(.55, .55, 3, 10, 3, true); const m = mk(TEX.chan, { side: THREE.BackSide, rep: [2, 2], tint: 0x8a8a80 });
     add(new THREE.Mesh(g, m), SHAFT.x, TOP + 1.3, SHAFT.z);
     // korzenie i pnącza zwisające z brzegu szybu
     [[0, .6], [1.3, .9], [2.4, .45], [3.5, .75], [4.6, .5], [5.5, .85]].forEach(([a, h], k) => { const x = SHAFT.x + Math.cos(a) * .6, z = SHAFT.z + Math.sin(a) * .6;
@@ -1146,7 +1210,7 @@ window.EV = [];
 window.view = function (t) {
   scrFrame(t);
   while (EV.length && EV[0][0] <= t) { const [tt, f, a] = EV.shift(); if (f === 'back') back(tt); else if (f === 'ptrY') ptrY(a); else window[f](a, tt); }
-  U.tm.value = t; PU.tm.value = t; U.VZ.value = Math.tan(cam.fov * Math.PI / 360) * cam.aspect;
+  U.tm.value = t; PU.tm.value = t; VEINT.value = RMV ? 1.1 : t;
   // kamera: widok główny albo strefa, płynne przejście 1,3 s
   const kz = sm(cl((t - S.zt) / 1.3)), A = poseOf(S.prev, t), B = poseOf(S.zone, t), kk = S.zone === S.prev ? 1 : kz;
   cam.position.copy(A.p).lerp(B.p, kk); cam.quaternion.copy(A.q).slerp(B.q, kk); if (ZYAW) cam.rotateY(ZYAW); const dz = lerp(A.dz, B.dz, kk); cam.updateMatrixWorld();
@@ -1166,7 +1230,7 @@ window.view = function (t) {
   Object.entries(E).forEach(([n, d], j) => { let f = on(flick(a, d, j + 1)); if (n === 'f2' && a > d + 2) f = fh(Math.floor(t * 9), 2, 2) < .08 ? .2 : 1;
     if (n === 'cage' && a > d + 2) f = fh(Math.floor(t * 7), 5, 1) < .05 ? .35 : .92 + .08 * Math.sin(t * 50);
     if (n === 'crt') { f *= .8 + .2 * Math.sin(t * 40); SCR.k = f; } setL(n, f); const o = FIX.find(q => q.name === n); if (o) o.m.uniforms.emis.value.setRGB(o.e[0] * f, o.e[1] * f, o.e[2] * f);
-    if (n === 'cage') CAGE.material.uniforms.emis.value.setRGB(.55 * f, .9 * f, 1 * f); });
+    if (n === 'cage') { CAGE.material.uniforms.emis.value.setRGB(.55 * f, .9 * f, 1 * f); CAGEU.value.set(.5 * f, .85 * f, .95 * f); } });
   setL('ledge', on(seg(a, 2.5, 4.5)));
   U.amb.value.set(.01, .011, .014).multiplyScalar(1 + on(3.5 * seg(a, 2, 4.5)));
   U.fogD.value = lerp(.12, .05, on(seg(a, 1.4, 4.5)));
@@ -1249,7 +1313,7 @@ function pick(cx, cy) {
   const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(cx / W * 2 - 1, -(cy / H * 2 - 1)), cam);
   // tylko zwykłe siatki: bez pyłu, smug światła (mieszanie addytywne), wody i maski-przewodnika
   const vis = o => { for (; o; o = o.parent) if (!o.visible || o === mask) return false; return true; };
-  if (!PICKS) { PICKS = []; sc.traverse(o => { if (o.isMesh && !NOPICK.has(o) && o.material.blending !== THREE.AdditiveBlending) PICKS.push(o); }); }
+  if (!PICKS) { PICKS = []; NOVEIN.forEach(o => NOPICK.add(o)); sc.traverse(o => { if (o.isMesh && !NOPICK.has(o) && o.material.blending !== THREE.AdditiveBlending) PICKS.push(o); }); }
   const hits = ray.intersectObjects(PICKS, false).filter(h => vis(h.object));
   for (const h of hits) { let o = h.object; while (o && !o.userData.item) o = o.parent; if (o) { const it = ITEMS.find(i => i.obj === o); if (allowed(it)) return it.id; if (!S.zone) return it.zone !== 'mid' ? it.zone : null; return null; }
     if (S.zone) return null; const p = h.point;
