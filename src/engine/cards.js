@@ -1,7 +1,7 @@
 // nawigacja kartami IV · II · IV: ikonka (piorun, rozsunięcie), rozkład z awersami, szczelina i przejście do działu
 import { RM, clamp, loop, bth } from './core';
 import { guiBusy } from '../lib/gui';
-import { karty, kurtyna, najazd, initKartyGlos } from './kartyglos';
+import { karty, kurtyna, najazd, zwiniete, initKartyGlos } from './kartyglos';
 export function initCards(root, opts){
 initKartyGlos();
 const glos=n=>{ if(!RM) karty(n); };   // dźwięki idą za animacją, więc przy jej ograniczeniu milczą
@@ -160,7 +160,7 @@ function slitTo(stage, title, sub, back){
     await Promise.all(cards.map((b,i)=>sleep((2-i)*60).then(()=>flip(b,i,false))));
     for(let f=4;f>=0;f--){ const e=f/5; cards.forEach((b,i)=>{ const [x,y,r]=ARC[i]; place(b,sx+(x-sx)*e,sy+(y-sy)*e,r*e,.3+.7*e); b.style.opacity=f?1:0; }); await sleep(FR); }
     for(const k of [.75,.5,.25,0]){ drawDim(k); await sleep(FR); }
-    sp.hidden=true; st.classList.remove('spreading'); spreadOpen=false; busy=false; st.dispatchEvent(new Event('spread-closed')); wraca=true; btn.focus({preventScroll:true}); wraca=false; }
+    zwiniete(); sp.hidden=true; st.classList.remove('spreading'); spreadOpen=false; busy=false; st.dispatchEvent(new Event('spread-closed')); wraca=true; btn.focus({preventScroll:true}); wraca=false; }
   // wybór karty: pozostałe spadają i migoczą, wybrana rośnie skokami, potem szczelina otwiera dział
   cards.forEach((b,i)=>b.addEventListener('click',async e=>{ e.stopPropagation(); if(busy||i===here) return; busy=true; glos('wybierz');
     sp.querySelectorAll('.sr,.sn').forEach(el=>el.style.visibility='hidden');
