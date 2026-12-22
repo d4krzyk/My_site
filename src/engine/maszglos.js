@@ -5,7 +5,7 @@ import { probki } from './probki';
 import { asset } from '../lib/base';
 
 const PR = ['VE', 'WR', 'RM', 'MC', 'SD', 'GJ', 'GH', 'LI'];
-const P = probki({ start: .6, najedz: .5, klaw1: .5, klaw2: .5, klaw3: .5, enter: .9, druk: .75, zawal: 1.3, 'p-VE': .85, 'p-WR': 1.2, 'p-RM': 1, 'p-MC': 1, 'p-SD': 1, 'p-GJ': 1, 'p-GH': .9, 'p-LI': .9 }, n => asset(`/maszyn/snd/${n}.mp3`), 'maszyn', ['zawal', ...PR.map(k => 'p-' + k)]);
+const P = probki({ start: .6, najedz: .5, klaw1: .5, klaw2: .5, klaw3: .5, enter: .9, druk: .75, zawal: 1.3, 'p-VE': .85, 'p-WR': 1.2, 'p-RM': 1, 'p-MC': 1, 'p-SD': 1, 'p-GJ': 1, 'p-GH': .3, 'p-LI': .9 }, n => asset(`/maszyn/snd/${n}.mp3`), 'maszyn', ['zawal', ...PR.map(k => 'p-' + k)]);
 export const graj = P.graj;
 export const initMaszGlos = () => P.init(['start', 'najedz', 'klaw1', 'klaw2', 'klaw3', 'enter', 'druk', 'zawal']);
 
