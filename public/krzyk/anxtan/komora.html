@@ -18,6 +18,7 @@ body.fit #wrap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%)} b
 <div id=wrap><canvas id=c style="image-rendering:pixelated;display:block"></canvas>
 <div id=cap><div class=inv></div><div class=nm></div><div class=ds></div><div class=ps></div></div><div id=back></div></div><div id=sr role=status aria-live=polite style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
 <script src=iskry.js></script>
+<script src=../kursor.js></script>
 <script type=importmap>{"imports":{"three":"./three/build/three.module.js"}}</script>
 <script type=module>
 import * as THREE from 'three';
@@ -1437,7 +1438,7 @@ const DOM = { back: document.getElementById('back') }; if (PORT) DOM.back.style.
 if (LIVE) {
   let t0 = Q.has('hold') ? null : performance.now(); window.go = () => { if (t0 === null) t0 = performance.now(); }; const now = () => t0 === null ? 0 : (performance.now() - t0) / 1000;
   window.__busy = () => { const t = now(); return t < T_.hint || (isFinite(ACT) && t - ACT < (STILL ? 5 : 7)); };   // pobudka i zapalanie świateł: strona przygasza wtedy język i karty
-  let lx = 0, dn = null;
+  let lx = 0, dn = null; Kursor.init(); const oko = v => Kursor.oko(cv, !!v);   // kursor strony: klucz, a nad klikalnym oko
   [...BEAMS, beamP, DUST, ...WATERS, water2, ...HALOS].forEach(o => o && NOPICK.add(o));
   const pos = e => [e.offsetX / PX, e.offsetY / PX], isk = Iskry(cv, () => ({ W, H, PX })); window.__isk = isk;
   // zmiana rozmiaru okna: kadr liczy się od nowa bez przeładowania
@@ -1455,12 +1456,12 @@ if (LIVE) {
   cv.addEventListener('pointermove', e => { const [x, y] = pos(e), T = e.pointerType === 'touch'; S.touch = T; if (T && mp) mp = [x, y]; if (!T) { lx = (e.clientX / innerWidth - .5) * 2; ptrY(y / H); }
     if (T && pan && !S.insp) { const dx = x - pan.x; if (!pan.on && Math.hypot(x - pan.x0, y - pan.y0) > 9) pan.on = true; if (pan.on) { const d = dx / W * HF() * 1.15; turn(d); vel = vel * .5 + d / Math.max(.008, (e.timeStamp - pan.t) / 1000) * .5; } pan.x = x; pan.t = e.timeStamp; return; }
     if (dn && S.insp) { drag((x - dn[0]) * .03, (y - dn[1]) * .03); dn = [x, y]; S.drag = true; return; }
-    if (e.pointerType !== 'touch' && !isFinite(ACT)) { mp = [x, y]; cv.style.cursor = MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < MASKSCR[2] * 1.8 ? 'pointer' : 'default'; }
-    if (e.pointerType !== 'touch' && awake(now())) { const id = y / H > .86 && (S.zone || S.insp) ? null : near(x, y, [4]); hover(id, now()); cv.style.cursor = id || ((S.zone || S.insp) && y / H > .86) ? 'pointer' : 'default'; } });
+    if (e.pointerType !== 'touch' && !isFinite(ACT)) { mp = [x, y]; oko(MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < MASKSCR[2] * 1.8); }
+    if (e.pointerType !== 'touch' && awake(now())) { const id = y / H > .86 && (S.zone || S.insp) ? null : near(x, y, [4]); hover(id, now()); oko(id || ((S.zone || S.insp) && y / H > .86)); } });
   cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); dn = [x, y]; S.drag = false; S.touch = e.pointerType === 'touch'; vel = 0; if (S.touch) { try { cv.setPointerCapture(e.pointerId); } catch (err) {} mp = [x, y]; if (e.isPrimary) pan = { x, x0: x, y0: y, t: e.timeStamp, on: false }; } });
   cv.addEventListener('pointercancel', () => { mp = null; dn = null; pan = null; S.drag = false; });
   cv.addEventListener('pointerup', e => { const [x, y] = pos(e), t = now(), was = S.drag, T = e.pointerType === 'touch', slid = pan && pan.on; if (T) mp = null; if (pan && e.timeStamp - pan.t > 80) vel = 0; dn = null; pan = null; if (slid) return; if (was) { S.ry -= (t - S.it) * .32 * 0; return; }
-    if (!isFinite(ACT)) { const on = MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < Math.max(T ? 34 : 0, MASKSCR[2] * 1.8); isk.hit(x, y, on ? 'hit' : 'miss'); if (on) activate(t); return; }
+    if (!isFinite(ACT)) { const on = MASKSCR && Math.hypot(x - MASKSCR[0], y - MASKSCR[1]) < Math.max(T ? 34 : 0, MASKSCR[2] * 1.8); isk.hit(x, y, on ? 'hit' : 'miss'); if (on) { activate(t); setTimeout(oko, 170); } return; }
     if (!awake(t)) { isk.hit(x, y, 'miss'); return; }                              // w trakcie przebudzenia nic jeszcze nie jest klikalne
     if ((S.zone || S.insp) && y / H > .86) { isk.hit(x, y); back(t); return; }
     if (S.insp) { isk.hit(x, y, 'miss'); return; }
