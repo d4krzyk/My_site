@@ -505,6 +505,17 @@ test('krzyk: dźwięki wejścia, kafelków i nieba tylko przy włączonym dźwi�
   expect(errs).toEqual([]);
 });
 
+test('krzyk: odjechanie od klikniętej kasety nie blokuje kafelków', async ({ page }) => {
+  const errs = watch(page); await page.addInitScript(() => { window.__krzykTest = {}; });
+  await page.goto('/My_site/krzyk/'); await expect(page.locator('.krzyk.dev')).toHaveCount(1, { timeout: 20_000 });
+  const kas = page.locator('[data-room="minidv"]'), zajete = () => page.evaluate(() => !!document.querySelector('.rooms-busy'));
+  await kas.scrollIntoViewIfNeeded(); await page.waitForTimeout(2500);                                       // model kasety jest wczytany
+  await kas.click(); expect(await zajete()).toBe(true);
+  await page.evaluate(() => { document.documentElement.classList.remove('k-snap'); scrollTo(0, 0); });      // gość odjeżdża, zanim kaseta się zapadnie
+  await expect(page.locator('.hc-ov')).toHaveCount(1, { timeout: 15_000 }); await expect.poll(zajete, { timeout: 30_000 }).toBe(false);
+  expect(errs).toEqual([]);
+});
+
 test('anxtan: dźwięki ulicy, łapy, szybu i planszy tylko przy włączonym dźwięku', async ({ page }) => {
   test.setTimeout(240_000); const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.addInitScript(() => { window.__glosTest = []; });

@@ -77,6 +77,8 @@ function grime(w, h, base, v, seed = 1) {
 
 /* ---------- pole wyborów ---------- */
 // kafelek kontaktu ma dwa układy: komputer = niski, szeroki pasek z leżącym telefonem (obrót o 90°, odchylony do tyłu jak położony na stole),
+// przejścia grają próbki zmiksowane pod swoje czasy: na wolnym urządzeniu gubią klatki, zamiast zwalniać i rozjeżdżać się z dźwiękiem
+const ZEGAR = 500;
 // telefon (≤700 px) = kafelek jak pozostałe, kwadratowy, z telefonem stojącym pionowo; przejście kontaktu startuje z tego, co stoi w kafelku
 const phonePort = () => matchMedia('(max-width:700px)').matches;
 const phoneLay = () => phonePort() ? { cw: 176, ch: 176, camZ: 2.05, tilt: 0, rz: 0 } : { cw: 210, ch: 90, camZ: 1.05, tilt: -.42, rz: Math.PI / 2 };
@@ -138,16 +140,17 @@ export function initRooms(root, { assets, go }) {
         const lift = -new THREE.Box3().setFromObject(o).min.y; o.position.y += lift;
         P.cam.position.set(0, .62, 2.25); P.cam.lookAt(0, .32, 0);
         let sink = false;
-        const p0 = [0, 0]; click = () => { st.busy = true; sink = true; if (!RM) graj('kaseta'); st.t0 = st.now; p0[0] = tp.position.y; p0[1] = tp.rotation.z; };   // p0: skąd rusza (kaseta unosi się i kołysze), żeby nie przeskoczyła
+        // koniec zapadania liczy zegar, a nie pętla kafelka: ta stoi, gdy gość odjedzie przewijaniem, i pole wyborów zostawało wtedy zablokowane
+        const kamera = () => { if (!cv.isConnected) return; sink = false; hc90e(assets, () => go(kind), () => { st.busy = false; tp.position.set(0, 0, 0); tp.rotation.set(0, 0, 0); }); };
+        const p0 = [0, 0]; click = () => { st.busy = true; sink = true; if (!RM) graj('kaseta'); st.t0 = performance.now(); p0[0] = tp.position.y; p0[1] = tp.rotation.z; setTimeout(kamera, RM ? 1 : 1500); };   // p0: skąd rusza (kaseta unosi się i kołysze), żeby nie przeskoczyła
         tick = (t) => {
           if (!sink) { tp.rotation.set(0, Math.sin(t / 1700) * (.35 + .25 * st.h), Math.sin(t / 2300) * .04); tp.position.set(0, Math.sin(t / 900) * .02 + .05 * st.h, 0); hole.scale.setScalar(.001); return; }
-          const e = t - st.t0, k = clamp(e / (RM ? 1 : 1500), 0, 1), dn = k < .18 ? k / .18 * .05 : .05 + Math.pow((k - .18) / .82, 1.7) * 1.1;
+          const e = performance.now() - st.t0, k = clamp(e / (RM ? 1 : 1500), 0, 1), dn = k < .18 ? k / .18 * .05 : .05 + Math.pow((k - .18) / .82, 1.7) * 1.1;
           const sh = (1 - k) * .03 * Math.sin(e / 23) + (Math.random() - .5) * .015 * (1 - k * .6);
           const z0 = Math.max(0, 1 - e / 270); tp.position.set(sh * Math.min(1, e / 150), p0[0] * z0 - dn, 0); tp.rotation.z = p0[1] * z0 + Math.sin(e / 70) * .12 * (1 - k * .5) + k * .2;
           hole.scale.setScalar(Math.min(1, k * 2.2) * .9 + .05);
           if (!RM && k < .85) for (let n = 0; n < 2; n++) { const c = crumbs.find(c => !c.m.visible); if (!c) break;
             c.m.visible = true; c.m.position.set((Math.random() - .5) * .7, .02, (Math.random() - .5) * .2); c.v.set((Math.random() - .5) * .02, .015 + Math.random() * .025, (Math.random() - .2) * .012); c.t = 0; }
-          if (k >= 1) { sink = false; hc90e(assets, () => go(kind), () => { st.busy = false; tp.position.set(0, 0, 0); tp.rotation.set(0, 0, 0); }); }
         };
         const base = tick; tick = t => { base(t); crumbs.forEach(c => { if (!c.m.visible) return; c.t++; c.m.position.add(c.v); c.v.y -= .0025; c.m.rotation.x += .3; if (c.m.position.y < -.05 || c.t > 40) c.m.visible = false; }); };
       }).catch(() => {});
@@ -336,7 +339,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
       lastType = 'mouse';
       const href = b.getAttribute('href'); if (href && b.getAttribute('aria-disabled') !== 'true') { SC.stop(); fadeTo(href); }   // maski bez lokacji: bez reakcji na kliknięcie
     });
-  });
+  }, ZEGAR);
   const frame = (t, d) => {
     const dt = Math.min(.1, d / 1000), hr = host.getBoundingClientRect(), px = PXM(), cw = W * px, ch = H * px, halfW = halfH * W / H, now = performance.now();
     TITLE_ON.on = hr.bottom > innerHeight * .3 && hr.top < innerHeight * .7; if (!TITLE_ON.on) TITLE_ON.t = now;
@@ -405,7 +408,7 @@ function headphonesOn(assets, K, pickCv, pickObj, arrive, done, shown) {
       Z.set(ease(clamp(e / 700, 0, 1)), e); P.render(); if (first) shown();
       const d = clamp((e - 1250) / 380, 0, 1); dx.clearRect(0, 0, dimC.width, dimC.height);
       if (d > 0) { const img = dx.createImageData(dimC.width, dimC.height), D = img.data; for (let yy = 0; yy < dimC.height; yy++) for (let xx = 0; xx < dimC.width; xx++) if (bthC(xx, yy) < d) D[(yy * dimC.width + xx) * 4 + 3] = 255; dx.putImageData(img, 0, 0); }
-      if (e > 1680) { arrive(); end(); } });
+      if (e > 1680) { arrive(); end(); } }, ZEGAR);
   }).catch(() => { arrive(); end(); });
 }
 const BAYC = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], bthC = (x, y) => (BAYC[(y & 3) * 4 + (x & 3)] + .5) / 16;
@@ -456,7 +459,7 @@ function hc90e(assets, arrive, done) {
       lcd(e, 1 - clamp((e - 3700) / 900, 0, 1));
       P.render();
       if (e > 5000) end();
-    });
+    }, ZEGAR);
   }).catch(end);
 }
 
@@ -512,7 +515,7 @@ function phoneCall(assets, K, pickCv, pickObj, arrive, done, shown) {
           x.globalCompositeOperation = 'source-over'; }
         if (z > 1.1 && !jumped) { jumped = true; cv.style.visibility = 'hidden'; arrive(); }
         if (out >= .85) end(); } }
-  });
+  }, ZEGAR);
 }
 
 /* ---------- nagłówki person: nazwa to niskorozdzielcza, miękka tekstura (mapowanie afiniczne, przyciąganie wierzchołków do pikseli) na wstążce
