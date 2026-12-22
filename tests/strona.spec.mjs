@@ -408,6 +408,50 @@ test('anxtan: fizyka tabletek i napoju', async ({ page }) => {
   expect(w.przechyl).toBeGreaterThan(.1); expect(w.obj).toBeLessThan(.03); expect(w.spokoj).toBeLessThan(.02);
 });
 
+// wino w butelce: bryła jest zamknięta i przylega do szkła, a w żadnym z 60 ustawień (też do góry dnem) pod powierzchnią nie prześwituje puste wnętrze
+test('anxtan: wino wypełnia butelkę pod każdym kątem', async ({ page, isMobile }) => {
+  test.setTimeout(240_000); const errs = watch(page);
+  await page.goto(`${BASE}/krzyk/anxtan/komora.html?noview&lang=pl${isMobile ? '&port' : ''}`);
+  await page.waitForFunction(() => document.title === 'ok', null, { timeout: 120_000 });
+  const w = await page.evaluate(() => {
+    const T = window.__T, OB = window.__OB, cv = document.getElementById('c'); view(30); inspect('bottle', 30); let t = 30.6; view(t);
+    const M = []; window.__IO().traverse(m => { if (m.isMesh && m.visible) M.push(m); }); const wino = M.find(m => m.userData.plyn), szklo = M.filter(m => m !== wino && m.geometry.index && m.geometry.attributes.position.count > 600)[0];
+    // zamknięta: każda krawędź należy do dwóch trójkątów, przebiegana raz w jedną, raz w drugą stronę
+    const I = wino.geometry.index.array, E = new Set(); for (let i = 0; i < I.length; i += 3) for (let k = 0; k < 3; k++) E.add(I[i + k] + '_' + I[i + (k + 1) % 3]);
+    const zamk = E.size === I.length && [...E].every(e => E.has(e.split('_').reverse().join('_')));
+    szklo.geometry.computeBoundingBox(); wino.geometry.computeBoundingBox(); const a = szklo.geometry.boundingBox, b = wino.geometry.boundingBox, luz = Math.max(b.min.x - a.min.x, a.max.x - b.max.x, b.min.y - a.min.y, b.min.z - a.min.z, a.max.z - b.max.z), wystaje = Math.min(b.min.x - a.min.x, a.max.x - b.max.x, b.min.y - a.min.y, b.min.z - a.min.z, a.max.z - b.max.z);
+    // obraz: samo wino (reszta schowana), w miejscu każdego punktu wnętrza leżącego wyraźnie pod powierzchnią ma być czerwone
+    const u = wino.material.uniforms, V = wino.geometry.attributes.position, P = [], p = new T.Vector3(), o = new T.Vector3((b.min.x + b.max.x) / 2, 0, (b.min.z + b.max.z) / 2);
+    for (let i = 0; i < V.count; i++) for (const k of [.5, .8]) P.push([o.x + (V.getX(i) - o.x) * k, V.getY(i) * .96 - .04, o.z + (V.getZ(i) - o.z) * k]); for (const k of [-1.8, -1.2, -.8, -.4]) P.push([o.x, k, o.z]);
+    M.forEach(m => { if (m !== wino) m.visible = false; }); const k2 = document.createElement('canvas'); k2.width = cv.width; k2.height = cv.height; const x = k2.getContext('2d', { willReadFrequently: true }); let n = 0, puste = 0, katow = 0;
+    for (const rx of [-2.6, -.7, 0, .7, Math.PI]) for (let i = 0; i < 12; i++) { const ry = i * Math.PI / 6; Object.assign(OB, { x: rx, y: ry, tx: rx, ty: ry, z: 1, zb: 1, sam: 0 }); for (let k = 0; k < 3; k++) { OB.t = null; t += .04; view(t); } katow++;
+      x.drawImage(cv, 0, 0); const D = x.getImageData(0, 0, cv.width, cv.height).data; wino.updateWorldMatrix(true, false);
+      for (const q of P) { p.set(...q).applyMatrix4(wino.matrixWorld); if (p.dot(new T.Vector3(u.pow_.value.x, u.pow_.value.y, u.pow_.value.z)) > u.pow_.value.w - .05) continue; p.project(window.__icam); const X = Math.round((p.x + 1) / 2 * cv.width), Y = Math.round((1 - p.y) / 2 * cv.height), j = (Y * cv.width + X) * 4; n++; if (!(D[j] > 9 && D[j] > D[j + 1] * 1.6)) puste++; } }
+    return { zamk, luz, wystaje, n, puste, katow };
+  });
+  expect(w.zamk).toBe(true); expect(w.wystaje).toBeGreaterThan(.01); expect(w.luz).toBeLessThan(.06); expect(w.katow).toBe(60); expect(w.n).toBeGreaterThan(5000); expect(w.puste / w.n).toBeLessThan(.002); expect(errs).toEqual([]);
+});
+
+// oglądanie przedmiotu myszą: trzymanie tylko obraca, przybliża kółko (też szczypanie na gładziku), dwuklik i klawisze; po odłożeniu przybliżenie wraca do 1
+test('anxtan: trzymanie obraca, kółko i dwuklik przybliżają', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mysz'); test.setTimeout(200_000); const errs = watch(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto(`${BASE}/krzyk/anxtan/komora.html?live&fit&lang=pl`); await page.waitForFunction(() => document.title === 'ok' && window.__t() > 8, null, { timeout: 120_000 });
+  await page.keyboard.press('Enter'); const ob = () => page.evaluate(() => window.__info().ob); await page.waitForTimeout(6000);
+  await page.evaluate(() => { zoomTo('office', __t()); inspect('crt', __t()); }); await expect(page.locator('#cap .ob')).toHaveText('przeciągnij: obrót · kółko: przybliżenie');
+  const X = 683, Y = 380; await page.mouse.move(X, Y); await page.mouse.down(); await page.waitForTimeout(1500); expect((await ob()).z).toBe(1);   // długie trzymanie
+  await page.mouse.move(X + 160, Y, { steps: 6 }); await page.waitForTimeout(1200); const o1 = await ob(); expect(o1.z).toBe(1); expect(o1.y).toBeGreaterThan(.3); await page.waitForTimeout(3000); expect((await ob()).ty).toBeCloseTo(o1.ty, 5); await page.mouse.up();
+  await page.mouse.wheel(0, -120); await expect.poll(async () => (await ob()).z, { timeout: 15_000 }).toBeGreaterThan(1.15); expect((await ob()).zb).toBeLessThan(1.3);
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, -120); await expect.poll(async () => (await ob()).zb).toBeCloseTo(1.65, 5);
+  for (let i = 0; i < 9; i++) await page.mouse.wheel(0, 120); await expect.poll(async () => (await ob()).zb).toBe(1);
+  // kroki w wierszach i szczypanie gładzika działają, a przeglądarka nic z nimi nie robi
+  const kolo = o => page.evaluate(o => { const e = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...o }); document.getElementById('c').dispatchEvent(e); return e.defaultPrevented; }, o);
+  expect(await kolo({ deltaY: -3, deltaMode: 1 })).toBe(true); const z1 = (await ob()).zb; expect(z1).toBeGreaterThan(1.1); expect(z1).toBeLessThan(1.3);
+  expect(await kolo({ deltaY: -8, ctrlKey: true })).toBe(true); expect((await ob()).zb).toBeGreaterThan(z1 * 1.05); await page.keyboard.press('-'); await page.keyboard.press('-'); await page.keyboard.press('-'); expect((await ob()).zb).toBe(1);
+  await page.mouse.dblclick(X, Y); expect((await ob()).zb).toBeCloseTo(1.65, 5); await page.waitForTimeout(600); await page.mouse.dblclick(X, Y); expect((await ob()).zb).toBe(1);
+  await page.keyboard.press('+'); await page.keyboard.press('Escape'); expect((await ob()).zb).toBe(1); expect(await kolo({ deltaY: -120 })).toBe(false); expect((await ob()).zb).toBe(1);
+  await page.evaluate(() => inspect('phone', __t())); expect((await ob()).z).toBe(1); expect(errs).toEqual([]);
+});
+
 // uśpienie karty na telefonie: grafika przepada, płótna tekstur są puste; po powrocie mają odzyskać piksele (zapas.js)
 test('anxtan: komora po uśpieniu karty odzyskuje tekstury', async ({ page }) => {
   test.setTimeout(120_000);
