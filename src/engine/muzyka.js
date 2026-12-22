@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { RM, loop } from './core';
 import { ps1, loadPSX } from './psx';
-import { soundOn, setSound } from '../lib/sound';
+import { soundOn, setSound, volGain } from '../lib/sound';
 import { tr } from '../lib/lang';
 import * as V from './vhssound';
 import { crtScreen } from './crt';
@@ -189,7 +189,7 @@ export function initMuzyka(host, A) {
   let power = false, pwAt = -1e9, pwWas = false;   // przy każdym wejściu telewizor jest wyłączony, żeby sam nie szumiał
   // głośność filmu (przyciski z głośnikiem na pilocie): 0–10 kresek, pamiętana w przeglądarce; przy wyłączonym dźwięku strony film i tak jest wyciszony
   let vol = 8, volAt = -1e9; try { const q = parseInt(localStorage.getItem('krzyk-tv-vol'), 10); if (q >= 0 && q <= 10) vol = q; } catch (e) {}
-  const applyMute = () => { if (!yt) return; try { yt.el.volume = vol / 10; soundOn() ? yt.unMute() : yt.mute(); } catch (e) {} };
+  const applyMute = () => { if (!yt) return; try { yt.el.volume = vol / 10 * Math.min(1, volGain()); soundOn() ? yt.unMute() : yt.mute(); } catch (e) {} };
   const setVol = dv => { if (dv > 0 && !soundOn()) setSound(true); else vol = Math.max(0, Math.min(10, vol + dv));   // „głośniej” przy wyłączonym dźwięku najpierw go włącza
     try { localStorage.setItem('krzyk-tv-vol', String(vol)); } catch (e) {} volAt = performance.now(); applyMute(); };
   // pasek głośności jak w starych telewizorach: napis i rząd kresek pośrodku dołu ekranu, gaśnie po ok. 2 s (rysowany na OSD, więc przechodzi przez filtr kineskopu)
@@ -212,12 +212,12 @@ export function initMuzyka(host, A) {
   const playClip = i => { const c = CLIPS[i]; if (!c) return; ytErr = false; ytState = -1; ytAt = performance.now(); shown = false;
     yt = yt || mkLocal(); yt.cue(c[2]); applyMute(); if (state === 'play') startClip(); };
   const stopClip = () => { try { if (yt && yt.pauseVideo) yt.pauseVideo(); } catch (e) {} ytState = -1; };
-  const onSnd = () => { applyMute(); if (!soundOn()) stopHiss(); }; addEventListener('krzyk-sound', onSnd);
+  const onSnd = () => { applyMute(); if (!soundOn()) stopHiss(); }; addEventListener('krzyk-sound', onSnd); addEventListener('krzyk-vol', applyMute);
   fetch(A.clips).then(r => r.json()).then(d => { CLIPS = (d.clips || []).filter(c => c.f).map((c, i) => ['KLIP ' + String(i + 1).padStart(2, '0'), c.title.replace(/^krzyk\s*[-–]\s*/i, '').toUpperCase(), new URL(c.f, new URL(A.clips, location.href)).href]); }).catch(() => {});
   V.setBase(new URL('snd/', new URL(A.clips, location.href)).href);   // próbki dźwięków magnetowidu (public/krzyk/snd), wczytują się dopiero przy włączonym dźwięku
 
   let alive = true;
-  const off = () => { alive = false; okno.stop(); stopHiss(); V.noSignal(false); try { crt.dispose(); } catch (e) {} removeEventListener('krzyk-sound', onSnd); try { if (yt) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
+  const off = () => { alive = false; okno.stop(); stopHiss(); V.noSignal(false); try { crt.dispose(); } catch (e) {} removeEventListener('krzyk-sound', onSnd); removeEventListener('krzyk-vol', applyMute); try { if (yt) yt.destroy(); } catch (e) {} try { mq.removeEventListener('change', onMq); } catch (e) {} removeEventListener('keydown', onKey); room.removeEventListener('click', onClick); room.removeEventListener('pointermove', onMove); try { P.r.dispose(); } catch (e) {} };
   const onKey = e => { if (e.key === 'Escape') { zin = false; zrem = false; } };
   let zin = false, zrem = false, zr = 0;   // zin: powiększony telewizor, zrem: powiększony pilot (z przyciskami)
   const tv = new THREE.Group(), vcr = new THREE.Group(), cas = new THREE.Group(), rem = new THREE.Group();

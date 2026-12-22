@@ -530,10 +530,19 @@ body:has(.maszyn){background:#000}   /* bez niebieskiej poświaty u góry: tło 
 .snd-icon .sn-l{font-size:15px}.snd-icon .sn-s{font-size:13px;color:#5d6272}
 .snd-icon[aria-pressed="true"]{color:#3ff0ff}.snd-icon[aria-pressed="true"] .sn-s{color:#9ff6ff}
 .snd-icon:hover .sn-l{color:#fff}.snd-icon:focus-visible{outline:2px dashed #3ff0ff;outline-offset:3px}
+/* plus i minus głośności nad ikonką, tylko przy włączonym dźwięku; dwa kwadraty obok siebie, razem szerokość oscyloskopu; ::before powiększa strefę dotyku */
+.snd-vol{position:fixed;left:12px;bottom:88px;z-index:54;display:flex;animation:snvol .36s steps(6)}
+/* wysuwają się zza oscyloskopu (leżą warstwę niżej, a cała droga chowa je za jego ekranem) i tak samo wracają */
+.snd-vol.out{animation:snvolout .3s steps(5) forwards;pointer-events:none}
+.snd-v{all:unset;cursor:pointer;display:block;position:relative;-webkit-tap-highlight-color:transparent}.snd-v canvas{display:block;width:28px;height:28px;image-rendering:pixelated}
+.snd-v::before{content:"";position:absolute;inset:-12px 0 -2px -8px}.snd-v+.snd-v::before{inset:-12px -12px -2px 0}
+.snd-v[aria-disabled]{cursor:default}.snd-v:not([aria-disabled]):hover canvas{filter:brightness(1.25)}.snd-v:focus-visible{outline:2px dashed #3ff0ff;outline-offset:1px}
+@keyframes snvol{from{transform:translateY(var(--sn-y,38px))}}
+@keyframes snvolout{to{transform:translateY(var(--sn-y,38px))}}
 .snd-icon.unset canvas{animation:snpulse 1.3s steps(2) 6}
 @keyframes snpulse{50%{filter:drop-shadow(0 0 6px #3ff0ff)}}
-@media (max-width:700px){.snd-icon{left:8px;bottom:8px}.snd-icon canvas{width:44px;height:36px}.snd-icon .sn-l{font-size:13px}.snd-icon .sn-s{font-size:12px}}
-@media (prefers-reduced-motion:reduce){.snd-icon.unset canvas{animation:none}}
+@media (max-width:700px){.snd-vol{--sn-y:29px;left:8px;bottom:74px}.snd-v canvas{width:22px;height:22px}.snd-icon{left:8px;bottom:8px}.snd-icon canvas{width:44px;height:36px}.snd-icon .sn-l{font-size:13px}.snd-icon .sn-s{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.snd-icon.unset canvas,.snd-vol{animation:none}}
 /* zapłon bramy przy ładowaniu: sztandary zapalają się cyjanem (skokowo, jeden po drugim), a ramka z napisem otwiera się od środka z cyjanowym rozbłyskiem */
 @keyframes frameTxt{0%{opacity:0;filter:brightness(3)}100%{opacity:1;filter:none}}
 .gate .layer.entry .frame > :not(canvas){animation:frameTxt .6s steps(6) .55s backwards}

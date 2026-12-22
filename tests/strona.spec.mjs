@@ -455,3 +455,18 @@ test('brama: dźwięki grają tylko przy włączonym dźwięku', async ({ page }
   expect(await page.evaluate(() => [...window.__krzykTest.brama].sort())).toEqual(['dno', 'dol', 'karta', 'kurtyna']);   // kolejność wczytania bywa różna
   expect(errs).toEqual([]);
 });
+
+test('dźwięk: plus i minus tylko przy włączonym, głośność zostaje w pamięci', async ({ page }) => {
+  const errs = watch(page); await page.goto('/My_site/maszynologia/');
+  const ik = page.locator('.snd-icon'), v = page.locator('.snd-v'), poziom = () => page.locator('.snd-vol').getAttribute('aria-label');
+  await expect(ik).toBeVisible(); await expect(v).toHaveCount(0);
+  await ik.click(); await expect(v).toHaveCount(2); expect(await poziom()).toBe('Głośność 5 z 8');
+  await page.locator('.snd-vol').evaluate(e => Promise.all(e.getAnimations().map(q => q.finished)));                              // już wysunięte zza oscyloskopu
+  const [a, b, c] = await Promise.all([v.nth(0), v.nth(1), ik.locator('canvas')].map(l => l.boundingBox()));   // dwa kwadraty nad ikonką, razem jej szerokość
+  expect(a.width).toBe(a.height); expect(b.y).toBe(a.y); expect(a.width + b.width).toBe(c.width); expect(b.x).toBe(a.x + a.width); expect(a.y + a.height).toBeLessThanOrEqual(c.y);
+  for (let i = 0; i < 5; i++) await v.nth(1).click({ force: true });
+  expect(await poziom()).toBe('Głośność 8 z 8'); await expect(v.nth(1)).toHaveAttribute('aria-disabled', 'true');
+  await v.nth(0).click(); expect(await page.evaluate(() => localStorage.getItem('krzyk-vol'))).toBe('7');
+  await page.reload(); await expect(v).toHaveCount(2); expect(await poziom()).toBe('Głośność 7 z 8');
+  await ik.click(); await expect(v).toHaveCount(0); expect(errs).toEqual([]);
+});
