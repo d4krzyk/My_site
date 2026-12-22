@@ -150,7 +150,7 @@ const pq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateria
      float edge=(1.-h)*m1, halo=(1.-h)*(1.-m1)*m2;
      float ph=fract(hlT/2.6)*2.2-.6; float dg=uv.x*.75+uv.y*.55-ph; float band=smoothstep(.07,0.,abs(dg));
      // tylko połysk: ukośne lśnienie przesuwa się po przedmiocie, lekko go rozjaśniając (bez obrysu i aury)
-     float dg2=(uv.x*.75+uv.y*.55)*3.-hlT*.9; float gl=smoothstep(.07,0.,abs(fract(dg2)-.5)-.05); gl=floor(gl*3.+b*.9)/3.;
+     float dg2=(uv.x*.75+uv.y*.55)*3.-hlT*.4; float gl=smoothstep(.07,0.,abs(fract(dg2)-.5)-.05); gl=floor(gl*3.+b*.9)/3.;
      c+=vec3(.9,.97,1.)*gl*h*.55*hlK + c*h*.16*hlK; }
    if(sk>0.){ // smuga spojrzenia: od oczu maski (SB.xy) do przedmiotu (SB.zw), rozszerza się; tak słaba, że widać tylko rzadkie piksele z ditheru
      vec2 p=gl_FragCoord.xy-SB.xy, d=SB.zw-SB.xy; float ln=length(d); d/=ln; float s=dot(p,d)/ln, e=abs(dot(p,vec2(-d.y,d.x)))/mix(3.,sw,s);
@@ -1244,7 +1244,7 @@ function hlPass(objs) {
 // Na dotyku, gdy palca nie ma, maska zerka sama: po wejściu w strefę po kolei na wszystko, co jest w kadrze, potem co 6 s na jeden przedmiot. Jedno wspólne światło (zhl): dla przedmiotów i dla stref.
 const SPJ = { id: null, k: 0, ks: 0, t: null, box: new Map(), rc: null, g0: null, gz: null, tick: -1, yaw: 0, pit: 0, look: 0 }, GLE = 1.7, GLON = 1.5, GLP = 6;
 // siła światła, zasięg, odległość źródła od środka przedmiotu i podniesienie (m): ciemne dostają więcej, jasne (telefon, zegar) mniej
-const SPL = { crt: [4.6, .68, .4, .12], phone: [3.4, .55, .2, .2], clock: [3.2, .62, .32, 0], radio: [5, .9, .42, .05], drugs: [6, .42, .2, 0], skeleton: [8, 1.15, .5, .2], reel: [3.6, .75, .36, 0], bottle: [8, .5, .24, .16] };
+const SPL = { crt: [2.9, .68, .4, .12], phone: [3.4, .55, .2, .2], clock: [3.2, .62, .32, 0], radio: [5, .9, .42, .05], drugs: [6, .42, .2, 0], skeleton: [8, 1.15, .5, .2], reel: [3.6, .75, .36, 0], bottle: [7, .42, .2, .3] };
 const _c = V(0, 0, 0), _n = V(0, 0, 0), spjObjs = id => id === 'screen' ? [SHEETF] : ZONES[id] ? ITEMS.filter(i => i.zone === id).map(i => i.obj) : [ITEMS.find(i => i.id === id).obj].map(o => id === 'reel' ? o.children[0] : o);   // rolka: sama szpula, bez taśmy na podłodze
 const spjBox = (id) => { if (id === 'bottle' || !SPJ.box.has(id)) SPJ.box.set(id, spjObjs(id).map(o => new THREE.Box3().setFromObject(o))); return SPJ.box.get(id); };   // tylko butelka się porusza
 const spjRects = id => spjBox(id).map(b => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let k = 0; k < 8; k++) { _c.set(k & 1 ? b.min.x : b.max.x, k & 2 ? b.min.y : b.max.y, k & 4 ? b.min.z : b.max.z).applyMatrix4(cam.matrixWorldInverse); if (_c.z > -.05) return null;
@@ -1299,7 +1299,7 @@ function maskMove(t, a, k, sz, st = 0) {
   const dt = Math.min(.1, Math.max(0, t - ME.t)); ME.t = t; let c = REST0;
   if (k > 0 && LOOKAT && MASKSCR && !STILL) { const [x, y] = LOOKAT, dx = x - MASKSCR[0], dy = y - MASKSCR[1], ds = Math.hypot(dx, dy), w = MASKSCR[2] * 2.6; ME.sp = lerp(ME.sp, dt > 0 ? Math.hypot(x - ME.x, y - ME.y) / dt * 2 : 0, .4); ME.x = x; ME.y = y;
     c = { yaw: Math.max(-.58, Math.min(.58, Math.atan(dx / (w * 2)))) * k, pitch: Math.max(-.4, Math.min(.4, Math.atan(dy / (w * 2)))) * k, sp: ME.sp, near: (1 - cl((ds - w * .3) / w)) * k, dir: Math.atan2(dx, dy === 0 ? 1e-3 : -dy) }; }
-  if (k >= 1 && !STILL) { if (ME.em === null) { ME.next -= dt; if (ME.next < 0 && c.near < .3) { ME.em = 0; ME.next = 12 + fh(Math.floor(t), 3, 7) * 6; } } else if ((ME.em += dt) >= ANX_EM) ME.em = null; }
+  if (k >= 1 && !STILL) { if (ME.em === null) { ME.next -= dt; if (ME.next < 0 && c.near < .3 && SPJ.look < .05) { ME.em = 0; ME.next = 12 + fh(Math.floor(t), 3, 7) * 6; } } else if ((ME.em += dt) >= ANX_EM) ME.em = null; }
   if (SPJ.look > .01) c = { ...c, yaw: c.yaw * (1 - SPJ.look), pitch: c.pitch * (1 - SPJ.look) };   // spojrzenie na przedmiot ma pierwszeństwo przed kursorem
   const o = MO.step(dt, t, c, ME.em, st, k); o.rot[0] += SPJ.pit * SPJ.look; o.rot[1] += SPJ.yaw * SPJ.look;
   mask.position.copy(_p); if (k > 0) { _q.setFromEuler(_e.set(o.rot[0] * k, o.rot[1] * k, o.rot[2] * k)); mask.quaternion.multiply(_q); mask.position.add(V(o.pos[0], o.pos[1], o.pos[2]).multiplyScalar(sz * k).applyQuaternion(cam.quaternion)); }
@@ -1404,10 +1404,10 @@ window.view = function (t) {
   // wyróżnienie najechanego przedmiotu albo strefy
   const hv = S.insp || (t - S.zt < 1.3 && S.zone !== S.prev) ? null : S.hov;
   const ho = hv && ZONES[hv] ? [] : hovObjs(hv);
-  let hlK = 0; if (ho.length) { hlPass(ho); const e = t - S.ht; hlK = e < .5 ? ([1, .25, 1, .4, 1][Math.floor(e * 10)] ?? 1) : .8; }
+  let hlK = 0; if (ho.length) { hlPass(ho); hlK = Math.min(.8, .2 * (1 + Math.floor((t - S.ht) * 12))); }   // połysk wchodzi w 4 skokach, bez migania
   DOM.back.style.opacity = (S.zone || S.insp) && (S.touch || S.ptrY > .86) ? .85 : 0;   // na dotyku „wróć” widać stale
   if (SPJ.rc && SPJ.ks && MASKSCR && !ZONES[SPJ.id]) { PU.SB.value.set(MASKSCR[0], H - MASKSCR[1], SPJ.rc[0], H - SPJ.rc[1]); PU.sw.value = cl(SPJ.rc[2] * 1.1, 6, 40); PU.sk.value = SPJ.ks * .03; } else PU.sk.value = 0;
-  post({ lid: lidAt(t), dz: (S.zone ? 0 : dz) * .8, fade: seg(t, .2, 1.4), vig: 1, hlK, hlT: t - S.ht });
+  post({ lid: lidAt(t), dz: (S.zone ? 0 : dz) * .8, fade: seg(t, .2, 1.4), vig: 1, hlK, hlT: STILL ? 0 : Math.floor((t - S.ht) * 12) / 12 });   // połysk: 12 kl./s, jedno przejście co 2,5 s
 };
 await loadAll(); build(); await Promise.all(WAIT); concepts();
 window.shot = () => cv.toDataURL();
