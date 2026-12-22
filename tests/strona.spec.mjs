@@ -305,6 +305,11 @@ test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) 
   // z klawiatury: Enter budzi maskę, Tab wybiera strefę, Enter przybliża, Esc wraca
   const key = k => kom().evaluate(k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k })), k);
   await key('Enter');
+  // głos Anxtan: przy wyłączonym dźwięku nie ma AudioContext, włączenie dźwięku strony w trakcie go tworzy, wyłączenie ucisza od razu
+  const glos = () => kom().evaluate(() => window.__info().glos), dzwiek = v => page.evaluate(v => { localStorage.setItem('krzyk-sound', v ? 'on' : 'off'); window.dispatchEvent(new CustomEvent('krzyk-sound', { detail: v })); }, v);
+  expect(await glos()).toBe(null);
+  await dzwiek(true); expect(await glos()).toMatch(/running|suspended/);
+  await dzwiek(false); expect(await glos()).toBe(null);
   await page.waitForTimeout(500);
   await key('Tab');
   expect(await kom().evaluate(() => window.__info().S.hov)).toBeTruthy();
