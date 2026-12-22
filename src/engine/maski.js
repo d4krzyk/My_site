@@ -3,7 +3,7 @@
 //   Anxtan: połamana porcelana, trzy oderwane kawałki; kuli się przed kursorem; emotka „panika” (kawałki krążą). Geometria i ruch: public/krzyk/anxtan/maska.js.
 //   Nugis: miękki jester z rogami na sprężynach; przekrzywia głowę i podskakuje na szybki ruch myszką; emotka „sprężyna”.
 //   Scenki całej trójki na ekranie wyboru (scenki.js) podają każdej masce pozę `act`: obrót, drżenie, kawałki, rogi; do tego reflektor, oczy i odlatujący kawałek.
-//   Stoir: kamienna katedra, ostra broda; ustawia się na kursor jednym szarpnięciem jak manekin; emotka „spektakl” (gaśnie światło, reflektor wędruje po podniesionej twarzy).
+//   Stoir: kamienna katedra, ostra broda; ustawia się na kursor jednym szarpnięciem jak manekin; emotki na zmianę „zegar” (przechyla głowę tyknięciami jak wskazówka) i „wyłączony” (głowa opada i gwałtownie wstaje).
 import * as THREE from 'three';
 import { RM } from './core';
 import { cl, mix, ap, ez, hs, anxParts, anxMotion, ANX_EM, HOV } from '../../public/krzyk/anxtan/maska.js';
@@ -174,7 +174,7 @@ function nugis(P) {
 
 /* ---------- Stoir ---------- */
 function stoir(P) {
-  const m = base('sacral'), { G, D } = m, O = stoGeo(), M = { skin: snapMat(P, { color: 0xc4c4c4, map: texOf('sacral'), alphaTest: .5 }), wall: snapMat(P, { color: 0xa39da4, side: THREE.FrontSide }) }; m.mats.push(M.skin, M.wall);
+  const m = base('sacral'), { G } = m, O = stoGeo(), M = { skin: snapMat(P, { color: 0xc4c4c4, map: texOf('sacral'), alphaTest: .5 }), wall: snapMat(P, { color: 0xa39da4, side: THREE.FrontSide }) }; m.mats.push(M.skin, M.wall);
   // ściany patrzą na zewnątrz i są jednostronne, żeby wnętrza bryły nie było widać przez oczy
   const out = T => T.map(t => { const [a, b, c] = t, u = [0, 1, 2].map(i => b[i] - a[i]), v = [0, 1, 2].map(i => c[i] - a[i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, e = [0, 1].map(i => (a[i] + b[i] + c[i]) / 3), d = Math.abs(n[2] / l) > .6 ? n[2] : n[0] * e[0] + n[1] * (e[1] + .1); return d < 0 ? [a, c, b] : t; });
   const mk = p => { const g = new THREE.Group(); g.add(new THREE.Mesh(geo(p.skin), M.skin), new THREE.Mesh(geo(out(p.wall)), M.wall)); return g; }, top = mk(O.top), jaw = mk(O.jaw); m.twarz = top.children[0]; G.add(top, jaw, new THREE.Mesh(geo(out(O.plate)), M.wall));
@@ -183,17 +183,21 @@ function stoir(P) {
   const JG = jaw.children.map(q => { const o = q.geometry.attributes.position.array.slice(), wt = []; for (let i = 0; i < o.length; i += 3) wt.push(tops.has(vk(o[i], o[i + 1], o[i + 2])) && Math.abs(o[i]) >= .26 ? 0 : 1); return { g: q.geometry, o, wt }; });
   let jk = 0; const open = k => { if (k === jk) return; jk = k; JG.forEach(({ g, o, wt }) => { const A = g.attributes.position; wt.forEach((v, i) => A.setXYZ(i, o[i * 3], o[i * 3 + 1] - .10 * k * v, o[i * 3 + 2] - .03 * k * v)); A.needsUpdate = true; g.computeVertexNormals(); }); };
   let y = 0, p = 0, rr = 0, since = 9, wait = -1; const step = (t, f) => Math.floor(t * f + 1e-6) / f;
-  m.dur = 4.8;
+  // emotki manekina, bez zmian światła: [czas, rx, ry, rz, y], między ustawieniami jedno szarpnięcie. „Zegar”: głowa przechyla się tyknięciami jak wskazówka, zamiera i jednym ruchem przeskakuje na drugą stronę.
+  // „Wyłączony”: głowa opada jak bez prądu, po chwili gwałtownie wstaje z uniesioną brodą i omiata wzrokiem boki.
+  const MAN = [[[0, 0, 0, 0, 0], [.15, 0, 0, .13, 0], [.55, 0, 0, .26, 0], [.95, 0, 0, .39, 0], [1.35, .04, 0, .52, .02], [2.35, .04, 0, -.46, .02], [3.15, .12, 0, 0, -.04], [3.4, -.04, 0, 0, 0]],
+    [[0, 0, 0, 0, 0], [.15, .22, 0, .05, -.03], [.4, .5, 0, .14, -.10], [1.7, -.26, 0, 0, .12], [2.25, -.2, -.6, -.06, .1], [2.85, -.2, .6, .06, .1], [3.4, 0, 0, 0, 0]]];
+  let wer = 1, was = 9; m.dur = 4;
   m.upd = (dt, t, c, { em = null, say = null, hot = 0, act = null } = {}) => {
     since += dt; const d = Math.hypot(c.yaw - y, c.pitch * .7 - p); if (wait < 0 && d > .17 && since > .42) wait = .14;                                      // chwilę nie reaguje, po czym jednym szarpnięciem ustawia się na kursor
     if (wait >= 0) { wait -= dt; if (wait < 0) { y = c.yaw; p = c.pitch * .7; rr = rnd(-.07, .07); since = 0; } }
     const q = RM ? 0 : Math.exp(-since * 11) * S(since * 70) * .055;
-    let rx = p + (RM ? 0 : .012 * S(step(t, 6) * .9)), ry = y + q, rz = rr + q * .6, Y = .14, lum = mix(.66, 1, hot), key = 0, arc = 0;
-    if (em != null) { const e = em, W = ez(0, .2, e) * (1 - ez(4, 4.75, e)), up = ez(.45, 2, step(e, 12)); rx = mix(rx, .34 * (1 - up) - .17 * up, W); ry = mix(ry, y * .35 * up, W); rz *= 1 - W; Y += .10 * up * W;   // emotka: spektakl
-      lum = mix(lum, .10, ez(0, .16, e) * (1 - ez(3.9, 4.6, e))); key = ez(.3, .7, e) * (1 - ez(3.7, 4.4, e)); arc = -1.35 + 2.3 * ez(.4, 2.2, step(e, 12)); }
+    let rx = p + (RM ? 0 : .012 * S(step(t, 6) * .9)), ry = y + q, rz = rr + q * .6, Y = .14, lum = mix(.66, 1, hot);
+    if (em != null) { if (em < was) wer = 1 - wer; was = em; let a = MAN[wer][0], b = a; for (const q of MAN[wer]) { if (em < q[0]) break; a = b; b = q; }                       // emotka: na zmianę „zegar” i „wyłączony”
+      const k = cl((em - b[0]) / .08), s = em - b[0] - .08, o = b[0] > 0 && s > 0 ? Math.exp(-s * 11) * S(s * 70) * .055 : 0, W = 1 - ez(m.dur - .3, m.dur, em), n = i => mix(a[i], b[i], k);
+      rx = mix(rx, n(1) + o * .5, W); ry = mix(ry, n(2) + o, W); rz = mix(rz, n(3) + o, W); Y += n(4) * W; lum = mix(lum, 1, .6 * W * ez(0, .1, em)); } else was = 9;
     if (act) { const w = act.w, f = .012 * S(step(t, 6) * .9) * (1 - act.cisza); rx = mix(rx, act.rx + f, w); ry = mix(ry, act.ry, w); rz = mix(rz, act.rz, w); }
     G.position.set(0, Y, 0); G.rotation.set(rx, ry, rz); m.light(lum);
-    if (key > 0) { D[0].intensity += 1.35 * key; D[0].position.set(1.6 * S(arc * 1.2), 3.2 * S(arc), 2.2); D[1].intensity += .18 * key; }
     open(say ? (say.k < .55 ? 1 : .12) : 0);
   };
   return m;

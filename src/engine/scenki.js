@@ -18,10 +18,11 @@ const POZA = () => ({ w: 0, rx: 0, ry: 0, rz: 0, x: 0, y: 0, s: 1, sq: 0, zwis: 
 /* ---------- pomocnicze ---------- */
 const K = (e, l) => { if (e <= l[0]) return l[1]; for (let i = 2; i < l.length; i += 2) if (e < l[i]) return mix(l[i - 1], l[i + 1], ez(l[i - 2], l[i], e)); return l[l.length - 1]; };   // tor: t0, v0, t1, v1…
 const hop = (e, t, d, h) => (e > t && e < t + d ? h * S((e - t) / d * PI) : 0);             // podskok
+let SZ = 1;                                                                                  // tempo chwili (scenka zwolniona, a szarpnięcia nie): ustawia tick
 // ruch manekina: kolejne ustawienia, między nimi jedno szarpnięcie (0,08 s) i krótkie dobujanie; nigdy płynnie
 function szarp(p, e, keys) {
   let a = POZA(), b = a, t0 = -9; for (const [t, q] of keys) { if (e < t) break; a = b; b = { ...b, ...q }; t0 = t; }
-  const k = cl((e - t0) / .08), s = e - t0 - .08, q = s > 0 ? Math.exp(-s * 11) * S(s * 70) * .06 : 0;
+  const z = SZ, k = cl((e - t0) / (.08 * z)), s = (e - t0) / z - .08, q = s > 0 ? Math.exp(-s * 11) * S(s * 70) * .06 : 0;
   for (const n of ['w', 'rx', 'ry', 'rz', 'x', 'y', 's', 'hot']) p[n] = mix(a[n], b[n], k); p.ry += q; p.rz += q * .6;
 }
 // kąty spojrzenia z miejsca (x, y) w punkt (tx, ty)
@@ -164,12 +165,13 @@ function wpatrzone(e, L, p) {
   return { mrok: Math.floor(6 * d) / 6 };
 }
 
+// dur, czasy w scenkach i odgłosy są w czasie scenki; tempo: jego prędkość (t0, v0, t1, v1…), przez co pozy i spojrzenia trwają dłużej na żywo (Karcące ok. 9,5 s, Szept 11 s, Lustro 11 s)
 export const SCENKI = [
-  { nazwa: 'Bu!', dur: 6.4, waga: 3, graj: bu },
-  { nazwa: 'Karcące spojrzenie', dur: 5.6, waga: 3, graj: karc },
-  { nazwa: 'Zgubiony kawałek', dur: 5.9, waga: 3, graj: kawalek },
-  { nazwa: 'Szept', dur: 6, waga: 1, graj: szept },
-  { nazwa: 'Lustro', dur: 6.2, waga: 1, graj: lustro },
+  { nazwa: 'Bu!', dur: 6.4, waga: 3, graj: bu, tempo: [3.6, 1, 4, .7] },
+  { nazwa: 'Karcące spojrzenie', dur: 5.6, waga: 3, graj: karc, tempo: [0, .75, 2.1, .75, 2.4, .4, 3.8, .4, 4.1, .65] },
+  { nazwa: 'Zgubiony kawałek', dur: 5.9, waga: 3, graj: kawalek, tempo: [0, .8] },
+  { nazwa: 'Szept', dur: 6, waga: 1, graj: szept, tempo: [0, .6, .8, .6, 1, .45, 3.3, .5, 3.6, .7, 4, .5, 5.2, .55, 5.5, .65] },
+  { nazwa: 'Lustro', dur: 6.2, waga: 1, graj: lustro, tempo: [0, .58, 3.7, .58, 4, .48, 5.2, .48, 5.6, .65] },
   { nazwa: 'Wpatrzone', dur: Infinity, waga: .4, graj: wpatrzone, cisza: 20, stoi: STOI, powrot: .65 },   // cisza: tyle sekund bezruchu gościa potrzeba, żeby mogła się zacząć
 ];
 
@@ -210,7 +212,7 @@ export function scenki() {
     koniec() { G.koniec(); },
     tick(dt, L) {
       if (i < 0) return null; const s = SCENKI[i], e0 = e;
-      if (off) { k -= dt / (s.powrot || .3); if (k <= 0) { i = -1; return null; } } else { e += dt; if (e >= s.dur) { i = -1; return null; } G.graj(i, e0, e); }
+      if (off) { k -= dt / (s.powrot || .3); if (k <= 0) { i = -1; return null; } } else { SZ = s.tempo ? K(e, s.tempo) : 1; e += dt * SZ; if (e >= s.dur) { i = -1; return null; } G.graj(i, e0, e); }
       const p = [POZA(), POZA(), POZA()], x = s.graj(e, L, p) || {}, q = s.powrot ? k * k : k * k * (3 - 2 * k);                                     // spłoszony powrót rusza od razu z pełną prędkością
       p.forEach((a, j) => { [L.hw, L.hh].forEach((h, c) => { const m = L.p[j][c], lim = Math.max(Math.abs(m), h - EXT[j][c] * a.s * (s.powrot ? .9 : 1)), n = c ? 'y' : 'x'; a[n] = cl(m + a[n], -lim, lim) - m; });     // nikt nie wyjeżdża poza kadr
         ['w', 'x', 'y', 'sq', 'zwis', 'drzy', 'cisza', 'hot', 'spot'].forEach(n => { a[n] *= q; }); a.s = 1 + (a.s - 1) * q; a.lum = 1 + (a.lum - 1) * q; if (off) { a.say = null; a.oczy = k > .55 ? Math.floor(a.oczy * 5 * (k - .5) * 2) / 5 : 0; }
