@@ -118,7 +118,7 @@ export function initMuzyka(host, A) {
   let lay = LAYOUTS[PHONE() ? 'port' : 'land'];
   const P = ps1(room, lay.w, lay.h, { clear: 0x020308, fog: [3.2, 9] }), scene = P.scene, cam = P.cam; cam.fov = lay.fov; cam.near = .05; cam.far = 50; cam.updateProjectionMatrix();
   const R = rng(5);
-  const tex = (w, h, fn, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = P.tex(c); if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; };
+  const tex = (w, h, fn, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d', { willReadFrequently: true }), w, h); const t = P.tex(c); if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; };
   // tekstury: dywan z plamami, okrągły dywan, tapeta w pasy z zaciekami, drewno, rolety, plama światła z okna
   const carpet = tex(64, 64, (x, w, h) => { for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const weave = ((i >> 1) + (y >> 1)) % 2 ? 6 : -4, v = 22 + weave + (R() - .5) * 16; x.fillStyle = `rgb(${v * .78 | 0},${v * .74 | 0},${v * 1.18 | 0})`; x.fillRect(i, y, 1, 1); }
     for (let k = 0; k < 7; k++) { x.fillStyle = `rgba(0,0,0,${.15 + R() * .25})`; x.beginPath(); x.ellipse(R() * w, R() * h, 3 + R() * 10, 2 + R() * 7, R() * 3, 0, 7); x.fill(); } }, [6, 6]);
@@ -348,7 +348,7 @@ export function initMuzyka(host, A) {
     const sp = rem.position.clone(), sq = rem.quaternion.clone(); rem.position.set(0, 0, 0); rem.quaternion.identity(); rem.updateMatrixWorld(true);   // obwiednia w układzie pilota
     const rbb = new THREE.Box3().setFromObject(ri); rbbC.copy(rbb.getCenter(new THREE.Vector3())); rem.position.copy(sp); rem.quaternion.copy(sq); rem.updateMatrixWorld(true);
     // przyciski jak gumowe nasadki z tekstury pilota (szaroniebieska guma oświetlona jak reszta modelu); świeci tylko ikona i cienki, przygaszony rant
-    const icon = (kind, col) => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 32, 32);
+    const icon = (kind, col) => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#000'; x.fillRect(0, 0, 32, 32);
       x.strokeStyle = col; x.globalAlpha = .3; x.lineWidth = 1; x.beginPath(); x.arc(16, 16, 13, 0, 7); x.stroke(); x.globalAlpha = 1;   // przygaszony rant
       x.setTransform(0, 1, -1, 0, 32, 0);   // UV denka walca są obrócone o 90° względem pilota stojącego czubkiem w górę: rysujemy w układzie ekranu
       x.fillStyle = '#fff';
@@ -361,7 +361,7 @@ export function initMuzyka(host, A) {
         x.beginPath(); x.moveTo(cx - 5, cy - 3); x.lineTo(cx, cy - 8); x.lineTo(cx, cy + 8); x.lineTo(cx - 5, cy + 3); x.closePath(); x.fill();
         x.lineWidth = 2; for (let i = 0; i < (kind === 'voldn' ? 1 : 3); i++) { x.beginPath(); x.arc(cx + 1, cy, 4 + i * 3.5, -.9, .9); x.stroke(); } }
       return P.tex(c); };
-    const cap = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#1e2029'; x.fillRect(0, 0, 32, 32);   // guma: jaśniejsza w środku
+    const cap = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#1e2029'; x.fillRect(0, 0, 32, 32);   // guma: jaśniejsza w środku
       const g = x.createRadialGradient(14.4, 12.8, 2, 16, 16, 17.6); g.addColorStop(0, '#4a4f5e'); g.addColorStop(.7, '#353946'); g.addColorStop(1, '#23252f');
       x.fillStyle = g; x.beginPath(); x.arc(16, 16, 14.5, 0, 7); x.fill(); return P.tex(c); })();
     const mkPad = (name, kind, col, px, pz) => { const side = P.mat({ color: 0x2a2d38 }), top = P.mat({ map: cap, emissive: 0xffffff, emissiveMap: icon(kind, col), emissiveIntensity: 1 })   // ikony świecą własnym kolorem, niezależnie od ciemnego oświetlenia pokoju
@@ -372,7 +372,7 @@ export function initMuzyka(host, A) {
     // na ekranie (pilot stoi czubkiem do góry, ekran ku kamerze): górny rząd poprzedni i następny, środkowy pauza i od początku, niżej (z odstępem) ciszej i głośniej
     mkPad('prev', 'prev', '#3ff0ff', .0112, .062); mkPad('next', 'next', '#3ff0ff', -.0112, .062); mkPad('pause', 'pause', '#38ff5c', .0112, .038); mkPad('again', 'again', '#ff5a6a', -.0112, .038);
     mkPad('voldn', 'voldn', '#d77bff', .0112, .008); mkPad('volup', 'volup', '#d77bff', -.0112, .008);
-    { const gc = document.createElement('canvas'); gc.width = gc.height = 16; const x = gc.getContext('2d'), g = x.createRadialGradient(8, 8, 1, 8, 8, 8); g.addColorStop(0, '#fff'); g.addColorStop(.4, '#666'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 16, 16); rGlow.map = P.tex(gc);
+    { const gc = document.createElement('canvas'); gc.width = gc.height = 16; const x = gc.getContext('2d', { willReadFrequently: true }), g = x.createRadialGradient(8, 8, 1, 8, 8, 8); g.addColorStop(0, '#fff'); g.addColorStop(.4, '#666'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 16, 16); rGlow.map = P.tex(gc);
       const pl = (w, h, mt, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mt); m.rotation.x = -Math.PI / 2; m.position.set(0, rbb.max.y + y, .0812); rLedG.add(m); return m; };
       pl(.0137, .0046, rLed, .0006); pl(.046, .03, rGlow, .001).renderOrder = 3; }
     // obwiednie kasety i pilota w ich własnym układzie (do wycinania zasłoniętej części wyświetlacza VFD)

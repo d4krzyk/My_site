@@ -26,6 +26,8 @@ body.fit #wrap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%)} b
 import * as THREE from 'three';
 import { anxParts, anxMotion, WAT, ANX_EM } from './maska.js';
 import { glos } from './glos.js';
+import { zapas, pilnuj } from './zapas.js';
+import { fiolka, uloz, krokFiolki, KRAZEK, KAPSULKA, napoj, krokNapoju, wnetrze } from './fizyka.js';
 import { muzykaKomory } from './muzyka.js';
 import { otoczenieKomory } from './otoczenie.js';
 import { GLTFLoader } from './three/examples/jsm/loaders/GLTFLoader.js';
@@ -49,7 +51,7 @@ const fovy = f => 2 * Math.atan(Math.tan(f * Math.PI / 360) * H / H0) * 180 / Ma
 const CX = () => (W / W0 - 1) * (PORT ? .435 : 1.084), CY = () => (H / H0 - 1) * (PORT ? .942 : .61);   // o tyle dalej od środka jest róg kadru (maska i imię w rogu)
 const fit = () => { if (!FIT) return; cv.style.width = W * PX + 'px'; cv.style.height = H * PX + 'px'; document.getElementById('wrap').style.setProperty('--u', Math.min(innerWidth / W0, innerHeight / H0) / 1.875);
   const q = devicePixelRatio || 1, w = document.getElementById('wrap').style; w.transform = 'none'; w.left = Math.floor((innerWidth - W * PX) / 2 * q) / q + 'px'; w.top = Math.floor((innerHeight - H * PX) / 2 * q) / q + 'px'; }; fit();
-const r = new THREE.WebGLRenderer({ canvas: cv, preserveDrawingBuffer: true, antialias: false }); r.setPixelRatio(1); r.setSize(W, H, false);
+const r = new THREE.WebGLRenderer({ canvas: cv, preserveDrawingBuffer: true, antialias: false }); pilnuj(cv); r.setPixelRatio(1); r.setSize(W, H, false);
 const rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, stencilBuffer: true });   // ze stencilem głębia ma 24 bity (bez niego 16: płaszczyzny odległe o milimetry przenikały się)
 const sc = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(fovy(PORT ? 74 : 52), W / H, .1, 60);
 const BAY = 'float bay(vec2 q){vec2 a=mod(floor(q),2.),c=mod(floor(q*.5),2.);return fract(a.x*.5+a.y*.75)+fract(c.x*.5+c.y*.75)*.25+.03125;}';
@@ -106,7 +108,8 @@ void main(){ vec2 uv=mix(vU, vUW.xy/vUW.z, uAff); vec4 tx=hasMap>.5?texture2D(ma
 const TL = new THREE.TextureLoader(), WAIT = [];
 const nearest = t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 const tx = n => { const t = TL.load('tex/' + n + '.png'); WAIT.push(new Promise(res => { const iv = setInterval(() => { if (t.image && t.image.complete && t.image.naturalWidth) { clearInterval(iv); res(); } }, 10); })); return nearest(t); };
-const ctex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); f(x, w, h); return nearest(new THREE.CanvasTexture(c)); };
+// każde płótno, które staje się teksturą, idzie przez zapas() (zapas.js): po uśpieniu karty na telefonie płótna są puste i przedmioty wracały czarne
+const ctex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); f(x, w, h); return nearest(zapas(new THREE.CanvasTexture(c))); };
 const mk = (map, o = {}) => new THREE.ShaderMaterial({
   uniforms: { ...U, map: { value: map }, hasMap: { value: map ? 1 : 0 }, tint: { value: new THREE.Color(o.tint ?? 0xffffff) }, emis: { value: new THREE.Color(o.emis ?? 0) },
     rep: { value: new THREE.Vector2(...(o.rep || [1, 1])) }, scroll: { value: new THREE.Vector2() }, aT: { value: o.aT ?? 0 }, alpha: { value: o.alpha ?? 1 }, pRecv: { value: o.pRecv ?? 1 }, blend: { value: o.blend ? 1 : 0 }, eT: { value: o.eT ?? .6 }, gr: { value: o.gr ?? 0 }, stu: { value: 0 }, ...(o.aff === undefined ? {} : { uAff: { value: o.aff } }) },
@@ -123,7 +126,7 @@ const plane = (w, h, sx, sy, m) => new THREE.Mesh(flat(new THREE.PlaneGeometry(w
 
 // ---------- maska Anxtan (jak na ekranie wyboru: psx.js maskTex('haunt',11) + makeMask) ----------
 function maskTex(seedM) {
-  const W = 128, H = 160, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const W = 128, H = 160, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
   let s = seedM; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   x.fillStyle = '#dfe4e2'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 1600; i++) { x.fillStyle = r() < .5 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.07)'; x.fillRect(Math.floor(r() * W), Math.floor(r() * H), 2, 1); }
@@ -134,7 +137,7 @@ function maskTex(seedM) {
   E.forEach(ex => { x.fillStyle = 'rgba(30,40,55,.55)'; x.fillRect(ex - 13, EY - 13, 26, 26); for (let k = 0; k < 4; k++) x.fillRect(ex - 9 + k * 6, EY + 10, 2, 14 + Math.floor(r() * 28)); });
   x.strokeStyle = '#3a4a52'; x.lineWidth = 2; x.beginPath(); x.moveTo(30, 44); x.lineTo(52, 50); x.moveTo(98, 44); x.lineTo(76, 50); x.stroke();
   E.forEach(ex => hole(() => x.ellipse(ex, EY, 9, 11, 0, 0, 7))); hole(() => x.ellipse(64, 120, 5, 7, 0, 0, 7));
-  return nearest(new THREE.CanvasTexture(c));
+  return nearest(zapas(new THREE.CanvasTexture(c)));
 }
 // model i ruch z maska.js (te same co na ekranie wyboru): cała twarz i trzy oderwane kawałki; na wodzie leżą rozrzucone, po kliknięciu wstają i składają się w lewitującą całość
 const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches, MP = [], MM = [];
@@ -429,7 +432,7 @@ function architecture() {
 const GL = new GLTFLoader(), TXC = new Map(), LIB = {}, PLACED = [], ITEMS = [];
 function psxTex(t) { if (!t || !t.image) return null; if (TXC.has(t)) return TXC.get(t);
   const im = t.image, s = Math.min(1, 128 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(4, Math.round(im.width * s)); c.height = Math.max(4, Math.round(im.height * s));
-  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const n = nearest(new THREE.CanvasTexture(c)); n.flipY = t.flipY; TXC.set(t, n); return n; }
+  c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, c.width, c.height); const n = nearest(zapas(new THREE.CanvasTexture(c))); n.flipY = t.flipY; TXC.set(t, n); return n; }
 function convert(o, opt = {}) {
   o.traverse(m => { if (!m.isMesh) return; const src = Array.isArray(m.material) ? m.material[0] : m.material;
     const map = psxTex(src.map), col = src.color ? src.color.clone() : new THREE.Color(1, 1, 1);
@@ -767,9 +770,9 @@ async function loadAll() {
       'book_things/book_case_small', 'book_things/file_binder_alt2', 'book_things/books_alt', 'book_things/books', 'book_things/books_alt2', 'extras/desk_phone_with_cable', 'extras/square_desklamp', 'extras/wall_clock', 'extras/water_cooler_bottle_attached',
       'extras/mug_alt', 'stationary/paper_stack', 'stationary/paper_stack_large', 'stationary/paper_single_sheet', 'carpet_floor/floor_3x3', 'computers/computer_tower', 'computers/computer_keyboard', 'computers/computer_mouse'].map(n => lib(n.split('/')[1], O + n + '.glb')),
     ...['monitor', 'sat_radio', 'skeleton', 'rat', 'drugs', 'med_13', 'med_10', 'med_18', 'med_20'].map(n => lib(n, P + n + '.glb')),
-    ...['Barrel_1', 'Box_wood', 'Metal_cabinet_2', 'Vent2'].map(n => lib('i_' + n, 'ind/' + n + '.glb')),
+    ...['Barrel_1', 'Box_wood', 'Metal_cabinet_2'].map(n => lib('i_' + n, 'ind/' + n + '.glb')),
   ]);
-  if (!Q.has('rawsk')) poseSit(LIB.skeleton); bake(LIB.i_Vent2);
+  if (!Q.has('rawsk')) poseSit(LIB.skeleton);
 }
 function bake(root) { root.updateMatrixWorld(true); root.traverse(m => { if (!m.isMesh) return; const g = m.geometry.clone(); g.applyMatrix4(m.matrixWorld); m.geometry = g; m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); }); root.updateMatrixWorld(true); }
 // szkielet z modelu stojącego: zgięcie w biodrach i kolanach, ręce opuszczone, głowa opada (deformacja wierzchołków, bez szkieletu animacji)
@@ -812,7 +815,7 @@ const item = (id, zone, obj) => { obj.userData.item = id; ITEMS.push({ id, zone,
 // Ekran 160×120 jak w planszy stylu: niebieskie przebarwienie, rozjechane kopie obrazu, wędrujący jasny pas, szum. Zmiana slajdu: krótkie rozdarcie wierszy i błysk.
 const SCR = { k: 0, cv: document.createElement('canvas'), buf: document.createElement('canvas'), last: -1, cur: 0, t0: 0, sl: [] };
 SCR.cv.width = SCR.buf.width = 160; SCR.cv.height = SCR.buf.height = 120;
-SCR.tex = nearest(new THREE.CanvasTexture(SCR.cv)); SCR.tex.wrapS = SCR.tex.wrapT = THREE.ClampToEdgeWrapping;
+SCR.tex = nearest(zapas(new THREE.CanvasTexture(SCR.cv))); SCR.tex.wrapS = SCR.tex.wrapT = THREE.ClampToEdgeWrapping;
 SCR.mat = mk(SCR.tex, { tint: 0x000000, emis: 0x000000, eT: 1 });
 function screenOn(h) {   // ekran w miejscu szkła modelu: szkło (płaszczyzna z = .207) jest wycięte, a ekran ma te same wierzchołki co otwór obudowy (3 × 3 pola), więc nie ma dwóch warstw, które mogłyby się przebijać
   const mdl = h.children[0].children[0];
@@ -824,7 +827,7 @@ const SEC = LANG === 'en'
   : { top: 'ŚCIŚLE TAJNE', file: 'AKTA', subj: 'OBIEKT', cam: 'KAM', obs: 'OBSERWACJA', rec: 'REC', no: 'BRAK DOPASOWANIA' };
 function slides() {
   let sd = 91; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;   // własne ziarno: nie rusza losowania sceny
-  const mkc = f => { const c = document.createElement('canvas'); c.width = 160; c.height = 120; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; f(x); return c; };
+  const mkc = f => { const c = document.createElement('canvas'); c.width = 160; c.height = 120; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; f(x); return zapas(c); };
   const R = (x, a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
   const T = (x, s, a, b, c, px = 16) => { x.font = px + 'px KDos'; x.textBaseline = 'top'; x.fillStyle = c; x.fillText(s, a, b); };
   const grain = (x, n, a) => { for (let i = 0; i < n; i++) R(x, (rnd() * 160) | 0, (rnd() * 120) | 0, 1, 1, `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${a})`); };
@@ -862,7 +865,7 @@ function scrFrame(t) {
   const f = Math.floor(t * 12); if (f === SCR.last) return; SCR.last = f;
   if (!SCR.sl.length) { if (!SCR.fl) SCR.fl = document.fonts.load('16px KDos').then(() => SCR.ok = 1, () => SCR.ok = 1); if (!SCR.ok) return; SCR.sl = slides(); SCR.t0 = t; }
   const HOLD = 4.2, sw = t - SCR.t0 > HOLD; if (sw) { SCR.cur = (SCR.cur + 1) % SCR.sl.length; SCR.t0 = t; }
-  const st = t - SCR.t0, b = SCR.buf.getContext('2d'), x = SCR.cv.getContext('2d');
+  const st = t - SCR.t0, b = SCR.buf.getContext('2d', { willReadFrequently: true }), x = SCR.cv.getContext('2d', { willReadFrequently: true });
   b.drawImage(SCR.sl[SCR.cur], 0, 0);
   if (st < .28) {   // zmiana slajdu: rozdarte wiersze, część jeszcze z poprzedniego
     const prev = SCR.sl[(SCR.cur + SCR.sl.length - 1) % SCR.sl.length];
@@ -878,8 +881,8 @@ function scrFrame(t) {
   SCR.tex.needsUpdate = true;
 }
 
-// ===== pojemnik z tabletkami: korpus półprzezroczysty (dither), zakrętka pełna, w środku tabletki odbijające się przy obracaniu =====
-const PB = { R: 1.5, Y0: -3.85, Y1: 1.95, r: .42 };   // wnętrze w układzie siatki med_13 (sześciokąt o apotemie 1,59)
+// ===== pojemnik z tabletkami: korpus półprzezroczysty (dither), zakrętka pełna, w środku tabletki jako sztywne bryły, zderzają się ze sobą i ze ściankami (fizyka.js) =====
+const PB = { R: 1.39, Y0: -3.65, Y1: 1.8 };   // wnętrze w układzie siatki med_13 (sześciokąt o apotemie 1,59, dno w -3,85): ścianki i dno mają grubość 0,2, żeby tabletki nie wystawały
 function pillBottle(h) {
   const H = put('med_13', { h }); sc.remove(H); let m0 = null; H.traverse(m => { if (m.isMesh) m0 = m; });
   const g = m0.geometry.index ? m0.geometry.toNonIndexed() : m0.geometry.clone(), P = g.attributes.position, A = { cap: [], body: [] };
@@ -891,26 +894,38 @@ function pillBottle(h) {
   // tabletki: białe krążki i dwukolorowe kapsułki, niskopoligonowe
   const wm = mk(null, { tint: 0xe8e2d0, emis: 0x141210 }), rm = mk(null, { tint: 0xb02a20, emis: 0x100404 }), ym = mk(null, { tint: 0xe8d8a0, emis: 0x141008 }), sd = [3]; const rr = () => (sd[0] = (sd[0] * 16807) % 2147483647) / 2147483647;
   const S = []; for (let i = 0; i < 15; i++) { let o;
-    if (i % 3) { o = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .22, 7), wm); }
-    else { o = new THREE.Group(); const a = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .42, 5), rm), b = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .42, 5), ym); a.position.y = .21; b.position.y = -.21; o.add(a, b); }
-    o.userData.pill = 1; o.rotation.set(rr() * 6, rr() * 6, rr() * 6); body.add(o); S.push([(rr() - .5) * 1.6, PB.Y0 + .5 + i * .45, (rr() - .5) * 1.6, 0, 0, 0]); }
-  body.userData.sim = S; for (let k = 0; k < 160; k++) pillStep(body, [0, -1, 0], 1 / 60); return H;
+    if (i % 3) { o = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .2, 8), wm); }
+    else { o = new THREE.Group(); const a = new THREE.Mesh(new THREE.CylinderGeometry(.13, .2, .45, 6), rm), b = new THREE.Mesh(new THREE.CylinderGeometry(.2, .13, .45, 6), ym); a.position.y = .225; b.position.y = -.225; o.add(a, b); }
+    o.userData.pill = 1; body.add(o); S.push(i % 3 ? KRAZEK : KAPSULKA); }
+  // ścianki sześciokąta: kąt z najdalszego wierzchołka korpusu
+  const bp = body.geometry.attributes.position; let kat = 0, naj = 0; for (let i = 0; i < bp.count; i++) { const x = bp.getX(i), z = bp.getZ(i), d = Math.hypot(x, z); if (d > naj) { naj = d; kat = Math.atan2(z, x); } }
+  body.userData.sim = 1; PILLS = fiolka([...Array.from({ length: 6 }, (_, i) => { const a = kat + (i + .5) * Math.PI / 3; return [Math.cos(a), 0, Math.sin(a), PB.R]; }), [0, -1, 0, -PB.Y0], [0, 1, 0, PB.Y1]], S, rr, PB.Y0);
+  uloz(PILLS, PILLU); pillPose(body); return H;
 }
 const _gq = new THREE.Quaternion(), _gv = new THREE.Vector3();
-function pillStep(body, gd, dt) {
-  const S = body.userData.sim, ps = body.children.filter(c => c.userData.pill), G = 260, r = PB.r, e = .35, n = 4, h = dt / n;
-  for (let it = 0; it < n; it++) {
-    for (const s of S) { s[3] += gd[0] * G * h; s[4] += gd[1] * G * h; s[5] += gd[2] * G * h; s[0] += s[3] * h; s[1] += s[4] * h; s[2] += s[5] * h;
-      const d = Math.hypot(s[0], s[2]), Rm = PB.R - r; if (d > Rm) { const nx = s[0] / d, nz = s[2] / d, vn = s[3] * nx + s[5] * nz; s[0] = nx * Rm; s[2] = nz * Rm; if (vn > 0) { s[3] -= (1 + e) * vn * nx; s[5] -= (1 + e) * vn * nz; } s[3] *= .985; s[4] *= .985; s[5] *= .985; }
-      if (s[1] < PB.Y0 + r + .1) { s[1] = PB.Y0 + r + .1; if (s[4] < 0) s[4] *= -e; s[3] *= .96; s[5] *= .96; }
-      if (s[1] > PB.Y1 - r - .05) { s[1] = PB.Y1 - r - .05; if (s[4] > 0) s[4] *= -e; s[3] *= .96; s[5] *= .96; } }
-    for (let a = 0; a < S.length; a++) for (let b = a + 1; b < S.length; b++) { const A = S[a], B = S[b], dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], d = Math.hypot(dx, dy, dz);
-      if (d < 2 * r && d > 1e-5) { const nx = dx / d, ny = dy / d, nz = dz / d, o = (2 * r - d) / 2; A[0] -= nx * o; A[1] -= ny * o; A[2] -= nz * o; B[0] += nx * o; B[1] += ny * o; B[2] += nz * o;
-        const vn = (B[3] - A[3]) * nx + (B[4] - A[4]) * ny + (B[5] - A[5]) * nz; if (vn < 0) { const j = -(1 + e) * vn / 2; A[3] -= j * nx; A[4] -= j * ny; A[5] -= j * nz; B[3] += j * nx; B[4] += j * ny; B[5] += j * nz; } } } }
-  ps.forEach((p, i) => { const s = S[i]; p.position.set(s[0], s[1], s[2]); p.rotation.x += s[5] * dt * .9; p.rotation.z -= s[3] * dt * .9; });
+let PILLS = null;
+const PILLU = [-.819,-3.449,-.066,-.627,-.311,.33,.633,-.374,-3.537,-.845,-.949,.004,-.314,-.003,.135,-3.434,-.537,-.584,.144,-.793,-.098,-.459,-3.334,-.35,-.337,-.535,.415,.654,-.672,-3.537,.815,.005,-.453,0,-.892,.447,-3.381,-1.004,.722,.055,.637,.264,1.161,-3.445,.367,.71,-.287,.07,.64,-.428,-3.209,.081,.851,-.338,.383,-.12,.764,-3.474,-.256,-.056,-.747,-.094,.656,-.775,-3.251,.581,.051,.287,.703,-.649,.186,-3.534,.285,.002,.972,.009,-.234,.748,-3.268,-.184,-.11,-.602,.074,-.787,.472,-3.257,.422,.157,.137,.67,-.712,.106,-3.035,.252,.075,.792,-.296,-.528,.093,-3.393,1.006,-.703,-.093,.662,.243];   // tabletki ułożone na dnie (fizyka.js: uloz)
+const pillPose = body => body.children.filter(c => c.userData.pill).forEach((o, i) => { const b = PILLS.B[i]; o.position.set(...b.p); o.quaternion.set(...b.q); });
+// ===== napój w butelce: szkło półprzezroczyste (dither), a w nim wewnętrzna bryła modelu przycięta w shaderze płaszczyzną powierzchni. Tylne ściany widać tylko ponad
+// przednią krawędzią, więc mają barwę lustra napoju i razem wyglądają jak jego wierzch. Płaszczyzna kołysze się z rozpędu (krokNapoju), objętość jest stała =====
+let DRINK = null, DRINKW = null, plynT = 0;   // napój w dłoni i ten sam napój w butelce na wodzie
+const NFS = FS.replace('uniform sampler2D map;', 'uniform sampler2D map; uniform vec4 pow_; uniform float fala; uniform float wys;').replace('void main(){', `void main(){
+ float hN=dot(vW,pow_.xyz)-pow_.w+fala*wys*.035*(sin(dot(vW,vec3(38.,0.,21.))/wys*.36+tm*11.)+sin(dot(vW,vec3(-17.,0.,33.))/wys*.36-tm*8.)); if(hN>0.) discard;`)
+  .replace('gl_FragColor=vec4(o', `if(!gl_FrontFacing) o=al*(lite(vW,pow_.xyz)*1.5+.16); else { float g=-hN/wys; o*=mix(1.35,.6,floor(clamp(g*1.6,0.,1.)*5.)/5.); if(g<.022) o=al*1.5*(lite(vW,pow_.xyz)*.8+.3); }
+ gl_FragColor=vec4(o`);
+function naPlyn(root) {
+  const M = []; root.traverse(m => { if (m.isMesh) M.push(m); }); const n = m => m.geometry.attributes.position.count, wys = m => { m.geometry.computeBoundingBox(); return m.geometry.boundingBox.getSize(V(0, 0, 0)); };
+  M.sort((a, b) => n(b) - n(a)); const [w, z] = [M[0], M[1]].sort((a, b) => wys(a).length() - wys(b).length());   // dwie duże bryły: mniejsza to wnętrze, większa to szkło
+  const et = M.slice(2).sort((a, b) => wys(b).length() - wys(a).length()); et.slice(1).forEach(m => { m.visible = false; });   // etykieta zostaje; jej kopia z wnętrza i dwa krążki w szyjce znikają
+  z.material = z.material.clone(); z.material.uniforms.alpha.value = .5; z.userData.a = .5;
+  const m = w.material = mk(null, { tint: 0x4a0a18, emis: 0x050001, side: THREE.DoubleSide }); m.fragmentShader = NFS; Object.assign(m.uniforms, { pow_: { value: new THREE.Vector4(0, 1, 0, 0) }, fala: { value: 0 }, wys: { value: .36 } }); w.userData.plyn = 1;
+  const g = w.geometry.index ? w.geometry.toNonIndexed() : w.geometry; let sd = 11; DRINK = napoj(wnetrze(g.attributes.position.array, 420, () => (sd = (sd * 16807) % 2147483647) / 2147483647), .56); DRINKW = napoj(DRINK.P, .56);
 }
+function plynLive(root, dt, N = DRINK) { root.traverse(m => { if (!m.userData.plyn) return; m.updateWorldMatrix(true, false); m.matrixWorld.decompose(_gv, _gq, _gs); krokNapoju(N, [_gq.x, _gq.y, _gq.z, _gq.w], m.matrixWorld.elements, dt);
+  const u = m.material.uniforms; u.pow_.value.set(...N.n, N.d); u.fala.value = STILL ? 0 : N.E; u.wys.value = _gs.y * 3.3; }); }
+const _gs = new THREE.Vector3();
 function pillsLive(root, dt) {   // grawitacja w układzie korpusu: obracanie przedmiotu przesypuje tabletki
-  root.traverse(m => { if (!m.userData.sim) return; m.updateMatrixWorld(true); m.matrixWorld.decompose(_gv, _gq, V(1, 1, 1)); const g = V(0, -1, 0).applyQuaternion(_gq.invert()); pillStep(m, [g.x, g.y, g.z], dt); });
+  root.traverse(m => { if (!m.userData.sim) return; m.updateMatrixWorld(true); m.matrixWorld.decompose(_gv, _gq, V(1, 1, 1)); const g = V(0, -1, 0).applyQuaternion(_gq.invert()); _gq.invert(); krokFiolki(PILLS, [g.x, g.y, g.z], [_gq.x, _gq.y, _gq.z, _gq.w], dt); pillPose(m); });
 }
 
 // ===== okresowy strumień z jednej rury: łuk wody, rozbryzg i kręgi na powierzchni =====
@@ -945,10 +960,10 @@ function gushFrame(t) {   // cykl 15 s: rusza, leje ok. 5 s, słabnie i staje
 // ===== wstążka z imieniem obok maski w rogu: styl napisów person z psx.js (8 wielokątów, fala trójkątna, skokowy ruch, echo) =====
 const RIB = { sc: new THREE.Scene(), L: [], tex: null };
 { const PW = 6.4, PH = PW * 28 / 128 * 1.1, tri = a => 2 / Math.PI * Math.asin(Math.sin(a)), LD = V(-.4, .5, 1).normalize(), tint = V(200 / 255, 240 / 255, 1);
-  const paint = () => { const c = document.createElement('canvas'); c.width = 192; c.height = 42; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
+  const paint = () => { const c = document.createElement('canvas'); c.width = 192; c.height = 42; const x = c.getContext('2d', { willReadFrequently: true }); x.textAlign = 'center'; x.textBaseline = 'middle';
     let fs = 34; x.font = fs + 'px "Special Elite K"'; const mw = x.measureText('Anxtan').width; if (mw > 178) { fs = Math.floor(fs * 178 / mw); x.font = fs + 'px "Special Elite K"'; }
     x.lineJoin = 'round'; x.fillStyle = '#fff'; x.fillText('Anxtan', 96, 22); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.strokeText('Anxtan', 96, 22);
-    const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; RIB.tex = t; RIB.L.forEach(l => l.mat.uniforms.map.value = t); };
+    const t = zapas(new THREE.CanvasTexture(c)); t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; RIB.tex = t; RIB.L.forEach(l => l.mat.uniforms.map.value = t); };
   document.fonts.load('34px "Special Elite K"').then(paint, paint);
   [[450, .06], [360, .1], [270, .16], [180, .25], [90, .42], [0, 1]].forEach(([dt, a]) => {
     const geo = new THREE.PlaneGeometry(1, 1, 7, 1); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3)); const base = geo.attributes.position.array.slice();
@@ -1047,22 +1062,41 @@ function dress() {
     const bulb = new THREE.Mesh(new THREE.CylinderGeometry(.045, .05, .16, 6), mk(null, { tint: 0x203034, emis: 0 })); bulb.rotation.z = Math.PI / 2; add(bulb, 0, -.02, .06, L0);
     for (let k = -2; k <= 2; k++) box(.006, .14, .006, wm, k * .045, -.02, .13, L0); [-.08, .04].forEach(y => box(.2, .006, .006, wm, 0, y, .13, L0)); box(.2, .006, .14, wm, 0, -.09, .06, L0);
     CAGE = bulb; }
-  // metalowy regał pod ścianą: jedna półka wyłamana, kartony z archiwum, leki
+  // metalowy regał pod ścianą (niższy niż skrzynia wentylatora, ok. 30 cm odstępu): jedna półka wyłamana, kartony z archiwum, leki
   { const SZ = -11.75, G = add(new THREE.Group(), -4.75, 0, SZ); G.rotation.y = Math.PI / 2; const sm_ = mk(TEX.shelf, { rep: [1, 1], tint: 0x9a9890 });
-    [[-.5, -.2], [.5, -.2], [-.5, .2], [.5, .2]].forEach(([x, z]) => box(.04, 1.62, .04, sm_, x, .81, z, G));
-    [.08, .5, 1.42].forEach(y => box(1.04, .03, .42, sm_, 0, y, 0, G));
+    [[-.5, -.2], [.5, -.2], [-.5, .2], [.5, .2]].forEach(([x, z]) => box(.04, 1.27, .04, sm_, x, .635, z, G));
+    [.08, .5, 1.22].forEach(y => box(1.04, .03, .42, sm_, 0, y, 0, G));
     const br = box(1.0, .03, .42, sm_, .02, .86, 0, G); br.rotation.z = -.22;      // wyłamana półka zjechała z prawego wspornika
     const arch = labelTex(32, 16, (x, w, h) => { x.fillStyle = '#c2b08a'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a2018'; x.font = '6px monospace'; x.fillText(LANG === 'en' ? 'ARCHIVE' : 'ARCHIWUM', 1, 7); x.fillText("'87", 1, 14); });
-    [[-.25, .095, 0, .05], [.24, .095, 0, -.1], [-.22, 1.435, 0, .08]].forEach(([x, y, z, r], k) => { const b = put('sew', { node: 'Box_T', l: .36, tint: 0xb8a888 }); b.position.set(x, y, z); b.rotation.y = r; G.add(b);
+    [[-.25, .095, 0, .05], [.24, .095, 0, -.1], [-.22, 1.235, 0, .08]].forEach(([x, y, z, r], k) => { const b = put('sew', { node: 'Box_T', l: .36, tint: 0xb8a888 }); b.position.set(x, y, z); b.rotation.y = r; G.add(b);
       add(plane(.16, .08, 1, 1, mk(arch)), x, y + .14, .19, G); });
     { const b = pillBottle(.15); b.position.set(-.26, .515, .04); b.rotation.y = .5; G.add(b); item('drugs', 'tech', b);
       const M = new THREE.Group(); M.position.set(-.04, .515, .02); G.add(M);   // reszta leków tylko jako tło
       [['med_18', .0, -.08, -.3, { h: .14 }], ['med_10', .12, -.02, .9, { h: .11, tint: 0xd0c0a8 }]].forEach(([k, x, z, r, o]) => { const m = put(k, o); m.position.set(x, 0, z); m.rotation.y = r; M.add(m); });
       [[-.05, .002, .12, .3], [.06, .002, .14, 1.1]].forEach(([x, y, z, r]) => { const q = put('med_20', { l: .12 }); q.position.set(x, y, z); q.rotation.y = r; M.add(q); }); }
    }
-  { const vb = new THREE.Box3().setFromObject(LIB.i_Vent2).getSize(V(0, 0, 0)), thin = vb.x < vb.y && vb.x < vb.z ? 'x' : vb.y < vb.z ? 'y' : 'z';
-    const v = put('i_Vent2', { l: .62, tint: 0xa0a098, pre: thin === 'y' ? [Math.PI / 2, 0, 0] : thin === 'x' ? [0, Math.PI / 2, 0] : [0, 0, 0] }); v.position.set(-4.95, 1.6, -11.75); v.rotation.set(0, Math.PI / 2, 0);
-    v.traverse(m => { if (m.isMesh && /blades/i.test(m.name)) FAN = m; }); if (FAN) { const g = FAN.geometry; g.computeBoundingBox(); const c = g.boundingBox.getCenter(V(0, 0, 0)); g.translate(-c.x, -c.y, -c.z); FAN.position.add(c); FAN.userData.ax = thin === 'x' ? V(1, 0, 0) : thin === 'y' ? V(0, 1, 0) : V(0, 0, 1); } }
+  { // wentylator wyciągowy: siedzi w blaszanej skrzyni nad regałem, a z niej kanał idzie po ścianie i wychodzi przez tylną ścianę (uwaga autora: na litej ścianie nie miał dokąd ciągnąć powietrza)
+    const WY = 1.88, WZ = -12.08, KS = .64, KG = .28, zk = WZ - KS / 2, dl = zk - ZB, bl = mk(TEX.metal, { rep: [1, 1], tint: 0xc4c6be, gr: .4 }), kr = mk(TEX.metal, { tint: 0x8c8e86 });
+    [-1, 1].forEach(q => { box(KG, KS, .05, bl, X0 + KG / 2, WY, WZ + q * (KS / 2 - .025)); box(KG, .05, KS - .1, bl, X0 + KG / 2, WY + q * (KS / 2 - .025), WZ);
+      box(.03, KS + .04, .08, kr, X0 + KG, WY, WZ + q * (KS / 2 - .02)); box(.03, .08, KS - .12, kr, X0 + KG, WY + q * (KS / 2 - .02), WZ); });
+    // głąb szybu za łopatami: blaszany tunel uciekający w ciemność i w stronę kanału, na końcu słaba poświata z powierzchni. Bez mgły i świateł (własny shader): mgła rozjaśniała czerń do koloru ściany i za wiatrakiem było pusto
+    { const T = mk(ctex(48, 48, x => { x.fillStyle = '#000'; x.fillRect(0, 0, 48, 48);
+        for (let i = 0; i < 7; i++) { const k = Math.pow(.8, i), w = Math.round(46 * k), X = Math.round(24 + 7 * (1 - k) - w / 2), Y = Math.round(24 - 3 * (1 - k) - w / 2), g = 6 + i * i * 3.2, c = (q, d = 0) => { x.fillStyle = `rgb(${q * .62 | 0},${q * .95 + d | 0},${q + d | 0})`; };
+          c(g * .35); x.fillRect(X, Y, w, w); c(g * 1.5); x.fillRect(X, Y + w - 1, w, 1); x.fillRect(X, Y, 1, w); c(g * .8); x.fillRect(X, Y, w, 1); x.fillRect(X + w - 1, Y, 1, w); }
+         }));
+      T.fragmentShader = 'uniform sampler2D map; varying vec2 vU; void main(){ gl_FragColor = vec4(texture2D(map, vU).rgb, 1.); }';
+      const p = plane(KS - .1, KS - .1, 2, 2, T); p.rotation.y = Math.PI / 2; add(p, X0 + .06, WY, WZ); }
+    box(.22, .36, dl + .1, bl, X0 + .11, WY, ZB + dl / 2);                                                                   // kanał: od skrzyni w głąb tylnej ściany
+    [zk - .03, ZB + dl / 2].forEach(z => box(.27, .43, .04, kr, X0 + .135, WY, z)); box(.33, .52, .04, kr, X0 + .165, WY, ZB + .02);   // kołnierze i ramka przy ścianie
+    // wirnik z kodu: pięć skręconych łopat z szerokimi prześwitami (gotowy model miał łopaty tak gęste, że zasłaniały szyb), pierścień i pręty osłony
+    const R = (KS - .12) / 2, cx = X0 + .17, st = mk(TEX.metal, { tint: 0x6a6c66, side: THREE.DoubleSide });
+    { const g = new THREE.CylinderGeometry(R, R, .1, 14, 1, true); g.rotateZ(Math.PI / 2); add(new THREE.Mesh(g, bl.clone()), cx, WY, WZ).material.side = THREE.DoubleSide; }
+    FAN = add(new THREE.Group(), cx, WY, WZ); FAN.userData.ax = V(1, 0, 0);
+    { const h = new THREE.CylinderGeometry(.055, .065, .08, 8); h.rotateZ(Math.PI / 2); FAN.add(new THREE.Mesh(h, st));
+      for (let k = 0; k < 5; k++) { const g = new THREE.PlaneGeometry(.12, R - .06, 1, 2), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i) + (R + .05) / 2, q = P.getX(i) * (.6 + y / R * .55); P.setXYZ(i, q * .45, y, q); }   // łopata: szersza na końcu, ustawiona skosem
+        g.computeVertexNormals(); const m = new THREE.Mesh(g, st); m.rotation.x = k / 5 * Math.PI * 2; FAN.add(m); } }
+    { const sh = new THREE.Shape(), hf = KS / 2 - .03, ho = new THREE.Path(); sh.moveTo(-hf, -hf); sh.lineTo(hf, -hf); sh.lineTo(hf, hf); sh.lineTo(-hf, hf); for (let i = 0; i <= 14; i++) { const q = -i / 14 * Math.PI * 2; ho[i ? 'lineTo' : 'moveTo'](Math.cos(q) * R, Math.sin(q) * R); } sh.holes.push(ho);
+      const g = new THREE.ShapeGeometry(sh); g.rotateY(Math.PI / 2); add(new THREE.Mesh(flat(g), bl), X0 + KG - .03, WY, WZ); } }          // przednia blacha z okrągłym otworem
   // zacieki rdzy spod rur i obejm
   [[-7.2, .55, 0], [-9.9, .45, 1], [-11.1, .5, 0], [-2.45, .4, 1]].forEach(([z, w, k]) => { const p = plane(w, 1.3, 1, 1, mk(TEX.streak[k], { aT: .08, blend: 1, alpha: .85, side: THREE.DoubleSide })); p.rotation.y = Math.PI / 2; add(p, X0 + .012, 1.55, z); });
   // szkielet: siedzi na posadzce, plecami oparty wprost o prawą ścianę działu (z = ZB); wokół zaschnięta krew (dekale z wygenerowanych tekstur, 1 teksel = 1 cm)
@@ -1134,7 +1168,7 @@ function dress() {
     item('reel', 'screen', G); }
 
   // ===== środek: butelka i teczka unoszą się na wodzie =====
-  { const b = put('drugs', { h: .36, tint: 0xe8d8c0, emis: 0x161008 }); const F = add(new THREE.Group(), -.2, WL, -1.5); const ib = b; sc.remove(ib); ib.position.set(0, -.13, 0); ib.rotation.set(.18, .4, .26); F.add(ib);   // pływa pionowo, korkiem do góry, dolna połowa pod wodą
+  { const b = put('drugs', { h: .36, tint: 0xe8d8c0, emis: 0x161008 }); naPlyn(b); const F = add(new THREE.Group(), -.2, WL, -1.5); const ib = b; sc.remove(ib); ib.position.set(0, -.13, 0); ib.rotation.set(.18, .4, .26); F.add(ib);   // pływa pionowo, korkiem do góry, dolna połowa pod wodą
     FLOAT.push({ o: F, x: -.2, z: -1.5, r: .3, ph: 1.3, sp: .35 }); item('bottle', 'mid', F); }
   // (teczka na wodzie usunięta)
 
@@ -1212,11 +1246,11 @@ function build() {
   mask = makeMask(); MM.forEach(m => { m.uniforms.eT.value = 1; }); sc.add(mask); maskEyes();
 }
 
-const filmC = document.createElement("canvas"); filmC.width = 64; filmC.height = 48; const filmT = nearest(new THREE.CanvasTexture(filmC)); filmT.wrapS = filmT.wrapT = THREE.ClampToEdgeWrapping; U.FILM.value = filmT;
+const filmC = document.createElement("canvas"); filmC.width = 64; filmC.height = 48; const filmT = nearest(zapas(new THREE.CanvasTexture(filmC))); filmT.wrapS = filmT.wrapT = THREE.ClampToEdgeWrapping; U.FILM.value = filmT;
 // ================= film „wczesnej dyfuzji” =================
 const FW = 64, FH = 48, CON = [];
 function concepts() {
-  const mkC = f => { const c = document.createElement('canvas'); c.width = FW; c.height = FH; const x = c.getContext('2d'); f(x); const c2 = document.createElement('canvas'); c2.width = FW; c2.height = FH; const y = c2.getContext('2d'); y.filter = 'blur(1.3px)'; y.drawImage(c, 0, 0); return y.getImageData(0, 0, FW, FH).data; };
+  const mkC = f => { const c = document.createElement('canvas'); c.width = FW; c.height = FH; const x = c.getContext('2d', { willReadFrequently: true }); f(x); const c2 = document.createElement('canvas'); c2.width = FW; c2.height = FH; const y = c2.getContext('2d', { willReadFrequently: true }); y.filter = 'blur(1.3px)'; y.drawImage(c, 0, 0); return y.getImageData(0, 0, FW, FH).data; };
   seed = 909;
   CON.push(mkC(x => { // biuro w perspektywie: rzędy biurek i monitorów, świetlówki
     const g = x.createLinearGradient(0, 0, 0, FH); g.addColorStop(0, '#d8d4c0'); g.addColorStop(.45, '#8e8a78'); g.addColorStop(1, '#5a4a3a'); x.fillStyle = g; x.fillRect(0, 0, FW, FH);
@@ -1256,7 +1290,7 @@ const BY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const SEQ = [0, 1, 5, 2, 3, 4, 1, 0, 2, 5, 3, 1];
 const FAVG = new THREE.Vector3();
 function filmFrame(t) {           // t: sekundy filmu
-  const x = filmC.getContext('2d'), im = x.createImageData(FW, FH), d = im.data, D = 2.1, ph = t / D, i0 = Math.floor(ph), fr = ph - i0;
+  const x = filmC.getContext('2d', { willReadFrequently: true }), im = x.createImageData(FW, FH), d = im.data, D = 2.1, ph = t / D, i0 = Math.floor(ph), fr = ph - i0;
   const A = CON[SEQ[i0 % SEQ.length]], Bc = CON[SEQ[(i0 + 1) % SEQ.length]], Cc = CON[SEQ[(i0 + 4) % SEQ.length]];
   const jx = (fh(Math.floor(t * 12), 1, 2) - .5) * 1.6, jy = (fh(Math.floor(t * 12), 3, 4) - .5) * 1.2, fl = .82 + .18 * fh(Math.floor(t * 12), 5, 6), zoom = 1 - .12 * fr;
   const samp = (C, u, v, o) => { u = cl(u, 0, FW - 1.001); v = cl(v, 0, FH - 1.001); const X = u | 0, Y = v | 0, a = u - X, b = v - Y, i = (Y * FW + X) * 4 + o;
@@ -1518,6 +1552,7 @@ window.view = function (t) {
   FLOAT.forEach(f => { const x = f.x + Math.sin(t * .09 * f.sp * 3 + f.ph) * f.r * .35, z = f.z + Math.sin(t * .06 + f.ph) * .22; f.o.position.set(x, WL + wave(x, z, t) + Math.sin(t * 1.1 + f.ph) * .012, z);
     const gx = (wave(x + .05, z, t) - wave(x - .05, z, t)) * 10, gz = (wave(x, z + .05, t) - wave(x, z - .05, t)) * 10;
     f.o.rotation.set(gz * 1.4, f.ph + t * .045 * (f.ph > 2 ? -1 : 1) + Math.sin(t * .3 + f.ph) * .2, -gx * 1.4); });
+  if (FLOAT[0]) { plynLive(FLOAT[0].o, cl(t - plynT, 0, .05), DRINKW); plynT = t; }   // napój w dryfującej butelce kołysze się razem z nią
   // chmara szczurów: raz przy przebudzeniu, potem co ok. 50 s; biegną półkami i wpław w stronę widza i znikają pod podestem
   const sw = [SWARM0, ...(isFinite(ACT) ? [ACT + 21, ACT + 68, ACT + 117, ACT + 164] : [])].filter(s => t >= s && t < s + 11).pop();
   const sSide = sw === undefined ? 1 : (fh(Math.floor(sw * 10), 9, 3) < .5 ? -1 : 1);   // każda chmara biegnie jedną, losową półką
@@ -1542,7 +1577,8 @@ window.view = function (t) {
     if (S.insp) obStep(t); IPIV.rotation.set(OB.x + (STILL ? 0 : Math.sin(t * .5) * .05), OB.y, 0); IPIV.scale.setScalar(OB.z);
     IOBJ.traverse(m => { if (m.isMesh) m.material.uniforms.alpha.value = kis * (m.userData.a ?? 1); });
     if (S.insp && S.insp.id === 'projector') IOBJ.traverse(m => { if (m.userData.reel) m.rotation.z = REELS[m.userData.reel - 1].rotation.z; });
-    if (S.insp && S.insp.id === 'drugs') { IPIV.rotation.z = Math.sin((t - S.it) * .9) * .55; IPIV.updateMatrixWorld(true); pillsLive(IOBJ, cl(t - (S.pt ?? t), 0, .05)); } S.pt = t;
+    if (S.insp && S.insp.id === 'bottle') { IPIV.rotation.z = STILL ? 0 : Math.sin((t - S.it) * .8) * .16; IPIV.updateMatrixWorld(true); plynLive(IOBJ, cl(t - (S.pt ?? t), 0, .05)); }
+    if (S.insp && S.insp.id === 'drugs') { IPIV.rotation.z = STILL ? 0 : Math.sin((t - S.it) * .9) * .55; IPIV.updateMatrixWorld(true); pillsLive(IOBJ, cl(t - (S.pt ?? t), 0, .05)); } S.pt = t;
     r.clearDepth(); U.uSnap.value.set(SNW, SNH); r.render(isc, icam);
     if (inC) { r.clearDepth(); r.render(mask, mcam); r.render(RIB.sc, mcam); }      // maska-przewodnik zostaje nad przyciemnieniem
     r.autoClear = true;

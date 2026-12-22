@@ -211,7 +211,8 @@ test('persony: maski patrzą na kursor, a w bezruchu jedna robi emotkę', async 
   await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
   const st = () => page.evaluate(() => window.__krzykTest.maski.stan());
   if (!phone) {   // głowa odwraca się za kursorem (obrót wokół osi pionowej: w prawo dodatni, w lewo ujemny)
-    const { width, height } = page.viewportSize();
+    // kursor stoi, więc po 4 s ruszyłaby emotka i na wolnej maszynie zabrałaby głowę w trakcie sprawdzania: przy każdym odczycie jest odkładana
+    const { width, height } = page.viewportSize(), st = () => page.evaluate(() => { const m = window.__krzykTest.maski, s = m.stan(); m.cisza(); return s; });
     await page.mouse.move(width - 5, height / 2, { steps: 4 }); await expect.poll(async () => (await st()).rot.every(r => r[1] > .1), { timeout: 8000 }).toBe(true);
     await page.mouse.move(5, height / 2, { steps: 4 }); await expect.poll(async () => (await st()).rot.every(r => r[1] < -.1), { timeout: 8000 }).toBe(true);
   }
@@ -387,6 +388,41 @@ test('anxtan: kursor strony na ulicy i w komorze', async ({ page, isMobile }) =>
   await page.waitForTimeout(1500);
   await expect.poll(async () => { await page.mouse.move(680 + Math.random() * 4, 850); return kur(kom(), 682, 850); }).toEqual({ id: 'c', oko: true, wlasny: true, html: '' });   // „wróć”
   await obok();
+});
+
+// tabletki w fiolce i napój w butelce (fizyka.js): nic nie wychodzi za ścianki, bryły się nie przenikają, a po ruchu wszystko się uspokaja
+test('anxtan: fizyka tabletek i napoju', async ({ page }) => {
+  await page.goto(`${BASE}/krzyk/CREDITS.txt`);
+  const w = await page.evaluate(async base => {
+    const m = await import(`${base}/krzyk/anxtan/fizyka.js`); let s = 3; const los = () => (s = s * 16807 % 2147483647) / 2147483647;
+    const sciany = [...Array.from({ length: 6 }, (_, i) => [Math.cos(i * Math.PI / 3), 0, Math.sin(i * Math.PI / 3), 1.5]), [0, -1, 0, 3.85], [0, 1, 0, 1.95]];
+    const F = m.fiolka(sciany, Array.from({ length: 15 }, (_, i) => i % 3 ? m.KRAZEK : m.KAPSULKA), los, -3.85); let sciana = 0, a = 0;
+    const krok = () => m.krokFiolki(F, [-Math.sin(a), -Math.cos(a), 0], [0, 0, Math.sin(a / 2), Math.cos(a / 2)], .04);
+    for (let k = 0; k < 60; k++) krok(); for (let k = 0; k < 120; k++) { a += (k < 60 ? 2.3 : -1.5) * .04; krok(); sciana = Math.max(sciana, m.przenikanie(F).sciana); } for (let k = 0; k < 120; k++) krok();
+    const P = Array.from({ length: 420 }, () => [los() - .5, los() * 2, los() - .5]), L = m.napoj(P, .5); let b = 0, przechyl = 0, obj = 0;
+    for (let k = 0; k < 160; k++) { if (k < 10) b += .12; const c = Math.cos(b), z = Math.sin(b), M = [c, z, 0, 0, -z, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; m.krokNapoju(L, [0, 0, Math.sin(b / 2), Math.cos(b / 2)], M, .04); przechyl = Math.max(przechyl, Math.abs(L.n[0]));
+      obj = Math.max(obj, Math.abs(P.filter(p => (p[0] * c - p[1] * z) * L.n[0] + (p[0] * z + p[1] * c) * L.n[1] + p[2] * L.n[2] < L.d).length / 420 - .5)); }
+    return { sciana, koniec: m.przenikanie(F), przechyl, obj, spokoj: Math.hypot(L.n[0], L.n[2]) };
+  }, BASE);
+  expect(w.sciana).toBeLessThan(.05); expect(w.koniec.sasiad).toBeLessThan(.09); expect(w.koniec.ruch).toBeLessThan(6);
+  expect(w.przechyl).toBeGreaterThan(.1); expect(w.obj).toBeLessThan(.03); expect(w.spokoj).toBeLessThan(.02);
+});
+
+// uśpienie karty na telefonie: grafika przepada, płótna tekstur są puste; po powrocie mają odzyskać piksele (zapas.js)
+test('anxtan: komora po uśpieniu karty odzyskuje tekstury', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => { window.__pl = []; const o = document.createElement.bind(document); document.createElement = (t, ...a) => { const e = o(t, ...a); if (t === 'canvas') window.__pl.push(e); return e; }; });
+  await page.goto(`${BASE}/krzyk/anxtan/komora.html?live&fit&lang=pl`);
+  await expect.poll(() => page.title(), { timeout: 90_000 }).toBe('ok');
+  await page.waitForTimeout(1500);
+  const pelne = () => page.evaluate(() => window.__pl.filter(c => { if (c.isConnected || !c.width || c.width > 256) return false; const x = c.getContext('2d'); return x && x.getImageData(0, 0, c.width, c.height).data.some(v => v); }).length);
+  const przed = await pelne(); expect(przed).toBeGreaterThan(50);
+  await page.evaluate(() => { const g = document.getElementById('c').getContext('webgl2') || document.getElementById('c').getContext('webgl'); window.__utrata = g.getExtension('WEBGL_lose_context'); window.__utrata.loseContext();
+    window.__pl.forEach(c => { const x = !c.isConnected && c.getContext('2d'); if (x) x.clearRect(0, 0, c.width, c.height); }); });
+  expect(await pelne()).toBeLessThan(5);
+  await page.waitForTimeout(300); await page.evaluate(() => window.__utrata.restoreContext());
+  await expect.poll(pelne, { timeout: 20_000 }).toBeGreaterThan(przed * .7)   /* reszta to płótna pomocnicze, nie tekstury */;
 });
 
 test('anxtan: komora na dotyk (pełny kadr, przesuwanie, strefa, przedmiot, wróć)', async ({ page }) => {
@@ -587,7 +623,7 @@ test('maszynologia: dyskretne dźwięki i przejście projektu tylko przy włącz
   await page.goto('/My_site/maszynologia/'); await expect(link).toBeAttached({ timeout: 15_000 }); await page.waitForTimeout(2500); expect(pliki).toEqual([]);
   await page.evaluate(() => localStorage.setItem('krzyk-sound', 'on')); await page.reload(); await expect.poll(graly, { timeout: 15_000 }).toEqual(['start']);
   await page.waitForTimeout(2500); await page.mouse.wheel(0, 500); await page.waitForTimeout(900); expect(await graly()).toEqual(['start']);   // przewijanie i czytanie są ciche
-  await link.scrollIntoViewIfNeeded(); await page.waitForTimeout(800); if (!isMobile) { await link.hover(); await expect.poll(graly).toEqual(['start', 'najedz']); }
+  await expect(() => link.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: 15_000 }); /* plik NFO układa się jeszcze od nowa i podmienia linki */ await page.waitForTimeout(800); if (!isMobile) { await link.hover(); await expect.poll(graly).toEqual(['start', 'najedz']); }
   await link.click(); await expect(page.locator('.pj-ov')).toBeVisible(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['zawal', 'p-VE']));
   expect(errs).toEqual([]);
 });

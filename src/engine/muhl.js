@@ -1,6 +1,7 @@
 // podświetlenie klikanych przedmiotów w pokoju muzyki (kaseta, pilot) w stylu PS1: biały obrys 1–2 px, wokół niego rzadka poświata z ditherem Bayera
 // i delikatna plama światła na dywanie. Obrys to „pogrubiona” kopia siatki rysowana od tyłu (rozdęta od środka obwiedni o stałą odległość),
 // z tym samym przyciąganiem wierzchołków do pikseli co reszta sceny; rysuje się w tej samej scenie (bez nowego kontekstu WebGL).
+import { zapas } from '../../public/krzyk/anxtan/zapas.js';
 import * as THREE from 'three';
 
 const VS = `
@@ -19,9 +20,9 @@ void main(){ if (b4(gl_FragCoord.xy) > uA) discard; gl_FragColor = vec4(uCol, 1.
 
 // skaczący znacznik ▼ nad przedmiotem (pikselowa tekstura)
 const CARET = ['#######', '.#####.', '..###..', '...#...'];
-const caretTex = () => { const c = document.createElement('canvas'); c.width = 7; c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#cfeeff';
+const caretTex = () => { const c = document.createElement('canvas'); c.width = 7; c.height = 4; const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#cfeeff';
   CARET.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '#') x.fillRect(i, j, 1, 1); }));
-  const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
+  const t = zapas(new THREE.CanvasTexture(c)); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
 
 export function makeHL({ scene, lay, disc, still = false }) {
   const cTex = caretTex();

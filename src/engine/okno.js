@@ -113,7 +113,7 @@ const FENCES = (() => { const r = rng(97), pt = (X, Z, j = 1) => { const hh = 36
 
 
 export function windowView(mkTex) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), tex = mkTex(c);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }), tex = mkTex(c);
   const S = { ...initialWeather(), flash: 0 }, F = {};   // F: wymuszenia z testu (pora, pogoda, pora roku, czas animacji, błysk)
   let alive = true, last = -1e9, nextFlash = 0, flashAt = -1e9, flashN = 0, L = null;
   fetchWeather().then(w => { if (alive) Object.assign(S, w); });

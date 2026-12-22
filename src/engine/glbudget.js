@@ -5,12 +5,13 @@
 // lekkie „przedstawicielstwo” renderera: scenę rysuje jeden wspólny renderer na ukrytym płótnie i od razu przenosi gotowy obraz na płótno 2D elementu.
 // Tekstury, geometrie i materiały three.js są niezależne od renderera, więc reszta kodu się nie zmienia. Dodając nowe płótno WebGL, bierz renderer stąd (`sharedRenderer`).
 import * as THREE from 'three';
+import { pilnuj } from '../../public/krzyk/anxtan/zapas.js';
 
 let S = null;   // { r, cv, w, h }
 function shared(w, h) {
   if (!S) {
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    const r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, preserveDrawingBuffer: false });
+    const r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, preserveDrawingBuffer: false }); pilnuj(cv);
     r.setPixelRatio(1); r.autoClear = true; r.setScissorTest(true);
     S = { r, cv, w, h };
   }
