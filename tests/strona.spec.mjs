@@ -462,8 +462,16 @@ test('brama: dźwięki grają tylko przy włączonym dźwięku', async ({ page }
   await zejdz(); expect(pliki).toEqual([]); expect(await page.evaluate(() => window.__ac)).toBe(0);
   await page.evaluate(() => localStorage.setItem('krzyk-sound', 'on'));
   await zejdz(); await page.locator('.path').first().click(); await page.waitForURL('**/krzyk/', { timeout: 20_000 });
-  expect(await page.evaluate(() => [...window.__krzykTest.brama].sort())).toEqual(['dno', 'dol', 'karta', 'kurtyna']);   // kolejność wczytania bywa różna
-  expect(errs).toEqual([]);
+  const byly = await page.evaluate(() => [...new Set(window.__krzykTest.brama)].filter(n => !['ramka', 'sztandary'].includes(n)).sort());   // kolejność wczytania bywa różna, a ramka i sztandary na wolnej maszynie wypadają po kliknięciu
+  expect(byly).toEqual(['dno', 'dol', 'karta', 'kurtyna', 'tlo']); expect(errs).toEqual([]);
+});
+
+test('brama: w czasie czekania słychać tło, a sztandary i ramka powstają z dźwiękiem', async ({ page }) => {
+  const errs = watch(page); await page.addInitScript(() => { window.__krzykTest = {}; }); await page.goto('/My_site/');
+  await expect(page.locator('#gEnter')).toBeVisible(); await page.waitForTimeout(3500); expect(await page.evaluate(() => window.__krzykTest.brama || [])).toEqual([]);
+  await page.locator('.snd-icon').click();                                            // dopiero teraz dźwięk: sztandary i ramka powstają jeszcze raz, żeby było je słychać
+  await expect.poll(() => page.evaluate(() => [...new Set(window.__krzykTest.brama || [])].sort()), { timeout: 15_000 }).toEqual(['ramka', 'ramkaz', 'sztandary', 'tlo']);
+  await expect(page.locator('#gFrame')).not.toHaveClass(/swap/); expect(errs).toEqual([]);
 });
 
 test('dźwięk: plus i minus tylko przy włączonym, głośność zostaje w pamięci', async ({ page }) => {
