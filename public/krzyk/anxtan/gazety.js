@@ -16,43 +16,26 @@ export function wiatr(t) {                                                      
   return u;
 }
 
-// ---- tekstura: strona zewnętrzna (tył | tytułowa) i wewnętrzna, 64×46 tekseli każda (1 teksel = 1,2 cm)
-const TW = 64, TH = 46;
-const L5 = { ' ': '000000000000000', D: '110101101101110', Z: '111001010100111', I: '111010010010111', E: '111100110100111', N: '110101101101101', K: '101101110101101', A: '010101111101101', L: '100100100100111', Y: '101101010010010', T: '111010010010010', R: '110101110101101', M: '101111111101101', P: '110101110100100', S: '011100010001110', J: '001001001101010', O: '010101101101010', W: '101101111111101', U: '101101101101111', Ł: '01000110110001000111', n: '10011101101110011001', m: '1000111011101011000110001' };   // małe n i m: szersze litery nagłówka
-const L7 = { L: '1100 1100 1100 1100 1100 1100 1111', Ę: '1111 1100 1100 1110 1100 1100 1111', K: '1101 1101 1110 1100 1110 1101 1101', U: '1101 1101 1101 1101 1101 1101 0111', D: '1110 1101 1101 1101 1101 1101 1110', R: '1110 1101 1101 1110 1101 1101 1101', E: '1111 1100 1100 1110 1100 1100 1111', A: '0110 1101 1101 1111 1101 1101 1101' };
-const TXT = { pl: ['DZIENNIK', 'LĘKU', 'TERmIn', 'mInĄŁ'], en: ['DAILY', 'DREAD', 'DEADLINE', 'PASSED'] };
-function rysuj(x, en) {
-  const T = TXT[en ? 'en' : 'pl'], INK = '#2b2723', S = '#a09882', S2 = '#aea68f';
-  const box = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
-  const sz5 = ch => L5[ch === 'Ą' ? 'A' : ch].length / 5, w5 = s => [...s].reduce((q, ch) => q + sz5(ch) + 1, -1);
-  const n5 = (s, a, b, c) => { x.fillStyle = c; for (const ch of s) { const g = L5[ch === 'Ą' ? 'A' : ch], w = sz5(ch); if (ch === 'Ą') x.fillRect(a + 2, b + 5, 1, 1); for (let k = 0; k < w * 5; k++) if (g[k] === '1') x.fillRect(a + k % w, b + (k / w | 0), 1, 1); a += w + 1; } };
-  const n7 = (s, a, b, c) => { x.fillStyle = c; [...s].forEach((ch, i) => L7[ch].split(' ').forEach((r, j) => { for (let k = 0; k < 4; k++) if (r[k] === '1') x.fillRect(a + i * 5 + k, b + j, 1, 1); })); };
-  // szpalta: wiersze druku z urwanymi końcami akapitów, z daleka nieczytelne
-  const szp = (a, b, w, n, sd) => { for (let i = 0; i < n; i++) { const e = los(i + sd, 7) < .22 ? Math.ceil(w * .55) : w; box(a, b + i * 2, e, 1, los(i, sd) < .5 ? S : S2); if (los(i, sd + 9) < .5) box(a + 1 + (los(i, sd + 3) * (w - 3) | 0), b + i * 2, 1, 1, '#b9b09b'); } };
-  // zdjęcie: plama, z której patrzy twarz albo okno biurowca
-  const fot = (a, b, w, h, typ) => { box(a, b, w, h, '#6d6759'); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = (i + .5) / w * 2 - 1, v = (j + .5) / h * 2 - 1; let k = .55 - .25 * v;
-    if (typ === 0) { const d = Math.hypot(u * 1.5, v * 1.05 + .1); k = d < .72 ? .95 : .3; if (Math.hypot((Math.abs(u) - .24) * 5, (v + .12) * 4.2) < .9) k = .05; if (Math.hypot(u * 6, (v - .36) * 4) < .85) k = .05; }
-    else { k = Math.abs(u) < .55 && v > -.7 ? ((i + j) % 2 ? .25 : .75) : .5; }
-    x.fillStyle = k + ((i + j) & 1 ? .08 : -.08) > .8 ? '#c9c0a8' : k > .5 ? '#8f8776' : k > .2 ? '#544e44' : '#231f1c'; x.fillRect(a + i, b + j, 1, 1); } };
-  for (const o of [0, TW]) { box(o, 0, TW, TH, '#c8bea4'); for (let i = 0; i < TW * TH; i++) { const a = i % TW, b = i / TW | 0, h = los(i, 31 + o); if (h < .16) box(o + a, b, 1, 1, '#c0b598'); else if (h > .9) box(o + a, b, 1, 1, '#d0c7ae'); } }
-  // strona tytułowa (prawa połowa zewnętrznej)
-  n5(T[0], 32 + ((31 - w5(T[0])) >> 1), 2, INK); n7(T[1], 32 + ((31 - T[1].length * 5 + 1) >> 1), 8, INK); if (!en) box(46, 15, 1, 1, INK);
-  box(34, 16, 29, 1, INK); n5(T[2], 32 + ((31 - w5(T[2])) >> 1), 18, '#6e1f19'); n5(T[3], 32 + ((31 - w5(T[3])) >> 1), 24, '#6e1f19');
-  fot(34, 31, 15, 13, 0); szp(51, 31, 5, 7, 3); szp(57, 31, 6, 7, 4);
-  // ostatnia strona (lewa połowa zewnętrznej): szpalty i reklama firmy z okiem w kwadracie
-  box(2, 2, 27, 2, S); szp(2, 6, 8, 10, 5); szp(12, 6, 8, 10, 6); szp(22, 6, 8, 10, 8); box(2, 28, 28, 16, INK); box(3, 29, 26, 14, '#c8bea4'); box(6, 31, 10, 10, INK); box(7, 32, 8, 8, '#c8bea4'); box(8, 35, 6, 2, INK); box(9, 34, 4, 4, INK); box(10, 35, 2, 2, '#c8bea4'); box(19, 32, 8, 2, INK); box(19, 36, 8, 1, S); box(19, 38, 6, 1, S);
-  // strony wewnętrzne: ogłoszenia i szpalty wokół zdjęcia
-  const o = TW; box(o + 2, 2, 20, 3, INK); szp(o + 2, 7, 8, 18, 11); szp(o + 12, 7, 8, 18, 12); fot(o + 22, 7, 8, 14, 1); szp(o + 22, 23, 8, 10, 13);
-  box(o + 34, 2, 27, 2, S); fot(o + 34, 6, 17, 12, 0); szp(o + 53, 6, 9, 19, 14); szp(o + 34, 20, 8, 12, 15); szp(o + 44, 20, 7, 12, 16);
-  // wiek: żółte zacieki, ślad buta, szary środek na złożeniu
+// ---- tekstura: strona zewnętrzna i wewnętrzna, 40×28 tekseli każda (1 teksel = 1,9 cm). Sam szary druk nie do odczytania: szpalty, nagłówki z klocków zamiast liter i niewyraźne zdjęcia
+const TW = 40, TH = 28;
+function rysuj(x) {
+  const box = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a, b, w, h); }, SZ = ['#8d8778', '#9b9584', '#a7a08d'];
+  for (const o of [0, TW]) { box(o, 0, TW, TH, '#c2baa4'); for (let i = 0; i < TW * TH; i++) { const h = los(i, 31 + o); if (h < .14) box(o + i % TW, i / TW | 0, 1, 1, '#b9b09a'); else if (h > .92) box(o + i % TW, i / TW | 0, 1, 1, '#cbc3ae'); } }
+  // szpalta: wiersze z przerwami między słowami i urwanymi końcami akapitów
+  const szp = (a, b, w, n, sd) => { for (let i = 0; i < n; i++) { const e = los(i + sd, 7) < .25 ? Math.ceil(w * .55) : w; for (let k = 0; k < e; k++) if (los(i * 17 + k, sd) > .16) box(a + k, b + i * 2, 1, 1, SZ[los(i * 5 + (k >> 1), sd + 3) * 3 | 0]); } };
+  // nagłówek: rząd klocków o wysokości h, które z daleka udają litery
+  const nag = (a, b, w, h, sd, c) => { for (let i = 0; i < w; i++) { if (los(i >> 2, sd + 1) < .12) continue; for (let j = 0; j < h; j++) if (los(i * 7 + j * 3, sd) < (i % 3 === 2 ? .22 : .8)) box(a + i, b + j, 1, 1, c); } };
+  const fot = (a, b, w, h, sd) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const g = .5 + .5 * Math.sin(i * .7 + sd) * Math.cos(j * .6 + sd * 2) + ((i + j) & 1 ? .12 : -.12); box(a + i, b + j, 1, 1, g > .8 ? '#948d7d' : g > .45 ? '#6f695d' : '#524d45'); } };
+  nag(22, 2, 16, 4, 3, '#4b463e'); box(22, 7, 16, 1, SZ[0]); nag(22, 9, 14, 2, 9, '#6b655a'); fot(22, 13, 9, 7, 1); szp(33, 13, 5, 7, 4); szp(22, 22, 7, 3, 5); szp(31, 22, 7, 3, 6);
+  szp(2, 2, 7, 12, 8); szp(11, 2, 7, 7, 10); fot(11, 17, 7, 8, 4);
+  const o = TW; nag(o + 2, 2, 15, 3, 14, '#5d574d'); szp(o + 2, 7, 7, 10, 15); szp(o + 11, 7, 7, 10, 16); fot(o + 22, 2, 10, 8, 6); szp(o + 34, 2, 4, 12, 17); szp(o + 22, 12, 10, 7, 18);
+  // wiek: zacieki, ściemnione złożenia i brzegi, urwany róg
   const im = x.getImageData(0, 0, TW * 2, TH), d = im.data;
   for (let j = 0; j < TH; j++) for (let i = 0; i < TW * 2; i++) { const a = i % TW, q = (j * TW * 2 + i) * 4, s = i < TW ? 0 : 1; let k = 1, z = 0;
-    for (const [cx, cy, r, m] of [[12, 40, 13, .24], [55, 8, 10, .2], [40, 27, 7, .14]]) { const e = Math.hypot(a - cx, (j - cy) * 1.1) + 2.4 * los(a >> 1, (j >> 1) + s * 50) - (s ? 2 : 0); if (e < r) z = Math.max(z, e > r - 1.6 ? m * 1.5 : m); }
-    if (a === 31) k *= .8; if (a === 32) k *= .9; if (j === 22 || j === 23) k *= .93;                                              // złożenia
-    k *= 1 - .16 * c01(1 - Math.min(a, TW - 1 - a, j, TH - 1 - j) / 3); k *= .94 + .1 * los(a >> 2, (j >> 2) + 40 * s);
-    d[q] *= k * (1 - z * .35); d[q + 1] *= k * (1 - z * .6); d[q + 2] *= k * (1 - z);
-    // nadgryzione brzegi i urwany róg
-    const br = Math.min(a, TW - 1 - a, j, TH - 1 - j), h = los((a + j * 3) >> 1, 77); if ((br === 0 && h < .34) || (br === 1 && h < .07) || a + (TH - 1 - j) < 5 + 2 * los(a, 5)) d[q + 3] = 0; }
+    for (const [cx, cy, r, m] of [[7, 24, 8, .16], [34, 5, 6, .14]]) { const e = Math.hypot(a - cx, j - cy) + 2 * los(a >> 1, (j >> 1) + s * 50); if (e < r) z = m; }
+    if (a === 19 || a === 20) k *= .82; if (j === 14) k *= .92; const br = Math.min(a, TW - 1 - a, j, TH - 1 - j); if (br < 1) k *= .88; k *= .94 + .1 * los(a >> 2, (j >> 2) + 40 * s);
+    d[q] *= k * (1 - z * .4); d[q + 1] *= k * (1 - z * .65); d[q + 2] *= k * (1 - z);
+    if ((br === 0 && los((a + j * 3) >> 1, 77) < .22) || a + (TH - 1 - j) < 4) d[q + 3] = 0; }
   x.putImageData(im, 0, 0);
 }
 
@@ -66,7 +49,8 @@ for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
   if (i < NX - 2) para(id(i, j), id(i + 2, j), i === 2 ? 3 : 2); if (j < NY - 2) para(id(i, j), id(i, j + 2), 2);
 }
 const NW = WA.length, SILA = [1, .8, .16, .05];
-const TRI = []; for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = id(i, j), b = id(i + 1, j), c = id(i + 1, j + 1), d = id(i, j + 1); if ((i + j) & 1) TRI.push(a, d, b, b, d, c); else TRI.push(a, d, c, a, c, b); }
+// rysowana jest tylko co trzecia kolumna i co drugi wiersz cząstek: 8 dużych trójkątów, kanciasto jak na PS1 (fizyka zostaje gęstsza, złożenie wypada na środku)
+const TRI = []; for (let j = 0; j < NY - 1; j += 2) for (let i = 0; i < NX - 1; i += 3) { const a = id(i, j), b = id(i + 3, j), c = id(i + 3, j + 2), d = id(i, j + 2); if ((i / 3 + j / 2) & 1) TRI.push(a, d, b, b, d, c); else TRI.push(a, d, c, a, c, b); }
 const NT = TRI.length / 3, KN = 11, KT = 1.1, G = 9.8, HS = .04 / 3, KRAW = 4.6, CH = .15;    // opór w poprzek i wzdłuż papieru (1/m), grawitacja, podkrok (s), krawężnik i wysokość chodnika
 const ziemia = x => (Math.abs(x) > KRAW ? CH : 0);
 
@@ -86,8 +70,8 @@ function poloz(s, x, z, ry, zm, rog = -1, y = ziemia(x)) {
 }
 function srodek(s) { let a = 0, b = 0, c = 0; for (let k = 0; k < N * 3; k += 3) { a += s.x[k]; b += s.x[k + 1]; c += s.x[k + 2]; } s.c[0] = a / N; s.c[1] = b / N; s.c[2] = c / N; }
 
-export function gazety({ THREE, en, res, fog, lights, amb, sky, bay, ctex, cam, kable }) {
-  const cv = document.createElement('canvas'); cv.width = TW * 2; cv.height = TH; rysuj(cv.getContext('2d', { willReadFrequently: true }), en);
+export function gazety({ THREE, res, fog, lights, amb, sky, bay, ctex, cam, kable }) {
+  const cv = document.createElement('canvas'); cv.width = TW * 2; cv.height = TH; rysuj(cv.getContext('2d', { willReadFrequently: true }));
   const map = ctex(cv), grupa = new THREE.Group();
   const vs = `attribute vec3 lit; uniform vec2 res; varying vec3 vAff; varying vec3 vLit;
     void main(){ vec4 w=modelMatrix*vec4(position,1.); vec4 p=projectionMatrix*viewMatrix*w; vec2 g=res*.5; p.xy=floor(p.xy/p.w*g+.5)/g*p.w; gl_Position=p; vAff=vec3(uv*p.w,p.w); vLit=lit; }`;

@@ -465,7 +465,7 @@ const gC=new THREE.Group(); world.add(gC);
       wire([-6.6,7.4,-7.5],[6.6,8.6,-8.8],.9); wire([-6.6,7.2,-7.6],[6.6,9.4,-12.5],.8); wire([-6.6,8.8,-16],[6.6,7.6,-15],1); wire([-6.6,10.5,-23],[6.6,9.8,-25],1.1); wire([-6.6,9.6,-4.6],[6.6,10.6,-3.4],.7); wire([-5,4.4,1.2],[-5,4.4,-9],.35); wire([-5,4.4,-9],[-5,4.4,-30],.6);
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); gC.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x2b2624})));
       // gazety na wietrze i na ziemi (gazety.js); kable kołyszą się od tego samego wiatru
-      CITY.gaz=gazety({THREE,en:EN,res:U.res,fog:FOGU,lights:LS,amb,sky:skyc,bay:BAY,ctex,cam,kable:g}); gC.add(CITY.gaz.grupa); window.GAZ=CITY.gaz; }
+      CITY.gaz=gazety({THREE,res:U.res,fog:FOGU,lights:LS,amb,sky:skyc,bay:BAY,ctex,cam,kable:g}); gC.add(CITY.gaz.grupa); window.GAZ=CITY.gaz; }
 
     // światło latarni przy włazie także dla ramy, szybu, pokrywy z twarzą
     LAMPU.value.copy(CITY.lamp); if(typeof coverU!=='undefined'&&coverU) coverU.L.value.copy(CITY.lamp);
