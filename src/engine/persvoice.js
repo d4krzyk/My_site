@@ -5,7 +5,7 @@
 import { RM } from './core';
 import { blip, VOICE_MS, VOICE_NAMES } from './voices';
 import { setPersonaTalk } from './psx';
-import { soundOn, audio } from '@/lib/sound';
+import { soundOn, audio, glowny } from '@/lib/sound';
 
 const until = [0, 0, 0];   // imię nie powtarza się, dopóki trwa poprzednie (i chwilę po nim)
 export function sayName(k) {
@@ -13,7 +13,7 @@ export function sayName(k) {
   const now = performance.now(); if (now < until[k]) return;
   const name = [...VOICE_NAMES[k]], step = VOICE_MS[k] * 1.3 + (k === 0 ? 14 : 0);
   until[k] = now + name.length * step + 600;
-  const au = soundOn() ? audio() : null;
+  const au = soundOn() ? audio() : null; if (au) glowny(name.length * step / 1000 + .5);   // niebo schodzi pod imię, a po nim wraca z akordem persony
   name.forEach((c, i) => setTimeout(() => {
     setPersonaTalk(k, i + 1);
     if (au && soundOn() && au.ctx.state === 'running') blip(au.ctx, au.master, k, c, i, i === name.length - 1, au.ctx.currentTime + .005);

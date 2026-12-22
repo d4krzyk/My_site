@@ -1,7 +1,10 @@
 // nawigacja kartami IV · II · IV: ikonka (piorun, rozsunięcie), rozkład z awersami, szczelina i przejście do działu
 import { RM, clamp, loop, bth } from './core';
 import { guiBusy } from '../lib/gui';
+import { karty, kurtyna, initKartyGlos } from './kartyglos';
 export function initCards(root, opts){
+initKartyGlos();
+const glos=n=>{ if(!RM) karty(n); };   // dźwięki idą za animacją, więc przy jej ograniczeniu milczą
 function slitTo(stage, title, sub, back){
   const nw=document.createElement('div'); nw.className='pgnew';
   nw.innerHTML=`<div class="pgt">${title}</div><div class="pgs dos">${sub}</div>`;
@@ -76,7 +79,7 @@ function slitTo(stage, title, sub, back){
   const layerOf=x=>x<-23?0:x<-8?1:x<=8?2:x<=23?3:4;
   // kliknięcie: piorun i jednorazowe rozsunięcie wachlarza, potem rozkład kart (ikonka wraca, gdy rozkład się zamknie)
   const onGui=e=>{ if(!st.isConnected){ removeEventListener('krzyk-gui-busy',onGui); return; } if(e.detail) btn.setAttribute('aria-disabled','true'); else btn.removeAttribute('aria-disabled'); }; addEventListener('krzyk-gui-busy',onGui);
-  btn.addEventListener('click',()=>{ if(guiBusy()) return; if(spreadOpen) { closeSpread(); return; } bolt=RM?null:makeBolt(); hover=true; setTimeout(()=>openSpread(),RM?0:420); });
+  btn.addEventListener('click',()=>{ if(guiBusy()) return; if(spreadOpen) { closeSpread(); return; } if(!busy) glos('rozklad'); bolt=RM?null:makeBolt(); hover=true; setTimeout(()=>openSpread(),RM?0:420); });
   st.addEventListener('spread-closed',()=>{ hover=false; });
   function start(){
     loop(st,12,(t)=>{
@@ -146,7 +149,7 @@ function slitTo(stage, title, sub, back){
     for(let f=1;f<=5;f++){ const e=f/5; cards.forEach((b,i)=>{ const [x,y,r]=ARC[i]; b.style.opacity=1; place(b,sx+(x-sx)*e,sy+(y-sy)*e-Math.sin(e*Math.PI)*18,r*e,.3+.7*e); }); await sleep(FR); }
     await Promise.all(cards.map((b,i)=>sleep(i*80*1.2).then(()=>flip(b,i,true))));
     sp.querySelectorAll('.sr,.sn').forEach(e=>e.style.visibility='visible'); busy=false; cards[here===0?1:0].focus({preventScroll:true}); }
-  async function closeSpread(){ if(busy||!spreadOpen) return; busy=true;
+  async function closeSpread(){ if(busy||!spreadOpen) return; busy=true; glos('zwin');
     const W=st.clientWidth, H=st.clientHeight, sx=W/2-60, sy=-H/2+40;
     sp.querySelectorAll('.sr,.sn').forEach(e=>e.style.visibility='hidden');
     await Promise.all(cards.map((b,i)=>sleep((2-i)*60).then(()=>flip(b,i,false))));
@@ -154,11 +157,11 @@ function slitTo(stage, title, sub, back){
     for(const k of [.75,.5,.25,0]){ drawDim(k); await sleep(FR); }
     sp.hidden=true; st.classList.remove('spreading'); spreadOpen=false; busy=false; st.dispatchEvent(new Event('spread-closed')); btn.focus({preventScroll:true}); }
   // wybór karty: pozostałe spadają i migoczą, wybrana rośnie skokami, potem szczelina otwiera dział
-  cards.forEach((b,i)=>b.addEventListener('click',async e=>{ e.stopPropagation(); if(busy||i===here) return; busy=true;
+  cards.forEach((b,i)=>b.addEventListener('click',async e=>{ e.stopPropagation(); if(busy||i===here) return; busy=true; glos('wybierz');
     sp.querySelectorAll('.sr,.sn').forEach(el=>el.style.visibility='hidden');
     for(let f=1;f<=6;f++){ cards.forEach((c,j)=>{ const [x,y,r]=ARC[j]; if(j===i) place(c,x*(1-f/6),y*(1-f/6),r*(1-f/6),1+f*.12); else { place(c,x,y+f*f*5,r+(j<i?-1:1)*f*4,1-f*.08); c.style.opacity=f>3&&(f%2)?0:1; } }); await sleep(FR); }
     cards.forEach((c,j)=>{ if(j!==i) c.style.opacity=0; });
-    slitTo(st,NAMES[i],ROADS[i],null); await sleep(RM?200:1200); opts.onGo&&opts.onGo(i); return;
+    slitTo(st,NAMES[i],ROADS[i],null); await sleep(RM?200:1200); if(!RM) kurtyna(); opts.onGo&&opts.onGo(i); return;
     sp.hidden=true; st.classList.remove('spreading'); spreadOpen=false; busy=false; drawDim(0); st.dispatchEvent(new Event('spread-closed')); label(); }));
   syncLang();
   dim.addEventListener('click',closeSpread);

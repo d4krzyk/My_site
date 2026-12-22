@@ -62,7 +62,7 @@ const enterRoom=()=>{ if(ldT!==null) return; ldT=performance.now(); if(GL) GL.pl
   document.fonts.load('20px "Special Elite K"','Ł').catch(()=>{}).then(()=>{ const step=()=>{ const u=(performance.now()-ldT)/1000;
     if(u>(RM?.6:LMIN)&&roomOk()){ room=true; live.textContent=''; fc.contentWindow.setLang(LG); /* wiadomość o języku sprzed wczytania komory mogła przepaść */ fc.contentWindow.go(); if(GL) GL.koniec(); fc.classList.add('on'); fc.tabIndex=0; c.style.display='none'; isk.remove(); kb.style.display='none'; fc.contentWindow.focus(); return; }
     loadScr(u); setTimeout(step,80); }; step(); }); };
-addEventListener('message',e=>{ if(e.source!==parent||!e.data||!e.data.lang) return; LG=e.data.lang==='en'?'en':'pl'; setStreet(LG); try{ fc.contentWindow.postMessage(e.data,'*'); }catch(err){} });
+addEventListener('message',e=>{ if(e.source!==parent||!e.data) return; if(e.data.tlo){ if(GL) GL.scisz(e.data.tlo); try{ fc.contentWindow.postMessage(e.data,'*'); }catch(err){} } if(!e.data.lang) return; LG=e.data.lang==='en'?'en':'pl'; setStreet(LG); try{ fc.contentWindow.postMessage(e.data,'*'); }catch(err){} });
 // zmiana języka na ulicy: hasła w szybie są teksturami, więc druga ulica (w nowym języku) wczytuje się w tle i podmienia bez przerwy w obrazie; po kliknięciu w twarz już nie
 let street=fa, fa2=null;
 function setStreet(l){ if(clickT!==null||rmGo||ldT!==null||TEST) return; TXT=TXTS[l]; document.documentElement.lang=l; lastHot=null; if(fa2){ fa2.remove(); fa2=null; } if(l===LANG) return;

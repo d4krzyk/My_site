@@ -1596,7 +1596,7 @@ if (LIVE) {
   const nameOf = id => ZN[id] ? ZN[id][LANG === 'en' ? 1 : 0] : INFO[id][LANG === 'en' ? 2 : 0] + ', ' + INFO[id][LANG === 'en' ? 3 : 1];
   window.setLang = l => { LANG = l === 'en' ? 'en' : 'pl'; DOM.back.textContent = LANG === 'en' ? '▾ BACK' : '▾ WRÓĆ';
     if (S.insp) { const it = ITEMS.find(i => i.id === S.insp.id), [n, d, ne, de] = INFO[it.id]; ICAP.querySelector('.inv').textContent = (LANG === 'en' ? 'FEAR CORP. · INV. NO. ' : 'LĘK S.A. · NR INW. ') + String(400 + ITEMS.indexOf(it) * 7).padStart(4, '0'); ICAP.querySelector('.nm').textContent = LANG === 'en' ? ne : n; ICAP.querySelector('.ds').textContent = LANG === 'en' ? de : d; } };
-  addEventListener('message', e => { if (e.data && e.data.lang) window.setLang(e.data.lang); });
+  addEventListener('message', e => { if (e.data && e.data.tlo && MUZ) MUZ.sciszNa(+e.data.tlo || 1); if (e.data && e.data.lang) window.setLang(e.data.lang); });
   addEventListener('keydown', e => { const t = now();
     if (e.key === 'Enter') { e.preventDefault(); if (!isFinite(ACT)) activate(t); else if (!awake(t)) return; else if (S.hov) act(S.hov, t); else { const l = targets(); if (l.length) { KBH = true; hover(l[0], t); say(nameOf(l[0])); } } }
     else if (e.key === 'Escape') back(t);

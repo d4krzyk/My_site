@@ -5,7 +5,7 @@ const KEY = 'krzyk-sound', on = () => { try { return localStorage.getItem(KEY) =
 // głośność strony (plus i minus przy ikonce dźwięku, src/lib/sound.js: ten sam klucz i wzór)
 export const VKEY = 'krzyk-vol', glosnosc = () => { try { const v = parseInt(localStorage.getItem(VKEY), 10); return Math.pow((v >= 1 && v <= 8 ? v : 5) / 5, 1.6); } catch (e) { return 1; } };
 // strefa: [głośność, odcięcie góry w Hz]: przy ekranie słychać głośnik z bliska, w biurze gra zza ściany
-const STREFY = { main: [.34, 3200], screen: [.5, 9000], tech: [.26, 1700], office: [.22, 1100] };
+const STREFY = { main: [.19, 3200], screen: [.29, 9000], tech: [.15, 1700], office: [.125, 1100] };
 
 export function muzykaKomory(dajCtx, plik) {
   let el = null, g = null, f = null, ctx = null, chce = false, strefa = 'main', duck = 1, tm = 0;

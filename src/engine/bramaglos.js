@@ -3,5 +3,5 @@
 import { probki } from './probki';
 import { asset } from '../lib/base';
 
-const P = probki({ dol: 2.2, dno: 2.2, karta: 2.6, kurtyna: 2.2 }, n => asset(`/gate/snd/${n}.mp3`), 'brama');   // głośność (głośność główna strony jest niska)
+const P = probki({ dol: 2.1, dno: 1.6, karta: 5, kurtyna: 2.2 }, n => asset(`/gate/snd/${n}.mp3`), 'brama', ['dol', 'dno', 'karta', 'kurtyna']);   // głośność (głośność główna strony jest niska)
 export const graj = P.graj, cisza = P.cisza, initBramaGlos = () => P.init();

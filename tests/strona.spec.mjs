@@ -520,3 +520,24 @@ test('anxtan: dźwięki ulicy, łapy, szybu i planszy tylko przy włączonym dź
   await expect.poll(() => wej().evaluate(() => room && GL.info().graja.length === 0), { timeout: 90_000 }).toBe(true);
   expect(errs).toEqual([]);
 });
+
+test('dźwięk: niebo person schodzi w tło, gdy prowadzi inny dźwięk, i wraca', async ({ page }) => {
+  const errs = watch(page); test.setTimeout(60_000);
+  await page.addInitScript(() => { window.__krzykTest = {}; try { localStorage.setItem('krzyk-sound', 'on'); } catch (e) {} });
+  await page.goto('/My_site/krzyk/#k-persony'); await page.locator('.cards-nav .deck').click(); await expect.poll(() => page.evaluate(() => window.__krzykTest.karty || []), { timeout: 15_000 }).toContain('rozklad');
+  const tlo = () => page.evaluate(() => window.__krzykTest.nieboGlos().tlo);
+  await expect.poll(tlo, { timeout: 10_000 }).toBe(1); await page.evaluate(() => dispatchEvent(new CustomEvent('krzyk-glos-glowny', { detail: 2 }))); expect(await tlo()).toBeLessThan(.5);
+  await expect.poll(tlo, { timeout: 5_000 }).toBe(1); expect(errs).toEqual([]);
+});
+
+test('karty: rozkład, zwijanie i wybór mają dźwięk tylko przy włączonym dźwięku', async ({ page }) => {
+  const errs = watch(page); test.setTimeout(60_000);
+  await page.addInitScript(() => { window.__krzykTest = {}; });
+  const pliki = []; page.on('request', r => { if (r.url().includes('/gate/snd/')) pliki.push(r.url()); });
+  const graly = () => page.evaluate(() => window.__krzykTest.karty || []), otworz = async () => { await page.locator('.cards-nav .deck').click(); await expect(page.locator('.scard:enabled .sr').first()).toBeVisible({ timeout: 15_000 }); };
+  await page.goto('/My_site/maszynologia/'); await otworz(); await page.keyboard.press('Escape'); await expect(page.locator('.spread')).toBeHidden(); expect(pliki).toEqual([]);
+  await page.locator('.snd-icon').click(); await otworz(); await expect.poll(graly).toEqual(['rozklad']);
+  await page.keyboard.press('Escape'); await expect(page.locator('.spread')).toBeHidden(); await expect.poll(graly).toEqual(['rozklad', 'zwin']);
+  await otworz(); await page.locator('.scard:enabled').first().click(); await expect.poll(graly, { timeout: 10_000 }).toEqual(['rozklad', 'zwin', 'rozklad', 'wybierz', 'kurtyna']);
+  expect(errs).toEqual([]);
+});

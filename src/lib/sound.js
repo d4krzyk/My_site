@@ -29,3 +29,11 @@ if (typeof window !== 'undefined') {
   const wake = () => { if (soundOn()) audio(); removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); };
   addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
 }
+// Zasada całej strony: w danej chwili prowadzi jeden dźwięk, a reszta jest tłem. glowny(s): zaczyna się dźwięk pierwszego planu i trwa s sekund.
+// tloPod(f): tło (niebo person, film w telewizorze) dostaje f(TLO), gdy ma zejść pod niego, i f(1), gdy może wrócić; zwraca funkcję, która przestaje słuchać.
+export const TLO = .35;
+export const glowny = s => window.dispatchEvent(new CustomEvent('krzyk-glos-glowny', { detail: s }));
+export function tloPod(f) {
+  let koniec = 0, id = 0; const h = e => { const k = performance.now() + Math.max(.3, e.detail - .5) * 1000; if (k <= koniec) return; koniec = k; f(TLO, e.detail); clearTimeout(id); id = setTimeout(() => f(1, 0), k - performance.now()); };
+  addEventListener('krzyk-glos-glowny', h); return () => { clearTimeout(id); removeEventListener('krzyk-glos-glowny', h); };
+}
