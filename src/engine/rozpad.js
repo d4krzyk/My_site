@@ -2,7 +2,9 @@
 // odległości rozbija pozostałe kafelki od strony wybranego na trójkąty w stylu PS1; odłamki odsuwają się powoli i niedaleko i znikają przez kanał alfa
 // (od krawędzi w głąb, rozpuszczają się progiem Bayera, bez zmiany barwy); po powrocie do pola wyborów wszystko wraca tą samą animacją wstecz.
 // Styl pierwszych gier PS1: 10 kl./s skokowo, piksele kwadratowe (2 px), wierzchołki przyciągnięte do pikseli, mapowanie afiniczne, płaskie cieniowanie
-// z normalnej, przezroczystość w 4 skokach. Czyste 2D (bez WebGL, więc bez nowego kontekstu).
+// z normalnej, przezroczystość w 4 skokach.
+// Dopóki odłamek nie zacznie znikać, w jego miejscu widać prawdziwy kafelek: nakładka przejmuje trójkąty po jednym (kafelek dostaje w tym miejscu dziurę
+// przez clip-path), więc w chwili kliknięcia nic się nie zmienia, a przy powrocie kafelek składa się w prawdziwy bez przeskoku. Czyste 2D (bez WebGL, więc bez nowego kontekstu).
 import { RM, BAYER } from './core';
 
 const FPS = 10, PX = 2, FOC = 760, CELL = 60, WAVE = 760, BACK = .8;
@@ -20,7 +22,7 @@ function plateImg(url) {
 function capture(btn) {
   const w = btn.offsetWidth, h = btn.offsetHeight, tw = Math.max(2, Math.round(w / PX)), th = Math.max(2, Math.round(h / PX));
   const c = document.createElement('canvas'); c.width = tw; c.height = th; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-  x.scale(tw / w, th / h);
+  x.scale(tw / w, th / h); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';   // płyta zmniejszona gładko, jak w przeglądarce
   const m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(btn).backgroundImage || ''), im = m && plateImg(m[1]);
   if (im && im.complete && im.naturalWidth) x.drawImage(im, 0, 0, w, h); else { x.fillStyle = '#2a2018'; x.fillRect(0, 0, w, h); }
   const cv = btn.querySelector('canvas');
@@ -32,7 +34,7 @@ function capture(btn) {
     tx.save(); tx.translate(t.width / 2, t.height / 2); if (phone) tx.scale(t.width / t.height, 1);   // maska jak w CSS: radial-gradient(closest-side, #000 70–75%, przezroczysty)
     const g = tx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(phone ? .75 : .7, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
     tx.fillStyle = g; tx.fillRect(-t.width, -t.height, t.width * 2, t.height * 2); tx.restore();
-    x.drawImage(t, cv.offsetLeft, cv.offsetTop, cv.offsetWidth, cv.offsetHeight);
+    x.imageSmoothingEnabled = false; x.drawImage(t, cv.offsetLeft, cv.offsetTop, cv.offsetWidth, cv.offsetHeight);
   }
   btn.querySelectorAll('.k-pick-t,.k-pick-s').forEach(s => {
     const cs = getComputedStyle(s); if (cs.display === 'none' || !s.offsetWidth) return;
@@ -50,6 +52,7 @@ function capture(btn) {
 
 
 // prostokąt kafelka w układzie dokumentu (środek, połowy boków, obrót): przeliczenia lokalne ↔ dokument, najbliższy punkt, obwód
+const MARG = 24;                                                                   // tyle poza kafelkiem sięga jego cień (drop-shadow)
 function rect(btn) {
   const r = btn.getBoundingClientRect(), mm = /matrix\(([^)]+)\)/.exec(getComputedStyle(btn).transform || ''), mv = mm ? mm[1].split(',').map(Number) : [1, 0], an = Math.atan2(mv[1], mv[0]);
   const R = { cx: r.left + r.width / 2 + scrollX, cy: r.top + r.height / 2 + scrollY, hw: btn.offsetWidth / 2, hh: btn.offsetHeight / 2, ca: Math.cos(an), sa: Math.sin(an) };
@@ -78,7 +81,10 @@ function shards(tile) {
       const off = tri.map(p => { const [ox, oy] = rot(p[0] - gx, p[1] - gy); return [ox, oy, 0]; });
       const uv = tri.map(p => [p[0] / w * tile.tex.tw, p[1] / h * tile.tex.th]);
       let ax = [r() - .5, r() - .5, (r() - .5) * .5]; const al = Math.hypot(...ax) || 1; ax = ax.map(q => q / al);
-      out.push({ cx, cy, off, uv, ax, sp: 10 + r() * 14, vz: 55 + r() * 70, g: 12 + r() * 22, w: (.8 + r() * 1.1) * (r() < .5 ? -1 : 1),
+      // krawędzie na brzegu kafelka: znikający odłamek zabiera też kawałek cienia za nią
+      const brzeg = []; for (let k = 0; k < 3; k++) { const p = tri[k], q = tri[(k + 1) % 3], n = [0, 1].map(c => { const m = c ? h : w; return p[c] === 0 && q[c] === 0 ? -1 : p[c] === m && q[c] === m ? 1 : 0; });
+        if (n[0] || n[1]) brzeg.push([k, (k + 1) % 3, [p, q].map(v => [v[0] + (n[0] || (v[0] === 0 ? -1 : v[0] === w ? 1 : 0)) * MARG, v[1] + (n[1] || (v[1] === 0 ? -1 : v[1] === h ? 1 : 0)) * MARG])]); }
+      out.push({ brzeg, cx, cy, off, uv, ax, sp: 10 + r() * 14, vz: 55 + r() * 70, g: 12 + r() * 22, w: (.8 + r() * 1.1) * (r() < .5 ? -1 : 1),
  });
     });
   }
@@ -97,16 +103,16 @@ function burnField(tile) {
     return (h(ix, iy) * (1 - fx) + h(ix + 1, iy) * fx) * (1 - fy) + (h(ix, iy + 1) * (1 - fx) + h(ix + 1, iy + 1) * fx) * fy; };
   tile.sh.forEach(s => {
     const [[ax, ay], [bx, by], [cx, cy]] = s.uv, E = [[ax, ay, bx, by], [bx, by, cx, cy], [cx, cy, ax, ay]].map(([x0, y0, x1, y1]) => { const l = Math.hypot(x1 - x0, y1 - y0) || 1; return [x0, y0, (x1 - x0) / l, (y1 - y0) / l]; });
-    const sg = Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) || 1; let mx = 0;
+    const sg = Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) || 1; let mx = 0, mn = s.d;
     for (let yy = Math.max(0, Math.floor(Math.min(ay, by, cy))); yy <= Math.min(th - 1, Math.ceil(Math.max(ay, by, cy))); yy++)
       for (let xx = Math.max(0, Math.floor(Math.min(ax, bx, cx))); xx <= Math.min(tw - 1, Math.ceil(Math.max(ax, bx, cx))); xx++) {
         const px = xx + .5, py = yy + .5; let dm = 1e9, inside = true;
         for (const [x0, y0, ux, uy] of E) { const dd = ((px - x0) * uy - (py - y0) * ux) * -sg; if (dd < -.01) { inside = false; break; } dm = Math.min(dm, dd); }
         if (!inside) continue;
         const v = s.d - .06 + dm * .05 + nz(xx, yy) * .14 + hh(xx * 7 + seed, yy * 3) * .03, i = yy * tw + xx;
-        if (v < tb[i]) tb[i] = v; if (v > mx) mx = v;
+        if (v < tb[i]) tb[i] = v; if (v > mx) mx = v; if (v < mn) mn = v;
       }
-    s.end = Math.max(s.d + .25, mx + GONE);
+    s.t0 = mn; s.end = Math.max(s.d + .25, mx + GONE);                               // t0: od tej chwili odłamek rysuje nakładka, wcześniej widać w tym miejscu prawdziwy kafelek
   });
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < tb.length; i++) if (tb[i] > 1e8) {
     const n = [i - 1, i + 1, i - tw, i + tw].find(k => k >= 0 && k < tb.length && tb[k] < 1e8); if (n != null) tb[i] = tb[n]; }
@@ -126,11 +132,27 @@ function plan(ch, tiles) {
 }
 
 export function initShatter(root, items) {
-  if (RM) return { busy() {}, stop() {}, phase: 'idle' };
+  if (RM) return { busy() {}, stop() {}, frozen: () => false, phase: 'idle' };
   const nav = items[0] && items[0].closest('.k-choose');
   let ov = null, x = null, W = 0, H = 0, raf = 0, tiles = [], ch = null, phase = 'idle', pending = false, inView = true, chosen = null, T = 2;
   const io = nav && new IntersectionObserver(es => { const e = es[es.length - 1]; inView = e.isIntersecting && e.intersectionRatio > .2;   /* liczy się najnowszy wpis: pod obciążeniem przychodzi kilka naraz */ if (inView && pending && phase === 'gone') assemble(); }, { threshold: [0, .2, .4] });
   if (io) io.observe(nav);
+  items.forEach(b => { const m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(b).backgroundImage || ''); if (m) plateImg(m[1]); });   // płyty wczytane z góry: przy pierwszym kliknięciu zrzut miał zamiast tektury gładki brąz
+
+  // na czas rozpadu kafelki stoją w pozie z chwili kliknięcia (kursor schodzi z kafelka, przejście obrotu jest w połowie)
+  const hold = (b, now) => { const m = now && getComputedStyle(b).transform; b.style.transition = 'none'; b.style.transform = ''; b.style.transform = m || getComputedStyle(b).transform; };
+  const free = b => { b.style.transition = ''; b.style.transform = ''; };
+  const clip = (b, v) => { if (b._clip === v) return; b._clip = v; b.style.clipPath = v; };
+  // dziury w prawdziwym kafelku w miejscach odłamków, które przejęła nakładka (te same, przyciągnięte do pikseli wierzchołki)
+  const holes = (tile, t) => {
+    const on = tile.sh.filter(s => t >= s.t0), all = on.length === tile.sh.length; hide(tile.btn, all);
+    if (all || !on.length) { clip(tile.btn, ''); return; }
+    const { hw, hh } = tile.R, f = v => v.toFixed(1), poly = P => { let a = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; }); if (a > 0) P = [...P].reverse(); return 'M' + P.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'Z'; };
+    let d = `M${-MARG} ${-MARG}H${f(2 * hw + MARG)}V${f(2 * hh + MARG)}H${-MARG}Z`;                        // obrys zgodnie z zegarem, dziury przeciwnie
+    on.forEach(s => { const p = pose(tile, s, 0).scr.map(q => { const l = toL(tile.R, q[0] * PX + scrollX, q[1] * PX + scrollY); return [l[0] + hw, l[1] + hh]; });
+      d += poly(p); s.brzeg.forEach(([a, b, [oa, ob]]) => { d += poly([p[a], p[b], ob, oa]); }); });
+    clip(tile.btn, `path("${d}")`);
+  };
 
   const ensure = () => {
     if (!ov) { ov = document.createElement('canvas'); ov.className = 'k-shard-ov'; ov.setAttribute('aria-hidden', 'true'); document.body.appendChild(ov); x = ov.getContext('2d', { willReadFrequently: true }); }
@@ -140,7 +162,8 @@ export function initShatter(root, items) {
   };
   const drop = () => { cancelAnimationFrame(raf); raf = 0; if (ov) { ov.remove(); ov = null; x = null; } };
 
-  const build = list => {
+  const build = (list, now) => {
+    list.forEach(b => hold(b, now)); if (now && chosen) hold(chosen, now);
     ch = chosen ? { btn: chosen, R: rect(chosen) } : null;
     tiles = list.map(btn => ({ btn, R: rect(btn), tex: capture(btn) }));
     plan(ch, tiles);
@@ -187,9 +210,9 @@ export function initShatter(root, items) {
     t = Math.floor(t * FPS + 1e-6) / FPS;
     ensure(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = false;
     const all = [];
-    tiles.forEach(tile => { const oy = tile.R.cy - scrollY; if (oy < -innerHeight || oy > innerHeight * 2) return;
-      burnTex(tile, t);
-      tile.sh.forEach(s => { if (t >= s.end) return; const q = pose(tile, s, t); q.s = s; q.tile = tile; all.push(q); }); });
+    tiles.forEach(tile => { const oy = tile.R.cy - scrollY; if (oy < -innerHeight || oy > innerHeight * 2) { holes(tile, t); return; }
+      holes(tile, t); burnTex(tile, t);
+      tile.sh.forEach(s => { if (t < s.t0 || t >= s.end) return; const q = pose(tile, s, t); q.s = s; q.tile = tile; all.push(q); }); });
     all.sort((a, b) => b.z - a.z);                                                // malarz: najdalsze najpierw
     all.forEach(q => {
       affine(q.tile.dyn, q.s.uv, q.scr);
@@ -225,7 +248,7 @@ export function initShatter(root, items) {
     chosen = items.find(b => b.classList.contains('chosen')) || null;
     const list = items.filter(b => b !== chosen); pending = false;
     root.classList.add('k-shatter');
-    build(list); list.forEach(b => hide(b, true)); phase = 'break';
+    build(list, true); phase = 'break'; draw(0);
     run(1, T, () => { phase = 'gone'; if (pending && inView) assemble(); else drop(); });
   }
   function assemble() {
@@ -234,15 +257,17 @@ export function initShatter(root, items) {
     build(tiles.map(t => t.btn));                                                 // nowy zrzut: układ albo język mogły się zmienić
     run(-1, T * BACK, finish);
   }
-  function finish() { tiles.forEach(t => hide(t.btn, false)); tiles = []; ch = null; phase = 'idle'; drop(); root.classList.remove('k-shatter'); }
+  const reset = () => { tiles.forEach(t => { hide(t.btn, false); clip(t.btn, ''); free(t.btn); }); if (ch) free(ch.btn); };
+  function finish() { reset(); tiles = []; ch = null; phase = 'idle'; drop(); root.classList.remove('k-shatter'); }
 
   if (window.__krzykTest) window.__krzykTest.rozpad = { get T() { return T; }, BACK, FPS, hold: () => { cancelAnimationFrame(raf); raf = 0; }, draw: t => draw(t) };   // hak do nagrań klatka po klatce
   return {
     busy(v) {
-      if (v) { if (phase === 'back') { cancelAnimationFrame(raf); tiles.forEach(t => hide(t.btn, false)); } shatter(); return; }
+      if (v) { if (phase === 'back') { cancelAnimationFrame(raf); reset(); } shatter(); return; }
       if (phase === 'idle') return;
       pending = true; if (phase === 'gone' && inView) assemble();
     },
+    frozen: b => (phase === 'break' || phase === 'back') && tiles.some(t => t.btn === b),
     stop() { if (io) io.disconnect(); finish(); },
     get phase() { return phase; },
   };

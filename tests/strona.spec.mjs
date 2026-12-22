@@ -344,6 +344,39 @@ test('anxtan: stuknięcie we właz budzi twarz i sypie iskrami', async ({ page }
   await near(false); await expect.poll(() => wej().evaluate(() => NEAR), { timeout: 20_000 }).toBeLessThan(.1);
 });
 
+// kursor strony (klucz i oko) nie przechodzi do ramek sam: ulica i komora ładują ten sam moduł (public/krzyk/kursor.js)
+test('anxtan: kursor strony na ulicy i w komorze', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'na dotyku nie ma kursora');
+  test.setTimeout(200_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });      // właz klikalny od razu, bez animacji
+  await page.goto(`${BASE}/krzyk/anxtan/`);
+  const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url())), kom = () => page.frames().find(f => /komora\.html/.test(f.url()));
+  await expect.poll(async () => await wej()?.evaluate(() => T0 !== null && !!rect && lastHot === true).catch(() => false), { timeout: 120_000 }).toBe(true);
+  // stan pod kursorem: element na wierzchu to płótno, a jego kursor to obrazek strony
+  const kur = (f, x, y) => f.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return { id: e.id, oko: e.hasAttribute('data-kz-eye'), wlasny: /url\(/.test(getComputedStyle(e).cursor), html: document.documentElement.className }; }, [x, y]);
+  const blysk = f => f.evaluate(() => { window.__blysk = 0; new MutationObserver(() => { if (document.getElementById('c').getAttribute('data-kz') === 'glow') window.__blysk++; }).observe(document.getElementById('c'), { attributes: true }); });
+  await page.mouse.move(6, 300); await page.mouse.move(8, 300);
+  await expect.poll(() => kur(wej(), 8, 300)).toEqual({ id: 'c', oko: false, wlasny: true, html: '' });
+  const w = await wej().evaluate(() => { const b = c.getBoundingClientRect(); return [b.left + (rect[0] + rect[2]) / 2 * PX, b.top + (rect[1] + rect[3]) / 2 * PX]; });
+  await page.mouse.move(...w); await expect.poll(() => kur(wej(), ...w)).toEqual({ id: 'c', oko: true, wlasny: true, html: '' });
+  await blysk(wej()); await page.mouse.click(...w);
+  await expect.poll(() => wej().evaluate(() => window.__blysk)).toBeGreaterThan(0);
+  await expect.poll(() => wej().evaluate(() => !!room && !busyNow()), { timeout: 120_000 }).toBe(true);
+  // komora: maska na wodzie, potem przedmiot i „wróć”
+  const poz = f => kom().evaluate(f => { const q = f === 'mask' ? window.__info().mask : window.__info().items.find(i => i[0] === f).slice(2), c = document.getElementById('c'), b = c.getBoundingClientRect(), s = b.width / c.width; return [q[0] * s + b.left, q[1] * s + b.top]; }, f);
+  const nad = async (f, id = 'c') => expect.poll(async () => { const p = await poz(f); await page.mouse.move(p[0] + Math.random(), p[1]); return kur(kom(), ...p); }, { timeout: 20_000 }).toEqual({ id, oko: true, wlasny: true, html: '' });
+  const obok = () => expect.poll(async () => { await page.mouse.move(650 + Math.random() * 4, 6); return kur(kom(), 652, 6); }, { timeout: 20_000 }).toEqual({ id: 'c', oko: false, wlasny: true, html: '' });
+  await obok(); await nad('mask'); await obok(); await nad('mask');
+  await blysk(kom()); await page.mouse.down(); await page.mouse.up();
+  await expect.poll(() => kom().evaluate(() => window.__blysk)).toBeGreaterThan(0);
+  await expect.poll(() => wej().evaluate(() => busyNow()), { timeout: 60_000 }).toBe(false);
+  await nad('crt'); await page.mouse.down(); await page.mouse.up();
+  await expect.poll(() => kom().evaluate(() => window.S.zone), { timeout: 20_000 }).toBe('office');
+  await page.waitForTimeout(1500);
+  await expect.poll(async () => { await page.mouse.move(680 + Math.random() * 4, 850); return kur(kom(), 682, 850); }).toEqual({ id: 'c', oko: true, wlasny: true, html: '' });   // „wróć”
+  await obok();
+});
+
 test('anxtan: komora na dotyk (pełny kadr, przesuwanie, strefa, przedmiot, wróć)', async ({ page }) => {
   test.setTimeout(200_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -384,10 +417,16 @@ test('krzyk: kafelki rozpadają się i wracają', async ({ page }) => {
   await page.evaluate(() => document.querySelector('[data-room]').scrollIntoView({ block: 'center', behavior: 'instant' }));
   await page.waitForTimeout(1500);
   const n = await page.locator('[data-room]').count(), gone = page.locator('[data-room].k-gone');
-  await page.evaluate(() => window.__krzykTest.rooms(true, document.querySelector('[data-room]').dataset.room));
+  // w chwili kliknięcia widać dalej prawdziwe kafelki (całe, bez dziur), a nakładka jest pusta: obraz nie przeskakuje; odłamki przejmuje po jednym
+  const start = await page.evaluate(() => { const T = window.__krzykTest, el = [...document.querySelectorAll('[data-room]')]; T.rooms(true, el[0].dataset.room); T.rozpad.hold();
+    const stan = () => { const o = document.querySelector('.k-shard-ov'), d = o.getContext('2d').getImageData(0, 0, o.width, o.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return { px: n, gone: el.filter(e => e.classList.contains('k-gone')).length, clip: el.filter(e => e.style.clipPath).length }; };
+    const a = stan(); let b = a; for (let t = .1; t < T.rozpad.T && !b.clip; t += .1) { T.rozpad.draw(t); b = stan(); } T.rozpad.draw(0); const c = stan(); T.rooms(true, el[0].dataset.room); return { a, b, c }; });
+  expect(start.a).toEqual({ px: 0, gone: 0, clip: 0 }); expect(start.b.clip).toBeGreaterThan(0); expect(start.c).toEqual(start.a);
   await expect(gone).toHaveCount(n - 1, { timeout: 20_000 });
   await page.evaluate(() => window.__krzykTest.rooms(false));
   await expect(gone).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('.k-shard-ov')).toHaveCount(0, { timeout: 30_000 });
+  expect(await page.evaluate(() => [...document.querySelectorAll('[data-room]')].filter(e => e.style.clipPath || e.style.transform || e.style.transition).length)).toBe(0);
 });
 
 // iskry po kliknięciu na ekranie wyboru: każdy klik (także w puste miejsce i w maskę bez lokacji) daje znak na płótnie iskier

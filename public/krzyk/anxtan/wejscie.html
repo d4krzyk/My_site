@@ -3,7 +3,6 @@
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
 #c{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
-#c.hot{cursor:pointer}
 iframe{position:absolute;left:-4000px;top:0;width:400px;height:300px;border:0;visibility:visible}
 #fc{position:fixed;left:0;top:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;background:#000}
 #fc.on{opacity:1;pointer-events:auto}
@@ -16,6 +15,7 @@ iframe{position:absolute;left:-4000px;top:0;width:400px;height:300px;border:0;vi
 <p id=live class=sr aria-live=polite></p>
 <iframe id=fa title="" aria-hidden=true tabindex=-1></iframe>
 <script src=iskry.js></script>
+<script src=../kursor.js></script>
 <script>
 // Wejście do lokacji Anxtan (prototyp interaktywny).
 // Stały kadr nocnej ulicy w czarnej mgle; co kilka sekund twarz wypycha pokrywę włazu. Klik (dotyk, Enter) w twarz, gdy jest widoczna:
@@ -122,19 +122,20 @@ function render(t){
       x.beginPath(); x.moveTo(X,Y); x.lineTo(X,Y+7); x.lineTo(X+2,Y+5.5); x.lineTo(X+5,Y+5.5); x.closePath(); x.fillStyle='#fff'; x.fill(); x.strokeStyle='#000'; x.lineWidth=1; x.stroke(); } }
   if(TEST&&clickXY&&t-clickT<.6){ const a=1-(t-clickT)/.6; x.strokeStyle=`rgba(255,255,255,${.8*a})`; x.beginPath(); x.arc(clickXY[0],clickXY[1],3+(1-a)*5,0,Math.PI*2); x.stroke(); }   // znacznik kliknięcia tylko w nagraniu
   // dostępność: przycisk z klawiatury aktywny tylko, gdy twarz jest widoczna
-  if(hot!==lastHot){ lastHot=hot; kb.setAttribute('aria-disabled',hot?'false':'true'); kb.setAttribute('aria-label',RM?TXT.rm:hot?TXT.on:TXT.off); if(hot&&!RM) live.textContent=TXT.seen; c.classList.toggle('hot',hot&&overCover); }
+  if(hot!==lastHot){ lastHot=hot; kb.setAttribute('aria-disabled',hot?'false':'true'); kb.setAttribute('aria-label',RM?TXT.rm:hot?TXT.on:TXT.off); if(hot&&!RM) live.textContent=TXT.seen; if(clickT===null) Kursor.oko(c,hot&&overCover); }
 }
 let last12=-1, lastHot=null, overCover=false;
 function trigger(t,px,py){
   if(!clickable(t)) return false;
   if(RM){ rmGo=true; enterRoom(); return true; }                          // ograniczenie animacji: od razu dalej (w witrynie: przejście do lokacji)
-  clickT=t; clickRow=A.faceRow?A.faceRow(faceAt(t),NEAR,t):null; clickXY=px!=null?[px,py]:null; c.classList.remove('hot'); return true; }
+  clickT=t; clickRow=A.faceRow?A.faceRow(faceAt(t),NEAR,t):null; clickXY=px!=null?[px,py]:null; setTimeout(()=>Kursor.oko(c,false),170); return true; }   // oko gaśnie dopiero po rozbłysku kliknięcia
 const inRect=(px,py,m)=>rect&&px>=rect[0]-m&&px<=rect[2]+m&&py>=rect[1]-m&&py<=rect[3]+m;
 const toC=e=>{ const b=c.getBoundingClientRect(); return [(e.clientX-b.left)/PX,(e.clientY-b.top)/PX]; };
 let T0=null; const now=()=>(performance.now()-T0)/1000;
-c.addEventListener('pointerleave',()=>{ ptr=null; });
+Kursor.init();   // kursor strony także w ramce: klucz, a nad włazem z twarzą oko
+c.addEventListener('pointerleave',()=>{ ptr=null; overCover=false; });
 for(const n of ['pointerup','pointercancel']) c.addEventListener(n,e=>{ if(e.pointerType==='touch') ptr=null; });   // palec: tylko dopóki dotyka
-c.addEventListener('pointermove',e=>{ const [px,py]=toC(e); ptr=[px,py]; overCover=inRect(px,py,6); c.classList.toggle('hot',overCover&&lastHot===true); });
+c.addEventListener('pointermove',e=>{ const [px,py]=toC(e); ptr=[px,py]; overCover=inRect(px,py,6); if(clickT===null) Kursor.oko(c,overCover&&lastHot===true); });
 // każdy klik sypie iskrami: z włazu i twarzy cyjanowe, z asfaltu szary pył. Stuknięcie w zamkniętą pokrywę budzi twarz (wypycha metal po ok. pół sekundy).
 const isk=Iskry(c,()=>({W,H,PX}));
 const knock=t=>{ if(RM||faceAt(t)!==null||faces.some(f=>f>t&&f-t<=.5)) return; faces=faces.filter(f=>f<=t); faces.push(Math.max(t+.45,FADE)); };

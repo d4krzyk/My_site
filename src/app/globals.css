@@ -311,7 +311,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
 .pp-ov canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 
 /* przejście miniDV → HC90E na cały ekran */
-.hc-ov{position:fixed;inset:0;z-index:50;background:#000;cursor:pointer;transition:opacity .45s}
+.hc-ov{position:fixed;inset:0;z-index:50;background:#000;cursor:pointer;transition:opacity .45s;animation:hc-in .3s steps(4)}
+@keyframes hc-in{from{opacity:0}}   /* ekran gaśnie w 4 skokach, zamiast uciąć obraz w jednej klatce */
 .hc-ov canvas{width:100%;height:100%;object-fit:cover;image-rendering:pixelated;display:block}
 .hc-ov.out{opacity:0}
 /* walkman → muzyka: słuchawki na cały ekran, na koniec ditherowe ściemnienie */
