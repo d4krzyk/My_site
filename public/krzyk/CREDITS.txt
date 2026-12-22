@@ -63,7 +63,8 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
   i wejścia Anxtan (public/krzyk/anxtan/snd/ bez komora.mp3), miks własny z syntezy i nagrań CC0 1.0:
   - VSCO 2 Community Edition by Versilian Studios (https://github.com/sgossner/VSCO-2-CE), CC0 1.0 (bęben, gong, talerz smyczkiem)
   - The Red Library, USC Cinema / Sunset Editorial (https://archive.org/details/Red_Library_Foley_Props_1 i siostrzane zbiory: Foley_Props_2, Foley_Props_4,
-    Metal, Machines_2, Crashes, Ambience_2, Creaks, Fire, Nature_Wind, Water_1, Water_2, Machines_1, Communications, Foley_Props_5, Air_Industry, Tools), CC0 1.0
+    Metal, Machines_2, Crashes, Ambience_2, Creaks, Fire, Nature_Wind, Water_1, Water_2, Machines_1, Communications, Foley_Props_5, Air_Industry, Tools, Ambience_3, Animals_Dogs), CC0 1.0
+  - Versilian Community Sample Library (https://github.com/sgossner/VCSL), CC0 1.0 (saksofon tenorowy, public/krzyk/anxtan/snd/bar1–2)
 
   Dźwięki magnetowidu (public/krzyk/snd/: pozostałe): darmowe nagrania z Pixabay / freesound, przycięte; użycie niekomercyjne
 

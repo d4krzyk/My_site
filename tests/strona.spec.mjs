@@ -648,7 +648,8 @@ test('anxtan: dźwięki ulicy, łapy, szybu i planszy tylko przy włączonym dź
   const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url())), graly = () => wej().evaluate(() => [...window.__glosTest]);
   await expect.poll(async () => await wej()?.evaluate(() => !!window.INFO && !!GL).catch(() => false), { timeout: 120_000 }).toBe(true);
   expect(pliki).toEqual([]);
-  await page.locator('.snd-icon').click(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['ulica', 'pokrywa', 'podmuch', 'trzepot', 'szura']));      // włączony w trakcie: rusza od razu
+  await page.locator('.snd-icon').click(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['ulica', 'pokrywa', 'podmuch', 'trzepot', 'szura']));  // włączony w trakcie: rusza od razu
+  await wej().evaluate(() => { GL.dal('bar'); GL.dal('pies'); }); await expect.poll(async () => (await graly()).filter(n => /^(bar|pies)\d/.test(n)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);      // saksofon z baru i pies z oddali
   await expect.poll(() => wej().evaluate(() => { if (clickT === null) document.getElementById('kb').click(); return clickT !== null; }), { timeout: 60_000, intervals: [100] }).toBe(true);
   await expect.poll(graly, { timeout: 30_000 }).toEqual(expect.arrayContaining(['lapa', 'szyb']));
   await expect.poll(graly, { timeout: 90_000 }).toContain('plansza');
