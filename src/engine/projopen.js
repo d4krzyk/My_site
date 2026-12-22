@@ -12,7 +12,7 @@ import { FONT } from './czcionka';
 import { PROFIL, scenaProfilu } from './profilopen';
 
 const PROJ_COL = { VE: [63, 240, 255], WR: [124, 255, 107], RM: [255, 179, 71], MC: [255, 79, 216], SD: [180, 140, 255], GJ: [255, 210, 63] };
-export const PROJECT_KEYS = { A: 'VE', B: 'WR', C: 'RM', D: 'MC', E: 'SD', F: 'GJ', G: 'GH' };
+export const PROJECT_KEYS = { A: 'VE', B: 'WR', C: 'RM', D: 'MC', E: 'SD', F: 'GJ', G: 'GH', H: 'LI' };
 const END = { VE: 3750, WR: 3750, RM: 3800, MC: 5850, SD: 5350, GJ: 4650 };
 for (const [k, p] of Object.entries(PROFIL)) { PROJ_COL[k] = p.kol; END[k] = p.end; }
 // układ poziomy 320x180 albo pionowy (telefon): szerokość 180, wysokość z proporcji ekranu; sceny skalują się do W i H
@@ -247,7 +247,8 @@ export function openProject(key, url, origin) {
   const open = () => { const w = window.open(url, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } return !!w; };
   if (RM || !END[key] || busy) { if (!busy) open(); return; }
   busy = true; const cicho = przejscie(key, DUR + 180);
-  const portrait = innerHeight > innerWidth, W = portrait ? 180 : 320, H = portrait ? Math.max(240, Math.min(420, Math.round(180 * innerHeight / innerWidth))) : 180;
+  const portrait = innerHeight > innerWidth, min = PROFIL[key] && PROFIL[key].min, prop = innerWidth / innerHeight; let W = portrait ? 180 : 320, H = portrait ? Math.max(240, Math.min(420, Math.round(180 * innerHeight / innerWidth))) : 180;
+  if (min) { const [w, h] = min[portrait ? 1 : 0]; H = Math.round(Math.max(h, w / prop)); W = Math.round(H * prop); }
   const ov = document.createElement('div'); ov.className = 'pj-ov'; ov.style.background = 'transparent'; ov.innerHTML = `<canvas width="${W}" height="${H}" style="visibility:hidden"></canvas>`; document.body.appendChild(ov);
   const cv = ov.firstChild, render = PROFIL[key] ? scenaProfilu(key, cv, W, H, portrait, [innerWidth, innerHeight]) : scene(key, cv, W, H, portrait);
   // zawalenie: od miejsca kliknięcia ciemność rozlewa się po stronie (dither), a na jej froncie pasmo zakodowanych bloków w kolorze projektu

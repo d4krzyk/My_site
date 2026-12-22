@@ -90,7 +90,7 @@ const FILES_EN = {
 const T0 = Date.now();
 const PROJ_KEY = { 'visual-echoes-2.0': 'VE', wikirooms: 'WR', 'remuz.io': 'RM', musicclubapp: 'MC', shadowdetection: 'SD', gameinjava: 'GJ' };   // animacje przejścia (engine/projopen)
 // profile autora w `open`: [scena przejścia, adres]
-const PROFILE = { github: ['GH', 'https://github.com/d4krzyk'] };
+const PROFILE = { github: ['GH', 'https://github.com/d4krzyk'], linkedin: ['LI', 'https://www.linkedin.com/in/d4krzyk'] };
 const DESC_EN = {
   '/': 'system root', '/bin': 'commands', '/etc': 'system configuration', '/home': 'home directories', '/proc': 'processor and kernel', '/tmp': 'temporary files (empty)',
   '/usr': 'programs and resources', '/usr/bin': 'programs', '/usr/share': 'resources', '/var': 'variable data', '/var/log': 'system logs',
@@ -144,6 +144,7 @@ const HELP = [
   'projekty ................. lista projektów',
   'open <projekt> ........... README projektu, np. open wikirooms',
   'open github .............. mój profil na GitHubie',
+  'open linkedin ............ mój profil na LinkedIn',
   'cat github.url ........... otwiera repozytorium projektu na GitHubie',
   'kontakt · o-mnie ......... cat ~/kontakt.txt · cat ~/o-mnie.txt',
   '', '— system —',
@@ -180,6 +181,7 @@ const HELP_EN = [
   'projekty / projects ...... list of projects',
   'open <project> ........... project README, e.g. open wikirooms',
   'open github .............. my GitHub profile',
+  'open linkedin ............ my LinkedIn profile',
   'cat github.url ........... opens the project repository on GitHub',
   'kontakt · o-mnie ......... cat ~/kontakt.txt · cat ~/o-mnie.txt',
   '', '— system —',
@@ -198,8 +200,8 @@ const HELP_EN = [
   'clear (Ctrl+L) ........... clears the screen',
   'exit ..................... leave for the gate',
 ];
-const MAN_EN = { ls: 'ls — lists directory contents. -l details, -a hidden files.', cd: 'cd — changes directory. cd .. up, cd ~ home.', cat: 'cat — prints a file.', rm: 'rm — in this system: a scream.', grep: 'grep PATTERN FILE — lines containing the pattern.', open: 'open PROJECT — opens the project README. open github — my profile.' };
-const MAN = { ls: 'ls — wypisuje zawartość katalogu. -l szczegóły, -a ukryte pliki.', cd: 'cd — zmienia katalog. cd .. w górę, cd ~ do domu.', cat: 'cat — wyświetla plik.', rm: 'rm — w tym systemie: krzyk.', grep: 'grep WZÓR PLIK — wiersze zawierające wzór.', open: 'open PROJEKT — otwiera README projektu. open github — mój profil.' };
+const MAN_EN = { ls: 'ls — lists directory contents. -l details, -a hidden files.', cd: 'cd — changes directory. cd .. up, cd ~ home.', cat: 'cat — prints a file.', rm: 'rm — in this system: a scream.', grep: 'grep PATTERN FILE — lines containing the pattern.', open: 'open PROJECT — opens the project README. open github, open linkedin — my profiles.' };
+const MAN = { ls: 'ls — wypisuje zawartość katalogu. -l szczegóły, -a ukryte pliki.', cd: 'cd — zmienia katalog. cd .. w górę, cd ~ do domu.', cat: 'cat — wyświetla plik.', rm: 'rm — w tym systemie: krzyk.', grep: 'grep WZÓR PLIK — wiersze zawierające wzór.', open: 'open PROJEKT — otwiera README projektu. open github, open linkedin — moje profile.' };
 
 export function initTerm(root, { go } = {}) {
   const out = root.querySelector('.t-out'), form = root.querySelector('.t-line'), inp = root.querySelector('.t-in'), ps = root.querySelector('.t-ps');

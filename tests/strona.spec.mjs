@@ -720,6 +720,25 @@ test('maszynologia: przejście do profilu GitHub z linku i z terminala, Esc pomi
   await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await expect.poll(() => cele, { timeout: 2500 }).toEqual([PROFIL]); expect(errs).toEqual([]);
 });
 
+// link do profilu LinkedIn: analiza dokumentu i zdjęcie renderowane warstwami; płótno ma proporcje okna, więc nic nie jest przycięte
+test('maszynologia: przejście do profilu LinkedIn z linku i z terminala', async ({ page }) => {
+  test.setTimeout(90_000); const errs = watch(page), cele = [], ADRES = 'https://www.linkedin.com/in/d4krzyk'; page.on('request', r => { if (r.isNavigationRequest() && r.url().includes('linkedin.com')) cele.push(r.url()); });
+  await page.addInitScript(() => { window.__krzykTest = {}; });
+  const link = page.locator('a.lk[data-k="H"]').first(), ov = page.locator('.pj-ov');
+  const wejdz = async () => { await page.goto(BASE + '/maszynologia/'); await expect(link).toBeAttached({ timeout: 15_000 }); await page.waitForTimeout(3000); await expect(() => link.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: 15_000 }); await page.waitForTimeout(600); };
+  await wejdz(); await expect(link).toHaveAttribute('href', ADRES);
+  // pojedyncze klatki: zdjęcia nie ma, dopóki oko go nie zbada; potem sam granat, na końcu biel, a oczy rozjaśniają się dopiero w ostatniej warstwie
+  const biel = await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = 320; c.height = 180; const f = window.__krzykTest.projekt('LI', c, 320, 180, false, [1280, 720]), x = c.getContext('2d'); await new Promise(r => setTimeout(r, 1500));
+    const ile = (t, a, b, w, h, min) => { f(t); const d = x.getImageData(a, b, w, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] >= min) n++; return n; };
+    return { bez: ile(4200, 17, 33, 56, 73, 120), granat: ile(5200, 17, 33, 56, 73, 200), koniec: ile(7850, 14, 4, 135, 60, 250), oczyPrzed: ile(6660, 45, 78, 72, 18, 140), oczyPo: ile(7850, 45, 78, 72, 18, 140) }; });
+  expect(biel.bez).toBe(0); expect(biel.granat).toBe(0); expect(biel.koniec).toBeGreaterThan(1500); expect(biel.oczyPo).toBeGreaterThan(biel.oczyPrzed + 60);
+  await link.click(); await expect(ov).toBeVisible();
+  await expect.poll(() => page.evaluate(() => { const c = document.querySelectorAll('.pj-ov canvas'); return c.length === 1 && c[0].style.visibility === '' ? Math.abs(c[0].width / c[0].height / (innerWidth / innerHeight) - 1) < .01 : null; }), { timeout: 15_000 }).toBe(true); expect(cele).toEqual([]);
+  await expect.poll(() => cele, { timeout: 25_000 }).toEqual([ADRES]);
+  cele.length = 0; await wejdz(); const inp = page.locator('#t-in'); await inp.fill('open li'); await inp.press('Tab'); await expect(inp).toHaveValue('open linkedin'); await inp.press('Enter');
+  await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await expect.poll(() => cele, { timeout: 2500 }).toEqual([ADRES]); expect(errs).toEqual([]);
+});
+
 // zaznaczenie ma barwić tylko tekst: wcięcia, puste wiersze i końce wierszy zostają przezroczyste i nie zasłaniają rycin
 for (const jezyk of ['pl', 'en']) test(`maszynologia: zaznaczenie widać tylko na tekście (${jezyk})`, async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.addInitScript(l => localStorage.setItem('krzyk-lang', l), jezyk);

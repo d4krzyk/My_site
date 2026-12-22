@@ -1,8 +1,11 @@
 // Przejścia do profili autora (linki w Release info i `open github` w terminalu). Zawalenie strony, dźwięk, Esc i nawigację robi openProject w projopen.js, tu są same sceny.
 // Ta sama niska rozdzielczość co przy projektach: 320x180 albo pionowo 180 x wysokość z proporcji ekranu, dither Bayera, bitmapowa czcionka.
 //   GH GitHub: pnącza jak na rycinach strony są historią repozytorium: odrastają gałęzie z commitami i zielonymi złączeniami, kamera się oddala i widać, że to pnącze oplata dookoła znak GitHuba
+//   LI LinkedIn: analiza profilu. Ośmiokątne oko czyta cyfrowy dokument kandydata pole po polu i pisze jak chatbot, co robi; na końcu zdjęcie wyłania się z mroku warstwami
 // Nowa scena: funkcja (przybory z `przybory`) → t => {…} rysująca klatkę oraz wpis w PROFIL (kolor pasma zawalenia, akcent: [kolor, udział bloków], czas, scena); dźwięk `p-XX` w maszglos.js.
 import { FONT } from './czcionka';
+import { getLang } from '../lib/lang';
+import { asset } from '../lib/base';
 
 const TLO = [6, 5, 9];
 // wspólne przybory rysujące: bufor klatki D, kreski, koła, tekst; `vw`, `vh`: część kadru widoczna w oknie (płótno wypełnia okno z przycięciem, object-fit: cover)
@@ -107,9 +110,95 @@ function github(P) {
   };
 }
 
-// kol: kolor pasma zawalenia strony, akcent: [kolor, udział bloków w tym kolorze], end: długość sceny w ms (ścieżka `p-XX` jest zmiksowana pod te czasy)
+// Twarz autora: mapa jasności 174x224 (public/maszyn/twarz.png), na ekranie zawsze w czterech barwach z ditherem. Pobiera się dopiero przy tym przejściu.
+let TWARZ = null;
+export function wczytajTwarz() {
+  if (!TWARZ) { TWARZ = { w: 174, h: 224, g: null }; TWARZ.jest = new Promise(ok => { const o = new Image(); o.onload = () => { const c = document.createElement('canvas'); c.width = TWARZ.w; c.height = TWARZ.h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(o, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; TWARZ.g = Float32Array.from({ length: c.width * c.height }, (_, i) => Math.min(1, d[i * 4] / 255 * 1.13)); ok(); }; o.onerror = () => { TWARZ = null; ok(); }; o.src = asset('/maszyn/twarz.png'); }); }
+  return TWARZ;
+}
+
+function linkedin(P) {
+  const { pion, bay, cl, seg, mix, pack, tlo: TLO } = P, en = getLang() === 'en', T = (a, b) => (en ? b : a), tw0 = wczytajTwarz();
+  // układ 320x180 albo 180 x wysokość okna, wyśrodkowany w kadrze (płótno ma proporcje okna, zob. `min` w PROFIL)
+  const W = pion ? 180 : 320, H = pion ? P.H : 180, OX = Math.floor((P.W - W) / 2), OY = Math.floor((P.H - H) / 2);
+  const ps = (x, y, c) => P.ps(Math.floor(x) + OX, Math.floor(y) + OY, c), fill = (x, y, w, h, c) => P.fill(Math.round(x) + OX, Math.round(y) + OY, w, h, c), tekst = (s, x, y, c, k) => P.tekst(s, x + OX, y + OY, c, k), pisz = (s, x, y, ...r) => P.pisz(s, x + OX, y + OY, ...r);
+  const BL = pack(255, 255, 255), SZ = pack(110, 114, 130), C4 = [TLO, pack(30, 52, 240), pack(146, 180, 255), BL], CI = pack(18, 28, 96), CC = pack(32, 50, 150);
+  const czt = (g, x, y) => { const f = cl(g) * 3, i = Math.floor(f); return C4[Math.min(3, i + (f - i > bay(x, y) ? 1 : 0))]; };
+
+  // polskie znaki: litera bazowa i dorysowany znak
+  const PLZ = { 'Ą': ['A', [[4, 8], [3, 7]]], 'Ę': ['E', [[3, 8], [4, 8]]], 'Ć': ['C', [[2, -2], [3, -3]]], 'Ń': ['N', [[2, -2], [3, -3]]], 'Ó': ['O', [[2, -2], [3, -3]]], 'Ś': ['S', [[2, -2], [3, -3]]], 'Ź': ['Z', [[2, -2], [3, -3]]], 'Ż': ['Z', [[2, -2]]], 'Ł': ['L', [[1, 4], [2, 3], [-1, 5]]] };
+  const pl = (s, x, y, c) => [...s].forEach((ch, i) => { const z = PLZ[ch]; if (ch !== ' ') tekst(z ? z[0] : ch, x + i * 6, y, c, 1); if (z) for (const [a, b] of z[1]) ps(x + i * 6 + a, y + b, c); });
+  const plp = (s, x, y, c, t, a, v) => { const n = Math.floor((t - a) / v); if (n <= 0) return; pl(s.slice(0, n), x, y, c); if (n < s.length) fill(x + n * 6, y, 4, 8, c); };
+  const ramka = (x, y, w, h, c) => { for (let i = 0; i < w; i++) { ps(x + i, y, c); ps(x + i, y + h - 1, c); } for (let i = 0; i < h; i++) { ps(x, y + i, c); ps(x + w - 1, y + i, c); } };
+  const rogi = (x, y, w, h, c, r) => { for (let i = 0; i < r; i++) for (const [a, b] of [[i, 0], [0, i]]) { ps(x + a, y + b, c); ps(x + w - 1 - a, y + b, c); ps(x + a, y + h - 1 - b, c); ps(x + w - 1 - a, y + h - 1 - b, c); } };
+  const osm = (a, b) => Math.max(Math.abs(a), Math.abs(b), (Math.abs(a) + Math.abs(b)) * .7071);   // odległość w ośmiokącie
+
+  // ——— układ: dokument (DX, DY, DW, DH), w nim zdjęcie (FX, FY, FW, FH) i pola; oko (EX, EY, ER) i jego opis (KX, KY); na końcu duże zdjęcie (TX, TY, TWi, TH) i podpis ———
+  const DX = pion ? 6 : 8, DW = pion ? W - 12 : 186, DH = pion ? 206 : H - 16, DY = pion ? H - 8 - DH : 8, FX = DX + 8, FY = DY + 24, FW = pion ? 54 : 58, FH = Math.round(FW * 224 / 174), RX = FX + FW + 9, RW = DX + DW - 8 - RX, UY = FY + 89;
+  const ER = pion ? Math.min(46, Math.floor((DY - 44) / 2)) : 44, EX = pion ? W / 2 : DX + DW + (W - DX - DW) / 2, EY = pion ? ER + Math.floor((DY - 30 - 2 * ER) / 2) : 58, KX = pion ? 18 : DX + DW + 11, KY = pion ? EY + ER + 9 : 114;
+  const TH = pion ? 204 : 174, TWi = Math.round(TH * 174 / 224), TX = pion ? Math.round((W - TWi) / 2) : 14, TY = pion ? Math.round((H - TH - 70) / 2) : 4, PX = pion ? 12 : TX + TWi + 16, PY = pion ? TY + TH + 16 : 70;
+  const POLA = [[T('IMIĘ I NAZWISKO', 'FULL NAME'), ['DANIEL', 'KRZYKOWSKI'], 0], [T('POCHODZENIE', 'ORIGIN'), [T('POLSKA', 'POLAND')], 31], [T('STATUS', 'STATUS'), en ? ['LOOKING FOR', 'WORK'] : ['POSZUKUJE', 'PRACY'], 53]];
+  // kroki: początek, czytane pole (x, y, w, h), co pisze oko. Ruch jest schematyczny, skokami co SKOK ms
+  const KRO = [[500, [DX + 4, DY + 4, DW - 8, 14], T(['OTWIERAM PROFIL', 'KANDYDATA 424.'], ['OPENING PROFILE', 'OF CANDIDATE 424.'])], [1200, [RX - 3, FY - 3, RW + 5, 30], T(['CZYTAM DANE', 'OSOBOWE.'], ['READING PERSONAL', 'DATA.'])], [1840, [RX - 3, FY + 28, RW + 5, 21], T(['POCHODZENIE:', 'POLSKA.'], ['ORIGIN:', 'POLAND.'])], [2400, [RX - 3, FY + 50, RW + 5, 30], T(['KANDYDAT', 'POSZUKUJE PRACY.'], ['CANDIDATE IS', 'LOOKING FOR WORK.'])],
+    [3040, [FX - 3, UY - 4, pion ? DW - 10 : 84, pion ? 44 : DY + DH - UY - 1], T(['OCENIAM', 'UMIEJĘTNOŚCI...'], ['ASSESSING', 'SKILLS...'])], [3600, pion ? [FX - 3, UY + 46, DW - 10, 40] : [FX + 87, UY - 4, DW - 100, DY + DH - UY - 1], T(['SPRAWDZAM', 'PRZESZŁOŚĆ...'], ['CHECKING', 'THE PAST...'])], [4240, [FX - 3, FY - 3, FW + 6, FH + 6], T(['ANALIZUJĘ', 'ZDJĘCIE...'], ['ANALYSING', 'THE PHOTO...'])]];
+  const KON = 5280, SKOK = 80;                                                       // KON: oko się zamyka, dokument gaśnie, zdjęcie rośnie
+  // zdjęcie renderuje się warstwami barw, każda schodzi z góry na dół: W1 granat (już w dokumencie), W2 błękit, W3 biel; oczy czekają w mroku i na końcu powoli wypełniają się bielą (W4)
+  const W2 = [KON + 440, KON + 960], W3 = [KON + 860, KON + 1380], W4 = [KON + 1400, KON + 2150], OKO = [[63, 107], [113, 107]];
+  const KAW = [1, 9, 5, 3, 11, 7, 0, 8, 4, 10, 2, 6], KCO = 66;                        // analiza zdjęcia: siatka 3x4 kawałków, następny co KCO ms
+  const jasn = (u, v, oczy) => { if (!tw0 || !tw0.g) return 0; const a = Math.min(173, Math.floor(u * 174)), b = Math.min(223, Math.floor(v * 224)); let g = tw0.g[b * 174 + a];
+    for (const [x, y] of OKO) { const d = Math.hypot((a - x) / 23, (b - y) / 13); if (d < 1) { const m = Math.min(1, (1 - d) * 2.5); g *= 1 - m + m * oczy * (1 + .35 * m); } } return g; };
+  const wiersz = (t, [a, b], v, y, x) => { const k = seg(t, a, b) * 1.14 - v; return k > .14 || (k > 0 && k / .14 > bay(x, y)); };   // czoło warstwy rozpuszczone ditherem
+
+  function dokument(t, n) {
+    const w0 = seg(t, 80, 480), dk = 1 - seg(t, KON, KON + 320), dh = Math.round(DH * w0); if (dk <= 0) return;
+    for (let y = 0; y < dh; y++) for (let x = 0; x < DW; x++) { const X = DX + x, Y = DY + y; if (bay(X, Y) < dk) ps(X, Y, x === 0 || y === 0 || x === DW - 1 || y === dh - 1 ? C4[1] : x % 12 === 6 && y % 12 === 6 ? CI : TLO); }
+    if (w0 < 1 || dk < 1) return; rogi(DX - 3, DY - 3, DW + 6, DH + 6, C4[2], 7);
+    const od = i => t - KRO[i][0] - 160;
+    if (n >= 0) { plp(T('KANDYDAT 424', 'CANDIDATE 424'), DX + 8, DY + 7, BL, t, KRO[0][0] + 160, 24); fill(DX + 1, DY + 18, Math.min(DW - 2, Math.max(0, od(0)) / 2.2), 1, C4[1]); const b = Math.floor(seg(t, 500, KON) * 10); for (let i = 0; i < 10; i++) fill(DX + DW - 8 - (10 - i) * 5, DY + 7, 4, 7, i <= b ? C4[2] : CI); }
+    POLA.forEach(([l, v, dy], i) => { const q = n > i, y = FY + dy; pl(l, RX, y, q ? C4[2] : CC); v.forEach((s, j) => { if (q) plp(s, RX, y + 10 + j * 9, BL, t, KRO[i + 1][0] + 160 + j * 100, 22); else for (let x = 0; x < s.length * 6 - 2; x++) if (x % 6 < 5) fill(RX + x, y + 13 + j * 9, 1, 2, CI); }); });
+    // umiejętności: paski bez nazw; przeszłość: oś z przystankami (bez treści, żeby nic się nie zdezaktualizowało)
+    const u4 = n >= 4, u5 = n >= 5, px = pion ? FX : FX + 90, py = pion ? UY + 50 : UY, m = pion ? 24 : 15; pl(T('UMIEJĘTNOŚCI', 'SKILLS'), FX, UY, u4 ? C4[2] : CC); pl(T('PRZESZŁOŚĆ', 'PAST'), px, py, u5 ? C4[2] : CC);
+    for (let i = 0; i < 4; i++) { const d = Math.round([.86, .7, .93, .78][i] * m), k = u4 ? Math.min(d, Math.floor((od(4) - i * 40) / 14)) : 0; for (let x = 0; x < m; x++) fill(FX + x * (pion ? 6 : 5), UY + 12 + i * 7, pion ? 5 : 4, 4, x < k ? (i & 1 ? C4[2] : BL) : CI); }
+    const L = pion ? DW - 22 : DW - 108, k = u5 ? cl(od(5) / 260) : 0, y = py + 24; fill(px, y, L, 1, CC); fill(px, y, L * k, 1, C4[2]);
+    [0, .22, .45, .74, .97].forEach((f, i) => { const x = px + Math.round(L * f), z = u5 && k >= f, h = i & 1 ? 6 : -9; ramka(x - 2, y - 2, 5, 5, z ? BL : C4[1]); fill(x - 1, y - 1, 3, 3, z ? C4[1] : TLO); for (let j = 0; j < 2; j++) fill(x - 1, y + h + j * 3, [12, 9, 14, 10, 5][i] - j * 3, 2, z ? C4[2] : CI); });
+  }
+  function zdjecie(t, t0) {
+    if (t < 480) return; const kf = Math.round(seg(t, KON, KON + 480) * 4) / 4, x0 = Math.round(mix(FX, TX, kf)), y0 = Math.round(mix(FY, TY, kf)), w = Math.round(mix(FW, TWi, kf)), h = Math.round(mix(FH, TH, kf)), ua = t - KRO[6][0] - 160, ub = t0 - KRO[6][0] - 160, kaw = Math.floor(ub / KCO);
+    // w dokumencie zdjęcie odsłania się kawałek po kawałku (kolejność KAW), każdy najpierw w grubych pikselach, na razie w samym granacie; w trakcie wzrostu ramki zostaje w mroku
+    const oczy = seg(t0, ...W4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = x0 + x, Y = y0 + y, wk = kaw - KAW.indexOf(Math.floor(y / h * 4) * 3 + Math.floor(x / w * 3)), s = ub < 0 || wk < 0 ? 0 : kf > 0 ? (kf < 1 ? 3 : 1) : [6, 3, 1][Math.min(2, wk)]; let c = TLO;
+      if (!s) { if (Math.floor(x + y * w / h) % 12 === 0) c = CI; } else { const v = y / h, war = 1 + (wiersz(t0, W2, v, Y, X) ? 1 : 0) + (wiersz(t0, W3, v, Y, X) ? 1 : 0), gx = Math.floor(x / s), gy = Math.floor(y / s); c = czt(jasn(Math.min(1, (gx + .5) * s / w), Math.min(1, (gy + .5) * s / h), oczy) * war / 3, s > 1 ? gx : X, s > 1 ? gy : Y); }
+      ps(X, Y, c); }
+    if (t < W3[1]) { ramka(x0 - 1, y0 - 1, w + 2, h + 2, ua >= 0 ? C4[2] : C4[1]); if (kf > 0) rogi(x0 - 4, y0 - 4, w + 8, h + 8, BL, 9); }
+    if (ub >= 0 && !kf && kaw < 12) { const k = KAW[kaw], a = Math.ceil(k % 3 * w / 3), b = Math.ceil(Math.floor(k / 3) * h / 4); ramka(x0 + a, y0 + b, Math.ceil((k % 3 + 1) * w / 3) - a, Math.ceil((Math.floor(k / 3) + 1) * h / 4) - b, BL); }   // badany kawałek
+  }
+  function wiazka([x, y, w, h], u) {
+    if (u < SKOK) return; const A = pion ? [[x, y], [x + w - 1, y]] : [[x + w - 1, y], [x + w - 1, y + h - 1]], B = pion ? [[EX - ER * .4, EY + ER - 2], [EX + ER * .4, EY + ER - 2]] : [[EX - ER + 2, EY - ER * .4], [EX - ER + 2, EY + ER * .4]];
+    A.forEach(([a, b], i) => { const [p, r] = B[i], n = Math.max(1, Math.hypot(p - a, r - b)) / 3; for (let q = 0; q <= n; q++) { const Y = mix(b, r, q / n); if (!pion || Y < KY - 6 || Y > KY + 22) ps(mix(a, p, q / n), Y, C4[2]); } });
+    ramka(x, y, w, h, C4[1]); rogi(x, y, w, h, BL, 5); const sk = Math.floor(u / SKOK) * 9 % Math.max(1, h - 2); if (u < 380) for (let q = 1; q < w - 1; q += 2) ps(x + q, y + 1 + sk, C4[2]);
+  }
+  // oko: ośmiokąt w ośmiokącie; źrenica przeskakuje w stronę pola, powieki to dwie proste płyty
+  function oko(t, n, u, pole) {
+    const zam = seg(t, KON, KON + 240); if (zam >= 1) return; let lx = 0, ly = 0; if (pole && !zam) { const a = pole[0] + pole[2] / 2 - EX, b = pole[1] + pole[3] / 2 - EY, d = Math.hypot(a, b) || 1; lx = Math.round(a / d * 4) * .05; ly = Math.round(b / d * 4) * .05; }
+    const otw = Math.min(seg(t, 160, 480), 1 - zam) * (u < SKOK && n > 0 ? .45 : 1), s8 = Math.floor(t / 160) % 8, bok = (a, b) => Math.floor(((Math.atan2(b, a) / 6.283 + 1.0625) % 1) * 8);
+    for (let y = -ER; y <= ER; y++) for (let x = -ER; x <= ER; x++) { const a = x / ER, b = y / ER, d = osm(a, b); if (d > 1) continue; let g;
+      if (d > .95) g = 1; else if (d > .84) { const k = bok(a, b); g = k === s8 ? .8 : (k + (d > .895 ? 1 : 0)) & 1 ? .32 : .12; } else if (d > .8) g = .5; else if (Math.abs(b) > .8 * otw) g = Math.abs(b) < .8 * otw + 2.2 / ER ? 1 : (y & 3) === 0 ? .4 : .16;
+      else { const A = a - lx, B = b - ly, q = osm(A, B); if (q < .2) g = q > .165 ? .9 : Math.abs(A + .07) < .035 && Math.abs(B + .07) < .035 ? 1 : 0; else if (q < .5) g = [.78, .5, .66, .36][Math.floor((q - .2) / .075)] + (bok(A, B) & 1 ? .1 : 0); else if (q < .54) g = 1; else g = Math.abs(A) < .012 || Math.abs(B) < .012 ? .5 : .05; }
+      ps(EX + x, EY + y, czt(g, x + 64, y + 64)); }
+  }
+  return t0 => {
+    const t = Math.floor(t0 / SKOK) * SKOK; let n = -1; while (n + 1 < KRO.length && KRO[n + 1][0] <= t) n++; const pole = n >= 0 && t < KON ? KRO[n][1] : null, u = n >= 0 ? t - KRO[n][0] : 0;
+    dokument(t, n); zdjecie(t, t0); if (pole) wiazka(pole, u); oko(t, n, u, pole);
+    // opis jak w oknie chatbota: bieżąca wypowiedź, a na komputerze pod nią poprzednia, przygaszona
+    if (n >= 0 && t < KON + 160) { const s = KRO[n][2]; fill(KX - 7, KY, 2, 17, C4[1]); plp(s[0], KX, KY, BL, t, KRO[n][0], 15); plp(s[1], KX, KY + 10, BL, t, KRO[n][0] + s[0].length * 15, 15); if (!pion && n) KRO[n - 1][2].forEach((l, i) => pl(l, KX, KY + 28 + i * 10, CC)); }
+    const a = KON + 900; pisz('LINKEDIN', PX, PY, BL, t0, a, 2, 34); pisz('DANIEL KRZYKOWSKI', PX, PY + 24, C4[2], t0, a + 300, 1, 16); pisz('D4KRZYK', PX, PY + 36, SZ, t0, a + 580, 1, 22);
+  };
+}
+
+// kol: kolor pasma zawalenia strony, akcent: [kolor, udział bloków w tym kolorze], end: długość sceny w ms (ścieżka `p-XX` jest zmiksowana pod te czasy), min: najmniejszy kadr [poziomo, pionowo]; płótno ma wtedy dokładnie proporcje okna i nic nie jest przycięte
 export const PROFIL = {
   GH: { kol: [232, 230, 238], akcent: [[214, 28, 40], .42], end: 5000, scena: github },
+  LI: { kol: [30, 52, 240], akcent: [[255, 255, 255], .3], end: 7900, min: [[320, 180], [180, 330]], scena: linkedin },
 };
 
 // ten sam kształt co `scene` w projopen.js: zwraca render(t, rv), rv < 1 to wyłanianie z ciemności progiem Bayera
