@@ -305,7 +305,17 @@ test('anxtan: wejście (ulica, szyb) i komora, bez błędów', async ({ page }) 
   // z klawiatury: Enter budzi maskę, Tab wybiera strefę, Enter przybliża, Esc wraca
   const key = k => kom().evaluate(k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k })), k);
   await key('Enter');
+  // głos Anxtan: przy wyłączonym dźwięku nie ma AudioContext, włączenie dźwięku strony w trakcie go tworzy, wyłączenie ucisza od razu
+  const glos = () => kom().evaluate(() => window.__info().glos), dzwiek = v => page.evaluate(v => { localStorage.setItem('krzyk-sound', v ? 'on' : 'off'); window.dispatchEvent(new CustomEvent('krzyk-sound', { detail: v })); }, v);
+  expect(await glos()).toBe(null);
+  await dzwiek(true); expect(await glos()).toMatch(/running|suspended/);
+  await dzwiek(false); expect(await glos()).toBe(null);
   await page.waitForTimeout(500);
+  // muzyka: rusza po zapaleniu świateł, tylko przy włączonym dźwięku, i milknie od razu po wyłączeniu
+  const muz = () => kom().evaluate(() => window.__info().muz);
+  await page.waitForTimeout(3000); expect((await muz()).gra).toBe(false);
+  await dzwiek(true); await expect.poll(async () => (await muz()).gra, { timeout: 15_000 }).toBe(true);
+  await dzwiek(false); await expect.poll(async () => (await muz()).gra).toBe(false);
   await key('Tab');
   expect(await kom().evaluate(() => window.__info().S.hov)).toBeTruthy();
   await expect.poll(() => kom().evaluate(() => { const i = window.__info(); return i.spj.id === i.S.hov && i.spj.k > .8; }), { timeout: 20_000 }).toBe(true);   // światło z oczu Anxtan pada na wybrany cel

@@ -46,6 +46,9 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
   - The Red Library, USC Cinema / Sunset Editorial (https://archive.org/details/Red_Library_Creaks i siostrzane zbiory: Doors, Fire, Nature_Wind), CC0 1.0
   - Stone Door (https://opengameart.org/content/stone-door), CC0 1.0
 
+  Muzyka komory Anxtan (public/krzyk/anxtan/snd/komora.mp3): własny utwór z próbek VSCO 2 Community Edition by Versilian Studios
+  (https://github.com/sgossner/VSCO-2-CE), CC0 1.0 (kontrabas, trąbka z tłumikiem, pianino, bębny, talerze)
+
   Dźwięki magnetowidu (public/krzyk/snd/): darmowe nagrania z Pixabay / freesound, przycięte; użycie niekomercyjne
 
   Leki na półce w lokacji Anxtan (butelka z kroplami, fiolka, słój, blister): własne modele i tekstury.
