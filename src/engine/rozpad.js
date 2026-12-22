@@ -36,10 +36,12 @@ function capture(btn) {
     tx.fillStyle = g; tx.fillRect(-t.width, -t.height, t.width * 2, t.height * 2); tx.restore();
     x.imageSmoothingEnabled = false; x.drawImage(t, cv.offsetLeft, cv.offsetTop, cv.offsetWidth, cv.offsetHeight);
   }
-  btn.querySelectorAll('.k-pick-t,.k-pick-s').forEach(s => {
+  btn.querySelectorAll('.k-pick-t,.k-pick-s,.k-pick-g').forEach(s => {
     const cs = getComputedStyle(s); if (cs.display === 'none' || !s.offsetWidth) return;
     x.save(); x.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; x.fillStyle = cs.color; x.textBaseline = 'middle';
-    x.shadowColor = '#000'; x.shadowBlur = 5;
+    const sh = /^(rgba?\([^)]+\)) (-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px/.exec(cs.textShadow || ''); if (sh) { x.shadowColor = sh[1]; x.shadowOffsetX = +sh[2] * tw / w; x.shadowOffsetY = +sh[3] * th / h; x.shadowBlur = +sh[4] * tw / w; }
+    if ('letterSpacing' in x && cs.letterSpacing !== 'normal') x.letterSpacing = cs.letterSpacing;
+    const ob = parseFloat(cs.getPropertyValue('--o')) || 0; if (ob) { const mx = s.offsetLeft + s.offsetWidth / 2, my = s.offsetTop + s.offsetHeight / 2; x.translate(mx, my); x.rotate(ob * Math.PI / 180); x.translate(-mx, -my); }   // podpis pisany na ukos
     const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2, words = (s.textContent || '').trim().split(/\s+/), lines = [];
     let ln = ''; words.forEach(wd => { const n = ln ? ln + ' ' + wd : wd; if (ln && x.measureText(n).width > s.offsetWidth + 1) { lines.push(ln); ln = wd; } else ln = n; }); if (ln) lines.push(ln);
     const al = cs.textAlign === 'right' || cs.textAlign === 'end' ? 'right' : cs.textAlign === 'left' || cs.textAlign === 'start' && !s.closest('.k-trio') ? 'left' : 'center';

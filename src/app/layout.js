@@ -20,6 +20,7 @@ const faces = `
 @font-face{font-family:"Alagard PL";src:url(${BASE}/fonts/alagard-pl.otf) format("opentype");font-display:block}
 @font-face{font-family:"Krzyk DOS";src:url(${BASE}/fonts/krzyk-dos.otf) format("opentype");font-display:block}
 @font-face{font-family:"Liberation Serif K";src:url(${BASE}/fonts/liberation-serif.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Reenie Beanie K";src:url(${BASE}/fonts/reenie-beanie.woff2) format("woff2");font-display:block}
 @font-face{font-family:"Special Elite K";src:url(${BASE}/fonts/special-elite.woff2) format("woff2");font-display:block}`;
 
 export default function RootLayout({ children }) {

@@ -51,8 +51,9 @@ export default function Krzyk() {
                   </button>
                 ))}
               </div>
-              <button type="button" className="k-pick k-pick-phone" data-room="phone" style={{ '--plate': u('/krzyk/plate-3.webp') }} aria-label="kontakt" data-en-aria="contact">
+              <button type="button" className="k-pick k-pick-phone" data-room="phone" style={{ '--plate': u('/krzyk/plate-3.webp'), '--plate-p': u('/krzyk/plate-3p.webp') }} aria-label="kontakt" data-en-aria="contact">
                 <canvas />
+                <span className="k-pick-g" data-en="WANTED">POSZUKIWANY</span>
                 <span className="k-pick-t" data-type="" data-seed="14" data-en="contact">kontakt</span>
                 <span className="k-pick-s dos" data-en="call · write">zadzwoń · napisz</span>
               </button>

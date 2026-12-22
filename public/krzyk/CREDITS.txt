@@ -53,6 +53,7 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
   Fonty / fonts
   - Martian Mono, VT323, Liberation Serif, Eater, IM Fell English SC, UnifrakturMaguntia: SIL Open Font License 1.1 (https://openfontlicense.org)
   - Special Elite: Apache License 2.0
+  - Reenie Beanie (James Grieshaber): SIL Open Font License 1.1
   - Alagard (Hewett Tsoi, 100% free) z dorysowanymi polskimi znakami; Krzyk DOS na podstawie Modern DOS 8×16 (CC0)
 
   Oprogramowanie / software
