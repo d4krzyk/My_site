@@ -530,6 +530,15 @@ test('dźwięk: niebo person schodzi w tło, gdy prowadzi inny dźwięk, i wraca
   await expect.poll(tlo, { timeout: 5_000 }).toBe(1); expect(errs).toEqual([]);
 });
 
+test('język: suwak klika tylko przy włączonym dźwięku i tylko przy zmianie', async ({ page }) => {
+  const errs = watch(page); await page.addInitScript(() => { window.__krzykTest = {}; if (!sessionStorage.getItem('raz')) { sessionStorage.setItem('raz', '1'); localStorage.setItem('krzyk-lang', 'pl'); } });
+  const pliki = []; page.on('request', r => { if (r.url().includes('/suwak.mp3')) pliki.push(r.url()); });
+  await page.goto('/My_site/maszynologia/'); const k = l => page.locator('.lang-keys button', { hasText: l }), wolny = () => expect(page.locator('.lang-keys')).not.toHaveClass(/busy/, { timeout: 8_000 });
+  await k('EN').click(); await wolny(); expect(pliki).toEqual([]);
+  await page.locator('.snd-icon').click(); await k('PL').click(); await expect.poll(() => page.evaluate(() => window.__krzykTest.jezyk || [])).toEqual(['suwak']);
+  await wolny(); await k('PL').click(); await page.waitForTimeout(400); expect(await page.evaluate(() => window.__krzykTest.jezyk)).toEqual(['suwak']); expect(errs).toEqual([]);
+});
+
 test('karty: najechanie, rozkład, zwijanie i wybór mają dźwięk tylko przy włączonym dźwięku', async ({ page, isMobile }) => {
   const errs = watch(page); test.setTimeout(60_000);
   await page.addInitScript(() => { window.__krzykTest = {}; });
