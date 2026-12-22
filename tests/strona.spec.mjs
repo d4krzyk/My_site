@@ -703,21 +703,23 @@ test('maszynologia: dyskretne dźwięki i przejście projektu tylko przy włącz
   expect(errs).toEqual([]);
 });
 
-// link do profilu GitHub: zawalenie strony, scena z pnączami i przejście w tej samej karcie; adres sprawdzamy na zablokowanym żądaniu (sieć zewnętrzna jest odcięta)
+// link do profilu GitHub: zawalenie strony, scena z pnączami i przejście w tej samej karcie; adres sprawdzamy na żądaniu
 test('maszynologia: przejście do profilu GitHub z linku i z terminala, Esc pomija', async ({ page }) => {
   test.setTimeout(90_000); const errs = watch(page), cele = []; page.on('request', r => { if (r.isNavigationRequest() && r.url().includes('github.com')) cele.push(r.url()); });
   const link = page.locator('a.lk[data-k="G"]').first(), ov = page.locator('.pj-ov'), PROFIL = 'https://github.com/d4krzyk';
+  // zamiast zablokowanej sieci odpowiada atrapa, a test czeka, aż strona profilu się wczyta: niedokończone przejście przerywało następne page.goto
+  await page.route(PROFIL, r => r.fulfill({ contentType: 'text/html', body: 'profil' })); const naProfilu = async czas => { await expect.poll(() => cele, { timeout: czas }).toEqual([PROFIL]); await page.waitForURL(PROFIL); };
   const wejdz = async () => { await page.goto(BASE + '/maszynologia/'); await expect(link).toBeAttached({ timeout: 15_000 }); await page.waitForTimeout(3000); await expect(() => link.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: 15_000 }); await page.waitForTimeout(600); };
   await wejdz(); await expect(link).toHaveAttribute('href', PROFIL); await link.click(); await expect(ov).toBeVisible();
   await expect.poll(() => page.evaluate(() => { const c = document.querySelectorAll('.pj-ov canvas'); return c.length === 1 && c[0].style.visibility === ''; }), { timeout: 15_000 }).toBe(true); expect(cele).toEqual([]);   // scena gra, jeszcze bez przejścia
   // na scenie są białe pnącza i zielone złączenia
   await expect.poll(() => page.evaluate(() => { const c = document.querySelector('.pj-ov canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let z = 0, b = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 1] > 150 && d[i] < 140 && d[i + 2] < 140) z++; if (d[i] > 200 && d[i + 1] > 200) b++; } return z > 20 && b > 200; }), { timeout: 15_000 }).toBe(true);
-  await expect.poll(() => cele, { timeout: 20_000 }).toEqual([PROFIL]);
+  await naProfilu(20_000);
   // Esc w trakcie zawalania od razu przenosi na profil
-  cele.length = 0; await wejdz(); await link.click(); await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await expect.poll(() => cele, { timeout: 2500 }).toEqual([PROFIL]);
+  cele.length = 0; await wejdz(); await link.click(); await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await naProfilu(2500);
   // terminal
   cele.length = 0; await wejdz(); const inp = page.locator('#t-in'); await inp.fill('open gi'); await inp.press('Tab'); await expect(inp).toHaveValue('open github'); await inp.press('Enter');
-  await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await expect.poll(() => cele, { timeout: 2500 }).toEqual([PROFIL]); expect(errs).toEqual([]);
+  await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await naProfilu(2500); expect(errs).toEqual([]);
 });
 
 // link do profilu LinkedIn: analiza dokumentu i zdjęcie renderowane warstwami; płótno ma proporcje okna, więc nic nie jest przycięte
@@ -725,6 +727,7 @@ test('maszynologia: przejście do profilu LinkedIn z linku i z terminala', async
   test.setTimeout(90_000); const errs = watch(page), cele = [], ADRES = 'https://www.linkedin.com/in/d4krzyk'; page.on('request', r => { if (r.isNavigationRequest() && r.url().includes('linkedin.com')) cele.push(r.url()); });
   await page.addInitScript(() => { window.__krzykTest = {}; });
   const link = page.locator('a.lk[data-k="H"]').first(), ov = page.locator('.pj-ov');
+  await page.route(ADRES, r => r.fulfill({ contentType: 'text/html', body: 'profil' })); const naProfilu = async czas => { await expect.poll(() => cele, { timeout: czas }).toEqual([ADRES]); await page.waitForURL(ADRES); };
   const wejdz = async () => { await page.goto(BASE + '/maszynologia/'); await expect(link).toBeAttached({ timeout: 15_000 }); await page.waitForTimeout(3000); await expect(() => link.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: 15_000 }); await page.waitForTimeout(600); };
   await wejdz(); await expect(link).toHaveAttribute('href', ADRES);
   // pojedyncze klatki: zdjęcia nie ma, dopóki oko go nie zbada; potem sam granat, na końcu biel, a oczy rozjaśniają się dopiero w ostatniej warstwie
@@ -734,9 +737,9 @@ test('maszynologia: przejście do profilu LinkedIn z linku i z terminala', async
   expect(biel.bez).toBe(0); expect(biel.granat).toBe(0); expect(biel.koniec).toBeGreaterThan(1500); expect(biel.oczyPo).toBeGreaterThan(biel.oczyPrzed + 60);
   await link.click(); await expect(ov).toBeVisible();
   await expect.poll(() => page.evaluate(() => { const c = document.querySelectorAll('.pj-ov canvas'); return c.length === 1 && c[0].style.visibility === '' ? Math.abs(c[0].width / c[0].height / (innerWidth / innerHeight) - 1) < .01 : null; }), { timeout: 15_000 }).toBe(true); expect(cele).toEqual([]);
-  await expect.poll(() => cele, { timeout: 25_000 }).toEqual([ADRES]);
+  await naProfilu(25_000);
   cele.length = 0; await wejdz(); const inp = page.locator('#t-in'); await inp.fill('open li'); await inp.press('Tab'); await expect(inp).toHaveValue('open linkedin'); await inp.press('Enter');
-  await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await expect.poll(() => cele, { timeout: 2500 }).toEqual([ADRES]); expect(errs).toEqual([]);
+  await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await naProfilu(2500); expect(errs).toEqual([]);
 });
 
 // zaznaczenie ma barwić tylko tekst: wcięcia, puste wiersze i końce wierszy zostają przezroczyste i nie zasłaniają rycin
