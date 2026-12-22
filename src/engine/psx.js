@@ -7,6 +7,7 @@ import { drawLCD, bay, hash, T_NOISE } from './nokia';
 import { initShatter } from './rozpad';
 import { sharedRenderer } from './glbudget';
 import { KINDS, REST, makeMask, drawMasks, follower, emotes } from './maski';
+import { scenki, rysBlask } from './scenki';
 
 const ease = k => k * k * (3 - 2 * k), easeOut = k => 1 - Math.pow(1 - k, 3);
 const TAU = Math.PI * 2;
@@ -279,18 +280,26 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
   // kamera daleko, wąski kąt (prawie ortograficznie): maski przy krawędziach nie wyginają się od perspektywy
   const CAMD = 7.5, FOV = 14; const P = ps1(cv, W, H);
   P.cam.fov = FOV; P.cam.aspect = W / H; P.cam.updateProjectionMatrix(); P.cam.position.set(0, 0, CAMD); P.cam.lookAt(0, 0, 0); place();
-  const ms = KINDS.map(k => makeMask(P, k)), F = follower(), E = emotes(ms);
-  const ro = new ResizeObserver(() => { const [w, h] = dims(); if (w === W && h === H) return; W = w; H = h; P.resize(W, H); place(); }); ro.observe(host);
+  const ms = KINDS.map(k => makeMask(P, k)), F = follower(), SC = scenki();
+  // scenki (engine/scenki): co trzecia emotka, tylko gdy nikt nie najechał na maskę, a ekran wyboru w większości widać
+  const E = emotes(ms, () => !hot.some(v => v) && !fading && widac(.6) && SC.losuj(bezruch()));
+  const ro = new ResizeObserver(() => { const [w, h] = dims(); if (w === W && h === H) return; W = w; H = h; P.resize(W, H); place(); swiezo = true; }); ro.observe(host);
+  const widac = k => { const r = host.getBoundingClientRect(); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > Math.min(r.height, innerHeight) * k; };
+  // ruch gościa: od niego liczy się bezruch, a scenkę „Wpatrzone” przerywa cokolwiek (drgnięcia myszki do 3 px się nie liczą); laska: chwila po starcie z podglądu, gdy ruch jeszcze nie przerywa
+  let swiezo = true, ruchT = performance.now(), px0 = null, laska = 0; const bezruch = () => (performance.now() - ruchT) / 1000;
+  const ruch = e => { const now = performance.now(); if (e.type === 'pointermove') { if (!px0) { px0 = [e.clientX, e.clientY]; return; } if (Math.hypot(e.clientX - px0[0], e.clientY - px0[1]) <= 3) return; px0 = [e.clientX, e.clientY]; }
+    ruchT = now; if (e.type === 'scroll' && !widac(.3)) { SC.stop(); return; } if (SC.id === 5 && now >= laska) SC.stop(); };
   const halfH = CAMD * Math.tan(FOV / 2 * Math.PI / 180);
   const hot = TITLE_ON.hot, cur = parts.map(() => ({ h: 0, dim: 1 })), armed = parts.map(() => 0);
   let lastType = 'mouse', lastHot = -1;
-  const wake = i => { hot[i] = 1; say(i); };
-  const offs = [];
+  const wake = i => { SC.stop(); hot[i] = 1; say(i); };
+  const offs = [() => SC.koniec()];
+  if (!RM) ['pointermove', 'pointerdown', 'touchmove', 'wheel', 'keydown', 'scroll'].forEach(n => { addEventListener(n, ruch, { passive: true, capture: true }); offs.push(() => removeEventListener(n, ruch, { capture: true })); });
   parts.forEach((el, i) => {
     const b = el.querySelector('.kp-hit'); if (!b) return;
     const on = (ev, f) => { b.addEventListener(ev, f); offs.push(() => b.removeEventListener(ev, f)); };
-    on('pointerdown', e => { lastType = e.pointerType; });
-    on('pointerenter', e => { if (e.pointerType !== 'touch') wake(i); });
+    on('pointerdown', e => { lastType = e.pointerType; SC.stop(); });
+    on('pointerenter', e => { if (e.pointerType !== 'touch' && !(SC.id === 5 && performance.now() < laska)) wake(i); });
     on('pointerleave', e => { if (e.pointerType !== 'touch') hot[i] = 0; });
     on('focus', () => { if (lastType !== 'touch') wake(i); }); on('blur', () => { hot[i] = 0; armed[i] = 0; });
     on('click', e => {
@@ -298,7 +307,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
       // dotyk: pierwsze dotknięcie budzi maskę (ruch i głos), dopiero drugie wybiera; dotknięcie innej maski rozbraja poprzednią
       if (lastType === 'touch' && performance.now() - armed[i] > 4000) { parts.forEach((_, q) => { armed[q] = 0; hot[q] = 0; }); armed[i] = performance.now(); wake(i); return; }
       lastType = 'mouse';
-      const href = b.getAttribute('href'); if (href && b.getAttribute('aria-disabled') !== 'true') fadeTo(href);   // maski bez lokacji: bez reakcji na kliknięcie
+      const href = b.getAttribute('href'); if (href && b.getAttribute('aria-disabled') !== 'true') { SC.stop(); fadeTo(href); }   // maski bez lokacji: bez reakcji na kliknięcie
     });
   });
   const frame = (t, d) => {
@@ -306,22 +315,36 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
     TITLE_ON.on = hr.bottom > innerHeight * .3 && hr.top < innerHeight * .7; if (!TITLE_ON.on) TITLE_ON.t = now;
     const any = hot.some(v => v), hk = hot.findIndex(v => v);
     if (hk !== lastHot) { lastHot = hk; dispatchEvent(new CustomEvent('krzyk-persona-hot', { detail: hk })); }   // niebo (engine/niebo) bierze barwę obudzonej persony
-    F.tick(dt); E.tick(dt, F.idle, i => hot[i] || fading);
+    if (!TITLE_ON.on || any || fading) SC.stop();
+    F.tick(dt); if (!SC.gra) E.tick(dt, F.idle, i => hot[i] || fading);
+    const byla = SC.gra, stala = SC.stoi && !swiezo; swiezo = false;
+    // położenia masek dla scenki, w jednostkach maski (y w górę)
+    const R = byla ? parts.map(el => el.querySelector('.kp-hit').getBoundingClientRect()) : null, U = byla ? R[0].height * .8 / ch * 2 * halfH / 1.95 : 1;
+    const L = byla ? { p: R.map(r => [((r.left + r.width / 2 - hr.left) / cw * 2 - 1) * halfW / U, -((r.top + r.height * .46 - hr.top) / ch * 2 - 1) * halfH / U]), hw: halfW / U, hh: halfH / U } : null;
+    if (L) L.kol = Math.abs(L.p[2][1] - L.p[0][1]) > Math.abs(L.p[2][0] - L.p[0][0]);
+    const sc = byla ? SC.tick(dt, L) : null; if (byla && !SC.gra) E.cisza(); if (stala && SC.stoi) return;          // „Wpatrzone” po znieruchomieniu: na płótnie zostaje ostatnia klatka, nic nie rysujemy
     parts.forEach((el, i) => {
       const m = ms[i], b = el.querySelector('.kp-hit'); if (!b) return; const r = b.getBoundingClientRect();
       if (armed[i] && now - armed[i] > 4000) { armed[i] = 0; hot[i] = 0; }                                     // dotyk: po chwili maska zasypia
       const cx = r.left + r.width / 2, cy = r.top + r.height * .46, hx = (cx - hr.left) / cw * 2 - 1, hy = (cy - hr.top) / ch * 2 - 1;
       const c = cur[i]; c.h += ((hot[i] ? 1 : 0) - c.h) * .2; c.dim += ((any && !hot[i] ? .7 : 1) - c.dim) * .15;   // obudzona jaśnieje, pozostałe przygasają
-      const s = r.height * .8 / ch * 2 * halfH / 1.95 * (1 + .06 * c.h) * m.size;
+      const a = sc ? sc.p[i] : null, s = r.height * .8 / ch * 2 * halfH / 1.95 * (1 + .06 * c.h) * m.size * (a ? a.s : 1);
       m.zk = CAMD / 13.6 / s; m.dim = c.dim;                                                                      // cofanie się w głąb: ta sama perspektywa niezależnie od wielkości maski
       const talk = TALK.k === i && now - TALK.t < Math.max(170, TALK.per) ? { n: TALK.n, k: (now - TALK.t) / TALK.per } : null;
-      m.upd(dt, t / 1000, F.at(cx, cy, r.width), { em: E.em[i], say: talk, hot: c.h });
-      const k = 1 - m.G.position.z * s / CAMD; m.grp.position.set(hx * halfW * k, -hy * halfH * k, 0); m.grp.scale.setScalar(s);
+      m.upd(dt, t / 1000, F.at(cx, cy, r.width), { em: E.em[i], say: talk || (a && a.say), hot: a ? Math.max(c.h, a.hot) : c.h, act: a });
+      const k = 1 - m.G.position.z * s / CAMD; m.grp.position.set((hx * halfW + (a ? a.x * U : 0)) * k, (-hy * halfH + (a ? a.y * U : 0)) * k, 0); m.grp.scale.setScalar(s);
+      if (a) m.swiatlo(a.lum, a.spot, L.kol ? [2.6, 2.4, 1.6] : [1.2, 3.2, 1.8]);
     });
-    drawMasks(P, ms);
+    if (!sc) { if (byla) { ms[0].odlot(null); ms.forEach(m => m.oczy(0)); } drawMasks(P, ms); return; }
+    const u = ([x, y]) => [(x * U / halfW + 1) / 2 * W, (1 - y * U / halfH) / 2 * H], nad = ms[0].odlot(sc.odlot && { ...sc.odlot, p: sc.odlot.p.map(v => v * U) });
+    ms.forEach((m, i) => { m.grp.updateMatrixWorld(true); m.eye = m.oczy(sc.p[i].oczy); });
+    drawMasks(P, ms, { gora: sc.gora, nad, tlo: sc.tlo && (g => sc.tlo(g, W, H, u)) });
+    // miękka cyjanowa poświata oczu na wierzchu, ditherem w pikselach sceny
+    ms.forEach((m, i) => { if (sc.p[i].oczy > 0) m.eye.forEach(v => { v.project(P.cam); rysBlask(cv.getContext('2d'), W, H, (v.x + 1) / 2 * W, (1 - v.y) / 2 * H, .62 * m.grp.scale.x / halfW * W / 2, sc.p[i].oczy); }); });
   };
-  loop(cv, RM ? 4 : 24, frame);
-  if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.maski = { emotka: i => E.start(i), stan: () => ({ em: [...E.em], rot: ms.map(m => m.G.rotation.toArray().slice(0, 3)), z: ms.map(m => m.G.position.z * m.grp.scale.x) }) };   // hak testowy
+  let recznie = false; loop(cv, RM ? 4 : 24, (t, d) => { if (!recznie) frame(t, d); });
+  // hak testowy: emotka(i), scenka(i, laska w s), stop(), hold() i klatka(t, dt) do nagrań klatka po klatce, stan()
+  if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.maski = { emotka: i => E.start(i), scenka: (i, l = 0) => { E.cisza(); laska = performance.now() + l * 1000; px0 = null; swiezo = true; return SC.start(i); }, stop: () => SC.stop(), hold: (v = true) => { recznie = v; }, klatka: frame, stan: () => ({ scenka: SC.gra ? SC.stan() : null, stoi: SC.stoi, poz: ms.map(m => [m.grp.position.x, m.grp.position.y, m.grp.scale.x]), em: [...E.em], rot: ms.map(m => m.G.rotation.toArray().slice(0, 3)), z: ms.map(m => m.G.position.z * m.grp.scale.x) }) };   // hak testowy
   return () => { ro.disconnect(); offs.forEach(f => f()); dispatchEvent(new CustomEvent('krzyk-persona-hot', { detail: -1 })); };
 }
 
