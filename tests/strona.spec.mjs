@@ -212,7 +212,7 @@ test('persony: scenka rusza z haka, a najechanie ją przerywa', async ({ page },
   test.setTimeout(120_000);
   await page.addInitScript(() => { window.__ac = 0; for (const n of ['AudioContext', 'webkitAudioContext']) if (window[n]) window[n] = class extends window[n] { constructor(...a) { super(...a); window.__ac++; } }; });
   await scenki(page);
-  for (const i of [0, 1, 2, 3, 4]) {
+  for (const i of [0, 1, 2, 3]) {
     expect(await page.evaluate(i => window.__krzykTest.maski.scenka(i), i)).toBe(true);
     await expect.poll(async () => (await scenka(page))?.e ?? 0, { timeout: 8000 }).toBeGreaterThan(.4);
     const s = await scenka(page); expect(s.i).toBe(i); expect(s.off).toBe(false);
@@ -230,7 +230,7 @@ test('persony: „Wpatrzone” trwa bez ruchu, a kończy się po ruchu kursora',
   const errs = watch(page);
   await scenki(page);
   await page.mouse.move(3, 3);
-  await page.evaluate(() => window.__krzykTest.maski.scenka(5));
+  await page.evaluate(() => window.__krzykTest.maski.scenka(4));
   await expect.poll(async () => (await page.evaluate(() => window.__krzykTest.maski.stan())).stoi, { timeout: 40_000 }).toBe(true);
   const obraz = () => page.evaluate(() => document.querySelector('.kp-masks').toDataURL());
   const a = await obraz(); await page.waitForTimeout(1500);

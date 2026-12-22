@@ -10,10 +10,10 @@ import { glosy } from './scenkiglos';
 
 const S = Math.sin, C = Math.cos, PI = Math.PI, A = 0, N = 1, T = 2;                       // Anxtan, Nugis, Stoir (kolejność z KINDS)
 const EXT = [[.95, 1.25], [1.15, 1.35], [.9, 1.3]];                                        // pół szerokości i wysokości maski (z rogami i kawałkami), do trzymania się kadru
-const POZA = () => ({ w: 0, rx: 0, ry: 0, rz: 0, x: 0, y: 0, s: 1, sq: 0, zwis: 0, drzy: 0, cisza: 0, kaw: null, say: null, hot: 0, lum: 1, spot: 0, oczy: 0 });
+const POZA = () => ({ w: 0, rx: 0, ry: 0, rz: 0, x: 0, y: 0, s: 1, sq: 0, zwis: 0, drzy: 0, cisza: 0, kaw: null, say: null, hot: 0, lum: 1, oczy: 0 });
 // w: siła obrotu ze scenki (0 = maska patrzy po swojemu), x, y: przesunięcie, s: skala, sq: przysiad (Nugis), zwis: opadnięte rogi (Nugis), drzy: drżenie (Anxtan),
 // cisza: wygaszenie własnego kołysania, kaw: przesunięcia kawałków (Anxtan), say: ruch jak przy mówieniu, hot: jasność jak po obudzeniu, lum: przygaszenie,
-// spot: reflektor z zewnątrz, oczy: światło za otworami oczu
+// oczy: światło za otworami oczu
 
 /* ---------- pomocnicze ---------- */
 const K = (e, l) => { if (e <= l[0]) return l[1]; for (let i = 2; i < l.length; i += 2) if (e < l[i]) return mix(l[i - 1], l[i + 1], ez(l[i - 2], l[i], e)); return l[l.length - 1]; };   // tor: t0, v0, t1, v1…
@@ -62,29 +62,7 @@ function bu(e, L, p) {
   return { gora: e < 3.6 ? A : null };
 }
 
-/* ---------- 2. „Karcące spojrzenie” ---------- */
-function karc(e, L, p) {
-  const a = p[A], n = p[N], o = L.p[T], R = 2.05, dx = o[0] - L.p[N][0], dy = o[1] - L.p[N][1], l = Math.hypot(dx, dy) || 1;
-  // Nugis: coraz mocniejsze wiercenie, potem nagłe znieruchomienie
-  const g = K(e, [.1, 0, 1.0, .5, 1.95, 1]), ff = Math.min(e, R + .05), ph = 7 * ff + 2.6 * ff * ff, stop = K(e, [R + .05, 0, R + .1, 1]), smut = K(e, [2.45, 0, 3.1, 1, 4.15, 1, 4.5, 0]), kon = (1 - smut) * K(e, [4.2, 1, 4.5, 0]);
-  n.w = K(e, [0, 0, .3, 1, 5.1, 1, 5.5, 0]); n.hot = n.w; n.rz = .42 * g * S(ph) * kon; n.ry = .45 * g * S(ph * .5) * (1 - stop); n.x = .22 * g * S(ph * .5) * kon;
-  n.y = .34 * g * Math.abs(S(ph)) * (1 - ez(R + .05, R + .3, e)) - .22 * smut; n.sq = .07 * g * S(ph * 2) * (1 - stop) + .06 * smut; n.s = 1 - .07 * smut; n.zwis = smut;
-  wzrok(L, p, N, ...o, K(e, [R + .05, 0, R + .15, 1, 4.2, 1, 4.45, .6, 4.7, .4, 5.1, 0])); n.rx += .20 * smut;
-  n.y += hop(e, 4.62, .34, .36); n.sq += .10 * (hop(e, 4.5, .12, 1) + hop(e, 4.96, .16, 1)); n.rz += hop(e, 4.62, .34, .16);                       // jeszcze jeden mały podskok
-  // Stoir: jedno szarpnięcie, spojrzenie z góry, przysuwa się; reflektor pada na Nugis
-  const v = kier(...o, ...L.p[N]), ry = L.kol ? -.30 : v.ry, rx = L.kol ? -.50 : -.20;
-  szarp(p[T], e, [[R, { w: 1, ry, rx, y: .12, hot: 1 }], [2.85, { x: -dx / l * .32, y: .22 - (L.kol ? dy / l * .5 : 0), s: L.kol ? 1.22 : 1.14, rx: rx - .05 }], [4.0, { x: 0, y: 0, s: 1, ry: L.kol ? .55 : -v.ry * .6, rx: .05 }], [5.35, POZA()]]);
-  const sp = e < R + .12 ? 0 : e < R + .2 ? .5 : e < 3.98 ? 1 : e < 4.06 ? .4 : 0;                                                                  // światło zapala się i gaśnie skokiem
-  n.spot = sp; a.lum = 1 - .35 * sp; p[T].lum = 1 - .15 * sp;
-  // Anxtan: zerka na Nugis, a potem boi się Stoira
-  const st = K(e, [R + .15, 0, R + .4, 1, 4.1, 1, 5.0, 0]), bx = L.p[A][0] - o[0], by = L.p[A][1] - o[1], bl = Math.hypot(bx, by) || 1;
-  a.w = K(e, [.4, 0, .9, 1, 4.9, 1, 5.4, 0]); a.hot = a.w * .9; wzrok(L, p, A, ...L.p[N], K(e, [.4, 0, .9, 1, R + .2, 1, R + .35, 0])); wzrok(L, p, A, ...o, st);
-  a.x = bx / bl * .55 * st - (L.kol ? .5 * st : 0); a.y = by / bl * .3 * st - (L.kol ? 0 : .15 * st); a.s = 1 - .16 * st; a.drzy = .012 + .075 * st; a.rz = (L.kol ? .16 : -.14 * Math.sign(dx)) * st; sciska(a, st);
-  const from = L.kol ? [L.hw * .98, L.p[N][1] + 2.3] : [mix(L.p[N][0], o[0], .55), L.hh * .99];
-  return { snop: sp ? { k: sp, from, to: [L.p[N][0] + n.x, L.p[N][1] - .1], r: 1.45 } : null };
-}
-
-/* ---------- 3. „Zgubiony kawałek” ---------- */
+/* ---------- 2. „Zgubiony kawałek” ---------- */
 function kawalek(e, L, p) {
   const a = p[A], n = p[N], [pa, pn, ps] = L.p, k = L.kol, sd = k ? 1 : Math.sign(pn[0] - pa[0]) || 1;
   const H0 = [pa[0] + .3, pa[1] + .85], H1 = [pa[0] + (k ? .95 : .7 * sd), pa[1] + (k ? .75 : 1.35)];                                                // z czoła
@@ -115,7 +93,7 @@ function kawalek(e, L, p) {
   return { odlot };
 }
 
-/* ---------- 4. „Szept” ---------- */
+/* ---------- 3. „Szept” ---------- */
 function szept(e, L, p) {
   const a = p[A], n = p[N], [pa, pn, ps] = L.p, k = L.kol, sd = k ? 1 : Math.sign(pn[0] - pa[0]) || 1, zl = 3.65;                                    // zl: przyłapane
   // miejsce spotkania: w połowie drogi, głowa przy głowie (w słupku ukosem obok siebie)
@@ -136,7 +114,7 @@ function szept(e, L, p) {
   return { gora: T };
 }
 
-/* ---------- 5. „Lustro” ---------- */
+/* ---------- 4. „Lustro” ---------- */
 function lustro(e, L, p) {
   const a = p[A], n = p[N], [, pn, ps] = L.p, k = L.kol, LAG = .30, wid = 3.75;
   const ruch = [[.25, { ry: -.55 }], [.95, { ry: .55 }], [1.6, { ry: 0, rz: .34 }], [2.2, { rz: -.34 }], [2.8, { rz: 0, rx: -.34, y: .3 }], [3.3, { rx: .30, y: -.1 }]];
@@ -154,7 +132,7 @@ function lustro(e, L, p) {
   a.kaw = { A: [.05 * nie, .20 * nie, .1 * nie, ob, 0, 0], B: [.22 * nie, .05 * nie, .05 * nie, -ob, 0, 0], G: [-.2 * nie, -.12 * nie, .1 * nie, ob, 0, 0] };
 }
 
-/* ---------- 6. „Wpatrzone”: powoli podchodzą na wprost, w oczach zapala się cyjan, z bliska nieruchomieją i gapią się, dopóki ktoś się nie ruszy ---------- */
+/* ---------- 5. „Wpatrzone”: powoli podchodzą na wprost, w oczach zapala się cyjan, z bliska nieruchomieją i gapią się, dopóki ktoś się nie ruszy ---------- */
 const DOJ = 9;                                                                              // tyle trwa podchodzenie, s
 const STOI = DOJ + .5;                                                                       // od tej chwili nic się nie zmienia: masek nie rysujemy od nowa
 function wpatrzone(e, L, p) {
@@ -165,17 +143,16 @@ function wpatrzone(e, L, p) {
   return { mrok: Math.floor(6 * d) / 6 };
 }
 
-// dur, czasy w scenkach i odgłosy są w czasie scenki; tempo: jego prędkość (t0, v0, t1, v1…), przez co pozy i spojrzenia trwają dłużej na żywo (Karcące ok. 9,5 s, Szept 11 s, Lustro 11 s)
+// dur, czasy w scenkach i odgłosy są w czasie scenki; tempo: jego prędkość (t0, v0, t1, v1…), przez co pozy i spojrzenia trwają dłużej na żywo (Szept 11 s, Lustro 11 s)
 export const SCENKI = [
   { nazwa: 'Bu!', dur: 6.4, waga: 3, graj: bu, tempo: [3.6, 1, 4, .7] },
-  { nazwa: 'Karcące spojrzenie', dur: 5.6, waga: 3, graj: karc, tempo: [0, .75, 2.1, .75, 2.4, .4, 3.8, .4, 4.1, .65] },
   { nazwa: 'Zgubiony kawałek', dur: 5.9, waga: 3, graj: kawalek, tempo: [0, .8] },
   { nazwa: 'Szept', dur: 6, waga: 1, graj: szept, tempo: [0, .6, .8, .6, 1, .45, 3.3, .5, 3.6, .7, 4, .5, 5.2, .55, 5.5, .65] },
   { nazwa: 'Lustro', dur: 6.2, waga: 1, graj: lustro, tempo: [0, .58, 3.7, .58, 4, .48, 5.2, .48, 5.6, .65] },
   { nazwa: 'Wpatrzone', dur: Infinity, waga: .4, graj: wpatrzone, cisza: 20, stoi: STOI, powrot: .65 },   // cisza: tyle sekund bezruchu gościa potrzeba, żeby mogła się zacząć
 ];
 
-/* ---------- rysunek 2D w pikselach sceny: snop reflektora za maską, przygaszenie tła i poświata oczu (wszystko progiem Bayera) ---------- */
+/* ---------- rysunek 2D w pikselach sceny: przygaszenie tła i poświata oczu (wszystko progiem Bayera) ---------- */
 let sc = null;
 function lata(x, W, H, x0, y0, x1, y1, f, op) {                                               // f(x, y, out) zwraca krycie 0..255, barwę wpisuje do out
   x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1)); if (x1 <= x0 || y1 <= y0) return;
@@ -183,12 +160,6 @@ function lata(x, W, H, x0, y0, x1, y1, f, op) {                                 
   const g = sc.getContext('2d'), w = x1 - x0, h = y1 - y0, im = g.createImageData(w, h), D = im.data, c = [0, 0, 0];
   for (let y = y0, o = 0; y < y1; y++) for (let q = x0; q < x1; q++, o += 4) { const v = f(q, y, c); if (v) { D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = v; } }
   g.putImageData(im, x0, y0); x.save(); x.globalCompositeOperation = op; x.drawImage(sc, x0, y0, w, h, x0, y0, w, h); x.restore();
-}
-function rysSnop(x, W, H, k, a, b, r) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
-  lata(x, W, H, Math.min(a[0], b[0] - r), Math.min(a[1], b[1] - r), Math.max(a[0], b[0] + r), Math.max(a[1], b[1] + r), (c, y, o) => { const px = c - a[0], py = y - a[1], q = (px * ux + py * uy) / l, n = Math.abs(px * uy - py * ux), hw = r * mix(.12, 1, cl(q));
-    let v = q < 0 || q > 1 ? 0 : .42 * cl((1 - n / hw) * 2.2); const d = Math.hypot(c - b[0], y - b[1]) / r; if (d < 1) v = Math.max(v, .62 * cl((1 - d) * 3));
-    o[0] = 236; o[1] = 226; o[2] = 238; return v * k > bay(c, y) ? 120 : 0; }, 'source-over');
 }
 const CYJ = [[0, 60, 72], [10, 130, 150], [63, 224, 240], [190, 250, 255]];
 export function rysBlask(x, W, H, cx, cy, r, k) {
@@ -215,13 +186,12 @@ export function scenki() {
       if (off) { k -= dt / (s.powrot || .3); if (k <= 0) { i = -1; return null; } } else { SZ = s.tempo ? K(e, s.tempo) : 1; e += dt * SZ; if (e >= s.dur) { i = -1; return null; } G.graj(i, e0, e); }
       const p = [POZA(), POZA(), POZA()], x = s.graj(e, L, p) || {}, q = s.powrot ? k * k : k * k * (3 - 2 * k);                                     // spłoszony powrót rusza od razu z pełną prędkością
       p.forEach((a, j) => { [L.hw, L.hh].forEach((h, c) => { const m = L.p[j][c], lim = Math.max(Math.abs(m), h - EXT[j][c] * a.s * (s.powrot ? .9 : 1)), n = c ? 'y' : 'x'; a[n] = cl(m + a[n], -lim, lim) - m; });     // nikt nie wyjeżdża poza kadr
-        ['w', 'x', 'y', 'sq', 'zwis', 'drzy', 'cisza', 'hot', 'spot'].forEach(n => { a[n] *= q; }); a.s = 1 + (a.s - 1) * q; a.lum = 1 + (a.lum - 1) * q; if (off) { a.say = null; a.oczy = k > .55 ? Math.floor(a.oczy * 5 * (k - .5) * 2) / 5 : 0; }
+        ['w', 'x', 'y', 'sq', 'zwis', 'drzy', 'cisza', 'hot'].forEach(n => { a[n] *= q; }); a.s = 1 + (a.s - 1) * q; a.lum = 1 + (a.lum - 1) * q; if (off) { a.say = null; a.oczy = k > .55 ? Math.floor(a.oczy * 5 * (k - .5) * 2) / 5 : 0; }
         if (a.kaw) for (const n in a.kaw) a.kaw[n] = a.kaw[n].map(v => v * q); });
-      const { odlot, snop, mrok, gora } = x;
+      const { odlot, mrok, gora } = x;
       return { p, gora, odlot: odlot && { ...odlot, w: odlot.w * q, s: 1 + (odlot.s - 1) * q },
-        // pod maskami: przygaszone tło albo snop światła; u: punkt w jednostkach masek → piksel sceny
-        tlo: snop || mrok ? (g, W, H, u) => { if (mrok) { g.save(); g.fillStyle = `rgba(2,3,8,${(.55 * mrok * q).toFixed(3)})`; g.fillRect(0, 0, W, H); g.restore(); }
-          if (snop) rysSnop(g, W, H, snop.k * q, u(snop.from), u(snop.to), Math.abs(u([snop.r, 0])[0] - u([0, 0])[0])); } : null };
+        // pod maskami: przygaszone tło
+        tlo: mrok ? (g, W, H) => { g.save(); g.fillStyle = `rgba(2,3,8,${(.55 * mrok * q).toFixed(3)})`; g.fillRect(0, 0, W, H); g.restore(); } : null };
     },
   };
   return api;

@@ -288,7 +288,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
   // ruch gościa: od niego liczy się bezruch, a scenkę „Wpatrzone” przerywa cokolwiek (drgnięcia myszki do 3 px się nie liczą); laska: chwila po starcie z podglądu, gdy ruch jeszcze nie przerywa
   let swiezo = true, ruchT = performance.now(), px0 = null, laska = 0; const bezruch = () => (performance.now() - ruchT) / 1000;
   const ruch = e => { const now = performance.now(); if (e.type === 'pointermove') { if (!px0) { px0 = [e.clientX, e.clientY]; return; } if (Math.hypot(e.clientX - px0[0], e.clientY - px0[1]) <= 3) return; px0 = [e.clientX, e.clientY]; }
-    ruchT = now; if (e.type === 'scroll' && !widac(.3)) { SC.stop(); return; } if (SC.id === 5 && now >= laska) SC.stop(); };
+    ruchT = now; if (e.type === 'scroll' && !widac(.3)) { SC.stop(); return; } if (SC.id === 4 && now >= laska) SC.stop(); };
   const halfH = CAMD * Math.tan(FOV / 2 * Math.PI / 180);
   const hot = TITLE_ON.hot, cur = parts.map(() => ({ h: 0, dim: 1 })), armed = parts.map(() => 0);
   let lastType = 'mouse', lastHot = -1;
@@ -299,7 +299,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
     const b = el.querySelector('.kp-hit'); if (!b) return;
     const on = (ev, f) => { b.addEventListener(ev, f); offs.push(() => b.removeEventListener(ev, f)); };
     on('pointerdown', e => { lastType = e.pointerType; SC.stop(); });
-    on('pointerenter', e => { if (e.pointerType !== 'touch' && !(SC.id === 5 && performance.now() < laska)) wake(i); });
+    on('pointerenter', e => { if (e.pointerType !== 'touch' && !(SC.id === 4 && performance.now() < laska)) wake(i); });
     on('pointerleave', e => { if (e.pointerType !== 'touch') hot[i] = 0; });
     on('focus', () => { if (lastType !== 'touch') wake(i); }); on('blur', () => { hot[i] = 0; armed[i] = 0; });
     on('click', e => {
@@ -333,7 +333,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
       const talk = TALK.k === i && now - TALK.t < Math.max(170, TALK.per) ? { n: TALK.n, k: (now - TALK.t) / TALK.per } : null;
       m.upd(dt, t / 1000, F.at(cx, cy, r.width), { em: E.em[i], say: talk || (a && a.say), hot: a ? Math.max(c.h, a.hot) : c.h, act: a });
       const k = 1 - m.G.position.z * s / CAMD; m.grp.position.set((hx * halfW + (a ? a.x * U : 0)) * k, (-hy * halfH + (a ? a.y * U : 0)) * k, 0); m.grp.scale.setScalar(s);
-      if (a) m.swiatlo(a.lum, a.spot, L.kol ? [2.6, 2.4, 1.6] : [1.2, 3.2, 1.8]);
+      if (a) m.swiatlo(a.lum);
     });
     if (!sc) { if (byla) { ms[0].odlot(null); ms.forEach(m => m.oczy(0)); } drawMasks(P, ms); return; }
     const u = ([x, y]) => [(x * U / halfW + 1) / 2 * W, (1 - y * U / halfH) / 2 * H], nad = ms[0].odlot(sc.odlot && { ...sc.odlot, p: sc.odlot.p.map(v => v * U) });
@@ -344,7 +344,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
   };
   let recznie = false; loop(cv, RM ? 4 : 24, (t, d) => { if (!recznie) frame(t, d); });
   // hak testowy: emotka(i), scenka(i, laska w s), stop(), hold() i klatka(t, dt) do nagrań klatka po klatce, stan()
-  if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.maski = { emotka: i => E.start(i), scenka: (i, l = 0) => { E.cisza(); laska = performance.now() + l * 1000; px0 = null; swiezo = true; return SC.start(i); }, stop: () => SC.stop(), hold: (v = true) => { recznie = v; }, klatka: frame, stan: () => ({ scenka: SC.gra ? SC.stan() : null, stoi: SC.stoi, poz: ms.map(m => [m.grp.position.x, m.grp.position.y, m.grp.scale.x]), em: [...E.em], rot: ms.map(m => m.G.rotation.toArray().slice(0, 3)), z: ms.map(m => m.G.position.z * m.grp.scale.x) }) };   // hak testowy
+  if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.maski = { emotka: (i, w = 0) => { ms[i].wer = w; E.start(i); }, scenka: (i, l = 0) => { E.cisza(); laska = performance.now() + l * 1000; px0 = null; swiezo = true; return SC.start(i); }, stop: () => SC.stop(), hold: (v = true) => { recznie = v; }, klatka: frame, stan: () => ({ scenka: SC.gra ? SC.stan() : null, stoi: SC.stoi, poz: ms.map(m => [m.grp.position.x, m.grp.position.y, m.grp.scale.x]), em: [...E.em], rot: ms.map(m => m.G.rotation.toArray().slice(0, 3)), z: ms.map(m => m.G.position.z * m.grp.scale.x) }) };   // hak testowy
   return () => { ro.disconnect(); offs.forEach(f => f()); dispatchEvent(new CustomEvent('krzyk-persona-hot', { detail: -1 })); };
 }
 

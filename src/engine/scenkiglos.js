@@ -16,7 +16,6 @@ const pisk = (c, o, t, g = .5, s = 'aiaiai') => { slowo(c, o, t, 0, s, .055, g);
 const PLAN = [
   [[1.63, (c, o, t) => { slowo(c, o, t, 1, 'bu', .10, 1); }], [1.80, (c, o, t) => pisk(c, o, t, .8, 'aiaiaiai')], [2.55, (c, o, t) => slowo(c, o, t, 1, 'hehehe', .13, .55)],                                                 // Bu!: okrzyk, jąkany pisk, chichot
     [5.62, (c, o, t) => ton(c, o, t, { f: [110, 84, 58], d: .8, g: .45, typ: 'sawtooth', lp: 300, a: .16 })]],                                                                                                         // …i westchnienie Stoira
-  [[2.12, (c, o, t) => pomruk(c, o, t, .55, .9)], [2.86, (c, o, t) => pomruk(c, o, t, .4, 1.1)]],                                                                                                                                                                     // Karcące: pomruk
   [[.52, (c, o, t) => pisk(c, o, t, .4, 'ai')], [1.93, (c, o, t) => { ton(c, o, t, { f: [190, 520, 330], d: .22, g: .4, typ: 'triangle' }); slowo(c, o, t + .05, 1, 'p', .1, .5); }],                                     // Kawałek: odpada, odbicie rogiem
     [2.72, (c, o, t) => pomruk(c, o, t, .3, .4)], [4.5, (c, o, t) => pisk(c, o, t, .6, 'aia')]],                                                                                                                       // Stoir go zatrzymuje, Anxtan wciska
   [[.9, (c, o, t) => { slowo(c, o, t, 0, 'psiupsiu', .06, .16); slowo(c, o, t + .28, 1, 'mhm', .11, .14); }], [1.35, (c, o, t) => slowo(c, o, t, 1, 'psipsiu', .09, .14)], [1.7, (c, o, t) => slowo(c, o, t, 0, 'siupsiupsi', .06, .15)], [2.8, (c, o, t) => slowo(c, o, t, 0, 'psiupsi', .06, .15)], [2.1, (c, o, t) => { slowo(c, o, t, 1, 'hihi', .09, .14); slowo(c, o, t + .2, 0, 'siuspsiu', .055, .16); }],   // Szept: ciche szepty na zmianę
@@ -26,7 +25,7 @@ const PLAN = [
 ];
 
 // „Wpatrzone”: niski ton narasta, gdy maski podchodzą, a potem gra równo i bez przerwy, dopóki się gapią (czyste interwały 1:1:1,5, więc nic nie dudni); cichnie dopiero przy powrocie
-const NAR = 9.5, buczenie = (c, o, e) => { const t = c.currentTime, g = c.createGain(), b = c.createBiquadFilter(), D = Math.max(.6, NAR - e), u = Math.min(1, e / NAR); b.type = 'lowpass'; b.frequency.setValueAtTime(110 + 150 * u, t); b.frequency.linearRampToValueAtTime(260, t + D);
+const WPATRZONE = 4, NAR = 9.5, buczenie = (c, o, e) => { const t = c.currentTime, g = c.createGain(), b = c.createBiquadFilter(), D = Math.max(.6, NAR - e), u = Math.min(1, e / NAR); b.type = 'lowpass'; b.frequency.setValueAtTime(110 + 150 * u, t); b.frequency.linearRampToValueAtTime(260, t + D);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + D); b.connect(g); g.connect(o);
   const l = [48, 48, 72].map((f, i) => { const q = c.createOscillator(); q.type = i ? 'sawtooth' : 'sine'; q.frequency.value = f; q.connect(b); q.start(t); return q; }); return k => l.forEach(q => q.stop(k)); };
 
@@ -39,6 +38,6 @@ export function glosy() {
     graj(i, a, b) {                                                                             // odgłosy z przedziału czasu (a, b]
       const moj = () => { if (!soundOn() || document.hidden) return null; const au = audio(); if (!au || au.ctx.state !== 'running') return null;
         if (!bus) { const g = au.ctx.createGain(); g.connect(au.master); bus = { g, c: au.ctx }; } return bus; };
-      if (i === 5) { if (b > .4 && !bus?.stop) { const q = moj(); if (q) q.stop = buczenie(q.c, q.g, b); } return; }   // także po włączeniu dźwięku albo powrocie na kartę w trakcie
+      if (i === WPATRZONE) { if (b > .4 && !bus?.stop) { const q = moj(); if (q) q.stop = buczenie(q.c, q.g, b); } return; }   // także po włączeniu dźwięku albo powrocie na kartę w trakcie
       for (const [t, f] of PLAN[i] || []) if (t > a && t <= b) { const q = moj(); if (!q) return; f(q.c, q.g, q.c.currentTime + .005); } } };
 }
