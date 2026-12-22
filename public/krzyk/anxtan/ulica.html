@@ -810,7 +810,7 @@ const BR=[[-6,-.8,0],[-9,1.2,1],[-13,-2.2,1],[-17,.9,0],[-24,-1.5,1],[-27,.4,0],
 const RC=.2;
 const BW=.3, BH=.24;                                                        // pół szerokości i pół wysokości otworu (m)
 const LIGHT=`uniform vec3 cp; uniform vec3 WA[${NW}]; uniform vec3 WB[${NW}]; uniform float WI[${NW}]; uniform float tm;
- float zoneB(float y){ float d=-y; return mix(.75,.3,smoothstep(3.,65.,d))*(1.-smoothstep(82.,102.,d)); }
+ float zoneB(float y){ float d=-y; return mix(.75,.3,smoothstep(3.,65.,d))*(1.-smoothstep(63.,83.,d)); }
  float reach(vec3 p){ return 1.-smoothstep(4.5,10.,length(p-cp)); }
  vec3 lit(vec3 alb, vec3 p, float sh){ float dc=length(p-cp);
    float zb=zoneB(p.y); float amb=(.12+.9*exp(-dc*.55))*reach(p)*zb*sh;
@@ -863,7 +863,7 @@ const ZT=['z1','z2','z3','z3m'].map(tx);
      float wd=.6+.9*pn(vec2(vq.x*8.,vq.y*1.3+7.),8.);                                                     // żyła raz grubsza, raz cieńsza
      float r1=abs(a0-.5)/max(g1,.13)/wd+(fr-.5)*.03, r2=abs(b0-.5)/max(g2,.25)/wd+(fr-.5)*.025, near=1.-smoothstep(.1,.5,r1);
      float hm=lv*smoothstep(41.,49.,d)*(.4+.6*smoothstep(.2,.6,texture2D(t3,vu).r))*clamp(.15+dot(texture2D(t2,vu).rgb,vec3(2.4)),.25,1.2);   // światło przebija przez fakturę ściany
-     float pul=.35+.65*pow(max(0.,sin(tm*2.6-vq.y*.9)),2.), vf=exp(-length(vW-cp)*.28)*(1.-smoothstep(100.,112.,d));             // puls płynie w dół
+     float pul=.35+.65*pow(max(0.,sin(tm*2.6-vq.y*.9)),2.), vf=exp(-length(vW-cp)*.28)*(1.-smoothstep(81.,93.,d));             // puls płynie w dół
      float core=((1.-smoothstep(0.,.045,r1))*.55+(1.-smoothstep(0.,.03,r2))*.3*near)*hm, halo=((1.-smoothstep(.0,.13,r1))*.9+(1.-smoothstep(0.,.07,r2))*.35*near)*hm;
      float q=floor(clamp(halo*.55+core*.95,0.,1.)*5.+(bay(vi)-.5)*.7+(fr-.5)*2.2*step(.04,halo)+.2);                                  // 5 stałych odcieni, dither wpieczony w teksele
      gl=(q<.5?vec3(0.):q<1.5?vec3(.012,.075,.065):q<2.5?vec3(.02,.17,.145):q<3.5?vec3(.05,.33,.28):vec3(.13,.55,.46))*(.45+.75*pul)*vf*1.15; }
@@ -933,8 +933,12 @@ const lmat=tex=>new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:fals
 // zdania nadlatują z góry z różnych stron szybu (tylko z lewej połowy obrazu, góry i dołu: tam napis czyta się od lewej do prawej albo jak grzbiet książki);
 // ostatnie oglądamy po obrocie w dół, potem z ciemności pod nami składa się ANXTAN i spadamy na podłogę
 const EN=new URLSearchParams(location.search).get('lang')==='en';
-const ANG=[Math.PI,Math.PI*.62,Math.PI*1.3,Math.PI*.85,Math.PI];
-const WORDS=(EN?['WHAT IF…',"EVERYONE'S WATCHING",'DEADLINE: YESTERDAY','ARE YOU SURE?','WHAT IF…']:['CO JEŚLI…','WSZYSCY PATRZĄ','TERMIN: WCZORAJ','CZY NA PEWNO?','CO JEŚLI…']).map((w,i)=>[w,ANG[i]]);
+const ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+// tory haseł w układzie kamery (stopnie w kadrze, 0 = prawo, 90 = góra): spada pionowo po stronie `we`, blisko nas łagodnie skręca i pokazuje tekst, potem litery się obracają i lecą dalej pionowo po stronie `wy`.
+// Skręt w lewo: pierwsza litera leci pierwsza; skręt w prawo (`odw`): pierwsza leci ostatnia; inaczej napis czytałoby się od tyłu. `dol`: ostatnie hasło, patrzymy już w dół, więc wpada zza nas i spada pod nas
+const TRASY=[{we:72,wy:212},{we:-68,wy:150},{we:172,wy:14,odw:1},{we:24,wy:200,dol:1}], STP=Math.PI/180, ANG=TRASY.map(T=>T.we*STP);
+const WORDS=(EN?['ALL EYES ON YOU','DUE: YESTERDAY','ARE YOU SURE?','WHAT IF…']:['WSZYSCY PATRZĄ','TERMIN: WCZORAJ','CZY NA PEWNO?','CO JEŚLI…']).map((w,i)=>[w,ANG[i]]);
+// hasła w obu językach mają podobną długość (do 15 znaków): dłuższe nachodzą na następne, a dźwięk szybu jest wspólny
 const RV=2.2, WAITL=1.75;   // słowa zawsze o RV szybciej od nas, więc czyta się je tak samo; ostatnie zdanie czeka (s), aż kamera się obróci i uspokoi
 const SP=5.6, LAST=WORDS.length-1; const L=[]; const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(7);
 function letter(ch,gl,gx=GX,gy=GY){ const geo=new THREE.BufferGeometry(), pos=[], uv=[], tri=[];
@@ -953,18 +957,17 @@ function glowMat(tex){ const src=tex.image, cv=document.createElement('canvas');
   return new THREE.ShaderMaterial({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,uniforms:{tx:{value:t},k:{value:0}},
     vertexShader:`varying vec2 vU; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); ${SNAP} }`,
     fragmentShader:`uniform sampler2D tx; uniform float k; varying vec2 vU; ${BAY} void main(){ float a=texture2D(tx,vU).a; vec3 v=vec3(.25,.85,1.)*a*a*k*.85; gl_FragColor=vec4(floor(v*31.+bay(gl_FragCoord.xy))/31.,1.); }`}); }
-WORDS.forEach(([w,phi],wi)=>{ [...w].forEach((ch,k)=>{ if(ch===' ') return; L.push({...letter(ch),phi,k,wi,y0:2.6+wi*SP+k*.32+(wi===LAST?WAITL*RV:0)}); }); });
+WORDS.forEach(([w,phi],wi)=>{ [...w].forEach((ch,k)=>{ if(ch===' ') return; const kr=TRASY[wi].odw?w.length-1-k:k; L.push({...letter(ch),phi,k,kr,wi,y0:2.6+wi*SP+kr*.32+(wi===LAST?WAITL*RV:0)}); }); });
 const AW=EN?'YOU DIE?':'UMRZESZ?';   // dokończenie ostatniego „CO JEŚLI…” / „WHAT IF…”
 const AX=[...AW].map((ch,k)=>ch===' '?null:({...letter(ch,glyph(ch,'"'+UF+'"',30,32,42,31),7,9),k})).filter(Boolean);
 { const mx=document.createElement('canvas').getContext('2d', { willReadFrequently: true }); mx.font='30px "'+UF+'"';   // odstępy wg prawdziwej szerokości liter (stały krok rozjeżdżał „UMRZE S Z ?”)
   const adv=[...AW].map(ch=>(mx.measureText(ch).width/32*LW+.03)*.8); let x=0; const cx=adv.map(w=>{ const c=x+w/2; x+=w; return c; });
   for(const l of AX) l.x=cx[l.k]-x/2; }   // drobna siatka: rozpada się na drobne trójkąty
 
-const ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 const TS=(2.6+LAST*SP)/RV+WAITL, TE=TS+(WORDS[LAST][0].length-1)*.32/RV;   // ostatnie zdanie mija kamerę
 // koniec: UMRZESZ wyłania się z ciemności pod nami i spada razem z nami (stała odległość), rozpada się na drobne trójkąty, wpadamy w czarną mgłę
-const LF=(k,t)=>1-ss((t-TE-.7-k*.07)/.5);   // ostatnie zdanie gaśnie w mgle od najdalszych liter; UMRZESZ dopiero po chwili ciemności
-const T0=TE+2.2, TX=T0+4.3, TEND=TX+2.6;
+const CZYT=1.3, LF=(k,t)=>1-ss((t-TE-.7-CZYT-k*.07)/.5);   // ostatnie zdanie gaśnie w mgle od najdalszych liter; UMRZESZ dopiero po chwili ciemności
+const T0=TE+2.2+CZYT, TX=T0+4.3, TEND=TX+2.6;
 const DF=9, DH=2.3, wD=t=>DH+(DF-DH)*(1-ss((t-T0)/2.4))-.4*ss((t-T0-2.4)/2.2);       // odległość słowa pod kamerą: dogania nas z dołu, potem leci z nami
 const mist=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:false,depthTest:false,depthWrite:false,uniforms:{k:{value:0},t:{value:0}},
   vertexShader:`void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -982,20 +985,37 @@ function shards(l,asm,spread,ex=null){ const p=l.m.geometry.attributes.position;
     for(let v=0;v<3;v++){ const n=(i*3+v)*3, lx=l.base[n]-T.c[0], ly=l.base[n+1]-T.c[1];
       p.setXYZ(i*3+v,T.c[0]+(lx*ca-ly*sa)*(.35+.65*a)+T.o[0]*b*spread, T.c[1]+(lx*sa+ly*ca)*(.35+.65*a)+T.o[1]*b*spread, T.o[2]*b*spread); } }
   p.needsUpdate=true; }
+const PIO=ASP<1, DR=2.7, VB=.92, SKA=.44;   // DR: jak blisko (m) hasło schodzi ze swojego pionu na tor; VB: prędkość w skręcie (m/s); SKA: skala liter na torze
+const TOR=TRASY.map(({we,wy,dol})=>{ const rW=dol?(PIO?.3:.5):(PIO?.44:.5), rO=dol?(PIO?.26:.42):(PIO?.35:.58), ZA=dol?-.8:-1.95, ZB=dol?-2.1:-.8, o=[], tab=[];   // ZA–ZB: głębokość, na której pasmo skręca
+  const ax=rW*Math.cos(we*STP), ay=rW*Math.sin(we*STP), bx=rO*Math.cos(wy*STP), by=rO*Math.sin(wy*STP); let dl=0,p=null;
+  for(let i=0,z=dol?.6:-3.2;i<(dol?1100:570);i++,z+=dol?-.01:.01){ const k=ss((z-ZA)/(ZB-ZA)), x=ax+(bx-ax)*k, y=ay+(by-ay)*k; if(p) dl+=Math.hypot(x-p[1],y-p[2],z-p[3]); p=[dl,x,y,z]; o.push(p); }
+  const sE=o.find(p=>dol?p[3]<ZB+.05:p[3]>ZB-.05)[0]; let s=dol?0:3.2-DR;   // tab: droga na torze co 0,01 s (przed skrętem zwalnia, za nim przyspiesza)
+  for(let q=0;q<5;q+=.01){ tab.push(s); s+=.01*(s<sE?RV+(VB-RV)*ss(dol?(s-.9)/.5:(q-.05)/.5):VB+2*ss((s-sE)/.7)); }
+  return {o,tab,sE}; });
+const A1=new THREE.Vector3(), A2=new THREE.Vector3(), AT=new THREE.Vector3(), AN=new THREE.Vector3(), AU=new THREE.Vector3(), CKQ=new THREE.Quaternion(), CQ2=new THREE.Quaternion();
+const naTorze=(R,s,t,v)=>{ let a=0,b=R.length-1; while(b-a>1){ const m=(a+b)>>1; if(R[m][0]<=s) a=m; else b=m; } const A=R[a], B=R[b], f=Math.max(0,Math.min(1,(s-A[0])/(B[0]-A[0])));
+  return v.set(A[1]+(B[1]-A[1])*f, A[2]+(B[2]-A[2])*f+Math.sin(s*3.2-t*2.6)*.045*ss((s-1)/.8), A[3]+(B[3]-A[3])*f); };   // z lekką falą wzdłuż pasma
+// przestawia literę z pionu na tor i obraca ją do nas; zwraca, jak bardzo jest już na torze (0–1)
+const tor=(l,t)=>{ const {odw,dol}=TRASY[l.wi], T=TOR[l.wi], q=dol?t-l.y0/RV+.27:t-(l.y0-DR)/RV, e=dol?+(q>0):ss(q/.55); if(e<=0) return 0;
+  const f=Math.min(T.tab.length-1.01,q*100), n=Math.floor(f), s=T.tab[n]+(T.tab[n+1]-T.tab[n])*(f-n); naTorze(T.o,s,t,A1); naTorze(T.o,s+.03,t,A2);
+  AT.copy(A2).sub(A1).normalize(); AN.copy(A1).multiplyScalar(-1).addScaledVector(AT,A1.dot(AT)).normalize(); const bok=1-ss((Math.abs(AT.z)-.55)/.4); if(!odw) AT.negate();
+  if(AT.x>0) AT.applyAxisAngle(AN,-Math.atan2(AT.y,AT.x)*.45*bok);   // w skręcie litery trochę się prostują do poziomu
+  if(s>T.sE) AN.applyAxisAngle(AT,(s-T.sE)*(odw?-2.6:2.6)); AU.crossVectors(AN,AT); CQ2.setFromRotationMatrix(M4.makeBasis(AT,AU,AN)); CKQ.copy(cam.quaternion).multiply(CQ2);   // za skrętem obracają się wokół pasma
+  l.out=A1.z>(dol?-.2:.25); l.m.position.lerp(A1.applyQuaternion(cam.quaternion).add(cam.position),e); l.m.quaternion.slerp(CKQ,e); l.m.scale.setScalar(1+(SKA-1)*e); return e; };
 // s = czas od wyjścia łapy; ts = czas spadania; słowa ruszają DL s później
 const words=(t)=>{ const cy=cam.position.y;
   for(const l of L){ const wy=cy+l.y0-RV*t, d=wy-cy, dn=l.wi===LAST, dd=-d;   // ostatnie zdanie składa się dopiero po minięciu kamery (patrzymy już w dół)
     const asm=dn?ss((dd-.05)/.7):ss((9.5-d)/3.2)*ss((-NECK-.2-wy)/1.6);   // słowa składają się dopiero pod stropem, nie nad ulicą
-    const spin=dn?Math.max(0,.7+l.k*.07-dd)*3.2:Math.max(0,d-2.2-l.k*.42)*2.1;   // obrót naraz w poziomie i w pionie, litery zatrzymują się po kolei
+    const spin=dn?Math.max(0,.7+l.k*.07-dd)*3.2:Math.max(0,d-2.2-l.kr*.42)*2.1;   // obrót naraz w poziomie i w pionie, litery zatrzymują się po kolei
     const m=l.m, rd=QV.set(Math.cos(l.phi),0,Math.sin(l.phi)); m.position.set(rd.x*.46,wy,rd.z*.46);
-    const nn=rd.clone().negate(), ry=new THREE.Vector3(0,1,0); m.quaternion.setFromRotationMatrix(M4.makeBasis(ry,nn.clone().cross(ry),nn));
-    m.rotateY(spin); m.rotateX(spin*.8); shards(l,asm,dn?.3:1);
+    const nn=rd.clone().negate(), ry=new THREE.Vector3(0,TRASY[l.wi].odw?-1:1,0); m.quaternion.setFromRotationMatrix(M4.makeBasis(ry,nn.clone().cross(ry),nn));
+    m.rotateY(spin); m.rotateX(spin*.8); const bl=tor(l,t); shards(l,dn&&bl>0?1:Math.max(asm,bl),dn?.3:1);
     // drżenie i jąkanie (Paradox „Deadline Caught Me”): co klatkę 12 kl./s litera podskakuje o kilka cm, a czasem pojawia się jej dubel obok
     const tk=Math.floor(t*12), hs=x=>{x=Math.sin(x*12.9898+l.k*78.233+l.wi*37.7)*43758.5;return x-Math.floor(x);};
-    if(asm>.95){ m.translateX((hs(tk)-.5)*.05); m.translateY((hs(tk+.5)-.5)*.05); }
-    const dup=asm>.95&&spin<.01&&hs(Math.floor(t*6)+.25)<.16; l.g2.visible=dup&&m.visible!==false;
-    if(dup){ l.g2.position.copy(m.position); l.g2.quaternion.copy(m.quaternion); l.g2.translateX((hs(tk+.75)<.5?-1:1)*LW*.55); l.g2.translateY((hs(tk+.3)-.5)*.08); }
-    const fd=dn?LF(l.k,t):1; l.m.material.uniforms.fd.value=fd; m.visible=asm>0&&fd>0&&(dn?d<.2:d>-1.5)&&!(t>TX+1); if(!m.visible) l.g2.visible=false; l.gw.material.uniforms.k.value=fd*asm*asm*(.45+.55*(dn?ss((11-dd)/3):ss((5-d)/3))); m.material.uniforms.cy.value=cy; m.material.uniforms.lit.value=dn?ss((11-dd)/3):ss((5-d)/3); }
+    if(asm>.95){ const dr=.05*(1-.75*bl); m.translateX((hs(tk)-.5)*dr); m.translateY((hs(tk+.5)-.5)*dr); }
+    const dup=asm>.95&&spin<.01&&hs(Math.floor(t*6)+.25)<.16-.12*bl; l.g2.visible=dup&&m.visible!==false;
+    if(dup){ l.g2.position.copy(m.position); l.g2.quaternion.copy(m.quaternion); l.g2.scale.copy(m.scale); l.g2.translateX((hs(tk+.75)<.5?-1:1)*LW*.55*m.scale.x); l.g2.translateY((hs(tk+.3)-.5)*.08); }
+    const fd=dn?LF(l.k,t):1; l.m.material.uniforms.fd.value=fd; m.visible=(asm>0||bl>0)&&fd>0&&(bl>0?!l.out:!dn&&d>-1.5)&&!(t>TX+1); if(!m.visible) l.g2.visible=false; l.gw.material.uniforms.k.value=fd*(bl>0?.45+.4*(1-bl):asm*asm*(.45+.55*ss((5-d)/3))); m.material.uniforms.cy.value=cy; m.material.uniforms.lit.value=Math.max(bl,ss((5-d)/3)); }
   // UMRZESZ: spada razem z nami, składa się z trójkątów, litery zatrzymują się po kolei
   const D=wD(t), u=t-T0;
   for(const l of AX){ const m=l.m, asm=ss((u-.1)/1.7), spin=Math.max(0,1.5+l.k*.18-u)*1.7, ex=t>TX?(t-TX)/1.3:null;
