@@ -23,7 +23,7 @@ export function buildOrn(W, H, bands, heads, tone = 'white') {
   const BT = new Float32Array(W * H).fill(1e9); let CT = 0, T0 = 0, TS = 6;
   const stamp = (x, y, r) => { const xa = Math.max(0, Math.floor(x - r)), xb = Math.min(W - 1, Math.ceil(x + r)), ya = Math.max(0, Math.floor(y - r)), yb = Math.min(H - 1, Math.ceil(y + r));
     for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) { const i = yy * W + xx; if (BT[i] > CT) BT[i] = CT; } };
-  const dot = (k, x, y, r) => { if (r <= .05) return; for (const L of [Ly[k], Ly.sh]) { L.beginPath(); L.arc(x, y, L === Ly.sh ? r + 1 : r, 0, TAU); L.fill(); } stamp(x, y, r + 1.6); };
+  const dot = (k, x, y, r) => { if (r <= .05) return; if (proba) { if (stale) zajmij(RZ, x, y); return; } if (k === 'a') zajmij(OC, x, y); for (const L of [Ly[k], Ly.sh]) { L.beginPath(); L.arc(x, y, L === Ly.sh ? r + 1 : r, 0, TAU); L.fill(); } stamp(x, y, r + 1.6); };
   const stroke = (k, pts, wf, tf) => { const n = pts.length - 1 || 1; pts.forEach((p, i) => { CT = tf ? tf(i, p) : T0 + i * TS; dot(k, p[0], p[1], wf(i / n, p[2])); }); };
   const nib = a => .35 + .65 * Math.abs(Math.sin(a - .75));          // stalówka pod kątem: grubiej w dół, włoskowo w poprzek
   // ścieżka zawijasa: krzywizna rośnie z długością (k0 < 0 daje wygięcie w S przed zwojem)
@@ -44,8 +44,16 @@ export function buildOrn(W, H, bands, heads, tone = 'white') {
   const line = (x0, y0, x1, y1) => { const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / .3)), a = Math.atan2(y1 - y0, x1 - x0), p = []; for (let i = 0; i <= n; i++) p.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, a]); return p; };
   const sparkle = (x, y, s, k = 'a') => { stroke(k, line(x, y - s, x, y + s), t => .6 * (1 - Math.abs(t * 2 - 1)) + .12); stroke(k, line(x - s * .55, y, x + s * .55, y), t => .5 * (1 - Math.abs(t * 2 - 1)) + .1); };
 
-  for (const B of bands) {
-    const R = rng(B.seed), [x0, x1] = B.x, bw = x1 - x0, cx = (x0 + x1) / 2;
+  // Zawijasy nie mogą się przecinać ani biec tuż przy łodydze (wychodziły z tego zbite węzły i podwójne kreski). OC to zajęte piksele jasnych linii, RZ to miejsca zarezerwowane dla krzyży i półksiężyca.
+  // Każdy pas liczy się dwa razy tym samym ziarnem: przebieg próbny tylko notuje, gdzie staną krzyż i motyw, a właściwy rysuje resztę tak, żeby je omijała.
+  const OC = new Uint8Array(W * H), RZ = new Uint8Array(W * H); let proba = false, stale = false, LX0 = 0, LX1 = W;
+  const zajmij = (M, x, y) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < W && y < H) M[y * W + x] = 1; };
+  const wolne = (pts, s0, r) => { for (let i = Math.ceil(s0 / .3); i < pts.length; i += 2) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (a * a + b * b > r * r + 1) continue; const x = pts[i][0] + a | 0, y = pts[i][1] + b | 0; if (x < LX0 || x >= LX1) return false; if (x < 0 || y < 0 || x >= W || y >= H) continue; const j = y * W + x; if (OC[j] || (RZ[j] && !stale)) return false; } return true; };
+  for (const B of bands.flatMap(b => [{ ...b, proba: true }, b])) {
+    proba = !!B.proba; if (proba) { B.crystals = B.branches = null; } stale = false;
+    const R = rng(B.seed), [x0, x1] = B.x, bw = x1 - x0, cx = (x0 + x1) / 2, nasady = [];   // nasady: wysokości, z których już coś wyrasta z łodygi
+    LX0 = Math.max(0, x0); LX1 = Math.min(W, x1);
+    const odstep = (y, d) => { if (proba) return true; if (nasady.some(n => Math.abs(n - y) < d)) return false; nasady.push(y); return true; };
     for (const L of Object.values(Ly)) { L.save(); L.beginPath(); L.rect(x0 - 2, 0, bw + 4, H); L.clip(); }
     const y0 = B.top, y1 = H - B.bot, len = y1 - y0;
     const clusters = B.clusters.map(f => y0 + f * len), crossY = B.crosses.map(f => y0 + f * len);
@@ -70,20 +78,26 @@ export function buildOrn(W, H, bands, heads, tone = 'white') {
       T0 = t0; return pts;
     };
     // ząbek akantu: krótki listek odchodzący pod ostrym kątem, zwinięty w malutki zwój
-    const flick = (p, sign, l) => { const q = leafPath(p[0], p[1], p[2] + sign * (.55 + R() * .3), -sign, l, .62); stroke('a', q, t => .55 * (1 - t) + .2); };
+    const flick = (p, sign, l, widac = true) => { const q = leafPath(p[0], p[1], p[2] + sign * (.55 + R() * .3), -sign, l, stale ? .62 : .12); if (widac && (proba || stale || wolne(q, 2.6, 2))) stroke('a', q, t => .55 * (1 - t) + .2); };
     // gałązka: odchodzi stycznie, wygina się łagodnym łukiem i na końcu zwija w mały listek; po drodze ząbki i czasem boczna gałązka
     // sign: kierunek skrętu (+1 zgodnie z ruchem wskazówek zegara na ekranie)
-    const scroll = (x, y, a, sign, size, depth) => {
+    // sk: skala po zderzeniu, widac = false: gałązka się nie mieści, ale losowanie biegnie dalej tak samo, więc reszta ryciny zostaje na miejscu
+    const scroll = (x, y, a, sign, size, depth, sk = 1, widac = true) => {
       if (size < 4) return null;
-      const pts = leafPath(x, y, a, sign, size, .9 + R() * .2), base = clampv(size * .045, .5, 1.05), n = pts.length;
+      // Mały zwój zlewał się w grudkę (na zwinięcie potrzeba ok. 9 px), więc im mniejsza gałązka, tym bardziej otwarty haczyk, a najmniejszych nie ma wcale
+      const zw0 = .9 + R() * .2, zwN = r => stale ? zw0 : zw0 * clampv((r - 2) / 8, .3, 1), zw = zwN(size * sk); let pts = leafPath(x, y, a, sign, size * sk, zw);
+      if (!proba && !stale && widac) { const odch = Math.sin(a - (sx ? sx(y)[2] : a)) < 0 ? -1 : 1; let ok = false;
+        for (const [q, da] of [[1, 0], [1, .3], [.8, .15], [.8, .45], [.62, .3], [.62, .6], [.48, .5]]) { if (size * sk * q < 5.5) continue; const p = leafPath(x, y, a + odch * da, sign, size * sk * q, zwN(size * sk * q)); if (wolne(p, Math.min(9, 3 + size * sk * q * .35), 3)) { pts = p; sk *= q; ok = true; break; } }
+        widac = ok; }
+      const base = clampv(size * sk * .045, .5, 1.05), n = pts.length;
       const t0 = T0, ts = 380 / n;                                                     // gałązka rośnie od nasady w ok. 0,4 s
-      stroke('a', pts, (t, aa) => Math.max(.4, base * nib(aa) * (1 - t * .75) + .08), i => t0 + i * ts);
-      const e = pts[n - 1]; CT = t0 + 380; dot('a', e[0], e[1], .75);
+      if (widac) { stroke('a', pts, (t, aa) => Math.max(.4, base * nib(aa) * (1 - t * .75) + .08), i => t0 + i * ts);
+      const e = pts[n - 1]; CT = t0 + 380; if (stale || size * sk > 9) dot('a', e[0], e[1], .75); }
       // ząbki po zewnętrznej stronie łuku
-      const fl = R() < .55 ? 1 : 0; for (let i = 0; i < fl; i++) { const k = Math.floor(n * (.15 + R() * .45)); T0 = t0 + k * ts; TS = 8; flick(pts[k], -sign, 3 + R() * 2); }
+      const fl = R() < .55 ? 1 : 0; for (let i = 0; i < fl; i++) { const k = Math.floor(n * (.15 + R() * .45)); T0 = t0 + k * ts; TS = 8; flick(pts[k], -sign, 3 + R() * 2, widac); }
       if (depth > 0 && R() < .6) { const k = Math.floor(n * (.22 + R() * .2)), p = pts[k]; T0 = t0 + k * ts;
-        scroll(p[0], p[1], p[2] - sign * (.35 + R() * .3), -sign, size * (.38 + R() * .14), depth - 1); }
-      T0 = t0; return pts;
+        scroll(p[0], p[1], p[2] - sign * (.35 + R() * .3), -sign, size * (.38 + R() * .14), depth - 1, sk, widac); }
+      T0 = t0; if (!widac) pts.pusty = true; return pts;
     };
     const pendant = (x, y, l) => { dashed('b', line(x, y, x, y + l), 3, 2.4); const yy = y + l;
       dot('a', x, yy + 2, .9); const d = [[x, yy + 4], [x + 3.4, yy + 10], [x, yy + 16], [x - 3.4, yy + 10], [x, yy + 4]];
@@ -136,6 +150,9 @@ export function buildOrn(W, H, bands, heads, tone = 'white') {
     if (B.smooth && crossY.length) anc.forEach(p => { if (p[1] > crossY[0] + 1) p[0] = 2 * cx - p[0]; });
     const spine = [];
     for (let i = 0; i < anc.length - 1; i++) { const p0 = anc[i], p3 = anc[i + 1], h = (p3[1] - p0[1]) * (B.smooth ? (R(), .45) : .42 + R() * .06); bez(p0, [p0[0], p0[1] + h], [p3[0], p3[1] - h], p3, spine); }
+    // Od stopy krzyża (gdy łodyga uciekała w bok, wychodził ostry schodek) łodyga schodzi prosto w dół i dopiero potem wraca łagodnie na swoją falę
+    crossY.forEach(c => { const foot = c + 24 * 1.45 + 5, near = y => spine.reduce((b, p) => Math.abs(p[1] - y) < Math.abs(b[1] - y) ? p : b), xc = near(c)[0]; if (Math.abs(near(foot + 4)[0] - xc) < 6) return;
+      spine.forEach(p => { const u = clampv((p[1] - foot) / 58, 0, 1), w = p[1] < c ? 0 : 1 - u * u * (3 - 2 * u); p[0] += (xc - p[0]) * w; }); for (let i = 1; i < spine.length; i++) if (spine[i][1] > c && spine[i][1] < foot + 64) spine[i][2] = Math.atan2(spine[i][1] - spine[i - 1][1], spine[i][0] - spine[i - 1][0]); });
     const CS = 24, [cT, cB] = crossSpan(CS), inCross = p => crossY.some(c => p[1] > c - cT && p[1] < c + cB);
     const swell = y => .78 + .26 * Math.sin(y / 53 + B.seed) * Math.sin(y / 23 + 1);
     stroke('a', spine.filter(p => !inCross(p)), (t, a) => { const yy = y0 + t * len; return Math.max(.42, 1.05 * nib(a) * swell(yy) * Math.min(1, t * len / 30 + .25, (1 - t) * len / 40 + .2)); }, (i, p) => tsp(p[1]));
@@ -146,31 +163,33 @@ export function buildOrn(W, H, bands, heads, tone = 'white') {
     for (let i = 1; i < spine.length; i++) {
       const p = spine[i]; acc -= Math.hypot(p[0] - spine[i - 1][0], p[1] - spine[i - 1][1]); if (acc > 0) continue;
       const d = dens(p[1]); acc = 31 - 10 * d + R() * 11;
-      if (p[1] < y0 + 14 || p[1] > y1 - 18 || nearHead(p[1]) || crossY.some(c => p[1] > c - 22 && p[1] < c + 34) || motifY.some(m => Math.abs(m - p[1]) < 18) || (B.cap === 'volute' && p[1] < y0 + 30)) { acc = 8; continue; }
+      if (p[1] < y0 + 14 || p[1] > y1 - 18 || nearHead(p[1]) || crossY.some(c => p[1] > c - 22 && p[1] < c + 46) || motifY.some(m => p[1] > m - 26 && p[1] < m + 20) || (B.cap === 'volute' && p[1] < y0 + 30)) { acc = 8; continue; }
       let side = R() < .9 ? -lastSide : lastSide; if ((side > 0 ? x1 - p[0] : p[0] - x0) < 14) side = -side; lastSide = side;
       const room = side > 0 ? x1 - p[0] : p[0] - x0, size = Math.min(room * .7, (12 + 7 * d) * (.75 + R() * .5));
       // gałązka w dół-na zewnątrz zwija się ku górze; w górę-na zewnątrz zwija się ku dołowi
       T0 = tsp(p[1]); TS = 6;
       const up = R() < .35, a0 = up ? -PI / 2 + side * (.35 + R() * .3) : p[2] - side * (.3 + R() * .3);
-      const sc = scroll(p[0], p[1], a0, up ? side : -side, size, d > .6 ? 2 : 1); if (sc && !up && size > 10) branches.push({ at: i, pts: sc }); if (sc) tips.push([sc[sc.length - 1], side]);
-      if (R() < .25) flick(p, side, 3 + R() * 2);
+      const sc = scroll(p[0], p[1], a0, up ? side : -side, size, d > .6 ? 2 : 1, 1, odstep(p[1], 13)); if (sc && !sc.pusty && !up && size > 10) branches.push({ at: i, pts: sc }); if (sc) tips.push([sc[sc.length - 1], side, sc.pusty]);
+      if (R() < .25) flick(p, side, 3 + R() * 2, !sc || !sc.pusty);
     }
     // duże zwoje na przegięciach łodygi, zwinięte do środka pasa
     anc.slice(1, -1).forEach(([ax, ay]) => { if (nearHead(ay) || crossY.some(c => Math.abs(c - ay) < 40)) return;
-      const i = sxI(ay), p = spine[i], side = ax < cx ? 1 : -1; T0 = tsp(ay); const sc = scroll(p[0], p[1], p[2] + side * (.35 + R() * .25), -side, Math.min(bw * .5, 20 + R() * 6), 1); if (sc) branches.push({ at: i, pts: sc }); });
+      const i = sxI(ay), p = spine[i], side = ax < cx ? 1 : -1; T0 = tsp(ay); const sc = scroll(p[0], p[1], p[2] + side * (.35 + R() * .25), -side, Math.min(bw * .5, 20 + R() * 6), 1, 1, odstep(ay, 13)); if (sc && !sc.pusty) branches.push({ at: i, pts: sc }); });
     // krzyże, przerywane łuki, gwiazdki
-    crossY.forEach(y => cross(y, CS));
+    stale = true; crossY.forEach(y => cross(y, CS)); stale = false;
     // gwiazdki tuż przy zwojach co kilka gałązek
-    tips.forEach(([e, side], k) => { if (k % 4 !== 2) return; T0 = tsp(e[1]) + 420; TS = 12; const sx2 = clampv(e[0] + side * (6 + R() * 4), x0 + 5, x1 - 5); sparkle(sx2, e[1] - 6 - R() * 5, 2.4 + R() * 2); });
+    tips.forEach(([e, side, pusty], k) => { if (k % 4 !== 2) return; T0 = tsp(e[1]) + 420; TS = 12; const sx2 = clampv(e[0] + side * (6 + R() * 4), x0 + 5, x1 - 5); const sy2 = e[1] - 6 - R() * 5, s2 = 2.4 + R() * 2; if (!pusty && (proba || wolne([[sx2, sy2 - s2], [sx2, sy2], [sx2, sy2 + s2]], 0, 2) && wolne([[sx2, sy2]], 0, 3))) sparkle(sx2, sy2, s2); });
     // motyw w połowie drogi: wisiorek z gałązki (lewa) albo półksiężyc z gwiazdką (prawa)
-    motifY.forEach(my => { const i = sxI(my), p = spine[i], side = p[0] < cx ? 1 : -1; T0 = tsp(my); TS = 6;
+    stale = true; motifY.forEach(my => { const i = sxI(my), p = spine[i], side = p[0] < cx ? 1 : -1; T0 = tsp(my); TS = 6;
       if (B.motif[0] === 'pendant') { const br = leafPath(p[0], p[1], -PI / 2 + side * 1.1, side, 13, .35); stroke('a', br, (t, a) => Math.max(.42, .85 * nib(a) * (1 - t * .6)));
-        const e = br[br.length - 1]; scroll(e[0], e[1], br[br.length - 1][2], side, 7, 0); const h = br[Math.floor(br.length * .7)]; pendant(h[0], h[1] + 1, 12); }
-      else { const mx = clampv(p[0] + side * 17, x0 + 9, x1 - 9), my2 = my - 4, o = [], n = [];
-        for (let a = -PI * .75; a <= PI * .75; a += .06) { o.push([mx + Math.cos(a + (side > 0 ? PI : 0)) * 7, my2 + Math.sin(a) * 7, a]); }
-        for (let a = -PI * .62; a <= PI * .62; a += .06) { n.push([mx + side * 2.6 + Math.cos(a + (side > 0 ? PI : 0)) * 5.4, my2 + Math.sin(a) * 5.4, a]); }
-        stroke('a', o, t => .35 + .45 * Math.sin(t * PI)); stroke('a', n, () => .4); sparkle(mx + side * 8, my2 - 9, 3.2);
-        stroke('a', leafPath(p[0], p[1], p[2] - side * .9, -side, 8, .5), t => .7 * (1 - t) + .2); } });
+        const h = br[br.length - 1]; pendant(h[0], h[1] + 1, 9); }   // wisiorek na samym końcu gałązki (haczyk za nim wchodził w kryształ)
+      else { // półksiężyc wisi na gałązce: łuk wyrasta z łodygi, opada, krótka nitka i pełny sierp z gwiazdką w otwarciu
+        const mx = clampv(p[0] + side * 19, x0 + 10, x1 - 10), my2 = my + 5, g = [], o = [];
+        bez([p[0], my - 6], [p[0] + side * 3, my - 19], [mx, my - 22], [mx, my - 10], g); stroke('a', g, (t, a) => Math.max(.42, .85 * nib(a) * (1 - t * .5)));
+        T0 += g.length * TS; dashed('b', line(mx, my - 9, mx, my - 3), 2, 1.6);
+        const w = t => .2 + 1.75 * Math.sin(t * PI) ** 1.3; for (let k = 0; k <= 90; k++) { const t = k / 90, a = (t * 2 - 1) * PI * .74 + (side > 0 ? PI : 0) + side * .22; o.push([mx + Math.cos(a) * (7.6 - w(t)), my2 + Math.sin(a) * (7.6 - w(t)), a]); }
+        stroke('a', o, t => w(t)); sparkle(mx + side * 12, my2 - 5, 3); } }); stale = false;
+    if (proba) { for (const L of Object.values(Ly)) L.restore(); continue; }
     // koraliki przy nagłówkach sekcji
     heads.filter(h => h > y0 + 8 && h < y1 - 8).forEach(h => { const p = sx(h); CT = tsp(h); stamp(p[0], h, 4);
       for (let k = 0; k < 5; k++) { const w = 2.6 - Math.abs(k - 2) * 1.1; Ly.sh.fillRect(Math.round(p[0] - 2), Math.round(h - 3 + k), 4, 2); Ly.r.fillRect(Math.round(p[0] - w / 2), Math.round(h - 2 + k), Math.max(1, Math.round(w)), 1); } });
@@ -191,7 +210,7 @@ export function buildOrn(W, H, bands, heads, tone = 'white') {
       scroll(top[0] + 1, top[1] + 14, -PI / 2 + .55, 1, 10, 0); flick(vo[Math.floor(vo.length * .55)], 1, 3.5);
       // dół: zwój odbija od łodygi, dalej wykropkowana nitka z koralikami i małym sigilem, jak u góry
       T0 = tsp(end[1]); TS = 6;
-      const side = end[0] < cx ? 1 : -1; scrollOld(end[0], end[1] - 16, PI / 2 - side * .9, -side, 15, 1);
+      const nk = sx(end[1] - 18), side = nk[0] < cx ? 1 : -1; if (odstep(nk[1], 24)) scroll(nk[0], nk[1], nk[2] - side * .55, -side, 14, 0);   // z samej łodygi i tylko, gdy tuż obok nic już nie wyrasta
       dashed('b', line(end[0], end[1] + 2, end[0], end[1] + 30), 3, 2.6, .5); dot('a', end[0], end[1] + 12, .8); dot('r', end[0], end[1] + 22, .7);
       const sy = end[1] + 36; stroke('a', line(end[0], sy - 5, end[0], sy + 5), t => .6 * (1 - Math.abs(t * 2 - 1)) + .15); stroke('a', line(end[0] - 3, sy - 1, end[0] + 3, sy - 1), () => .4);
       dot('a', end[0], sy + 8, .6); B.route = mkRoute(line(end[0], end[1] + 2, end[0], end[1] + 31));
@@ -201,7 +220,7 @@ export function buildOrn(W, H, bands, heads, tone = 'white') {
       T0 = tsp(top[1]); const bl = br.length;                                                  // łuk rośnie od łodygi ku lewemu końcowi
       stroke('a', br, (t, a) => Math.max(.42, .9 * nib(a) * Math.min(1, t * 4 + .25)), i => T0 + (bl - i) * 3); T0 += bl * 3; TS = 6;
       scroll(x0 + 8, y0 + 4, PI / 2 + .25, 1, 11, 0);
-      [.34, .6].forEach((f, i) => { const p = br[Math.floor(br.length * f)]; pendant(p[0], p[1] + 1, 14 + i * 14); });
+      { const p = br[Math.floor(br.length * .34)]; pendant(p[0], p[1] + 1, 14); }   // jeden wisiorek (drugi, z łańcuszkiem, wpadał w zawijas; usunięty na prośbę autora)
       // dół: wykropkowana nitka, z której kapie krew
       T0 = tsp(end[1]); TS = 6;
       dashed('b', line(end[0], end[1], end[0], end[1] + 28), 3, 2.6, .5); dot('a', end[0], end[1] + 31, .9);
