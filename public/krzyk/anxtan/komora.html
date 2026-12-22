@@ -137,10 +137,10 @@ function makeMask() {
 // ================= post: powieki, zawrót głowy, wyróżnienie przedmiotu (obrys, połysk), łagodniejsza paleta =================
 const GRN = matchMedia('(prefers-reduced-motion: reduce)').matches ? '0.' : (15 * .55 / 255).toFixed(4);   // siła ziarna
 const hlRT = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-const PU = { T: { value: rt.texture }, HL: { value: hlRT.texture }, R: { value: new THREE.Vector2(W, H) }, lid: { value: 0 }, dz: { value: 0 }, fade: { value: 1 }, tm: { value: 0 }, vig: { value: 1 }, hlK: { value: 0 }, hlT: { value: 0 } };
+const PU = { T: { value: rt.texture }, HL: { value: hlRT.texture }, R: { value: new THREE.Vector2(W, H) }, lid: { value: 0 }, dz: { value: 0 }, fade: { value: 1 }, tm: { value: 0 }, vig: { value: 1 }, hlK: { value: 0 }, hlT: { value: 0 }, SB: { value: new THREE.Vector4() }, sk: { value: 0 }, sw: { value: 8 } };
 const pq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: PU, depthTest: false, depthWrite: false,
   vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader: `uniform sampler2D T, HL; uniform vec2 R; uniform float lid, dz, fade, tm, vig, hlK, hlT; ${BAY}
+  fragmentShader: `uniform sampler2D T, HL; uniform vec2 R; uniform float lid, dz, fade, tm, vig, hlK, hlT, sk, sw; uniform vec4 SB; ${BAY}
   const float OS=${OS.toFixed(1)}; float hl(vec2 o){ return texture2D(HL,(gl_FragCoord.xy+o)/R).r; }
   void main(){ vec2 uv=gl_FragCoord.xy/R; vec3 c=texture2D(T,uv).rgb; float b=bay(gl_FragCoord.xy);
    if(dz>0.){ vec3 g=texture2D(T,uv+vec2(sin(tm*1.7)*.025,cos(tm*1.1)*.012)*dz).rgb; c=mix(c,max(c,g),.55*dz); }
@@ -150,8 +150,11 @@ const pq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateria
      float edge=(1.-h)*m1, halo=(1.-h)*(1.-m1)*m2;
      float ph=fract(hlT/2.6)*2.2-.6; float dg=uv.x*.75+uv.y*.55-ph; float band=smoothstep(.07,0.,abs(dg));
      // tylko połysk: ukośne lśnienie przesuwa się po przedmiocie, lekko go rozjaśniając (bez obrysu i aury)
-     float dg2=(uv.x*.75+uv.y*.55)*3.-hlT*.9; float gl=smoothstep(.07,0.,abs(fract(dg2)-.5)-.05); gl=floor(gl*3.+b*.9)/3.;
+     float dg2=(uv.x*.75+uv.y*.55)*3.-hlT*.4; float gl=smoothstep(.07,0.,abs(fract(dg2)-.5)-.05); gl=floor(gl*3.+b*.9)/3.;
      c+=vec3(.9,.97,1.)*gl*h*.55*hlK + c*h*.16*hlK; }
+   if(sk>0.){ // smuga spojrzenia: od oczu maski (SB.xy) do przedmiotu (SB.zw), rozszerza się; tak słaba, że widać tylko rzadkie piksele z ditheru
+     vec2 p=gl_FragCoord.xy-SB.xy, d=SB.zw-SB.xy; float ln=length(d); d/=ln; float s=dot(p,d)/ln, e=abs(dot(p,vec2(-d.y,d.x)))/mix(3.,sw,s);
+     float f=smoothstep(.05,.2,s)*smoothstep(1.,.8,s)*smoothstep(1.,.3,e); c+=vec3(.3,.95,1.)*f*sk; }
    vec2 q=uv-.5; c*=1.-dot(q,q)*.55*vig;
    float o=1.-lid; float yy=abs(uv.y-.5)*2.; float ex=sqrt(max(0.,1.-pow((uv.x-.5)*1.5,2.)));
    float k=lid<.002?1.:clamp((o*1.25*ex-yy)/.22,0.,1.);
@@ -1158,6 +1161,11 @@ function filmFrame(t) {           // t: sekundy filmu
   x.putImageData(im, 0, 0); filmT.needsUpdate = true; const n = FW * FH * 255; FAVG.set(sr / n, sg / n, sb / n);
 }
 
+// Spadki prądu w biurze (12 kl./s): co ok. 7–17 s obie świetlówki przygasają na ok. sekundę (najwyżej dwa mrugnięcia), co trzeci raz gasną na dłużej i zapalają się z oporem; monitor świeci dalej.
+// Pomiędzy nimi dalsza świetlówka (f2) ma własne pojedyncze mrugnięcia. Przy ograniczeniu animacji światło jest stałe.
+const SAG = [.6, .2, .16, .5, .85, .85, .4, .2, .2, .55, .8, .9], SAGL = [.55, .2, .08, .05, .05, .05, .05, .05, .05, .05, .05, .05, .05, .05, .3, .5, .5, .15, .1, .1, .1, .5, .7, .8, .9];
+const sag = (t, own) => { if (STILL) return 1; const n = Math.floor(t / 12), i = Math.floor((t - n * 12 - 1 - fh(n, 11, 4) * 5) * 12), P = n % 3 === 2 ? SAGL : SAG; let k = i >= 0 && i < P.length ? P[i] : 1;
+  if (own) { const m = Math.floor(t / 4), j = Math.floor((t - m * 4 - fh(m, 13, 6) * 3) * 12); if (j >= 0 && j < 3) k = Math.min(k, [.5, .25, .6][j]); } return k; };
 const flick = (t, t0, seedF) => { const a = t - t0; if (a < 0) return 0; if (a > 1.1) return 1; const k = Math.floor(a * 14); const on = fh(k, seedF, 3) > .55 - a * .4; return on ? (a > .8 ? 1 : .7) : (fh(k, seedF, 9) < .2 ? .12 : 0); };
 const tapeOn = (t, t0) => { const a = t - t0; if (a < 0) return 0; if (a > 1.6) return 1; const k = Math.floor(a * 18); return [0, .5, 0, 0, .8, .2, 0, .9, .4, .9, 1, .6, 1, .8, 1, 1, .9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1][k] ?? 1; };
 
@@ -1236,6 +1244,46 @@ function hlPass(objs) {
   hide.forEach(o => o.visible = o.userData.v);
 }
 
+// ================= spojrzenie Anxtan: światło z jej oczu na klikalnym przedmiocie =================
+// Im bliżej przedmiotu kursor (albo przytrzymany palec), tym mocniej świeci; zawsze najwyżej jeden cel, najbliższy z dozwolonych w strefie. Najechanie i klawiatura (S.hov) dają pełną siłę.
+// Na dotyku, gdy palca nie ma, maska zerka sama: po wejściu w strefę po kolei na wszystko, co jest w kadrze, potem co 6 s na jeden przedmiot. Jedno wspólne światło (zhl): dla przedmiotów i dla stref.
+const SPJ = { id: null, k: 0, ks: 0, t: null, box: new Map(), rc: null, g0: null, gz: null, tick: -1, yaw: 0, pit: 0, look: 0 }, GLE = 1.7, GLON = 1.5, GLP = 6;
+// siła światła, zasięg, odległość źródła od środka przedmiotu i podniesienie (m): ciemne dostają więcej, jasne (telefon, zegar) mniej
+const SPL = { crt: [2.9, .68, .4, .12], phone: [3.4, .55, .2, .2], clock: [3.2, .62, .32, 0], radio: [5, .9, .42, .05], drugs: [6, .42, .2, 0], skeleton: [8, 1.15, .5, .2], reel: [3.6, .75, .36, 0], bottle: [7, .42, .2, .3] };
+const _c = V(0, 0, 0), _n = V(0, 0, 0), spjObjs = id => id === 'screen' ? [SHEETF] : ZONES[id] ? ITEMS.filter(i => i.zone === id).map(i => i.obj) : [ITEMS.find(i => i.id === id).obj].map(o => id === 'reel' ? o.children[0] : o);   // rolka: sama szpula, bez taśmy na podłodze
+const spjBox = (id) => { if (id === 'bottle' || !SPJ.box.has(id)) SPJ.box.set(id, spjObjs(id).map(o => new THREE.Box3().setFromObject(o))); return SPJ.box.get(id); };   // tylko butelka się porusza
+const spjRects = id => spjBox(id).map(b => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let k = 0; k < 8; k++) { _c.set(k & 1 ? b.min.x : b.max.x, k & 2 ? b.min.y : b.max.y, k & 4 ? b.min.z : b.max.z).applyMatrix4(cam.matrixWorldInverse); if (_c.z > -.05) return null;
+  _c.applyMatrix4(cam.projectionMatrix); const x = (_c.x + 1) / 2 * W, y = (1 - _c.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return x1 < 0 || y1 < 0 || x0 > W || y0 > H ? null : [x0, y0, x1, y1]; }).filter(Boolean);   // prostokąty w pikselach sceny
+const spjMid = R => [(Math.min(...R.map(r => r[0])) + Math.max(...R.map(r => r[2]))) / 2, (Math.min(...R.map(r => r[1])) + Math.max(...R.map(r => r[3]))) / 2];
+function spjStep(t) {
+  const dt = SPJ.t === null ? 0 : cl(t - SPJ.t, 0, .5), a = t - ACT; SPJ.t = t; let id = null, v = 0;
+  if (awake(t) && a > FL[1] - .3 && !S.insp && (S.zone === S.prev || t - S.zt >= 1.3)) {
+    const C = [...(S.zone ? [] : Object.keys(ZONES)), ...ITEMS.filter(allowed).map(i => i.id)];
+    if (S.hov && C.includes(S.hov)) { id = S.hov; v = 1; SPJ.g0 = null; }
+    else if (LOOKAT) { SPJ.g0 = null; const [x, y] = LOOKAT, far = Math.max(110, W * .26); let best = far;   // dolny pas w strefie to „wróć”
+      if (!S.zone || y / H <= .86) C.forEach(c => spjRects(c).forEach(q => { const d = Math.hypot(Math.max(q[0] - x, 0, x - q[2]), Math.max(q[1] - y, 0, y - q[3])) - (c === SPJ.id ? 6 : 0); if (d < best) { best = d; id = c; } }));   // obecny cel ma 6 px zapasu, żeby światło nie skakało na granicy
+      if (id) v = Math.pow(1 - cl(best / far), 1.4); }
+    else if (S.touch && !STILL) { if (SPJ.g0 === null) { SPJ.g0 = t + .3; SPJ.all = S.zone && SPJ.gz !== S.zone; SPJ.gz = S.zone; }
+      const G = C.filter(c => { const R = spjRects(c); if (!R.length) return false; const m = spjMid(R); return m[0] > 6 && m[0] < W - 6 && m[1] > 6 && m[1] < H - 6; }), n = G.length, u = t - SPJ.g0, w = u - (SPJ.all ? n * GLE : 0);
+      if (n && u >= 0) { if (w < 0) { if (u % GLE < GLON) id = G[Math.floor(u / GLE)]; } else if (w % GLP > GLP - GLON) id = G[Math.floor(w / GLP) % n]; if (id) v = 1; } }
+  } else SPJ.g0 = null;
+  if (S.zone !== SPJ.gz && !S.zone) SPJ.gz = null;                               // po wyjściu ze strefy następne wejście znów zaczyna od rundy
+  if (id !== SPJ.id) { if (SPJ.k < .06) { SPJ.id = id; } else v = 0; }             // zmiana celu: stare światło najpierw gaśnie, dopiero potem zapala się nowe
+  SPJ.k += (v - SPJ.k) * (1 - Math.exp(-(v < SPJ.k ? (id === SPJ.id ? 8 : 16) : 7) * dt)); if (SPJ.k < .01) SPJ.k = 0; SPJ.ks = Math.round(SPJ.k * 10) / 10;   // jasność skokami
+  if (SPJ.id && SPJ.k) { const R = spjRects(SPJ.id); SPJ.rc = R.length ? [...spjMid(R), Math.max(...R.map(r => Math.min(r[2] - r[0], r[3] - r[1]))) / 2] : null; } else SPJ.rc = null;
+  // głowa: 12 kl./s, dojeżdża do celu i wraca; przy ograniczeniu animacji stoi
+  const tk = Math.floor(t * 12); if (tk !== SPJ.tick) { const n = Math.min(12, Math.abs(tk - SPJ.tick)), e = 1 - Math.pow(.6, n), on = SPJ.rc && MASKSCR && !STILL ? seg(SPJ.k, .06, .35) : 0; SPJ.tick = tk; SPJ.look += (on - SPJ.look) * e;
+    if (on) { const y = Math.atan((SPJ.rc[0] - MASKSCR[0]) / (W * .5)), p = Math.atan((SPJ.rc[1] - MASKSCR[1]) / (H * .55)); SPJ.yaw += (cl(y, -.6, PORT ? .36 : .55) - SPJ.yaw) * e; SPJ.pit += (cl(p, -.3, .55) - SPJ.pit) * e; } }
+}
+function spjLight(t) {   // _p: miejsce maski w świecie
+  const id = SPJ.id, l = L.zhl; if (!id || !SPJ.ks) { setL('zhl', 0); return; }
+  const e = S.hov === id && !STILL ? t - S.ht : -1;                              // po najechaniu światło powoli oddycha
+  if (ZONES[id]) { const Z = ZONES[id], m = e < 0 ? 1 : (.62 + .38 * Math.cos(e * 2.2)) * (fh(Math.floor(t * 8), 4, 1) < .06 ? .45 : 1); l.rgb.set(.75, 1.0, 1.05); U.lr.value[l.i] = 4.6;
+    setL('zhl', SPJ.ks * m * 7.5 * ({ office: 1, tech: 1.5, screen: .55 }[id] ?? 1), _c.copy(Z.c).lerp(Z.p, id === 'screen' ? .55 : .42).add(_n.set(0, id === 'screen' ? -.2 : .45, 0))); return; }
+  const [k, R, d, up] = SPL[id] ?? [3, 1, .5, 0]; spjBox(id)[0].getCenter(_c); _n.copy(_p).sub(_c).normalize(); l.rgb.set(.36, .92, 1.15); U.lr.value[l.i] = R;
+  setL('zhl', SPJ.ks * k * (e < 0 ? 1 : .88 + .12 * Math.cos(e * 2.2)), _c.addScaledVector(_n, d).add(_n.set(0, up, 0)));
+}
+
 // ================= klatka =================
 const _p = V(0, 0, 0), _q = new THREE.Quaternion(), FACEUP = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + .45, 0, 0));
 window.setLook = (y, p = 0) => { YAW = y; PITCH = p; };
@@ -1256,8 +1304,9 @@ function maskMove(t, a, k, sz, st = 0) {
   const dt = Math.min(.1, Math.max(0, t - ME.t)); ME.t = t; let c = REST0;
   if (k > 0 && LOOKAT && MASKSCR && !STILL) { const [x, y] = LOOKAT, dx = x - MASKSCR[0], dy = y - MASKSCR[1], ds = Math.hypot(dx, dy), w = MASKSCR[2] * 2.6; ME.sp = lerp(ME.sp, dt > 0 ? Math.hypot(x - ME.x, y - ME.y) / dt * 2 : 0, .4); ME.x = x; ME.y = y;
     c = { yaw: Math.max(-.58, Math.min(.58, Math.atan(dx / (w * 2)))) * k, pitch: Math.max(-.4, Math.min(.4, Math.atan(dy / (w * 2)))) * k, sp: ME.sp, near: (1 - cl((ds - w * .3) / w)) * k, dir: Math.atan2(dx, dy === 0 ? 1e-3 : -dy) }; }
-  if (k >= 1 && !STILL) { if (ME.em === null) { ME.next -= dt; if (ME.next < 0 && c.near < .3) { ME.em = 0; ME.next = 12 + fh(Math.floor(t), 3, 7) * 6; } } else if ((ME.em += dt) >= ANX_EM) ME.em = null; }
-  const o = MO.step(dt, t, c, ME.em, st, k);
+  if (k >= 1 && !STILL) { if (ME.em === null) { ME.next -= dt; if (ME.next < 0 && c.near < .3 && SPJ.look < .05) { ME.em = 0; ME.next = 12 + fh(Math.floor(t), 3, 7) * 6; } } else if ((ME.em += dt) >= ANX_EM) ME.em = null; }
+  if (SPJ.look > .01) c = { ...c, yaw: c.yaw * (1 - SPJ.look), pitch: c.pitch * (1 - SPJ.look) };   // spojrzenie na przedmiot ma pierwszeństwo przed kursorem
+  const o = MO.step(dt, t, c, ME.em, st, k); o.rot[0] += SPJ.pit * SPJ.look; o.rot[1] += SPJ.yaw * SPJ.look;
   mask.position.copy(_p); if (k > 0) { _q.setFromEuler(_e.set(o.rot[0] * k, o.rot[1] * k, o.rot[2] * k)); mask.quaternion.multiply(_q); mask.position.add(V(o.pos[0], o.pos[1], o.pos[2]).multiplyScalar(sz * k).applyQuaternion(cam.quaternion)); }
   mask.scale.setScalar(sz); mask.updateMatrix(); _w.copy(mask.matrix).invert();
   MP.forEach((p, i) => { const q = o.parts[i], j = JOIN.indexOf(p.k), t0 = .8 + j * .42, u = j < 0 ? 1 : isFinite(ACT) ? sm(cl((a - t0) / .85)) : 0, fit = isFinite(ACT) ? sm(cl((a - t0 - .85) / .8)) : 0, f = j < 0 ? 0 : fit;
@@ -1277,7 +1326,7 @@ window.view = function (t) {
   U.tm.value = t; PU.tm.value = t; VEINT.value = RMV ? 1.1 : t;
   // kamera: widok główny albo strefa, płynne przejście 1,3 s
   const kz = sm(cl((t - S.zt) / 1.3)), A = poseOf(S.prev, t), B = poseOf(S.zone, t), kk = S.zone === S.prev ? 1 : kz;
-  cam.position.copy(A.p).lerp(B.p, kk); cam.quaternion.copy(A.q).slerp(B.q, kk); if (ZYAW) cam.rotateY(ZYAW); const dz = lerp(A.dz, B.dz, kk); cam.updateMatrixWorld();
+  cam.position.copy(A.p).lerp(B.p, kk); cam.quaternion.copy(A.q).slerp(B.q, kk); if (ZYAW) cam.rotateY(ZYAW); const dz = lerp(A.dz, B.dz, kk); cam.updateMatrixWorld(); spjStep(t);
   const a = t - ACT, b = isFinite(ACT) ? lightT(a) : -9, b0 = STILL ? 0 : SKR - 1, on = x => isFinite(ACT) ? x : 0;   // b: zegar świateł
   const mo = .9 + .1 * Math.sin(t * .6); setL('moon', mo); setL('moonV', mo); setL('shaft', .85 + .15 * Math.sin(t * .7)); setL('bed', (1 - .5 * seg(t, T_.up, T_.up + 3)) * (1 + .9 * seg(t, T_.down, T_.down + 1) * (1 - seg(t, T_.up, T_.up + 1.5))));   // przy spojrzeniu na materac jaśniej
   beamG.material.uniforms.k.value = mo * .85; beamS.material.uniforms.k.value = .8 * cl((Math.hypot(cam.position.x - SHAFT.x, cam.position.z - SHAFT.z + .1) - .9) / .6);   // od środka snopu (pobudka, widok główny) go nie widać, zostaje kurz i światło
@@ -1291,7 +1340,7 @@ window.view = function (t) {
   DUST.material.uniforms.K.value = [mo * .75, U.PI.value * .7, .65]; DUST.material.uniforms.C.value[0].set(.5, .62, .9); DUST.material.uniforms.C.value[1].set(.6 + FAVG.x, .56 + FAVG.y, .48 + FAVG.z); DUST.material.uniforms.C.value[2].set(.35, .42, .65);
   // lewa strona: prąd po aktywacji, świetlówki biura, potem zimna lampa w głębi
   const E = { f1: 1.4, f2: 1.85, crt: 2.3, dlamp: 2.6, cage: 3.3 };
-  Object.entries(E).forEach(([n, d], j) => { let f = on(flick(b, d, j + 1)); if (n === 'f2' && b > d + 2) f = fh(Math.floor(t * 9), 2, 2) < .08 ? .2 : 1;
+  Object.entries(E).forEach(([n, d], j) => { let f = on(flick(b, d, j + 1)); if ((n === 'f1' || n === 'f2') && b > d + 2) f = sag(a, n === 'f2');
     if (n === 'cage' && b > d + 2) f = fh(Math.floor(t * 7), 5, 1) < .05 ? .35 : .92 + .08 * Math.sin(t * 50);
     if (n === 'crt') { f *= .8 + .2 * Math.sin(t * 40); SCR.k = f; } setL(n, f); const o = FIX.find(q => q.name === n); if (o) o.m.uniforms.emis.value.setRGB(o.e[0] * f, o.e[1] * f, o.e[2] * f);
     if (n === 'cage') { CAGE.material.uniforms.emis.value.setRGB(.55 * f, .9 * f, 1 * f); CAGEU.value.set(.5 * f, .85 * f, .95 * f); } });
@@ -1317,7 +1366,7 @@ window.view = function (t) {
   const sz = lerp(.3, .085, fly); maskMove(t, a, on(seg(a, FL[1] - .6, FL[1] + .4)), sz, fear * 1.9);
   const mh = maskHov(t), mg = mh * (1 - on(seg(a, .5, 1.3))), pre = (seg(t, 2.5, 5) * (.06 + .03 * Math.sin(t * 1.6)) + mh * (.78 + .12 * Math.sin(t * 5))) * (1 - on(seg(a, .5, 1.3)));   // przed kliknięciem ledwo tli się, świeci tym mocniej, im bliżej kursor; po kliknięciu jasność przechodzi bez przygaśnięcia w pełne światło
   const eyeK = Math.max(pre * .8, on(seg(a, 0, .8)));
-  EYES.forEach(e => e.material.uniforms.emis.value.setRGB(.75 * eyeK, 1 * eyeK, 1 * eyeK)); HALOS.forEach(h => h.material.uniforms.k.value = eyeK * (.85 + .15 * Math.sin(t * 3.1)) * (1 - .35 * fly) * (1 + .6 * mg + 1.3 * on(seg(a, 0, .35)) * (1 - on(seg(a, .5, 2)))) + 1.4 * fear);   // klik: aura rozbłyska i opada do stałej poświaty
+  EYES.forEach(e => e.material.uniforms.emis.value.setRGB((.75 + .25 * SPJ.ks) * eyeK, 1 * eyeK, 1 * eyeK)); HALOS.forEach(h => h.material.uniforms.k.value = eyeK * (.85 + .15 * Math.sin(t * 3.1)) * (1 - .35 * fly) * (1 + .6 * mg + 1.3 * on(seg(a, 0, .35)) * (1 - on(seg(a, .5, 2)))) * (1 + .6 * SPJ.ks) + 1.4 * fear);   // klik: aura rozbłyska i opada do stałej poświaty
   L.mask.p.copy(mask.localToWorld(V(0, .2, 2.4))); U.lr.value[L.mask.i] = lerp(3.2, .9, fly); setL('mask', Math.max(pre * 1.6, on(seg(a, 0, .8)) * 1.15) * (1 - .55 * fly) + 1.2 * fear);
   MM.forEach(m => { m.uniforms.emis.value.setRGB(.03 + .2 * mg, .035 + .26 * mg, .035 + .27 * mg); m.uniforms.stu.value = fly; });
   const wet = 1 - on(seg(a, 1.6, 3.5)); MM.forEach(m => m.uniforms.tint.value.setRGB(1 - .2 * wet, 1 - .12 * wet, 1 - .08 * wet));
@@ -1341,11 +1390,7 @@ window.view = function (t) {
     const y = swim ? WL - .025 + wave(x, z, t) : LY + Math.abs(Math.sin(t * 16 + R.k)) * .012;
     rt.position.set(x, y, z); rt.rotation.set(0, RAT_RY + (swim ? -.35 : 0) + Math.sin(t * 9 + R.k) * .1, 0); });
   // ===== render =====
-  { const hv = S.insp || (t - S.zt < 1.3 && S.zone !== S.prev) ? null : S.hov;
-  // strefy przybliżenia (biuro, głębia, ekran): bez obrysu, tylko chwilowe cyjanowo-białe światło, powoli migające
-    const zh = hv && ZONES[hv] ? hv : null; if (zh) { const Z = ZONES[zh], e = t - S.ht, k = Math.min(1, e / .35) * (.62 + .38 * Math.cos(e * 2.2)) * (fh(Math.floor(t * 8), 4, 1) < .06 ? .45 : 1);
-    setL('zhl', k * 7.5 * ({ office: 1, tech: 1.5, screen: .55 }[zh] ?? 1), Z.c.clone().lerp(Z.p, zh === 'screen' ? .55 : .42).add(V(0, zh === 'screen' ? -.2 : .45, 0))); } else setL('zhl', 0);
-  }
+  spjLight(t);   // strefy i przedmioty: bez obrysu, tylko cyjanowo-białe światło
   packL(); r.setRenderTarget(rt); r.setClearColor(0); r.clear(); r.render(sc, cam);
   ribFrame(t, on(seg(a, FL[1] + .1, FL[1] + 1))); r.autoClear = false; if (inC) { mask.visible = true; r.clearDepth(); r.render(mask, cam); } r.render(RIB.sc, cam); r.autoClear = true;   // imię persony obok maski w rogu
   { const sp = _p.clone().project(cam); MASKSCR = [(sp.x + 1) / 2 * W, (1 - sp.y) / 2 * H, Math.max(8, sz * 60 * W0 / 400 / Math.max(.3, cam.position.distanceTo(_p)))]; }
@@ -1364,14 +1409,15 @@ window.view = function (t) {
   // wyróżnienie najechanego przedmiotu albo strefy
   const hv = S.insp || (t - S.zt < 1.3 && S.zone !== S.prev) ? null : S.hov;
   const ho = hv && ZONES[hv] ? [] : hovObjs(hv);
-  let hlK = 0; if (ho.length) { hlPass(ho); const e = t - S.ht; hlK = e < .5 ? ([1, .25, 1, .4, 1][Math.floor(e * 10)] ?? 1) : .8; }
+  let hlK = 0; if (ho.length) { hlPass(ho); hlK = Math.min(.8, .2 * (1 + Math.floor((t - S.ht) * 12))); }   // połysk wchodzi w 4 skokach, bez migania
   DOM.back.style.opacity = (S.zone || S.insp) && (S.touch || S.ptrY > .86) ? .85 : 0;   // na dotyku „wróć” widać stale
-  post({ lid: lidAt(t), dz: (S.zone ? 0 : dz) * .8, fade: seg(t, .2, 1.4), vig: 1, hlK, hlT: t - S.ht });
+  if (SPJ.rc && SPJ.ks && MASKSCR && !ZONES[SPJ.id]) { PU.SB.value.set(MASKSCR[0], H - MASKSCR[1], SPJ.rc[0], H - SPJ.rc[1]); PU.sw.value = cl(SPJ.rc[2] * 1.1, 6, 40); PU.sk.value = SPJ.ks * .03; } else PU.sk.value = 0;
+  post({ lid: lidAt(t), dz: (S.zone ? 0 : dz) * .8, fade: seg(t, .2, 1.4), vig: 1, hlK, hlT: STILL ? 0 : Math.floor((t - S.ht) * 12) / 12 });   // połysk: 12 kl./s, jedno przejście co 2,5 s
 };
 await loadAll(); build(); await Promise.all(WAIT); concepts();
 window.shot = () => cv.toDataURL();
 window.__IO = () => IOBJ; window.__IL = IL; window.__I = ITEMS; window.__T = THREE; window.__B = () => beamS; window.__SC = sc;
-window.__me = () => ME; window.__info = () => ({ items: ITEMS.map(i => { const b = new THREE.Box3().setFromObject(i.obj), c = b.getCenter(V(0, 0, 0)).project(cam); return [i.id, i.zone, +((c.x + 1) / 2 * W).toFixed(0), +((1 - c.y) / 2 * H).toFixed(0)]; }), mask: MASKSCR, S: { zone: S.zone, insp: S.insp && S.insp.id, hov: S.hov } });
+window.__me = () => ME; window.__info = () => ({ items: ITEMS.map(i => { const b = new THREE.Box3().setFromObject(i.obj), c = b.getCenter(V(0, 0, 0)).project(cam); return [i.id, i.zone, +((c.x + 1) / 2 * W).toFixed(0), +((1 - c.y) / 2 * H).toFixed(0)]; }), mask: MASKSCR, S: { zone: S.zone, insp: S.insp && S.insp.id, hov: S.hov }, spj: { id: SPJ.id, k: SPJ.k, look: SPJ.look } });
 // ===== sterowanie na żywo: najechanie, klik, dotyk (najpierw wyróżnienie, drugie dotknięcie otwiera), powrót dolnym pasem albo Esc =====
 const NOPICK = new Set(); let PICKS = null;
 function pick(cx, cy) {
@@ -1405,7 +1451,7 @@ if (LIVE) {
   const act = (id, t) => { if (!id) return; if (ZONES[id]) zoomTo(id, t); else inspect(id, t); };
   // w ciemności maska świeci tym mocniej, im bliżej niej jest kursor albo przytrzymany palec (liczone co klatkę, bo widok obraca się za kursorem)
   let mp = null; const maskNear = () => { if (isFinite(ACT) || !MASKSCR) return; const R = MASKSCR[2] * 1.4, far = Math.max(150, W * .42); hoverMask(mp ? Math.pow(1 - cl((Math.hypot(mp[0] - MASKSCR[0], mp[1] - MASKSCR[1]) - R) / far), 1.8) : 0, now()); };
-  cv.addEventListener('pointerleave', () => { mp = null; });
+  cv.addEventListener('pointerleave', e => { mp = null; if (e.pointerType !== 'touch') hover(null, now()); });   // mysz poza obrazem: wyróżnienie i spojrzenie gasną
   for (const n of ['pointermove', 'pointerdown']) cv.addEventListener(n, e => { LOOKAT = pos(e); }); for (const n of ['pointerleave', 'pointerup']) cv.addEventListener(n, e => { if (n === 'pointerleave' || e.pointerType === 'touch') LOOKAT = null; });   // maska w rogu patrzy na kursor albo na palec
   cv.addEventListener('pointermove', e => { const [x, y] = pos(e), T = e.pointerType === 'touch'; S.touch = T; if (T && mp) mp = [x, y]; if (!T) { lx = (e.clientX / innerWidth - .5) * 2; ptrY(y / H); }
     if (T && pan && !S.insp) { const dx = x - pan.x; if (!pan.on && Math.hypot(x - pan.x0, y - pan.y0) > 9) pan.on = true; if (pan.on) { const d = dx / W * HF() * 1.15; turn(d); vel = vel * .5 + d / Math.max(.008, (e.timeStamp - pan.t) / 1000) * .5; } pan.x = x; pan.t = e.timeStamp; return; }
