@@ -114,6 +114,7 @@ export function initMaszyn(root, opts) {
     let mode = null, dec = null, sv = null;   // sv: stan „czytelności" wierszy przy przewijaniu (0 zaszyfrowany, 1 czytelny)
     // rozkodowanie przy wczytaniu (jak w szczelinie): każdy znak przechodzi przez bloki ▓▒░, od góry ku dołowi, w rozrzuconej kolejności
     const BLK = '▓▒░', dh = (r, c) => { let n = (r * 7919 + c * 104729) ^ 0x5bd1e995; n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); return ((n ^ (n >>> 13)) >>> 0) / 4294967296; };
+    let bylo = null;
     const render = (fx) => {
       const G = L[mode];
       const ov = {};
@@ -143,9 +144,13 @@ export function initMaszyn(root, opts) {
           run += esc(g);
         }
         flush();
-        out.push(dec ? html : html.replace(/\s+$/, ''));     // w trakcie rozkodowania bez obcinania spacji: szerokość wierszy nie skacze
+        // tekst wiersza (od pierwszego do ostatniego znaku) w jednym <span>: zaznaczenie barwi tylko jego, a wcięcia, puste wiersze i znaki nowego wiersza
+        // leżą wprost w <pre>, które ma przezroczyste ::selection (globals.css), więc nie zasłaniają rycin
+        const b = html.search(/[^ ]/), end = html.trimEnd().length;
+        const line = b < 0 ? '' : `${html.slice(0, b)}<span>${html.slice(b, end)}</span>`;
+        out.push(dec ? (b < 0 ? html : line + html.slice(end)) : line);     // w trakcie rozkodowania bez obcinania spacji: szerokość wierszy nie skacze
       }
-      pre.innerHTML = out.join('\n');
+      const h = out.join('\n'); if (h !== bylo) pre.innerHTML = bylo = h;     // bez zmian w tekście nie ruszamy DOM: taniej, a zaznaczenie zostaje
     };
     /* przewijanie: wiersz, który wjeżdża na ekran, rozszyfrowuje się od lewej krótkim frontem szyfru (4 znaki); wiersz, który dotyka
        krawędzi okna (pas jednej linii u góry i u dołu), szyfruje się od prawej. Animują się więc naraz najwyżej 1-2 wiersze przy krawędzi. */
@@ -228,8 +233,7 @@ export function initMaszyn(root, opts) {
     initMaszGlos(); let nad = null; pre.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const a = e.target.closest && e.target.closest('a.lk'), k = a ? a.dataset.k : null; if (k !== nad && k) najedz(PROJECT_KEYS[k]); nad = k; });
     pre.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.lk'); if (!a) return; e.preventDefault();
       const url = a.href, key = PROJECT_KEYS[a.dataset.k], at = { x: e.clientX, y: e.clientY };
-      // projekty (A-F): animacja przejścia w kolorze projektu zaczyna się od razu, po niej repozytorium; dopóki trwa, kolejne kliknięcia są ignorowane.
-      // GitHub i LinkedIn autora otwierają się po krótkim błysku, bez animacji
+      // projekty (A-F) i profile GitHub i LinkedIn (G, H): animacja przejścia zaczyna się od razu, po niej repozytorium albo profil; dopóki trwa, kolejne kliknięcia są ignorowane.
       if (key && !RM) { if (projectBusy()) return; a.classList.add('zap'); setTimeout(() => a.classList.remove('zap'), 260); openProject(key, url, at); return; }
       graj('enter'); a.classList.add('zap'); setTimeout(() => { a.classList.remove('zap'); window.open(url, '_blank', 'noopener'); }, RM ? 0 : 260); });
     // kopiowanie: sam tekst CV, bez wcięcia pod ryciny

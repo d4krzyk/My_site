@@ -1,7 +1,8 @@
 // nawigacja kartami IV · II · IV: ikonka (piorun, rozsunięcie), rozkład z awersami, szczelina i przejście do działu
 import { RM, clamp, loop, bth } from './core';
 import { guiBusy } from '../lib/gui';
-import { karty, kurtyna, najazd, zwiniete, initKartyGlos } from './kartyglos';
+import { karty, kurtyna, najazd, najazdKarty, initKartyGlos } from './kartyglos';
+import { najechanie } from './najechanie';
 export function initCards(root, opts){
 initKartyGlos();
 const glos=n=>{ if(!RM) karty(n); };   // dźwięki idą za animacją, więc przy jej ograniczeniu milczą
@@ -82,9 +83,10 @@ function slitTo(stage, title, sub, back){
   btn.addEventListener('click',()=>{ if(guiBusy()) return; if(spreadOpen) { closeSpread(); return; } if(!busy) glos('rozklad'); bolt=RM?null:makeBolt(); hover=true; setTimeout(()=>openSpread(),RM?0:420); });
   // najechanie myszą albo fokus z klawiatury: karty na ikonce lekko się rozchylają i odzywa się talia (bez dotyku, zajętej strony i otwartego rozkładu)
   let wraca=false;   // po zwinięciu rozkładu fokus wraca na ikonkę sam, to nie najechanie
-  const najedz=()=>{ if(RM||nad||hover||spreadOpen||guiBusy()) return; nad=true; najazd(); }, zjedz=()=>{ nad=false; };
+  const najedz=()=>{ if(RM||nad||hover||spreadOpen||guiBusy()) return; nad=true; }, zjedz=()=>{ nad=false; };
   btn.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse') najedz(); }); btn.addEventListener('pointerleave',zjedz); btn.addEventListener('blur',zjedz);
   btn.addEventListener('focus',()=>{ if(!hover&&!wraca&&btn.matches(':focus-visible')) najedz(); });
+  najechanie(btn,{ mozna:()=>!RM&&!hover&&!wraca&&!spreadOpen&&!guiBusy(), graj:najazd, odRuchu:false });
   st.addEventListener('spread-closed',()=>{ hover=false; });
   function start(){
     loop(st,12,(t)=>{
@@ -153,14 +155,15 @@ function slitTo(stage, title, sub, back){
     for(const k of [.3,.6,.85,1]){ drawDim(k); await sleep(FR); }                 // strona gaśnie w 4 skokach
     for(let f=1;f<=5;f++){ const e=f/5; cards.forEach((b,i)=>{ const [x,y,r]=ARC[i]; b.style.opacity=1; place(b,sx+(x-sx)*e,sy+(y-sy)*e-Math.sin(e*Math.PI)*18,r*e,.3+.7*e); }); await sleep(FR); }
     await Promise.all(cards.map((b,i)=>sleep(i*80*1.2).then(()=>flip(b,i,true))));
-    sp.querySelectorAll('.sr,.sn').forEach(e=>e.style.visibility='visible'); busy=false; cards[here===0?1:0].focus({preventScroll:true}); }
+    sp.querySelectorAll('.sr,.sn').forEach(e=>e.style.visibility='visible'); cards[here===0?1:0].focus({preventScroll:true}); busy=false; }
   async function closeSpread(){ if(busy||!spreadOpen) return; busy=true; glos('zwin');
     const W=st.clientWidth, H=st.clientHeight, sx=W/2-60, sy=-H/2+40;
     sp.querySelectorAll('.sr,.sn').forEach(e=>e.style.visibility='hidden');
     await Promise.all(cards.map((b,i)=>sleep((2-i)*60).then(()=>flip(b,i,false))));
     for(let f=4;f>=0;f--){ const e=f/5; cards.forEach((b,i)=>{ const [x,y,r]=ARC[i]; place(b,sx+(x-sx)*e,sy+(y-sy)*e,r*e,.3+.7*e); b.style.opacity=f?1:0; }); await sleep(FR); }
     for(const k of [.75,.5,.25,0]){ drawDim(k); await sleep(FR); }
-    zwiniete(); sp.hidden=true; st.classList.remove('spreading'); spreadOpen=false; busy=false; st.dispatchEvent(new Event('spread-closed')); wraca=true; btn.focus({preventScroll:true}); wraca=false; }
+    sp.hidden=true; st.classList.remove('spreading'); spreadOpen=false; busy=false; st.dispatchEvent(new Event('spread-closed')); wraca=true; btn.focus({preventScroll:true}); wraca=false; }
+  cards.forEach((b,i)=>najechanie(b,{ mozna:()=>!RM&&!busy&&spreadOpen&&i!==here, graj:()=>najazdKarty(i) }));
   // wybór karty: pozostałe spadają i migoczą, wybrana rośnie skokami, potem szczelina otwiera dział
   cards.forEach((b,i)=>b.addEventListener('click',async e=>{ e.stopPropagation(); if(busy||i===here) return; busy=true; glos('wybierz');
     sp.querySelectorAll('.sr,.sn').forEach(el=>el.style.visibility='hidden');

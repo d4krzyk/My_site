@@ -357,6 +357,30 @@ test('anxtan: stuknięcie we właz budzi twarz i sypie iskrami', async ({ page }
   await near(false); await expect.poll(() => wej().evaluate(() => NEAR), { timeout: 20_000 }).toBeLessThan(.1);
 });
 
+// wiatr i gazety (public/krzyk/anxtan/gazety.js): przez kadr co jakiś czas przelatuje gazeta, papier się nie rozciąga i nie wchodzi pod ziemię, a zmiana języka niczego nie przerywa
+test('anxtan: wiatr i gazety na ulicy', async ({ page }) => {
+  test.setTimeout(150_000); const errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.goto(`${BASE}/krzyk/anxtan/`);
+  const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url()));
+  await expect.poll(async () => await wej()?.evaluate(() => T0 !== null && now() > 1 && !!A.GAZ).catch(() => false), { timeout: 120_000 }).toBe(true);
+  const st = () => wej().evaluate(() => { const s = A.GAZ.stan(); return { ost: s.ost, lang: A.location.search }; }), a = await st();
+  await expect.poll(async () => (await st()).ost, { timeout: 15_000 }).toBeGreaterThan(a.ost);                      // świat idzie razem z pętlą ulicy
+  // zmiana języka: nowa ulica przejmuje gazety w tej samej chwili, w której były
+  const other = await page.evaluate(() => (document.documentElement.lang === 'en' ? 'pl' : 'en')); await page.locator('.lang-keys button', { hasText: other.toUpperCase() }).click();
+  await expect.poll(async () => (await st()).lang, { timeout: 60_000 }).toContain(`lang=${other}`); expect((await st()).ost).toBeGreaterThan(a.ost);
+  // trzy minuty symulacji poza obrazem
+  const r = await page.evaluate(async base => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-900px;width:64px;height:36px'; f.src = `${base}/krzyk/anxtan/ulica.html?w=64&h=36&lang=pl`; document.body.append(f);
+    await new Promise(ok => { const w = setInterval(() => { try { if (f.contentDocument.title.startsWith('ok')) { clearInterval(w); ok(); } } catch (e) {} }, 100); });
+    const A = f.contentWindow, o = { min: 9, naraz: 0, rozc: 0, nan: false, wiatr: [9, 0], nad: 0 }; A.street({ t: 0, ft: null, y: 0 });
+    for (let i = 1; i < 180 * 25; i++) { A.GAZ.krok(i / 25); const I = A.GAZ.info(); o.wiatr = [Math.min(o.wiatr[0], I.wiatr), Math.max(o.wiatr[1], I.wiatr)]; o.naraz = Math.max(o.naraz, I.lata.filter(l => l && l.klej === null).length); if (I.lata.some(l => l && l.c[1] > .5)) o.nad++;
+      if (i % 5 === 0) for (const s of A.GAZ.stan().A) { if (!s.zyje) continue; for (let k = 0; k < 35; k++) { const x = s.x[k * 3], y = s.x[k * 3 + 1]; if (!(Math.abs(x) < 20 && Math.abs(y) < 20)) o.nan = true; o.min = Math.min(o.min, y); if (k % 7 < 6) { const d = Math.hypot(x - s.x[k * 3 + 3], y - s.x[k * 3 + 4], s.x[k * 3 + 2] - s.x[k * 3 + 5]); o.rozc = Math.max(o.rozc, d / s.du); } } } }
+    o.ile = A.GAZ.info().ile; A.freeGL(); f.remove(); return o; }, BASE);
+  expect(r.nan).toBe(false); expect(r.min).toBeGreaterThan(-.01); expect(r.rozc).toBeLessThan(1.6);
+  expect(r.wiatr[0]).toBeLessThan(1); expect(r.wiatr[1]).toBeGreaterThan(3.5);                                       // spokój i podmuchy
+  expect(r.ile).toBeGreaterThan(8); expect(r.ile).toBeLessThan(30); expect(r.naraz).toBeLessThanOrEqual(2); expect(r.nad).toBeGreaterThan(300);
+  expect(errs).toEqual([]);
+});
+
 // kursor strony (klucz i oko) nie przechodzi do ramek sam: ulica i komora ładują ten sam moduł (public/krzyk/kursor.js)
 test('anxtan: kursor strony na ulicy i w komorze', async ({ page, isMobile }) => {
   test.skip(isMobile, 'na dotyku nie ma kursora');
@@ -406,6 +430,50 @@ test('anxtan: fizyka tabletek i napoju', async ({ page }) => {
   }, BASE);
   expect(w.sciana).toBeLessThan(.05); expect(w.koniec.sasiad).toBeLessThan(.09); expect(w.koniec.ruch).toBeLessThan(6);
   expect(w.przechyl).toBeGreaterThan(.1); expect(w.obj).toBeLessThan(.03); expect(w.spokoj).toBeLessThan(.02);
+});
+
+// wino w butelce: bryła jest zamknięta i przylega do szkła, a w żadnym z 60 ustawień (też do góry dnem) pod powierzchnią nie prześwituje puste wnętrze
+test('anxtan: wino wypełnia butelkę pod każdym kątem', async ({ page, isMobile }) => {
+  test.setTimeout(240_000); const errs = watch(page);
+  await page.goto(`${BASE}/krzyk/anxtan/komora.html?noview&lang=pl${isMobile ? '&port' : ''}`);
+  await page.waitForFunction(() => document.title === 'ok', null, { timeout: 120_000 });
+  const w = await page.evaluate(() => {
+    const T = window.__T, OB = window.__OB, cv = document.getElementById('c'); view(30); inspect('bottle', 30); let t = 30.6; view(t);
+    const M = []; window.__IO().traverse(m => { if (m.isMesh && m.visible) M.push(m); }); const wino = M.find(m => m.userData.plyn), szklo = M.filter(m => m !== wino && m.geometry.index && m.geometry.attributes.position.count > 600)[0];
+    // zamknięta: każda krawędź należy do dwóch trójkątów, przebiegana raz w jedną, raz w drugą stronę
+    const I = wino.geometry.index.array, E = new Set(); for (let i = 0; i < I.length; i += 3) for (let k = 0; k < 3; k++) E.add(I[i + k] + '_' + I[i + (k + 1) % 3]);
+    const zamk = E.size === I.length && [...E].every(e => E.has(e.split('_').reverse().join('_')));
+    szklo.geometry.computeBoundingBox(); wino.geometry.computeBoundingBox(); const a = szklo.geometry.boundingBox, b = wino.geometry.boundingBox, luz = Math.max(b.min.x - a.min.x, a.max.x - b.max.x, b.min.y - a.min.y, b.min.z - a.min.z, a.max.z - b.max.z), wystaje = Math.min(b.min.x - a.min.x, a.max.x - b.max.x, b.min.y - a.min.y, b.min.z - a.min.z, a.max.z - b.max.z);
+    // obraz: samo wino (reszta schowana), w miejscu każdego punktu wnętrza leżącego wyraźnie pod powierzchnią ma być czerwone
+    const u = wino.material.uniforms, V = wino.geometry.attributes.position, P = [], p = new T.Vector3(), o = new T.Vector3((b.min.x + b.max.x) / 2, 0, (b.min.z + b.max.z) / 2);
+    for (let i = 0; i < V.count; i++) for (const k of [.5, .8]) P.push([o.x + (V.getX(i) - o.x) * k, V.getY(i) * .96 - .04, o.z + (V.getZ(i) - o.z) * k]); for (const k of [-1.8, -1.2, -.8, -.4]) P.push([o.x, k, o.z]);
+    M.forEach(m => { if (m !== wino) m.visible = false; }); const k2 = document.createElement('canvas'); k2.width = cv.width; k2.height = cv.height; const x = k2.getContext('2d', { willReadFrequently: true }); let n = 0, puste = 0, katow = 0;
+    for (const rx of [-2.6, -.7, 0, .7, Math.PI]) for (let i = 0; i < 12; i++) { const ry = i * Math.PI / 6; Object.assign(OB, { x: rx, y: ry, tx: rx, ty: ry, z: 1, zb: 1, sam: 0 }); for (let k = 0; k < 3; k++) { OB.t = null; t += .04; view(t); } katow++;
+      x.drawImage(cv, 0, 0); const D = x.getImageData(0, 0, cv.width, cv.height).data; wino.updateWorldMatrix(true, false);
+      for (const q of P) { p.set(...q).applyMatrix4(wino.matrixWorld); if (p.dot(new T.Vector3(u.pow_.value.x, u.pow_.value.y, u.pow_.value.z)) > u.pow_.value.w - .05) continue; p.project(window.__icam); const X = Math.round((p.x + 1) / 2 * cv.width), Y = Math.round((1 - p.y) / 2 * cv.height), j = (Y * cv.width + X) * 4; n++; if (!(D[j] > 9 && D[j] > D[j + 1] * 1.6)) puste++; } }
+    return { zamk, luz, wystaje, n, puste, katow };
+  });
+  expect(w.zamk).toBe(true); expect(w.wystaje).toBeGreaterThan(.01); expect(w.luz).toBeLessThan(.06); expect(w.katow).toBe(60); expect(w.n).toBeGreaterThan(5000); expect(w.puste / w.n).toBeLessThan(.002); expect(errs).toEqual([]);
+});
+
+// oglądanie przedmiotu myszą: trzymanie tylko obraca, przybliża kółko (też szczypanie na gładziku), dwuklik i klawisze; po odłożeniu przybliżenie wraca do 1
+test('anxtan: trzymanie obraca, kółko i dwuklik przybliżają', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mysz'); test.setTimeout(200_000); const errs = watch(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto(`${BASE}/krzyk/anxtan/komora.html?live&fit&lang=pl`); await page.waitForFunction(() => document.title === 'ok' && window.__t() > 8, null, { timeout: 120_000 });
+  await page.keyboard.press('Enter'); const ob = () => page.evaluate(() => window.__info().ob); await page.waitForTimeout(6000);
+  await page.evaluate(() => { zoomTo('office', __t()); inspect('crt', __t()); }); await expect(page.locator('#cap .ob')).toHaveText('przeciągnij: obrót · kółko: przybliżenie');
+  const X = 683, Y = 380; await page.mouse.move(X, Y); await page.mouse.down(); await page.waitForTimeout(1500); expect((await ob()).z).toBe(1);   // długie trzymanie
+  await page.mouse.move(X + 160, Y, { steps: 6 }); await page.waitForTimeout(1200); const o1 = await ob(); expect(o1.z).toBe(1); expect(o1.y).toBeGreaterThan(.3); await page.waitForTimeout(3000); expect((await ob()).ty).toBeCloseTo(o1.ty, 5); await page.mouse.up();
+  await page.mouse.wheel(0, -120); await expect.poll(async () => (await ob()).z, { timeout: 15_000 }).toBeGreaterThan(1.15); expect((await ob()).zb).toBeLessThan(1.3);
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, -120); await expect.poll(async () => (await ob()).zb).toBeCloseTo(1.65, 5);
+  for (let i = 0; i < 9; i++) await page.mouse.wheel(0, 120); await expect.poll(async () => (await ob()).zb).toBe(1);
+  // kroki w wierszach i szczypanie gładzika działają, a przeglądarka nic z nimi nie robi
+  const kolo = o => page.evaluate(o => { const e = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...o }); document.getElementById('c').dispatchEvent(e); return e.defaultPrevented; }, o);
+  expect(await kolo({ deltaY: -3, deltaMode: 1 })).toBe(true); const z1 = (await ob()).zb; expect(z1).toBeGreaterThan(1.1); expect(z1).toBeLessThan(1.3);
+  expect(await kolo({ deltaY: -8, ctrlKey: true })).toBe(true); expect((await ob()).zb).toBeGreaterThan(z1 * 1.05); await page.keyboard.press('-'); await page.keyboard.press('-'); await page.keyboard.press('-'); expect((await ob()).zb).toBe(1);
+  await page.mouse.dblclick(X, Y); expect((await ob()).zb).toBeCloseTo(1.65, 5); await page.waitForTimeout(600); await page.mouse.dblclick(X, Y); expect((await ob()).zb).toBe(1);
+  await page.keyboard.press('+'); await page.keyboard.press('Escape'); expect((await ob()).zb).toBe(1); expect(await kolo({ deltaY: -120 })).toBe(false); expect((await ob()).zb).toBe(1);
+  await page.evaluate(() => inspect('phone', __t())); expect((await ob()).z).toBe(1); expect(errs).toEqual([]);
 });
 
 // uśpienie karty na telefonie: grafika przepada, płótna tekstur są puste; po powrocie mają odzyskać piksele (zapas.js)
@@ -499,16 +567,19 @@ test('persony: kliknięcie sypie iskrami', async ({ page, isMobile }) => {
   }
 });
 
-test('brama: dźwięki grają tylko przy włączonym dźwięku', async ({ page }) => {
+test('brama: dźwięki grają tylko przy włączonym dźwięku', async ({ page, isMobile }) => {
   const errs = watch(page); test.setTimeout(90_000);
   await page.addInitScript(() => { window.__krzykTest = {}; window.__ac = 0; for (const n of ['AudioContext', 'webkitAudioContext']) if (window[n]) window[n] = class extends window[n] { constructor(...a) { super(...a); window.__ac++; } }; });
   const pliki = []; page.on('request', r => { if (r.url().includes('/gate/snd/')) pliki.push(r.url()); });
   const zejdz = async () => { await page.goto('/My_site/'); await page.locator('#gEnter').click(); await expect(page.locator('.paths.ready')).toBeVisible({ timeout: 25_000 }); };
   await zejdz(); expect(pliki).toEqual([]); expect(await page.evaluate(() => window.__ac)).toBe(0);
   await page.evaluate(() => localStorage.setItem('krzyk-sound', 'on'));
-  await zejdz(); await page.locator('.path').first().click(); await page.waitForURL('**/krzyk/', { timeout: 20_000 });
-  const byly = await page.evaluate(() => [...new Set(window.__krzykTest.brama)].filter(n => !['ramka', 'sztandary'].includes(n)).sort());   // kolejność wczytania bywa różna, a ramka i sztandary na wolnej maszynie wypadają po kliknięciu
-  expect(byly).toEqual(['dno', 'dol', 'karta', 'kurtyna', 'tlo']); expect(errs).toEqual([]);
+  await zejdz();
+  const naj = () => page.evaluate(() => window.__krzykTest.brama.filter(n => n.startsWith('naj')));
+  if (!isMobile) { for (const i of [0, 1, 0]) { await page.locator('.path').nth(i).hover(); await page.waitForTimeout(300); } expect(await naj()).toEqual(['najk', 'najm', 'najk']); }   // każde najechanie na kartę odzywa się osobno
+  await page.locator('.path').first().click(); await page.waitForURL('**/krzyk/', { timeout: 20_000 });
+  const byly = await page.evaluate(() => [...new Set(window.__krzykTest.brama)].filter(n => !['ramka', 'sztandary', 'najk', 'najm'].includes(n)).sort());   // kolejność wczytania bywa różna, a ramka i sztandary na wolnej maszynie wypadają po kliknięciu
+  expect(byly).toEqual(['dno', 'dol', 'karta', 'kurtyna', 'pekniecie', 'tlo']); expect(errs).toEqual([]);
 });
 
 test('brama: w czasie czekania słychać tło, a sztandary i ramka powstają z dźwiękiem', async ({ page }) => {
@@ -577,7 +648,8 @@ test('anxtan: dźwięki ulicy, łapy, szybu i planszy tylko przy włączonym dź
   const wej = () => page.frames().find(f => /wejscie\.html/.test(f.url())), graly = () => wej().evaluate(() => [...window.__glosTest]);
   await expect.poll(async () => await wej()?.evaluate(() => !!window.INFO && !!GL).catch(() => false), { timeout: 120_000 }).toBe(true);
   expect(pliki).toEqual([]);
-  await page.locator('.snd-icon').click(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['ulica', 'pokrywa']));      // włączony w trakcie: rusza od razu
+  await page.locator('.snd-icon').click(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['ulica', 'pokrywa', 'podmuch', 'trzepot', 'szura']));  // włączony w trakcie: rusza od razu
+  await wej().evaluate(() => { GL.dal('bar'); GL.dal('pies'); }); await expect.poll(async () => (await graly()).filter(n => /^(bar|pies)\d/.test(n)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);      // saksofon z baru i pies z oddali
   await expect.poll(() => wej().evaluate(() => { if (clickT === null) document.getElementById('kb').click(); return clickT !== null; }), { timeout: 60_000, intervals: [100] }).toBe(true);
   await expect.poll(graly, { timeout: 30_000 }).toEqual(expect.arrayContaining(['lapa', 'szyb']));
   await expect.poll(graly, { timeout: 90_000 }).toContain('plansza');
@@ -607,12 +679,15 @@ test('karty: najechanie, rozkład, zwijanie i wybór mają dźwięk tylko przy w
   const errs = watch(page); test.setTimeout(60_000);
   await page.addInitScript(() => { window.__krzykTest = {}; });
   const pliki = []; page.on('request', r => { if (r.url().includes('/gate/snd/')) pliki.push(r.url()); });
-  const graly = () => page.evaluate(() => (window.__krzykTest.karty || []).filter((n, i) => n !== 'najazd' || i)), otworz = async () => { await page.locator('.cards-nav .deck').click(); await expect(page.locator('.scard:enabled .sr').first()).toBeVisible({ timeout: 15_000 }); };
+  const graly = () => page.evaluate(() => (window.__krzykTest.karty || []).filter(n => !n.startsWith('naj'))), otworz = async () => { await page.locator('.cards-nav .deck').click(); await expect(page.locator('.scard:enabled .sr').first()).toBeVisible({ timeout: 15_000 }); };
   await page.goto('/My_site/maszynologia/'); await otworz(); await page.keyboard.press('Escape'); await expect(page.locator('.spread')).toBeHidden(); expect(pliki).toEqual([]);
   await page.locator('.snd-icon').click();
-  if (!isMobile) { await page.waitForTimeout(2600); /* tuż po zwinięciu ikonka celowo milczy */ await page.locator('.cards-nav .deck').hover(); await expect.poll(() => page.evaluate(() => window.__krzykTest.karty || [])).toEqual(['najazd']); }   // na dotyku najechania nie ma
+  const ile = n => page.evaluate(n => (window.__krzykTest.karty || []).filter(k => k === n).length, n), deck = page.locator('.cards-nav .deck');
+  if (!isMobile) { for (let i = 1; i < 4; i++) { await page.mouse.move(300, 600); await page.waitForTimeout(250); await deck.hover(); await expect.poll(() => ile('najazd')).toBe(i); } }   // każde wejście kursora; na dotyku najechania nie ma
   await otworz(); await expect.poll(graly).toEqual(['rozklad']);
-  await page.keyboard.press('Escape'); await expect(page.locator('.spread')).toBeHidden(); await expect.poll(graly).toEqual(['rozklad', 'zwin']);
+  if (!isMobile) { const k = page.locator('.scard:enabled').first(), n = await ile('najr'); await page.mouse.move(20, 700); await page.waitForTimeout(250); await k.hover(); await expect.poll(() => ile('najr')).toBeGreaterThan(n); }
+  const b = await deck.boundingBox(), przed = await ile('najazd'); await page.mouse.move(b.x + 60, b.y + 40);   // ikonka wraca pod nieruchomy kursor: cisza
+  await page.keyboard.press('Escape'); await expect(page.locator('.spread')).toBeHidden(); await expect.poll(graly).toEqual(['rozklad', 'zwin']); await page.waitForTimeout(300); expect(await ile('najazd')).toBe(przed);
   await otworz(); await page.locator('.scard:enabled').first().click(); await expect.poll(graly, { timeout: 10_000 }).toEqual(['rozklad', 'zwin', 'rozklad', 'wybierz', 'kurtyna']);
   expect(errs).toEqual([]);
 });
@@ -626,4 +701,66 @@ test('maszynologia: dyskretne dźwięki i przejście projektu tylko przy włącz
   await expect(() => link.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: 15_000 }); /* plik NFO układa się jeszcze od nowa i podmienia linki */ await page.waitForTimeout(800); if (!isMobile) { await link.hover(); await expect.poll(graly).toEqual(['start', 'najedz']); }
   await link.click(); await expect(page.locator('.pj-ov')).toBeVisible(); await expect.poll(graly, { timeout: 15_000 }).toEqual(expect.arrayContaining(['zawal', 'p-VE']));
   expect(errs).toEqual([]);
+});
+
+// link do profilu GitHub: zawalenie strony, scena z pnączami i przejście w tej samej karcie; adres sprawdzamy na zablokowanym żądaniu (sieć zewnętrzna jest odcięta)
+test('maszynologia: przejście do profilu GitHub z linku i z terminala, Esc pomija', async ({ page }) => {
+  test.setTimeout(90_000); const errs = watch(page), cele = []; page.on('request', r => { if (r.isNavigationRequest() && r.url().includes('github.com')) cele.push(r.url()); });
+  const link = page.locator('a.lk[data-k="G"]').first(), ov = page.locator('.pj-ov'), PROFIL = 'https://github.com/d4krzyk';
+  const wejdz = async () => { await page.goto(BASE + '/maszynologia/'); await expect(link).toBeAttached({ timeout: 15_000 }); await page.waitForTimeout(3000); await expect(() => link.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: 15_000 }); await page.waitForTimeout(600); };
+  await wejdz(); await expect(link).toHaveAttribute('href', PROFIL); await link.click(); await expect(ov).toBeVisible();
+  await expect.poll(() => page.evaluate(() => { const c = document.querySelectorAll('.pj-ov canvas'); return c.length === 1 && c[0].style.visibility === ''; }), { timeout: 15_000 }).toBe(true); expect(cele).toEqual([]);   // scena gra, jeszcze bez przejścia
+  // na scenie są białe pnącza i zielone złączenia
+  await expect.poll(() => page.evaluate(() => { const c = document.querySelector('.pj-ov canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let z = 0, b = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 1] > 150 && d[i] < 140 && d[i + 2] < 140) z++; if (d[i] > 200 && d[i + 1] > 200) b++; } return z > 20 && b > 200; }), { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => cele, { timeout: 20_000 }).toEqual([PROFIL]);
+  // Esc w trakcie zawalania od razu przenosi na profil
+  cele.length = 0; await wejdz(); await link.click(); await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await expect.poll(() => cele, { timeout: 2500 }).toEqual([PROFIL]);
+  // terminal
+  cele.length = 0; await wejdz(); const inp = page.locator('#t-in'); await inp.fill('open gi'); await inp.press('Tab'); await expect(inp).toHaveValue('open github'); await inp.press('Enter');
+  await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await expect.poll(() => cele, { timeout: 2500 }).toEqual([PROFIL]); expect(errs).toEqual([]);
+});
+
+// link do profilu LinkedIn: analiza dokumentu i zdjęcie renderowane warstwami; płótno ma proporcje okna, więc nic nie jest przycięte
+test('maszynologia: przejście do profilu LinkedIn z linku i z terminala', async ({ page }) => {
+  test.setTimeout(90_000); const errs = watch(page), cele = [], ADRES = 'https://www.linkedin.com/in/d4krzyk'; page.on('request', r => { if (r.isNavigationRequest() && r.url().includes('linkedin.com')) cele.push(r.url()); });
+  await page.addInitScript(() => { window.__krzykTest = {}; });
+  const link = page.locator('a.lk[data-k="H"]').first(), ov = page.locator('.pj-ov');
+  const wejdz = async () => { await page.goto(BASE + '/maszynologia/'); await expect(link).toBeAttached({ timeout: 15_000 }); await page.waitForTimeout(3000); await expect(() => link.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: 15_000 }); await page.waitForTimeout(600); };
+  await wejdz(); await expect(link).toHaveAttribute('href', ADRES);
+  // pojedyncze klatki: zdjęcia nie ma, dopóki oko go nie zbada; potem sam granat, na końcu biel, a oczy rozjaśniają się dopiero w ostatniej warstwie
+  const biel = await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = 320; c.height = 180; const f = window.__krzykTest.projekt('LI', c, 320, 180, false, [1280, 720]), x = c.getContext('2d'); await new Promise(r => setTimeout(r, 1500));
+    const ile = (t, a, b, w, h, min) => { f(t); const d = x.getImageData(a, b, w, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] >= min) n++; return n; };
+    return { bez: ile(4200, 17, 33, 56, 73, 120), granat: ile(5200, 17, 33, 56, 73, 200), koniec: ile(7850, 14, 4, 135, 60, 250), oczyPrzed: ile(6660, 45, 78, 72, 18, 140), oczyPo: ile(7850, 45, 78, 72, 18, 140) }; });
+  expect(biel.bez).toBe(0); expect(biel.granat).toBe(0); expect(biel.koniec).toBeGreaterThan(1500); expect(biel.oczyPo).toBeGreaterThan(biel.oczyPrzed + 60);
+  await link.click(); await expect(ov).toBeVisible();
+  await expect.poll(() => page.evaluate(() => { const c = document.querySelectorAll('.pj-ov canvas'); return c.length === 1 && c[0].style.visibility === '' ? Math.abs(c[0].width / c[0].height / (innerWidth / innerHeight) - 1) < .01 : null; }), { timeout: 15_000 }).toBe(true); expect(cele).toEqual([]);
+  await expect.poll(() => cele, { timeout: 25_000 }).toEqual([ADRES]);
+  cele.length = 0; await wejdz(); const inp = page.locator('#t-in'); await inp.fill('open li'); await inp.press('Tab'); await expect(inp).toHaveValue('open linkedin'); await inp.press('Enter');
+  await expect(ov).toBeVisible(); await page.keyboard.press('Escape'); await expect.poll(() => cele, { timeout: 2500 }).toEqual([ADRES]); expect(errs).toEqual([]);
+});
+
+// zaznaczenie ma barwić tylko tekst: wcięcia, puste wiersze i końce wierszy zostają przezroczyste i nie zasłaniają rycin
+for (const jezyk of ['pl', 'en']) test(`maszynologia: zaznaczenie widać tylko na tekście (${jezyk})`, async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.addInitScript(l => localStorage.setItem('krzyk-lang', l), jezyk);
+  await page.goto(BASE + '/maszynologia/'); await expect(page.locator('#nfo a.lk').first()).toBeAttached({ timeout: 15_000 });
+  const inp = page.locator('#t-in'); for (const c of ['cal', 'cowsay', 'tree', 'neofetch']) { await inp.fill(c); await inp.press('Enter'); await expect(inp).toHaveValue(''); }
+  // zaznacza całość elementu i liczy cyjanowe piksele na tekście wierszy oraz poza nim (`wiersze`: elementy, w których od pierwszego do ostatniego znaku wolno barwić)
+  const licz = async (sel, wiersze) => {
+    await page.locator(sel).evaluate(el => { el.scrollIntoView({ block: 'start', behavior: 'instant' }); el.scrollTop = 0; getSelection().selectAllChildren(el); });
+    await page.waitForTimeout(300); const png = await page.screenshot({ path: info.outputPath(`${sel.slice(1)}.png`) });
+    return page.evaluate(async ({ png, sel, wiersze }) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode(); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data, S = c.width / innerWidth, box = document.querySelector(sel).getBoundingClientRect();
+      const pola = [...document.querySelectorAll(wiersze)].flatMap(el => {   // prostokąty tekstu: od pierwszego do ostatniego znaku różnego od spacji
+        const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), zn = []; while (tw.nextNode()) [...tw.currentNode.data].forEach((g, i) => { if (/\S/.test(g)) zn.push([tw.currentNode, i]); });
+        if (!zn.length) return []; const r = document.createRange(); r.setStart(...zn[0]); r.setEnd(zn.at(-1)[0], zn.at(-1)[1] + 1); return [...r.getClientRects()]; });
+      const w = pola.map(() => 0); let poza = 0;
+      for (let y = Math.max(0, Math.ceil(box.top)); y < Math.min(innerHeight, box.bottom); y++) for (let X = Math.max(0, Math.ceil(box.left)); X < Math.min(innerWidth, box.right); X++) {
+        const i = (Math.floor((y + .5) * S) * c.width + Math.floor((X + .5) * S)) * 4; if (!(d[i] < 110 && d[i + 1] > 150 && d[i + 2] > 160)) continue;
+        let na = false; pola.forEach((r, k) => { if (X + 1 >= r.left - 1 && X <= r.right + 1 && y + 1 >= r.top - 2 && y <= r.bottom + 2) { na = true; w[k]++; } }); if (!na) poza++; }
+      return { poza, na: w.reduce((a, b) => a + b, 0), pola: w.filter(Boolean).length };
+    }, { png: png.toString('base64'), sel, wiersze });
+  };
+  const nfo = await licz('#nfo', '#nfo > span'); expect(nfo.pola).toBeGreaterThan(15); expect(nfo.na).toBeGreaterThan(5000); expect(nfo.poza).toBe(0);
+  const term = await licz('.t-out', '.t-out .tb'); expect(term.pola).toBeGreaterThan(5); expect(term.na).toBeGreaterThan(2000); expect(term.poza).toBe(0);
 });

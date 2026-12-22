@@ -68,7 +68,7 @@ let street=fa, fa2=null;
 function setStreet(l){ if(clickT!==null||rmGo||ldT!==null||TEST) return; TXT=TXTS[l]; document.documentElement.lang=l; lastHot=null; if(fa2){ fa2.remove(); fa2=null; } if(l===LANG) return;
   const f=fa2=document.createElement('iframe'); f.tabIndex=-1; f.setAttribute('aria-hidden','true'); f.className='fa'; f.src=`ulica.html?w=${W}&h=${H}&lang=${l}`; street.after(f);
   const w=setInterval(()=>{ if(f!==fa2||clickT!==null||rmGo){ clearInterval(w); f.remove(); return; } try{ if(!ready||!f.contentDocument.title.startsWith('ok')) return; }catch(e){ return; }
-    clearInterval(w); street.remove(); street=f; fa2=null; A=f.contentWindow; LANG=l; },80); }
+    clearInterval(w); try{ f.contentWindow.GAZ.przejmij(A.GAZ.stan()); }catch(e){} street.remove(); street=f; fa2=null; A=f.contentWindow; LANG=l; },80); }
 // strona (AnxtanEntry) przygasza przełącznik języka i karty, dopóki trwa animacja: od kliknięcia w twarz do pobudki w komorze i przy zapalaniu świateł
 let busy=null; const busyNow=()=>{ if(room){ try{ return fc.contentWindow.__busy(); }catch(e){ return false; } } return clickT!==null||rmGo||ldT!==null; };
 if(parent!==window) setInterval(()=>{ const b=!!busyNow(); if(b!==busy){ busy=b; parent.postMessage({anx:'busy',v:b},'*'); } },80);
@@ -108,7 +108,8 @@ function render(t){
   if(clickT===null||t-clickT<YANK){
     const ft=clickT===null?faceAt(t12):null, y=clickT===null?0:(t-clickT)/YANK;
     if(!RM&&clickT===null&&new12) lookStep(t12);
-    A.street({t:RM?0:t, ft:clickT===null?ft:null, y, yr:clickRow, look:LK, near:NEAR, bt:clickT===null?null:t-clickT}); img=grab(A); rect=A.coverRect();
+    A.street({t:RM?0:t, ft:clickT===null?ft:null, y, yr:clickRow, look:LK, near:NEAR, bt:clickT===null?null:t-clickT, max:TEST?1e4:5}); img=grab(A); rect=A.coverRect();
+    if(GL&&new12&&clickT===null&&!RM) GL.wiatr(A.GAZ.dzw);
     if(GL&&new12&&clickT===null) GL.pokrywa(Math.max(NEAR,ft!==null?A.FACEP(ft):0));
     darken(img,RM?0:1-Math.floor(Math.min(1,t/FADE)*10)/10);              // wyłonienie z czerni skokami 10 kl./s (jak gaszenie palety na ekranie wyboru, tylko wstecz)
     if(!RM) grain(img,fr);

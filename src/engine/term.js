@@ -89,6 +89,8 @@ const FILES_EN = {
 };
 const T0 = Date.now();
 const PROJ_KEY = { 'visual-echoes-2.0': 'VE', wikirooms: 'WR', 'remuz.io': 'RM', musicclubapp: 'MC', shadowdetection: 'SD', gameinjava: 'GJ' };   // animacje przejścia (engine/projopen)
+// profile autora w `open`: [scena przejścia, adres]
+const PROFILE = { github: ['GH', 'https://github.com/d4krzyk'], linkedin: ['LI', 'https://www.linkedin.com/in/d4krzyk'] };
 const DESC_EN = {
   '/': 'system root', '/bin': 'commands', '/etc': 'system configuration', '/home': 'home directories', '/proc': 'processor and kernel', '/tmp': 'temporary files (empty)',
   '/usr': 'programs and resources', '/usr/bin': 'programs', '/usr/share': 'resources', '/var': 'variable data', '/var/log': 'system logs',
@@ -141,6 +143,8 @@ const HELP = [
   'cv ....................... cat ~/cv.txt',
   'projekty ................. lista projektów',
   'open <projekt> ........... README projektu, np. open wikirooms',
+  'open github .............. mój profil na GitHubie',
+  'open linkedin ............ mój profil na LinkedIn',
   'cat github.url ........... otwiera repozytorium projektu na GitHubie',
   'kontakt · o-mnie ......... cat ~/kontakt.txt · cat ~/o-mnie.txt',
   '', '— system —',
@@ -176,6 +180,8 @@ const HELP_EN = [
   'cv ....................... cat ~/cv.txt',
   'projekty / projects ...... list of projects',
   'open <project> ........... project README, e.g. open wikirooms',
+  'open github .............. my GitHub profile',
+  'open linkedin ............ my LinkedIn profile',
   'cat github.url ........... opens the project repository on GitHub',
   'kontakt · o-mnie ......... cat ~/kontakt.txt · cat ~/o-mnie.txt',
   '', '— system —',
@@ -194,8 +200,8 @@ const HELP_EN = [
   'clear (Ctrl+L) ........... clears the screen',
   'exit ..................... leave for the gate',
 ];
-const MAN_EN = { ls: 'ls — lists directory contents. -l details, -a hidden files.', cd: 'cd — changes directory. cd .. up, cd ~ home.', cat: 'cat — prints a file.', rm: 'rm — in this system: a scream.', grep: 'grep PATTERN FILE — lines containing the pattern.', open: 'open PROJECT — opens the project README.' };
-const MAN = { ls: 'ls — wypisuje zawartość katalogu. -l szczegóły, -a ukryte pliki.', cd: 'cd — zmienia katalog. cd .. w górę, cd ~ do domu.', cat: 'cat — wyświetla plik.', rm: 'rm — w tym systemie: krzyk.', grep: 'grep WZÓR PLIK — wiersze zawierające wzór.', open: 'open PROJEKT — otwiera README projektu.' };
+const MAN_EN = { ls: 'ls — lists directory contents. -l details, -a hidden files.', cd: 'cd — changes directory. cd .. up, cd ~ home.', cat: 'cat — prints a file.', rm: 'rm — in this system: a scream.', grep: 'grep PATTERN FILE — lines containing the pattern.', open: 'open PROJECT — opens the project README. open github, open linkedin — my profiles.' };
+const MAN = { ls: 'ls — wypisuje zawartość katalogu. -l szczegóły, -a ukryte pliki.', cd: 'cd — zmienia katalog. cd .. w górę, cd ~ do domu.', cat: 'cat — wyświetla plik.', rm: 'rm — w tym systemie: krzyk.', grep: 'grep WZÓR PLIK — wiersze zawierające wzór.', open: 'open PROJEKT — otwiera README projektu. open github, open linkedin — moje profile.' };
 
 export function initTerm(root, { go } = {}) {
   const out = root.querySelector('.t-out'), form = root.querySelector('.t-line'), inp = root.querySelector('.t-in'), ps = root.querySelector('.t-ps');
@@ -226,7 +232,9 @@ export function initTerm(root, { go } = {}) {
         (Array.isArray(ln) ? ln : [seg(ln)]).forEach(sg => {
           const w = document.createElement(sg.cmd ? 'button' : 'span'); w.className = sg.c || ''; if (sg.cmd) { w.type = 'button'; w.dataset.cmd = sg.cmd; w.classList.add('t-link'); }
           [...(sg.t || '')].forEach(ch => { const s = document.createElement('span'); s.textContent = ch; w.appendChild(s); spans.push(s); }); body.appendChild(w); });
-        if (!spans.length) body.textContent = '\u00a0';
+        // wcięcie, spacje na końcu i pusty wiersz bez koloru zaznaczenia (.sp): podświetla się tylko tekst
+        const pusty = s => !s.textContent.trim(); for (let i = 0; i < spans.length && pusty(spans[i]); i++) spans[i].className = 'sp'; for (let i = spans.length - 1; i >= 0 && pusty(spans[i]); i--) spans[i].className = 'sp';
+        if (!spans.length) { body.textContent = '\u00a0'; body.classList.add('sp'); }
         row.appendChild(body); out.appendChild(row); return { row, spans };
       });
       out.scrollTo({ top: out.scrollHeight, behavior: 'instant' });
@@ -282,7 +290,8 @@ export function initTerm(root, { go } = {}) {
   const PL = { ą: 'a', ć: 'c', ę: 'e', ł: 'l', ń: 'n', ó: 'o', ś: 's', ź: 'z', ż: 'z' };
   const banner = t => { const ch = [...t.toLowerCase().slice(0, 14)].map(c => FONT5[PL[c] || c] || FONT5[' ']);
     return [0, 1, 2, 3, 4].map(r => ch.map(g => [0, 1, 2].map(k => g[r * 3 + k] === '1' ? '█' : ' ').join('')).join(' ')); };
-  const PROJ = Object.keys(FS).filter(k => k.startsWith(HOME + '/projekty/')).map(k => k.split('/').pop());
+  const PROJ = Object.keys(FS).filter(k => k.startsWith(HOME + '/projekty/')).map(k => k.split('/').pop()), OPEN = [...PROJ, ...Object.keys(PROFILE)];
+  const otworz = (key, url) => { const r = inp.getBoundingClientRect(); import('./projopen').then(x => { if (!x.projectBusy()) x.openProject(key, url, { x: r.left + Math.min(r.width, 40), y: r.top + r.height / 2 }); }); };   // przejście zaczyna się od wiersza poleceń
 
   const run = async raw => {
     const line = raw.trim(); await print([[seg(prompt() + ' ', 'ps'), seg(line)]], 'echo');
@@ -311,7 +320,7 @@ export function initTerm(root, { go } = {}) {
       case 'kontakt': return print(read(HOME + '/kontakt.txt'));
       case 'o-mnie': case 'about': return print(read(HOME + '/o-mnie.txt'));
       case 'projekty': case 'projects': return print([...listing(HOME + '/projekty', ''), '', tr('open <projekt> albo dotknij nazwy.', 'open <project> or tap a name.')]);
-      case 'open': case 'xdg-open': { const n = (a[0] || '').toLowerCase().replace(/\/$/, ''); const m = PROJ.find(p => p === n || p.startsWith(n)); if (!n || !m) return print([tr(`open: nie znam projektu '${a[0] || ''}'. Dostępne: ${PROJ.join(', ')}`, `open: unknown project '${a[0] || ''}'. Available: ${PROJ.join(', ')}`)], 'err'); cwd = HOME + '/projekty/' + m; setPs(); const pk = PROJ_KEY[m], gh = (FILES[cwd + '/github.url'] || [])[0]; if (pk && gh) { const r = inp.getBoundingClientRect(); import('./projopen').then(x => { if (!x.projectBusy()) x.openProject(pk, gh, { x: r.left + Math.min(r.width, 40), y: r.top + r.height / 2 }); }); } return print([...read(cwd + '/README.md'), '', [seg('github.url', 'file', `cat ${cwd}/github.url`), seg(tr('  → repozytorium na GitHubie', '  → repository on GitHub'), 'dim')]]); }
+      case 'open': case 'xdg-open': { const n = (a[0] || '').toLowerCase().replace(/\/$/, ''); const m = PROJ.find(p => p === n || p.startsWith(n)), pf = !m && Object.keys(PROFILE).find(p => p.startsWith(n)); if (pf) { const [k, url] = PROFILE[pf]; otworz(k, url); return print([[seg(url.replace('https://', '')), seg(tr('  → mój profil', '  → my profile'), 'dim')]]); } if (!n || !m) return print([tr(`open: nie znam projektu '${a[0] || ''}'. Dostępne: ${OPEN.join(', ')}`, `open: unknown project '${a[0] || ''}'. Available: ${OPEN.join(', ')}`)], 'err'); cwd = HOME + '/projekty/' + m; setPs(); const pk = PROJ_KEY[m], gh = (FILES[cwd + '/github.url'] || [])[0]; if (pk && gh) otworz(pk, gh); return print([...read(cwd + '/README.md'), '', [seg('github.url', 'file', `cat ${cwd}/github.url`), seg(tr('  → repozytorium na GitHubie', '  → repository on GitHub'), 'dim')]]); }
       case 'whoami': { const ua = navigator.userAgent, os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'macOS' : /Win/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : tr('nieznany system', 'unknown system');
         const br = /Edg\//.test(ua) ? 'Edge' : /Firefox/.test(ua) ? 'Firefox' : /Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : tr('przeglądarka', 'browser'); return print([ME, tr(`gość odwiedzający stronę · ${br} na ${os}`, `guest visiting the site · ${br} on ${os}`)], ''); }
       case 'id': return print([`uid=1001(${ME}) gid=1001(${ME}) groups=1001(${ME}),100(goscie)`]);
@@ -360,7 +369,7 @@ export function initTerm(root, { go } = {}) {
       let opts;
       if (parts.length === 1) opts = CMDS.filter(c => c.startsWith(last)).map(c => c + ' ');
       else { const i = last.lastIndexOf('/'), dirPart = i >= 0 ? last.slice(0, i + 1) : '', base = norm(cwd, dirPart || '.'), d = FS[base] || {};
-        opts = [...(d.d || []).map(n => n + '/'), ...(d.f || []), ...(d.h || [])].filter(n => n.startsWith(last.slice(i + 1))).map(n => dirPart + n); if (parts[0] === 'open') opts = PROJ.filter(p => p.startsWith(last)); }
+        opts = [...(d.d || []).map(n => n + '/'), ...(d.f || []), ...(d.h || [])].filter(n => n.startsWith(last.slice(i + 1))).map(n => dirPart + n); if (parts[0] === 'open') opts = OPEN.filter(p => p.startsWith(last)); }
       if (opts.length === 1) { parts[parts.length - 1] = opts[0]; inp.value = parts.join(' '); } else if (opts.length > 1) print([opts.join('   ')], 'dim'); }
   });
   setPs();

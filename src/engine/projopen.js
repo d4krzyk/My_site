@@ -4,21 +4,22 @@
 //   MC MusicClubApp: winyl 3D (PS1) nad szachownicą Amigi, napis wokół płyty rozświetla się jak kula disco · SD ShadowDetection: lampa okrąża siatkę i rzuca cienie
 //   GJ GameInJava: karcianka 2D (Kingdoms Towers Collide): karty na dwa tory po 5 pól, starcie, cios w wieżę, z talii układa się nazwa
 // Na pionowym ekranie (telefon) sceny mają osobny układ pionowy (nie obrót poziomego): siatka większa, efekty na całą wysokość.
+// Linki do profili autora (GitHub, LinkedIn) mają sceny w profilopen.js: ten sam przebieg, tylko inna scena.
 // Po animacji strona sama przenosi na repozytorium na GitHubie, w tej samej karcie (w przyszłości: podstrona projektu).
 import { RM, bth } from './core';
 import { przejscie } from './maszglos';
+import { FONT } from './czcionka';
+import { PROFIL, scenaProfilu } from './profilopen';
 
 const PROJ_COL = { VE: [63, 240, 255], WR: [124, 255, 107], RM: [255, 179, 71], MC: [255, 79, 216], SD: [180, 140, 255], GJ: [255, 210, 63] };
-export const PROJECT_KEYS = { A: 'VE', B: 'WR', C: 'RM', D: 'MC', E: 'SD', F: 'GJ' };
+export const PROJECT_KEYS = { A: 'VE', B: 'WR', C: 'RM', D: 'MC', E: 'SD', F: 'GJ', G: 'GH', H: 'LI' };
 const END = { VE: 3750, WR: 3750, RM: 3800, MC: 5850, SD: 5350, GJ: 4650 };
+for (const [k, p] of Object.entries(PROFIL)) { PROJ_COL[k] = p.kol; END[k] = p.end; }
 // układ poziomy 320x180 albo pionowy (telefon): szerokość 180, wysokość z proporcji ekranu; sceny skalują się do W i H
 function scene(V, cv, W, H, portrait) {
 const PR = { VE: { cmd: 'OPEN VISUAL-ECHOES', rows: ['VISUAL', 'ECHOES 2.0'], col: [63, 240, 255] }, WR: { cmd: 'OPEN WIKIROOMS', rows: ['WIKI', 'ROOMS'], offs: [1, 4], col: [124, 255, 107] },
     RM: { cmd: 'OPEN REMUZ.IO', rows: ['REMUZ.IO'], col: [255, 179, 71] }, MC: { cmd: 'OPEN MUSICCLUBAPP', rows: ['MUSIC', 'CLUB', 'APP'], col: [255, 79, 216] },
     SD: { cmd: 'OPEN SHADOWDETECTION', rows: ['SHADOW', 'DETECTION'], col: [180, 140, 255] }, GJ: { cmd: 'OPEN GAMEINJAVA', rows: ['GAME', 'IN', 'JAVA'], col: [255, 210, 63] } }[V];
-  const FT = `A 0111010001100011111110001100011000110001|B 1111010001100011111010001100011000111110|C 0111010001100001000010000100001000101110|D 1111010001100011000110001100011000111110|E 1111110000100001111010000100001000011111|F 1111110000100001111010000100001000010000|G 0111010001100001011110001100011000101111|H 1000110001100011111110001100011000110001|I 0111000100001000010000100001000010001110|J 0011100010000100001000010100101001001100|K 1000110010101001100011000101001001010001|L 1000010000100001000010000100001000011111|M 1000111011101011010110001100011000110001|N 1000111001101011001110001100011000110001|O 0111010001100011000110001100011000101110|P 1111010001100011111010000100001000010000|Q 0111010001100011000110001101011001001101|R 1111010001100011111010100100101000110001|S 0111110000100000111000001000010000111110|T 1111100100001000010000100001000010000100|U 1000110001100011000110001100011000101110|V 1000110001100011000110001100010101000100|W 1000110001100011000110101101011010101010|X 1000110001010100010001010100011000110001|Y 1000110001010100010000100001000010000100|Z 1111100001000100010001000100001000011111|0 0111010001100111010111001100011000101110|1 0010001100001000010000100001000010001110|2 0111010001000010001000100010001000011111|. 0000000000000000000000000000000110001100|: 0000001100011000000000000011000110000000|- 0000000000000001111100000000000000000000|# 0101001010111110101011111010100101000000|$ 0010001111101000111000101111100010000000|% 1100011001000100010001000100110001100000|& 0110010010101000100010101100101001001101|@ 0111010001101111010110111100001000001110|< 0001000100010001000000010000010000010000|> 0100000100000100000100010001000100000000|/ 0000100010000100010001000010001000010000|= 0000000000111110000011111000000000000000|+ 0000000100001001111100100001000000000000|* 0000000100101010111010101001000000000000|~ 0000000000010001010100010000000000000000|? 0111010001000010001000100001000000000100|_ 0000000000000000000000000000000000011111`;
-  const FONT = {}; FT.split('|').forEach(e => { FONT[e[0]] = e.slice(2); });
-  Object.entries({ 3: '01110 10001 00001 00110 00001 10001 01110', 4: '00010 00110 01010 10010 11111 00010 00010', 5: '11111 10000 11110 00001 00001 10001 01110', 6: '01110 10000 11110 10001 10001 10001 01110', 7: '11111 00001 00010 00100 01000 01000 01000', 8: '01110 10001 10001 01110 10001 10001 01110', 9: '01110 10001 10001 01111 00001 00001 01110' }).forEach(([c, g]) => { FONT[c] = g.replaceAll(' ', '') + '00000'; });
   const SCR = '#$%&@01<>/=+*?X';
   const hsh = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], bay = (x, y) => (B4[((y & 3) << 2) | (x & 3)] + .5) / 16;
@@ -239,20 +240,21 @@ const PR = { VE: { cmd: 'OPEN VISUAL-ECHOES', rows: ['VISUAL', 'ECHOES 2.0'], co
 }
 
 let busy = false;
-if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.projekt = scene;   // pojedyncze klatki do testów i podglądu
+if (typeof window !== 'undefined' && window.__krzykTest) window.__krzykTest.projekt = (V, ...a) => (PROFIL[V] ? scenaProfilu : scene)(V, ...a);   // pojedyncze klatki do testów i podglądu
 export const projectBusy = () => busy;
 const DUR = 900;      // czas zawalenia strony w ciemność (ms)
 export function openProject(key, url, origin) {
   const open = () => { const w = window.open(url, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } return !!w; };
   if (RM || !END[key] || busy) { if (!busy) open(); return; }
   busy = true; const cicho = przejscie(key, DUR + 180);
-  const portrait = innerHeight > innerWidth, W = portrait ? 180 : 320, H = portrait ? Math.max(240, Math.min(420, Math.round(180 * innerHeight / innerWidth))) : 180;
+  const portrait = innerHeight > innerWidth, min = PROFIL[key] && PROFIL[key].min, prop = innerWidth / innerHeight; let W = portrait ? 180 : 320, H = portrait ? Math.max(240, Math.min(420, Math.round(180 * innerHeight / innerWidth))) : 180;
+  if (min) { const [w, h] = min[portrait ? 1 : 0]; H = Math.round(Math.max(h, w / prop)); W = Math.round(H * prop); }
   const ov = document.createElement('div'); ov.className = 'pj-ov'; ov.style.background = 'transparent'; ov.innerHTML = `<canvas width="${W}" height="${H}" style="visibility:hidden"></canvas>`; document.body.appendChild(ov);
-  const cv = ov.firstChild, render = scene(key, cv, W, H, portrait);
+  const cv = ov.firstChild, render = PROFIL[key] ? scenaProfilu(key, cv, W, H, portrait, [innerWidth, innerHeight]) : scene(key, cv, W, H, portrait);
   // zawalenie: od miejsca kliknięcia ciemność rozlewa się po stronie (dither), a na jej froncie pasmo zakodowanych bloków w kolorze projektu
   const PX = 3, CWc = Math.ceil(innerWidth / PX), CHc = Math.ceil(innerHeight / PX), cc = document.createElement('canvas'); cc.width = CWc; cc.height = CHc;
   cc.style.cssText = `position:absolute;left:0;top:0;width:${CWc * PX}px;height:${CHc * PX}px;image-rendering:pixelated`; ov.appendChild(cc);
-  const cx2 = cc.getContext('2d'), shade = cx2.createImageData(CWc, CHc), S = shade.data, col = PROJ_COL[key], ox = (origin && origin.x != null ? origin.x : innerWidth / 2) / PX, oy = (origin && origin.y != null ? origin.y : innerHeight / 2) / PX;
+  const cx2 = cc.getContext('2d'), shade = cx2.createImageData(CWc, CHc), S = shade.data, col = PROJ_COL[key], [ak, ile] = (PROFIL[key] && PROFIL[key].akcent) || [[255, 255, 255], .12], ox = (origin && origin.x != null ? origin.x : innerWidth / 2) / PX, oy = (origin && origin.y != null ? origin.y : innerHeight / 2) / PX;
   const Rmax = Math.max(Math.hypot(ox, oy), Math.hypot(CWc - ox, oy), Math.hypot(ox, CHc - oy), Math.hypot(CWc - ox, CHc - oy)), BW = 34, hh = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const collapse = t => { const k = Math.min(1, t / DUR), R = k * k * (3 - 2 * k) * (Rmax + BW + 6), fr = (t / 70) | 0;
     for (let y = 0; y < CHc; y++) for (let x = 0; x < CWc; x++) { const i = (y * CWc + x) * 4, d = Math.hypot(x - ox, y - oy), dd = R - d;
@@ -260,8 +262,8 @@ export function openProject(key, url, origin) {
       if (dd >= BW) { S[i] = 5; S[i + 1] = 4; S[i + 2] = 8; S[i + 3] = 255; continue; }
       const u = dd / BW;                                                             // 0 na froncie, 1 wewnątrz
       if (u * 1.35 <= bth(x, y)) { S[i + 3] = 0; continue; }                         // front rozpuszcza stronę ditherem
-      const lv = Math.round((1 - u) * 3.4 * (.4 + hh(x / 5 | 0, y / 7 | 0, fr))), lit = lv > 0 && bth(x, y) < lv / 3.6, w = hh(x / 5 | 0, y / 7 | 0, 7) < .12;
-      if (lit) { S[i] = w ? 255 : col[0]; S[i + 1] = w ? 255 : col[1]; S[i + 2] = w ? 255 : col[2]; } else { S[i] = 5; S[i + 1] = 4; S[i + 2] = 8; }
+      const lv = Math.round((1 - u) * 3.4 * (.4 + hh(x / 5 | 0, y / 7 | 0, fr))), lit = lv > 0 && bth(x, y) < lv / 3.6, w = hh(x / 5 | 0, y / 7 | 0, 7) < ile;
+      if (lit) { const c = w ? ak : col; S[i] = c[0]; S[i + 1] = c[1]; S[i + 2] = c[2]; } else { S[i] = 5; S[i + 1] = 4; S[i + 2] = 8; }
       S[i + 3] = 255; }
     cx2.putImageData(shade, 0, 0); };
   let phase = 'collapse', t0 = 0, last = -1e9, done = false, raf = 0;
