@@ -46,7 +46,7 @@ const fit = () => { if (!FIT) return; cv.style.width = W * PX + 'px'; cv.style.h
 const r = new THREE.WebGLRenderer({ canvas: cv, preserveDrawingBuffer: true, antialias: false }); r.setPixelRatio(1); r.setSize(W, H, false);
 const rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
 const sc = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(fovy(PORT ? 74 : 52), W / H, .04, 60);
-const BAY = 'float bay(vec2 q){int x=int(mod(q.x,4.)),y=int(mod(q.y,4.));int b[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(b[y*4+x])+.5)/16.;}';
+const BAY = 'float bay(vec2 q){vec2 a=mod(floor(q),2.),c=mod(floor(q*.5),2.);return fract(a.x*.5+a.y*.75)+fract(c.x*.5+c.y*.75)*.25+.03125;}';
 const NL = 16;
 const U = {
   lp: { value: Array.from({ length: NL }, () => new THREE.Vector3()) }, lc: { value: Array.from({ length: NL }, () => new THREE.Vector3()) }, lr: { value: new Array(NL).fill(1) },   // wszystkie światła
@@ -64,7 +64,7 @@ const LDECL = `uniform vec3 qp[${NL}]; uniform vec3 qc[${NL}]; uniform float qr[
 #define lr qr
 uniform vec3 amb; uniform vec3 fogC; uniform float fogD; uniform float tm;
 uniform mat4 PM; uniform vec3 PP; uniform float PI; uniform sampler2D FILM;
-vec3 lite(vec3 p, vec3 n){ vec3 s=amb; for(int i=0;i<qn;i++){ vec3 d=lp[i]-p; float l=max(length(d),1e-3); float a=clamp(1.-l/lr[i],0.,1.); a*=a*mix(1.,a,.55); s+=lc[i]*a*(max(dot(n,d/l),0.)*.85+.15); } return s; }
+vec3 lite(vec3 p, vec3 n){ vec3 s=amb; for(int i=0;i<${NL};i++){ if(i>=qn) break; vec3 d=lp[i]-p; float l=max(length(d),1e-3); float a=clamp(1.-l/lr[i],0.,1.); a*=a*mix(1.,a,.55); s+=lc[i]*a*(max(dot(n,d/l),0.)*.85+.15); } return s; }
 vec3 proj(vec3 p, vec3 n){ if(PI<=0.) return vec3(0.); vec4 q=PM*vec4(p,1.); if(q.w<=0.) return vec3(0.); vec2 u=q.xy/q.w*.5+.5;
   vec2 e=smoothstep(0.,.03,u)*smoothstep(1.,.97,u); float k=e.x*e.y; if(k<=0.) return vec3(0.);
   vec3 L=PP-p; float d=length(L); float f=max(dot(n,L/d),0.); float hot=1.-.35*length(u-.5)*1.6;
@@ -288,7 +288,7 @@ function damp() {
     void main(){ vec2 w=(floor(vW.xz*52.)+.5)/52.; vec2 q=(vU-.5)*2.; float k=dot(q,q)+(vn2(w*2.6)-.5)*.95+(vn2(w*9.)-.5)*.3; if(k>.72) discard;
       float deep=smoothstep(.72,.5,k); if(deep<.5&&bay(gl_FragCoord.xy)>deep+.45) discard;
       vec3 n=normalize(vec3((vn2(w*7.+tm*.12)-.5)*.10,1.,(vn2(w*7.+9.-tm*.1)-.5)*.10)), V=normalize(cameraPosition-vW), sp=vec3(0.);
-      for(int i=0;i<qn;i++){ vec3 Ld=lp[i]-vW; float l=length(Ld); float at=clamp(1.-l/(lr[i]*1.5),0.,1.); sp+=lc[i]*pow(max(dot(reflect(-Ld/l,n),V),0.),26.)*at; }
+      for(int i=0;i<${NL};i++){ if(i>=qn) break; vec3 Ld=lp[i]-vW; float l=length(Ld); float at=clamp(1.-l/(lr[i]*1.5),0.,1.); sp+=lc[i]*pow(max(dot(reflect(-Ld/l,n),V),0.),26.)*at; }
       // odbicie ścian: promień trafia w ścianę boczną albo końcową, stamtąd cegła i światło
       vec3 R=reflect(-V,n), wn; float tx=((R.x>0.?5.:-5.)-vW.x)/R.x, tz=((R.z>0.?3.4:-13.)-vW.z)/R.z, T=min(tx,tz); vec3 hp=vW+R*T; wn=tx<tz?vec3(-sign(R.x),0.,0.):vec3(0.,0.,-sign(R.z));
       vec2 mu=vec2(tx<tz?hp.z:hp.x,hp.y)/2.4; vec3 mir=(tx<tz&&R.x>0.?texture2D(BRK,mu).rgb:texture2D(BET,mu).rgb)*lite(hp+wn*.05,wn)*(1.-smoothstep(2.4,4.5,hp.y)); sp+=proj(hp,wn)*.12;
@@ -298,7 +298,7 @@ function damp() {
       vec3 li=lite(vW,vec3(0.,1.,0.)); float fr=pow(1.-max(dot(V,n),0.),2.5), rim=smoothstep(.57,.61,k), glint=rim*(.35+.65*step(.45,vn2(w*13.)));
       vec3 c=li*(vec3(.02,.026,.024)+vec3(.30,.36,.35)*fr*.5+vec3(.62,.70,.68)*glint)+mir*(.45+.8*fr)+min(sp*.55,vec3(.8));
       gl_FragColor=vec4(fog(c,vW),mix(.60,.85,max(rim,clamp(sp.g,0.,1.)))); }`;
-  const NS = Array.from({ length: 4096 }, rd), nt = new THREE.DataTexture(new Uint8Array(65536).map((_, i) => { const X = (i & 255) / 4, Y = (i >> 8) / 4, a = X | 0, b = Y | 0, u = sm(X - a), v = sm(Y - b), q = (x, y) => NS[(y & 63) * 64 + (x & 63)]; return 255 * lerp(lerp(q(a, b), q(a + 1, b), u), lerp(q(a, b + 1), q(a + 1, b + 1), u), v); }), 256, 256, THREE.RedFormat);   // szum wypalony raz w teksturze
+  const NS = Array.from({ length: 4096 }, rd), nt = new THREE.DataTexture(new Uint8Array(65536).map((_, i) => { const X = (i & 255) / 4, Y = (i >> 8) / 4, a = X | 0, b = Y | 0, u = sm(X - a), v = sm(Y - b), q = (x, y) => NS[(y & 63) * 64 + (x & 63)]; return 255 * lerp(lerp(q(a, b), q(a + 1, b), u), lerp(q(a, b + 1), q(a + 1, b + 1), u), v); }), 256, 256, THREE.LuminanceFormat);   // szum wypalony raz w teksturze
   nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.magFilter = nt.minFilter = THREE.LinearFilter; nt.needsUpdate = true;
   const pm = new THREE.ShaderMaterial({ uniforms: { ...U, NT: { value: nt }, BRK: { value: TEX.brick }, CAGEC: CAGEU, BET: { value: TEX.beton }, rep: { value: new THREE.Vector2(1, 1) }, scroll: { value: new THREE.Vector2() } }, vertexShader: VS, fragmentShader: PFS, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   PUDS.forEach(([x, z, w, d]) => { const p = plane(w, d, 1, 1, pm); p.rotation.x = -Math.PI / 2; add(p, x, .005, z); p.renderOrder = 1; });
@@ -471,7 +471,7 @@ void main(){
   col*=mix(.5,1.,smoothstep(1.2,.55,abs(vW.x)));
   vec3 lit=col*lite(vW,n)*1.3 + proj(vW,n)*.12;
   vec3 V=normalize(cameraPosition-vW), sp=vec3(0.);
-  for(int i=0;i<qn;i++){ vec3 Ld=lp[i]-vW; float l=length(Ld); float at=clamp(1.-l/(lr[i]*1.6),0.,1.); vec3 R=reflect(-Ld/l,n); sp+=lc[i]*pow(max(dot(R,V),0.),18.)*at; }
+  for(int i=0;i<${NL};i++){ if(i>=qn) break; vec3 Ld=lp[i]-vW; float l=length(Ld); float at=clamp(1.-l/(lr[i]*1.6),0.,1.); vec3 R=reflect(-Ld/l,n); sp+=lc[i]*pow(max(dot(R,V),0.),18.)*at; }
   lit+=sp*.55 + d.g*col*lite(vW,vec3(0.,1.,0.))*.3;
   { float md=length((vW.xz-ringP.xz)*vec2(1.,.8)); float pool=smoothstep(.95,.2,md+(lum(w)-.3)*.5); lit+=col*vec3(.55,.68,1.)*pool*1.6+vec3(.05,.07,.1)*pool*step(.82,lum(a)); }
   float rd=length(vW.xz-ringP.xz);
@@ -814,7 +814,7 @@ function gush(P0, dir) {
     fragmentShader: `uniform sampler2D map; uniform float alpha; varying vec2 vU; varying vec3 vUW; varying vec3 vW; varying vec3 vN; ${LDECL} ${BAY}
       void main(){ if(bay(gl_FragCoord.xy)>alpha) discard; vec3 n=normalize(vN); vec3 V=normalize(cameraPosition-vW); if(dot(n,V)<0.) n=-n;
         vec3 w=texture2D(map,vU).rgb*vec3(.78,.9,.84); vec3 c=w*lite(vW,n)*1.3+proj(vW,n)*.12, sp=vec3(0.);
-        for(int i=0;i<qn;i++){ vec3 Ld=lp[i]-vW; float l=length(Ld); float at=clamp(1.-l/(lr[i]*1.6),0.,1.); vec3 Rf=reflect(-Ld/l,n); sp+=lc[i]*pow(max(dot(Rf,V),0.),14.)*at; }
+        for(int i=0;i<${NL};i++){ if(i>=qn) break; vec3 Ld=lp[i]-vW; float l=length(Ld); float at=clamp(1.-l/(lr[i]*1.6),0.,1.); vec3 Rf=reflect(-Ld/l,n); sp+=lc[i]*pow(max(dot(Rf,V),0.),14.)*at; }
         c+=sp*.7; gl_FragColor=vec4(fog(c,vW),1.); }` });
   const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, .032, 6), tm); G.add(tube);
   const hit = pts[10].clone(); hit.y = WL;

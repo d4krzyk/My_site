@@ -15,8 +15,7 @@ float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n3(p);p=p*2.03+1.7;a*=.5;}return s;}
-float bay(vec2 q){int x=int(mod(q.x,4.)),y=int(mod(q.y,4.));int i=y*4+x;
- int b[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(b[i])+.5)/16.;}
+float bay(vec2 q){vec2 a=mod(floor(q),2.),c=mod(floor(q*.5),2.);return fract(a.x*.5+a.y*.75)+fract(c.x*.5+c.y*.75)*.25+.03125;}
 void main(){
  vec3 p=vR*vec3(2.6,1.3,2.6);
  // dwie warstwy mgły z przeciwnych stron, skośne w przeciwne strony
@@ -147,7 +146,7 @@ function skin(){ root.updateMatrixWorld(true); SEG.forEach((s,k)=>M[k].multiplyM
 window.INFO={dense,tris:NT,verts:NV,bad:window.BAD.length};
 const cam=new THREE.PerspectiveCamera(38,W/H,.05,220);
 const bgS=new THREE.Scene(); // tło turntable: ciemny gradient z cegłą
-const BAY='float bay(vec2 q){int x=int(mod(q.x,4.)),y=int(mod(q.y,4.));int b[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(b[y*4+x])+.5)/16.;}';
+const BAY='float bay(vec2 q){vec2 a=mod(floor(q),2.),c=mod(floor(q*.5),2.);return fract(a.x*.5+a.y*.75)+fract(c.x*.5+c.y*.75)*.25+.03125;}';
 const bgM=new THREE.ShaderMaterial({depthWrite:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`varying vec2 u;${BAY}
 void main(){vec3 c=mix(vec3(.02,.02,.03),vec3(.09,.08,.12),u.y);
  vec2 q=gl_FragCoord.xy/vec2(16.,8.); q.x+=step(1.,mod(q.y,2.))*.5; vec2 f=fract(q); float m=step(.1,f.x)*step(.14,f.y); c+=vec3(.07,.06,.05)*m*(.6+.4*u.y);gl_FragColor=vec4(floor(c*31.+bay(gl_FragCoord.xy))/31.,1.);}`});
@@ -536,7 +535,7 @@ void main(){ vec3 c=texture2D(tex,vU).rgb;
  float fog=smoothstep(4.,20.,length(vW-cameraPosition)); c=mix(c,vec3(.004,.004,.006),fog);
  gl_FragColor=vec4(floor(c*31.+bay(gl_FragCoord.xy))/31.,1.); }`;
 const coverG=coverGeo();
-cover=new THREE.Mesh(coverG,new THREE.ShaderMaterial({uniforms:coverU,vertexShader:cvs,fragmentShader:cfs})); cover.position.set(0,.047,0); world.add(cover);
+cover=new THREE.Mesh(coverG,new THREE.ShaderMaterial({extensions:{derivatives:true},uniforms:coverU,vertexShader:cvs,fragmentShader:cfs})); cover.position.set(0,.047,0); world.add(cover);
 push=function(p){
   const {nTop,P}=coverG.userData, pa=coverG.attributes.position, st=coverG.attributes.st, e=.004;
   for(let i=0;i<nTop;i++){ const [x,z]=P[i], h=bulge(x,z,p); pa.setY(i,CCT+h);
@@ -706,7 +705,7 @@ for(const [n,f] of [['Special Elite K','special-elite.woff2'],['Liberation Serif
 const UF=new URLSearchParams(location.search).get('u')||'IM Fell English SC';
 // Szyb: kamera spada i patrzy w górę na malejącą dziurę; słowa lecą szybciej od nas pasmem wzdłuż osi szybu, po lewej albo po prawej.
 const sc=GRP, QS=new URLSearchParams(location.search), ASP=W/H, D2R=Math.PI/180; const fovFor=(v,minH)=>{ let vf=2*Math.atan(Math.tan(v*D2R/2)*Math.sqrt((4/3)/ASP)); const hf=2*Math.atan(Math.tan(vf/2)*ASP); if(hf<minH*D2R) vf=2*Math.atan(Math.tan(minH*D2R/2)/ASP); return vf/D2R; };
-const BAY='float bay(vec2 q){int x=int(mod(q.x,4.)),y=int(mod(q.y,4.));int b[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(b[y*4+x])+.5)/16.;}';
+const BAY='float bay(vec2 q){vec2 a=mod(floor(q),2.),c=mod(floor(q*.5),2.);return fract(a.x*.5+a.y*.75)+fract(c.x*.5+c.y*.75)*.25+.03125;}';
 const SNAP=`vec4 p=projectionMatrix*viewMatrix*w; vec2 g=vec2(${(W/4).toFixed(1)},${(H/4).toFixed(1)}); if(p.w>.02) p.xy=floor(p.xy/p.w*g+.5)/g*p.w; gl_Position=p;`;
 const OUTC=`gl_FragColor=vec4(floor(c*31.+bay(gl_FragCoord.xy))/31.,1.);`;
 const SR=.9, SL=200;
@@ -784,7 +783,7 @@ const ZT=['z1','z2','z3','z3m'].map(tx);
    ${OUTC} }`});
   sc.add(new THREE.Mesh(g,m)); }
 // pierścienie co 20 m: wystający kołnierz z nitami (kolejny poziom w dół)
-const mat=(tex,fs,ex={})=>new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...LU,tx:{value:tex}},vertexShader:VS,...ex,
+const mat=(tex,fs,ex={})=>new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,uniforms:{...LU,tx:{value:tex}},vertexShader:VS,...ex,
   fragmentShader:`uniform sampler2D tx; varying vec3 vW; varying vec2 vU; ${BAY} ${HSH} ${LIGHT}
   void main(){ vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); float sh=.55+.25*abs(n.x+n.z)*.5+.55*max(n.y,0.)+.15*max(-n.y,0.); ${fs} ${OUTC} }`});
 { const R0=SR+.002, R1=SR-.13, hh=.11;
