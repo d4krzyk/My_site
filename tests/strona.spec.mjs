@@ -203,6 +203,48 @@ test('persony: ekran wyboru (Anxtan prowadzi do lokacji, Stoir nie)', async ({ p
   expect(errs).toEqual([]);
 });
 
+test('persony: Nugis prowadzi na łąkę', async ({ page }, info) => {
+  const errs = watch(page); await page.goto(BASE + '/krzyk/'); await page.waitForTimeout(1500);
+  await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
+  const nug = page.locator('#k-persony .kp-hit').nth(1);
+  if (info.project.name === 'telefon') { await nug.tap(); await nug.tap(); } else { await nug.focus(); await page.keyboard.press('Enter'); }
+  await page.waitForURL(/\/krzyk\/nugis\/$/, { timeout: 15_000 });
+  await expect(page.locator('.anx-ent h1')).toHaveText('Nugis');
+  expect(errs).toEqual([]);
+});
+
+// łąka Nugis (public/krzyk/nugis/laka.html): ramka z gotową sceną
+const laka = async page => { await page.goto(`${BASE}/krzyk/nugis/`); const f = () => page.frames().find(f => /laka\.html/.test(f.url()));
+  await expect.poll(async () => await f()?.evaluate(() => document.documentElement.dataset.gotowe === '1' && !!window.GLOS).catch(() => false), { timeout: 90_000 }).toBe(true); return f; };
+
+test('nugis: łąka, przyciski strony, język, chodzenie pod wieżę', async ({ page, isMobile }) => {
+  test.setTimeout(150_000); const errs = watch(page), f = await laka(page), { width, height } = page.viewportSize();
+  await expect(page.locator('.snd-icon')).toBeVisible(); await expect(page.locator('.cards-nav .deck')).toBeVisible(); expect(await overflow(page)).toBeLessThanOrEqual(0);
+  const napis = f().locator(isMobile ? '.palec' : '.mysz'), jezyk = l => page.evaluate(l => dispatchEvent(new CustomEvent('krzyk-lang', { detail: l })), l);
+  await jezyk('pl'); await expect(napis).toContainText(isMobile ? 'Dotknij' : 'Kliknij'); await jezyk('en'); await expect(napis).toContainText(isMobile ? 'Tap' : 'Click');
+  // klik w łąkę: postać rusza w to miejsce
+  const st = () => f().evaluate(() => { const s = __chod.stan(); return { x: s.x, z: s.z, v: s.v, cel: s.cel }; }), p0 = await st();
+  if (isMobile) await page.touchscreen.tap(width * .3, height * .85); else await page.mouse.click(width * .3, height * .85);
+  await expect.poll(async () => { const s = await st(); return Math.hypot(s.x - p0.x, s.z - p0.z); }, { timeout: 30_000 }).toBeGreaterThan(.3);
+  // klik w wieżę: cel to schody wejścia, a postać dochodzi tam ścieżką (czas przewijany skryptem)
+  const r = await f().evaluate(() => { __chod.recznie(true); const [x, z, ok] = __chod.promien(innerWidth * (innerHeight > innerWidth ? .52 : .41), innerHeight * .45); __chod.cel(x, z, true); let t = 0; while (__chod.P.cel && t < 200) { __chod.krok(.05); t += .05; } __chod.rysuj(); const s = __chod.stan(); return { ok, z: s.z, zostalo: Math.hypot(s.x - x, s.z - z), t }; });
+  expect(r.ok).toBe(true); expect(r.z).toBeLessThan(-135); expect(r.zostalo).toBeLessThan(.6);
+  expect(errs).toEqual([]);
+});
+
+test('nugis: ciche dźwięki łąki i postaci tylko przy włączonym dźwięku', async ({ page }) => {
+  test.setTimeout(150_000); const errs = watch(page), pliki = []; page.on('request', r => { if (/nugis\/snd\//.test(r.url())) pliki.push(r.url()); });
+  await page.addInitScript(() => { window.__glosTest = []; }); const f = await laka(page), graly = () => f().evaluate(() => [...window.__glosTest]);
+  await f().evaluate(() => { for (let i = 0; i < 30; i++) __chod.krok(.05); }); expect(pliki).toEqual([]);
+  await page.locator('.snd-icon').click(); await expect.poll(graly, { timeout: 20_000 }).toEqual(expect.arrayContaining(['laka', 'szur'])); await expect.poll(() => f().evaluate(() => GLOS.info().wczytane), { timeout: 20_000 }).toBeGreaterThanOrEqual(21);
+  await page.waitForTimeout(500); const { width, height } = page.viewportSize(); await page.mouse.click(width * .3, height * .8);
+  const po = async s => { await f().evaluate(s => { __chod.recznie(true); for (let i = 0; i < s * 20; i++) __chod.krok(.05); }, s); return (await graly()).map(n => n.replace(/\d$/, '')); };
+  expect(await po(12)).toEqual(expect.arrayContaining(['klik', 'krok'])); expect(await po(40)).toEqual(expect.arrayContaining(['zegarek', 'kurtka'])); expect(await po(40)).toContain('nuda'); expect(await po(70)).toContain('sen');
+  await f().evaluate(() => { __glosTest.length = 0; __chod.cel(0, -60, true); }); const b = await po(16); expect(b).toEqual(expect.arrayContaining(['krok', 'kolana'])); expect(b).not.toContain('sen');
+  await page.locator('.snd-icon').click(); await expect.poll(() => f().evaluate(() => GLOS.info().graja.length), { timeout: 5_000 }).toBe(0);
+  expect(errs).toEqual([]);
+});
+
 test('persony: maski patrzą na kursor, a w bezruchu jedna robi emotkę', async ({ page }, info) => {
   const errs = watch(page), phone = info.project.name === 'telefon';
   await page.addInitScript(() => { window.__krzykTest = window.__krzykTest || {}; });
@@ -559,7 +601,7 @@ test('persony: kliknięcie sypie iskrami', async ({ page, isMobile }) => {
   await page.waitForFunction(() => window.__krzykTest.iskry && window.__krzykTest.maski);
   await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
   await page.waitForTimeout(800);
-  const nugis = page.locator('.kp-part[data-p="1"] .kp-hit'), r = await nugis.boundingBox();
+  const stoir = page.locator('.kp-part[data-p="2"] .kp-hit'), r = await stoir.boundingBox();
   const press = (x, y) => isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
   for (const [i, x, y] of [[1, r.x + r.width / 2, r.y + r.height / 2], [2, 24, r.y + r.height / 2]]) {
     await press(x, y);

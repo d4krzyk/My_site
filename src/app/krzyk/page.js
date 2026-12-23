@@ -17,7 +17,7 @@ const PICKS = [
 // [imię, etykieta PL, etykieta EN, podstrona lokacji albo null]
 const PERSONY = [
   ['Anxtan', 'Anxtan: wejdź do lokacji', 'Anxtan: enter the location', '/krzyk/anxtan/'],
-  ['Nugis', 'Nugis: lokacja wkrótce', 'Nugis: location coming soon', null],
+  ['Nugis', 'Nugis: wejdź do lokacji', 'Nugis: enter the location', '/krzyk/nugis/'],
   ['Stoir', 'Stoir: lokacja wkrótce', 'Stoir: location coming soon', null],
 ];
 // podrozdziały (treść później)
