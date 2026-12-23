@@ -203,11 +203,15 @@ test('persony: ekran wyboru (Anxtan prowadzi do lokacji, Stoir nie)', async ({ p
   expect(errs).toEqual([]);
 });
 
+// na dotyku pierwsze dotknięcie tylko budzi maskę, także tuż po wczytaniu strony (dawniej przez pierwsze 4 s od razu wybierało)
 test('persony: Nugis prowadzi na łąkę', async ({ page }, info) => {
-  const errs = watch(page); await page.goto(BASE + '/krzyk/'); await page.waitForTimeout(1500);
+  const errs = watch(page); await page.goto(BASE + '/krzyk/'); await page.waitForTimeout(700);
   await page.evaluate(() => document.getElementById('k-persony').scrollIntoView({ behavior: 'instant' }));
   const nug = page.locator('#k-persony .kp-hit').nth(1);
-  if (info.project.name === 'telefon') { await nug.tap(); await nug.tap(); } else { await nug.focus(); await page.keyboard.press('Enter'); }
+  if (info.project.name === 'telefon') {
+    await page.evaluate(() => { const teraz = performance.now.bind(performance), k = teraz() - 1000; performance.now = () => teraz() - k; });   // zegar strony: sekunda po wczytaniu, niezależnie od szybkości maszyny
+    await nug.tap(); await page.waitForTimeout(400); expect(await page.locator('.kp-fade').count()).toBe(0); await nug.tap();
+  } else { await nug.focus(); await page.keyboard.press('Enter'); }
   await page.waitForURL(/\/krzyk\/nugis\/$/, { timeout: 15_000 });
   await expect(page.locator('.anx-ent h1')).toHaveText('Nugis');
   expect(errs).toEqual([]);
@@ -222,10 +226,10 @@ test('nugis: łąka, przyciski strony, język, chodzenie pod wieżę', async ({ 
   await expect(page.locator('.snd-icon')).toBeVisible(); await expect(page.locator('.cards-nav .deck')).toBeVisible(); expect(await overflow(page)).toBeLessThanOrEqual(0);
   const napis = f().locator(isMobile ? '.palec' : '.mysz'), jezyk = l => page.evaluate(l => dispatchEvent(new CustomEvent('krzyk-lang', { detail: l })), l);
   await jezyk('pl'); await expect(napis).toContainText(isMobile ? 'Dotknij' : 'Kliknij'); await jezyk('en'); await expect(napis).toContainText(isMobile ? 'Tap' : 'Click');
-  // klik w łąkę: postać rusza w to miejsce
+  // klik w łąkę: postać rusza w to miejsce (czas przewija skrypt, bo na wolnej maszynie klatka trwa sekundy)
   const st = () => f().evaluate(() => { const s = __chod.stan(); return { x: s.x, z: s.z, v: s.v, cel: s.cel }; }), p0 = await st();
   if (isMobile) await page.touchscreen.tap(width * .3, height * .85); else await page.mouse.click(width * .3, height * .85);
-  await expect.poll(async () => { const s = await st(); return Math.hypot(s.x - p0.x, s.z - p0.z); }, { timeout: 30_000 }).toBeGreaterThan(.3);
+  await f().evaluate(() => { __chod.recznie(true); for (let i = 0; i < 40; i++) __chod.krok(.05); }); const p1 = await st(); expect(Math.hypot(p1.x - p0.x, p1.z - p0.z)).toBeGreaterThan(.3);
   // klik w wieżę: cel to schody wejścia, a postać dochodzi tam ścieżką (czas przewijany skryptem)
   const r = await f().evaluate(() => { __chod.recznie(true); const [x, z, ok] = __chod.promien(innerWidth * (innerHeight > innerWidth ? .52 : .41), innerHeight * .45); __chod.cel(x, z, true); let t = 0; while (__chod.P.cel && t < 200) { __chod.krok(.05); t += .05; } __chod.rysuj(); const s = __chod.stan(); return { ok, z: s.z, zostalo: Math.hypot(s.x - x, s.z - z), t }; });
   expect(r.ok).toBe(true); expect(r.z).toBeLessThan(-135); expect(r.zostalo).toBeLessThan(.6);
