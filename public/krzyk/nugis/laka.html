@@ -203,7 +203,7 @@ const GRACZ=o=>{ const VCH=RUCH.PRED, VMAX=VCH*1.8, VB=RUCH.BPRED*1.45, KW=VCH*R
  const ZA=ZACHOWANIE(POST,EM,RUCH,RM); P.ZA=ZA;
  const idz=(x,z,b)=>{ const g=o.granica(x,z,1); if(b!==undefined) P.bieg=b; if(P.zad>0) P.bieg=false; P.cel=g; P.tr=o.trasa(P.x,P.z,g[0],g[1]); };
  const stop=()=>{ P.cel=null; P.tr=[]; };
- const ruch=dt=>{ const k0=P.k; krokR(dt); wahadla(dt,kat(P.k-k0)/dt); P.rW=P.ob?Math.min(1,P.rW+dt/.24):Math.max(0,P.rW-dt/.46); };
+ const ruch=dt=>{ const k0=P.k; krokR(dt); if(dt>0) wahadla(dt,kat(P.k-k0)/dt); P.rW=P.ob?Math.min(1,P.rW+dt/.24):Math.max(0,P.rW-dt/.46); };
  const krokR=dt=>{ let vc=0; const B=P.bieg&&P.zad<=0; let stoj=false;
    if(P.ob){ const o=P.ob, k=Math.floor(o.t/o.T*o.n); o.t+=dt; if(Math.floor(o.t/o.T*o.n)>k) P.stuk++; const [th,A]=obrot(o); P.k=o.k+th; P.poO=A; P.oW=Math.min(1,P.oW+dt/.14); P.v=Math.max(0,P.v-6*dt); if(o.t>=o.T){ P.ob=null; P.bylo=true; } return; } P.oW=Math.max(0,P.oW-dt/.20);
   if(P.tr.length&&P.zad<=0){ while(P.tr.length>1&&Math.hypot(P.tr[0][0]-P.x,P.tr[0][1]-P.z)<.28+.13*P.v) P.tr.shift(); let s=0,a=[P.x,P.z]; for(const q of P.tr){ s+=Math.hypot(q[0]-a[0],q[1]-a[1]); a=q; } const [cx,cz]=P.tr[0], dx=cx-P.x, dz=cz-P.z; { const d=kat(Math.atan2(dx,dz)-P.k), a=Math.abs(d); if(a>.80&&P.v<.55&&s>.25){ const K=kroki(d), n=K.length; P.ob={d,k:P.k,n,K,t:0,T:n*(B?.135:.175)}; return; } if(a>1.75&&P.v>=.55) stoj=true; }
