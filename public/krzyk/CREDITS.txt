@@ -90,3 +90,4 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
   - three.js (MIT), https://threejs.org
 
   Postacie, logo FEAR CORP. / LĘK S.A. i napisy są fikcyjne.
+nugis/beton.png: faktury betonu, gruzu i tynku z Poly Haven (dirty_concrete, rubble, cracked_concrete_wall), CC0, polyhaven.com; zmniejszone i zlozone w jeden plik.

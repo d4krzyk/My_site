@@ -230,9 +230,11 @@ test('nugis: łąka, przyciski strony, język, chodzenie pod wieżę', async ({ 
   const st = () => f().evaluate(() => { const s = __chod.stan(); return { x: s.x, z: s.z, v: s.v, cel: s.cel }; }), p0 = await st();
   if (isMobile) await page.touchscreen.tap(width * .3, height * .85); else await page.mouse.click(width * .3, height * .85);
   await f().evaluate(() => { __chod.recznie(true); for (let i = 0; i < 40; i++) __chod.krok(.05); }); const p1 = await st(); expect(Math.hypot(p1.x - p0.x, p1.z - p0.z)).toBeGreaterThan(.3);
-  // klik w wieżę: cel to schody wejścia, a postać dochodzi tam ścieżką (czas przewijany skryptem)
-  const r = await f().evaluate(() => { __chod.recznie(true); const [x, z, ok] = __chod.promien(innerWidth * (innerHeight > innerWidth ? .52 : .41), innerHeight * .45); __chod.cel(x, z, true); let t = 0; while (__chod.P.cel && t < 200) { __chod.krok(.05); t += .05; } __chod.rysuj(); const s = __chod.stan(); return { ok, z: s.z, zostalo: Math.hypot(s.x - x, s.z - z), t }; });
-  expect(r.ok).toBe(true); expect(r.z).toBeLessThan(-135); expect(r.zostalo).toBeLessThan(.6);
+  // klik w wieżę: postać biegnie sama przez trzy kadry (łąka, trasa z góry, wejście) aż do progu, cały czas w obrazie, i umie wrócić (czas przewijany skryptem)
+  const r = await f().evaluate(() => { __chod.recznie(true); const C = __chod, [x, z, ok, dalej] = C.promien(innerWidth * (innerHeight > innerWidth ? .52 : .41), innerHeight * .45); C.cel(x, z, true); C.P.dalej = dalej; let t = 0, poza = 0, tw = 0, zad = false; const kadry = [];
+    while (t < 60) { C.krok(.05); t += .05; const s = C.stan(); if (kadry[kadry.length - 1] !== s.kadr) kadry.push(s.kadr); if (s.rogi.some((v, i) => (i % 2 ? v < -1.03 : Math.abs(v) > 1.02))) poza++; if (C.P.zad > 0) zad = true; if (s.kadr === 3 && !s.cel) break; }
+    C.rysuj(); const prog = C.naLok(C.P.x, C.P.z)[1]; C.P.dalej = false; while (tw < 60 && C.stan().kadr !== 1) { const s = C.stan(); if (!s.cel) C.cel(...(s.kadr === 3 ? C.lok(0, 140) : [C.osX(70), -70]), true); C.krok(.05); tw += .05; } return { ok, dalej, t, poza, zad, kadry, prog, wrocil: C.stan().kadr }; });
+  expect(r).toMatchObject({ ok: true, dalej: true, zad: false, kadry: [1, 2, 3], wrocil: 1 }); expect(r.t).toBeLessThan(20); expect(r.poza).toBeLessThan(3); expect(r.prog).toBeLessThan(56);
   expect(errs).toEqual([]);
 });
 
@@ -244,7 +246,7 @@ test('nugis: ciche dźwięki łąki i postaci tylko przy włączonym dźwięku',
   await page.waitForTimeout(500); const { width, height } = page.viewportSize(); await page.mouse.click(width * .3, height * .8);
   const po = async s => { await f().evaluate(s => { __chod.recznie(true); for (let i = 0; i < s * 20; i++) __chod.krok(.05); }, s); return (await graly()).map(n => n.replace(/\d$/, '')); };
   expect(await po(12)).toEqual(expect.arrayContaining(['klik', 'krok'])); expect(await po(40)).toEqual(expect.arrayContaining(['zegarek', 'kurtka'])); expect(await po(40)).toContain('nuda'); expect(await po(70)).toContain('sen');
-  await f().evaluate(() => { __glosTest.length = 0; __chod.cel(0, -60, true); }); const b = await po(16); expect(b).toEqual(expect.arrayContaining(['krok', 'kolana'])); expect(b).not.toContain('sen');
+  await f().evaluate(() => { __glosTest.length = 0; for (let i = 0; i < 800; i++) { if (!__chod.P.cel && __chod.P.zad <= 0) __chod.cel(i % 2 ? -3 : 3, i % 3 ? -22 : -10, true); __chod.krok(.05); } }); const b = await po(1);      // bieg tam i z powrotem aż do zadyszki expect(b).toEqual(expect.arrayContaining(['krok', 'kolana'])); expect(b).not.toContain('sen');
   await page.locator('.snd-icon').click(); await expect.poll(() => f().evaluate(() => GLOS.info().graja.length), { timeout: 5_000 }).toBe(0);
   expect(errs).toEqual([]);
 });

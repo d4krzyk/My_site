@@ -24,16 +24,17 @@ export function lakaGlos() {
   addEventListener('storage', e => { if (e.key === KEY || e.key === null) stan(); else if (e.key === VKEY && ctx) master.gain.setTargetAtTime(BASE * glosnosc(), ctx.currentTime, .03); });
   document.addEventListener('visibilitychange', stan); const budz = () => { if (slychac() && ctx) audio(); }; addEventListener('pointerdown', budz, true); addEventListener('keydown', budz, true); stan();
   return {
-    // s: { dt, v prędkość, bieg, f faza kroku, pan, dal odległość, e emotka, tg czas potrząśnięcia (−1: nie), zeg sekunda zerkania na zegarek, zad zadyszka, bez sekundy bezczynności, znak {pan} }
+    // s: { dt, v prędkość, bieg, f faza kroku, pan, dal odległość, e emotka, tg czas potrząśnięcia (−1: nie), zeg sekunda zerkania na zegarek, zad zadyszka, bez sekundy bezczynności, znak {pan}, stuk licznik przestawień stóp, beton }
     klatka(s) { const q = p; p = s; if (!q || !ctx) return; const d = 1 / (1 + Math.max(0, s.dal - 8) * .055), l = .9 + Math.random() * .2, przez = x => q.f % 1 < x !== s.f % 1 < x && s.f % 1 >= x;      // im dalej, tym ciszej
-      if (s.v > .25 && (przez(.05) || przez(.55))) graj('krok', d * (s.bieg ? 1.35 : .6 + .3 * Math.min(1, s.v)) * l, s.pan, (s.bieg ? 1.06 : .94) * l);
-      poziom('szur', Math.min(1, s.v / 5) * d); if (tlo.szur && tlo.szur.g) tlo.szur.s.playbackRate.value = .9 + Math.min(.2, s.v * .04);
+      if (s.v > .25 && (przez(.05) || przez(.55))) graj('krok', d * (s.bieg ? 1.35 : .6 + .3 * Math.min(1, s.v)) * l * (s.beton ? .8 : 1), s.pan, (s.beton ? .74 : s.bieg ? 1.06 : .94) * l);
+      if (s.stuk !== q.stuk) graj('krok', d * .55 * l, s.pan, (s.beton ? .74 : .9) * l);      // obrót w miejscu: każde przestawienie stopy
+      poziom('szur', (s.beton ? 0 : Math.min(1, s.v / 5)) * d); if (tlo.szur && tlo.szur.g) tlo.szur.s.playbackRate.value = .9 + Math.min(.2, s.v * .04);
       if (s.tg >= 0 && q.tg < 0) graj('grzywka', d, s.pan, l);
       const stoi = s.v < .05 && s.zad <= 0; if (stoi && s.bez < 115) { if (q.zeg < 1.25 && s.zeg >= 1.25 || q.zeg < 5.3 && s.zeg >= 5.3) graj('kurtka', d * .8, s.pan, l); if (q.zeg < 2.25 && s.zeg >= 2.25) graj('zegarek', d, s.pan); }
       if (s.zad > 0 && q.zad <= 0) kolana = .45; if (kolana > 0 && (kolana -= s.dt) <= 0) graj('kolana', d, s.pan); if (q.zad > .5 && s.zad <= .5) graj('kurtka', d, s.pan);
       if (s.e === 7) { if (q.e !== 7) nudaT = .5; if ((nudaT -= s.dt) <= 0) { nudaT = 1.5; graj('nuda', d * l, s.pan, l); } }
       if (s.bez >= 121) { const a = (q.bez / SEN + .75) % 1, b = (s.bez / SEN + .75) % 1; if (b < a) graj('sen', d, s.pan); } else if (q.bez >= 121) graj('kurtka', d, s.pan);      // wdech, gdy głowa się unosi
-      if ((znakT -= s.dt) <= 0) { znakT = 26 + Math.random() * 30; graj('znak', .8 + Math.random() * .4, s.znak, .92 + Math.random() * .12); } },
+      if ((znakT -= s.dt) <= 0) { znakT = 26 + Math.random() * 30; if (s.znak !== null) graj('znak', .8 + Math.random() * .4, s.znak, .92 + Math.random() * .12); } },
     klik(pan, sila) { graj('klik', .55 + .45 * Math.min(1, sila), pan * .8, .94 + Math.random() * .12); },
     scisz(s) { duck = .35; Object.keys(tlo).forEach(n => poziom(n, tlo[n].k)); clearTimeout(idD); idD = setTimeout(() => { duck = 1; Object.keys(tlo).forEach(n => poziom(n, tlo[n].k, .4)); }, s * 1000); },   // karty strony prowadzą: łąka schodzi w tło
     info: () => ({ graja: Object.keys(tlo).filter(n => tlo[n].g), wczytane: Object.keys(buf).length }),
