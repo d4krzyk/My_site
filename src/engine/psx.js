@@ -337,7 +337,7 @@ export function initPersonaStage(cv, parts, { say = () => {} } = {}) {
     on('click', e => {
       e.preventDefault();
       // dotyk: pierwsze dotknięcie budzi maskę (ruch i głos), dopiero drugie wybiera; dotknięcie innej maski rozbraja poprzednią
-      if (lastType === 'touch' && performance.now() - armed[i] > 4000) { parts.forEach((_, q) => { armed[q] = 0; hot[q] = 0; }); armed[i] = performance.now(); wake(i); return; }
+      if (lastType === 'touch' && (!armed[i] || performance.now() - armed[i] > 4000)) { parts.forEach((_, q) => { armed[q] = 0; hot[q] = 0; }); armed[i] = performance.now(); wake(i); return; }
       lastType = 'mouse';
       const href = b.getAttribute('href'); if (href && b.getAttribute('aria-disabled') !== 'true') { SC.stop(); fadeTo(href); }   // maski bez lokacji: bez reakcji na kliknięcie
     });
