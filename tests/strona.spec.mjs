@@ -225,7 +225,7 @@ test('nugis: łąka, przyciski strony, język, chodzenie pod wieżę', async ({ 
   test.setTimeout(150_000); const errs = watch(page), f = await laka(page), { width, height } = page.viewportSize();
   await expect(page.locator('.snd-icon')).toBeVisible(); await expect(page.locator('.cards-nav .deck')).toBeVisible(); expect(await overflow(page)).toBeLessThanOrEqual(0);
   const napis = f().locator(isMobile ? '.palec' : '.mysz'), jezyk = l => page.evaluate(l => dispatchEvent(new CustomEvent('krzyk-lang', { detail: l })), l);
-  await jezyk('pl'); await expect(napis).toContainText(isMobile ? 'Dotknij' : 'Kliknij'); await jezyk('en'); await expect(napis).toContainText(isMobile ? 'Tap' : 'Click');
+  await jezyk('pl'); await expect(napis).toContainText('Dotknij trawy'); await jezyk('en'); await expect(napis).toContainText('Touch grass'); expect(await f().evaluate(() => __chod.stan().napis)).toBe(1);
   // klik w łąkę: postać rusza w to miejsce (czas przewija skrypt, bo na wolnej maszynie klatka trwa sekundy)
   const st = () => f().evaluate(() => { const s = __chod.stan(); return { x: s.x, z: s.z, v: s.v, cel: s.cel }; }), p0 = await st();
   if (isMobile) await page.touchscreen.tap(width * .3, height * .85); else await page.mouse.click(width * .3, height * .85);
@@ -234,6 +234,10 @@ test('nugis: łąka, przyciski strony, język, chodzenie pod wieżę', async ({ 
   const r = await f().evaluate(() => { __chod.recznie(true); const C = __chod, [x, z, ok, dalej] = C.promien(innerWidth * (innerHeight > innerWidth ? .52 : .41), innerHeight * .45); C.cel(x, z, true); C.P.dalej = dalej; let t = 0, poza = 0, tw = 0, zad = false; const kadry = [];
     while (t < 60) { C.krok(.05); t += .05; const s = C.stan(); if (kadry[kadry.length - 1] !== s.kadr) kadry.push(s.kadr); if (s.rogi.some((v, i) => (i % 2 ? v < -1.03 : Math.abs(v) > 1.02))) poza++; if (C.P.zad > 0) zad = true; if (s.kadr === 3 && !s.cel) break; }
     C.rysuj(); const prog = C.naLok(C.P.x, C.P.z)[1]; C.P.dalej = false; while (tw < 60 && C.stan().kadr !== 1) { const s = C.stan(); if (!s.cel) C.cel(...(s.kadr === 3 ? C.lok(0, 180) : [C.osX(70), -70]), true); C.krok(.05); tw += .05; } return { ok, dalej, t, poza, zad, kadry, prog, wrocil: C.stan().kadr }; });
+  // kadr z góry: po trawie wolno chodzić wszędzie i kadr się nie zmienia; zmienia go tylko ścieżka
+  const w = await f().evaluate(() => { const C = __chod, o = []; for (const [a, b] of [[.12, .3], [.95, .35], [.9, .9], [.08, .55]]) { C.kadr(2, C.osX(94) + 1, -94); C.krok(.05); C.rysuj(); const [x, z] = C.promien(innerWidth * a, innerHeight * b); C.cel(x, z, true); for (let i = 0; i < 500 && C.stan().cel; i++) C.krok(.05); const s = C.stan(); o.push(s.kadr === 2 && !s.cel && Math.abs(s.x - C.osX(-s.z)) > 2 && Math.abs(s.rogi[0]) < 1); }
+    C.cel(C.osX(110), -110, true); for (let i = 0; i < 500 && C.stan().kadr === 2 && C.stan().cel; i++) C.krok(.05); return { o, dalej: C.stan().kadr, napis: C.stan().napis }; });
+  expect(w).toEqual({ o: [true, true, true, true], dalej: 3, napis: 0 });
   expect(r).toMatchObject({ ok: true, dalej: true, zad: false, kadry: [1, 2, 3], wrocil: 1 }); expect(r.t).toBeLessThan(20); expect(r.poza).toBeLessThan(3); expect(r.prog).toBeLessThan(56);
   expect(errs).toEqual([]);
 });
