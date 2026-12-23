@@ -265,6 +265,7 @@ Robić po kolei, od góry. Po skończeniu punktu oznaczyć go „(zrobione)” i
 
 16. **Maszynologia: podstrony projektów (po obronie magisterki, bez pośpiechu).** Opis, zrzuty, linki dla projektów z GitHuba. Animacja otwierania ma wtedy prowadzić do podstrony zamiast do GitHuba (`finish` w `openProject`).
 17. **Czwarta persona:** miejsce i forma do ustalenia z autorem (zob. „Persony”).
+18. **Kreator postaci (pomysł autora 2026-12-23; dopiero gdy cały dział Krzyk będzie skończony: Obraz, Kontakt, Stoir i Nugis).** Gość składa postać w stylu tej autora i pobiera ją jako model (`.glb`). Gotowe sylwetki (damska i męska), fryzury, spodnie, koszulki, bluzy, kurtki, płaszcze, buty i akcesoria; w opcjach zaawansowanych parametry ciała, edycja twarzy i włosów, malowanie ubrań i ewentualnie własne twarze do emotek. Proponowane etapy: (1) dwie sylwetki, po 3–4 rzeczy z każdego rodzaju, kilka fryzur, kolory i pobieranie; (2) suwaki ciała, twarzy i włosów, własne twarze; (3) malowanie, płaszcze, więcej ubrań. Do decyzji autora: czy goście mogą dostać dokładnie jego postać, czy tylko podobne.
 
 ### Dopisane 2026-11-15 (tylko zapisane, jeszcze nie robione; autor nie miał czasu)
 
