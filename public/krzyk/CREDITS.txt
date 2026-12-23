@@ -68,11 +68,10 @@ Lokacja Anxtan (public/krzyk/anxtan/) / Anxtan location
     Metal, Machines_2, Crashes, Ambience_2, Creaks, Fire, Nature_Wind, Water_1, Water_2, Machines_1, Communications, Foley_Props_5, Air_Industry, Tools, Ambience_3, Animals_Dogs), CC0 1.0
   - Versilian Community Sample Library (https://github.com/sgossner/VCSL), CC0 1.0 (saksofon tenorowy, public/krzyk/anxtan/snd/bar1–2)
 
-  Dźwięki łąki Nugis (public/krzyk/nugis/snd/), miks własny z syntezy i nagrań CC0 1.0:
+  Dźwięki łąki Nugis (public/krzyk/nugis/snd/), miks własny z syntezy i nagrań CC0 1.0 (wiatr w trawie `laka.mp3` to sama synteza):
   - „Fantozzi's Footsteps (Grass/Sand & Stone)” (https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), CC0 1.0 (kroki)
-  - „Park Ambiences” by Thimras (https://opengameart.org/content/park-ambiences), CC0 1.0 (wiatr)
   - The Red Library (jak wyżej: Foley_Props_2, Foley_Props_3), CC0 1.0 (źdźbła, kurtka)
-  Oddech we śnie, zegarek, trzepnięcie włosów, dłonie na kolanach i skrzypienie znaku: synteza.
+  Wiatr w trawie, oddech we śnie, zegarek, trzepnięcie włosów, dłonie na kolanach i skrzypienie znaku: synteza.
 
   Niebo łąki Nugis (public/krzyk/nugis/niebo.png): na podstawie „overcast_soil_puresky”, Poly Haven (https://polyhaven.com/a/overcast_soil_puresky), CC0 1.0
 
