@@ -233,7 +233,7 @@ test('nugis: łąka, przyciski strony, język, chodzenie pod wieżę', async ({ 
   // klik w wieżę: postać biegnie sama przez trzy kadry (łąka, trasa z góry, wejście) aż do progu, cały czas w obrazie, i umie wrócić (czas przewijany skryptem)
   const r = await f().evaluate(() => { __chod.recznie(true); const C = __chod, [x, z, ok, dalej] = C.promien(innerWidth * (innerHeight > innerWidth ? .52 : .41), innerHeight * .45); C.cel(x, z, true); C.P.dalej = dalej; let t = 0, poza = 0, tw = 0, zad = false; const kadry = [];
     while (t < 60) { C.krok(.05); t += .05; const s = C.stan(); if (kadry[kadry.length - 1] !== s.kadr) kadry.push(s.kadr); if (s.rogi.some((v, i) => (i % 2 ? v < -1.03 : Math.abs(v) > 1.02))) poza++; if (C.P.zad > 0) zad = true; if (s.kadr === 3 && !s.cel) break; }
-    C.rysuj(); const prog = C.naLok(C.P.x, C.P.z)[1]; C.P.dalej = false; while (tw < 60 && C.stan().kadr !== 1) { const s = C.stan(); if (!s.cel) C.cel(...(s.kadr === 3 ? C.lok(0, 140) : [C.osX(70), -70]), true); C.krok(.05); tw += .05; } return { ok, dalej, t, poza, zad, kadry, prog, wrocil: C.stan().kadr }; });
+    C.rysuj(); const prog = C.naLok(C.P.x, C.P.z)[1]; C.P.dalej = false; while (tw < 60 && C.stan().kadr !== 1) { const s = C.stan(); if (!s.cel) C.cel(...(s.kadr === 3 ? C.lok(0, 180) : [C.osX(70), -70]), true); C.krok(.05); tw += .05; } return { ok, dalej, t, poza, zad, kadry, prog, wrocil: C.stan().kadr }; });
   expect(r).toMatchObject({ ok: true, dalej: true, zad: false, kadry: [1, 2, 3], wrocil: 1 }); expect(r.t).toBeLessThan(20); expect(r.poza).toBeLessThan(3); expect(r.prog).toBeLessThan(56);
   expect(errs).toEqual([]);
 });
