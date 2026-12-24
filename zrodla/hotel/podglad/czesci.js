@@ -10,7 +10,7 @@ function ktoraCzesc(n,m,x,y,z,nx,ny,nz,s){ // x,y,z w układzie hotelu, normalna
  if(z>33.61&&w(x,14.3,20.9)&&!w(y,65.9,68.5))return y>6||z>33.7?12:3;
  if(w(y,65.98,68.42)&&(x<-.02||x>25.22||z<-.02||z>33.62))return 13; /* tylko to, co wystaje */
  if(w(y,D-2.45,D+1.45)&&(z<-.02&&w(x,7,18)||x<-.02&&w(z,6.2,20.5)))return 14;
- if(z<-.02&&y<7)return w(x,7,18)?20:29;
+ if(z<-.02&&y<7)return w(x,7,18)&&y>2.9?20:29;
  if(z<-.02&&w(x,7.7,17.3)&&w(y,66,97.6)&&!(y>97.2&&z>-1.1&&w(x,9.1,15.9)))return 15;
  if(x<.0&&w(z,8,18.8)&&w(y,44,66))return 16;
  if(y>D+.02)return 26;
