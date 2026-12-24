@@ -1,0 +1,93 @@
+{
+ "biel": [
+  230,
+  228,
+  222
+ ],
+ "strefy": [
+  "ściany",
+  "loggie z prawej",
+  "cokół i drzwi zaplecza",
+  "wieża wind, wieża schodów, pas",
+  "pola pod oknami we wnękach (z przodu całe wnęki)",
+  "reszta wnęk między żebrami"
+ ],
+ "palety": {
+  "akcenty": [
+   null,
+   [
+    140,
+    76,
+    66
+   ],
+   [
+    50,
+    64,
+    54
+   ],
+   null,
+   [
+    140,
+    76,
+    66
+   ],
+   null
+  ],
+  "morska": [
+   null,
+   [
+    84,
+    112,
+    111
+   ],
+   [
+    50,
+    64,
+    54
+   ],
+   [
+    134,
+    157,
+    153
+   ],
+   [
+    104,
+    131,
+    128
+   ],
+   [
+    134,
+    157,
+    153
+   ]
+  ],
+  "ceglasta": [
+   null,
+   [
+    134,
+    72,
+    63
+   ],
+   [
+    88,
+    54,
+    49
+   ],
+   [
+    182,
+    131,
+    115
+   ],
+   [
+    146,
+    88,
+    76
+   ],
+   [
+    182,
+    131,
+    115
+   ]
+  ]
+ }
+}

@@ -1,0 +1,3 @@
+const fs=require('fs');const T=new Function(fs.readFileSync('hotel.js','utf8')+';return HOTEL')();const ile={},ty={},naz={};const pie=[-1,0,1,2,3,4,5,6,6.4,6.5,...Array.from({length:21},(_,i)=>i+7)];
+for(const n of pie)for(const w of T.pietro(n))for(const q of w.h)if(q[2]<.05&&q[4]!=='o'&&q[4]!=='b'){const k=(q[1]-q[0]).toFixed(2),y=(q[3]-q[2]).toFixed(2);ile[k]=(ile[k]||0)+1;ty[q[4]+' '+y]=(ty[q[4]+' '+y]||0)+1;if(q[1]-q[0]<.85||q[3]<2.05)(naz[k+'x'+y]=naz[k+'x'+y]||[]).push(n+':'+w.o+(w.o==='x'?q[0].toFixed(1)+','+w.c:w.c+','+q[0].toFixed(1)))}
+console.log(Object.entries(ile).sort((a,b)=>a[0]-b[0]).map(x=>x.join(':')).join('  '));console.log(ty);for(const k in naz)console.log(k,naz[k].length,naz[k].slice(0,60).join(' '));

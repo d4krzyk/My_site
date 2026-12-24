@@ -1,0 +1,113 @@
+r128 {
+ "bledy": [],
+ "tr": 42105,
+ "rys": 24,
+ "mat": {
+  "plyty": [
+   "MeshStandardMaterial",
+   "jednostronny",
+   true
+  ],
+  "beton": [
+   "MeshStandardMaterial",
+   "jednostronny",
+   true
+  ],
+  "gladki": [
+   "MeshStandardMaterial",
+   "jednostronny",
+   true
+  ],
+  "deski": [
+   "MeshStandardMaterial",
+   "jednostronny",
+   true
+  ],
+  "taras": [
+   "MeshStandardMaterial",
+   "jednostronny",
+   true
+  ],
+  "okna": [
+   "MeshStandardMaterial",
+   "dwustronny",
+   true
+  ],
+  "szklo": [
+   "MeshStandardMaterial",
+   "dwustronny",
+   true
+  ],
+  "basen": [
+   "MeshStandardMaterial",
+   "jednostronny",
+   true
+  ],
+  "woda": [
+   "MeshStandardMaterial",
+   "jednostronny",
+   true
+  ],
+  "daleka": [
+   "MeshStandardMaterial",
+   "jednostronny",
+   true
+  ]
+ },
+ "tex": {
+  "plyty": [
+   2048,
+   1024,
+   "atlas"
+  ],
+  "beton": [
+   512,
+   512,
+   "kafel"
+  ],
+  "gladki": [
+   512,
+   512,
+   "kafel"
+  ],
+  "deski": [
+   512,
+   512,
+   "kafel"
+  ],
+  "taras": [
+   512,
+   512,
+   "kafel"
+  ],
+  "okna": [
+   2048,
+   2048,
+   "atlas"
+  ],
+  "szklo": [
+   512,
+   512,
+   "kafel"
+  ],
+  "basen": [
+   256,
+   256,
+   "kafel"
+  ],
+  "daleka": [
+   2048,
+   1024,
+   "atlas"
+  ]
+ }
+}
+calosc rysowania, trójkąty [ 24, 40283 ]
+calosc-dal rysowania, trójkąty [ 2, 1826 ]
+gra rysowania, trójkąty [ 24, 40283 ]
+gra-dal rysowania, trójkąty [ 2, 1826 ]
+laka rysowania, trójkąty [ 15, 36448 ]
+wykusz rysowania, trójkąty [ 12, 37346 ]
+srodek rysowania, trójkąty [ 10, 35077 ]
+dach rysowania, trójkąty [ 20, 39432 ]
+konsola: bez błędów i ostrzeżeń

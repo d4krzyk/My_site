@@ -1,0 +1,30 @@
+OK    beton (75 obiektów, 36212 ścianek): krawędzie otwarte: 0
+OK    krawędzie niemanifoldowe: 0
+OK    niezgodne normalne sąsiadów: 0
+OK    ścianki zerowe we wszystkich obiektach: 0
+OK    ścianki podwójne: 0
+OK    luźne wierzchołki: 0
+OK    osobne bryły betonu (nic nie wisi): 1 objętość 25735.7 m3 []
+OK    zamknięte puste przestrzenie bez drzwi i okien: 0 []
+OK    przenikanie bez zamierzonego styku: {}
+INFO  zamierzone zagłębienia (rama w betonie, szyba w ramie itp.): {'porecz/porecz': 3222, 'ramy/skorupa': 933, 'porecz/trzon': 16525, 'oscieznica/pietro': 112881, 'stal-prowadnica/szyb': 1172, 'oscieznica/trzon': 6838, 'oscieznica/skorupa': 451, 'oscieznica/szyb': 1634, 'pietro/ramy': 497, 'ramy/szyby': 602, 'pietro/wejscie-ramy': 60, 'wejscie-przedsionek/wejscie-ramy': 51, 'wejscie-ramy/wejscie-szyby': 85, 'dach/oscieznica': 530, 'dach/porecz': 124, 'dach/stal-drabinka': 84, 'stal-drabinka/woda': 132}
+OK    płaszczyzny nakładające się bliżej niż 5 mm: {}
+OK    otwory (1204): podłoga: 0 []
+OK    otwory (1204): zasłonięte: 0 []
+OK    otwory (1204): szerokość: 0 []
+OK    otwory (1204): wysokość: 0 []
+OK    drzwi węższe niż 0,95 albo niższe niż 2,10 w świetle: 0 []
+INFO  szerokości w świetle: {('drzwi', 0.95, 2.1): 100, ('drzwi', 0.95, 2.25): 834, ('drzwi', 1.24, 2.1): 4, ('drzwi', 1.24, 2.17): 1, ('drzwi', 1.24, 2.25): 6, ('drzwi', 1.3, 2.25): 1, ('drzwi', 1.34, 2.1): 4, ('drzwi', 1.34, 2.17): 35, ('drzwi', 1.54, 2.17): 40, ('drzwi', 1.74, 2.17): 2, ('kabina', 0.58, 1.95): 16, ('kabina', 1.2, 1.3): 5, ('winda', 1.24, 2.17): 71, ('wrota', 1.49, 2.27): 1}
+INFO  skrzydła otwarte: Counter({180: 386, 90: 34})
+OK    okna (970): beton bliżej niż 32 cm od szyby (poza spocznikami klatki w tylnych oknach: 160 punktów): {}
+OK    schody: 5740 punktów, najmniejszy prześwit 2.38 m: 0 []
+OK    szczelność: 134560 promieni z wnętrz, uciekło: 0 []
+INFO  największa rozpiętość stropu między ścianami, słupami i belkami (strop nr, m, x, z): [(31, 9.2, 19.9, 24.6), (32, 9.2, 19.9, 24.6), (19, 9.0, 4.9, 17.4), (5, 8.4, 11.5, 4.8), (7, 8.4, 11.5, 4.8), (20, 8.2, 11.5, 4.8), (21, 8.2, 11.5, 4.8), (22, 8.2, 11.5, 4.8), (23, 8.2, 11.5, 4.8), (24, 8.2, 11.5, 4.8)]
+OK    fugi pionowe przecinające okna i drzwi: 0 []
+OK    plan: sens.cjs: UKŁAD OK 0,1,7,8,9,10,11,13,14,15,16,17,18,19,20,6.5,2,3,4,5,6,21,22,23,24,25,26
+OK    plan: trasy.cjs: TRASY OK
+OK    plan: strefy.cjs: STREFY OK 39464
+OK    plan: kol0.cjs: kolizje 3
+OK    budżet: skorupa 26283, największe piętro (2818, 'pietro-11'), wersja daleka 1750
+INFO  gabaryt skorupy i wersji dalekiej: [(-17.2, 34.7, -5.73, 42.2, 134.4), (-17.1, 34.7, -5.2, 42.2, 134.4)]
+BŁĘDY: 0

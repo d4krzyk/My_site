@@ -1,0 +1,15 @@
+# Hotel: źródła modelu
+
+Pliki robocze hotelu z lokacji Nugis. Nic stąd nie trafia na stronę (folder jest poza `public/`).
+
+| Folder | Co w nim jest |
+|---|---|
+| `model/` | cały budynek: `hotel.blend`, skrypty (`bryla.py`, `rdzen.py`, `czesci.py`, `stolarka.py`, `porecze.py`, `zloz.py`), wymiary w `dane.py`, kontrola `sprawdz.py` (wynik: 0 błędów), plan pięter w `plan/`, opis w `KONSTRUKCJA.md` |
+| `elewacja/` | budynek z zewnątrz z teksturami (`hotel-elewacja.glb`, `hotel-dach.glb`, `hotel-wejscie.glb`, wersja daleka), trzy malowania (`t-biala`, `t-morska`, `t-ceglasta`, barwy w `barwy.json`), próbka starej farby w `stara/`, kontrola `sprawdz_uv.py` (0 błędów), opis w `WYKONANIE.md` |
+| `elewacja/wejscie/` | wejście: gruby dach na dwóch kamiennych ścianach; scalone z bryłą w `model/` |
+| `hol/` | hol: skrypt, tekstury i wypalanie światła, opis powierzchni w `POWIERZCHNIE.md` |
+| `meble/` | modele wyposażenia (A parter i pierwsze piętro, B pokoje, apartamenty i sauna, C kino, kręgielnia, sale, kuchnia i restauracja, D piwnica, technika i dach) i zasady stylu |
+
+Skrypty Pythona działają z modułem `bpy` 5.3 z PyPI. Część ma wpisane ścieżki katalogu roboczego, w którym powstały; przy ponownym uruchomieniu trzeba je poprawić.
+Układ: metry, x w prawo, y w górę, z w głąb budynku; w Blenderze (x − 12,5; z; y), w three.js (x − 12,5; y; −z).
+Kolor drugiej farby nakłada shader: numer strefy jest w kanale alfa koloru wierzchołków, barwy w `barwy.json`.

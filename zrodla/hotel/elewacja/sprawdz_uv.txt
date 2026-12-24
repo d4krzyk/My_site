@@ -1,0 +1,38 @@
+Gęstość i rozciągnięcie (wzorzec 142.2 px na metr w źródłach, na stronie 71.1; dopuszczone ±8% i najwyżej 8% różnicy między kierunkami)
+ elewacja        elewacja       plyty   trójkątów  11364  px/m  135.6– 149.0  rozciągnięcie do 1.049  barwa jednolita: 0
+ elewacja        elewacja       beton   trójkątów   6298  px/m  141.3– 142.4  rozciągnięcie do 1.006  barwa jednolita: 0
+ elewacja        elewacja       gladki  trójkątów  10551  px/m  139.5– 142.4  rozciągnięcie do 1.020  barwa jednolita: 0
+ elewacja        elewacja       deski   trójkątów   5491  px/m  136.8– 142.4  rozciągnięcie do 1.040  barwa jednolita: 0
+ elewacja        elewacja       taras   trójkątów    177  px/m  140.6– 142.3  rozciągnięcie do 1.011  barwa jednolita: 0
+ elewacja        elewacja       okna    trójkątów    370  px/m  141.8– 143.2  rozciągnięcie do 1.010  barwa jednolita: 361
+ elewacja        elewacja       kamien-w trójkątów    608  px/m  142.2– 142.2  rozciągnięcie do 1.000  barwa jednolita: 0
+ elewacja        elewacja       stopnie trójkątów    420  px/m  141.7– 143.3  rozciągnięcie do 1.008  barwa jednolita: 0
+ elewacja        okna           gladki  trójkątów    520  px/m  142.2– 142.2  rozciągnięcie do 1.000  barwa jednolita: 0
+ elewacja        okna           okna    trójkątów   2047  px/m  137.6– 144.8  rozciągnięcie do 1.032  barwa jednolita: 0
+ elewacja        okna           szklo   trójkątów    110  px/m  142.2– 142.2  rozciągnięcie do 1.000  barwa jednolita: 0
+ elewacja        ramy-stal-zielen okna    trójkątów   3462  px/m    0.0–   0.0  rozciągnięcie do 1.000  barwa jednolita: 3462
+ elewacja        drzwi-zewnetrzne okna    trójkątów    940  px/m  141.2– 142.2  rozciągnięcie do 1.007  barwa jednolita: 912
+ dach            dach-gotowy    plyty   trójkątów     54  px/m  135.5– 148.4  rozciągnięcie do 1.050  barwa jednolita: 0
+ dach            dach-gotowy    beton   trójkątów    106  px/m  142.2– 142.2  rozciągnięcie do 1.000  barwa jednolita: 0
+ dach            dach-gotowy    gladki  trójkątów   1759  px/m  142.0– 142.5  rozciągnięcie do 1.003  barwa jednolita: 0
+ dach            dach-gotowy    deski   trójkątów     14  px/m  142.2– 142.2  rozciągnięcie do 1.000  barwa jednolita: 0
+ dach            dach-gotowy    taras   trójkątów    333  px/m  141.8– 142.7  rozciągnięcie do 1.006  barwa jednolita: 0
+ dach            dach-gotowy    basen   trójkątów    108  px/m  142.2– 142.4  rozciągnięcie do 1.001  barwa jednolita: 0
+ dach            dach-gotowy    okna    trójkątów     54  px/m  141.8– 142.0  rozciągnięcie do 1.001  barwa jednolita: 52
+ dach            dach-reszta    okna    trójkątów   1405  px/m    0.0–   0.0  rozciągnięcie do 1.000  barwa jednolita: 1405
+Ciągłość:
+   krawędzie gładkie i w płaszczyźnie 36986
+     szew ukryty w fudze 4939
+     ta sama tekstura, bez szwu 31895
+   ostre krawędzie 15315
+     zmiana materiału na fudze 141
+     styk dwóch części pod kątem 15–35 stopni 11
+   szwy poza fugą {} zmiana materiału w płaszczyźnie poza fugą {}
+Fugi poziome: sprawdzone trójkąty 16253 (każda fuga na wielokrotności 3,6 m, więc schodzą się na każdym narożniku)
+Kierunek desek (trójkąty): {'żebra, wieża wind, belki wysunięcia: pionowo': 4025, 'skosy i spody (kierunek z konstrukcji)': 626, 'żebra, wieża wind, belki wysunięcia: po skosie': 579, 'żebra, wieża wind, belki wysunięcia: poziomo': 119, 'pasy i belki górne: poziomo': 139}
+Narożniki pasów i belek z poziomymi deskami: 13 ; niezgodne linie desek: 0
+Okna i drzwi w ścianach z płyt: 575 ; najbliższy otwór po ściągu od okna: 0.14 m
+Sąsiednie płyty: par 2037 , w tym takich samych i tak samo odwróconych 0
+Wersja daleka na stronie: px/m 3.02–3.03, rozciągnięcie do 1.003, trójkątów 1840
+Tekstury webp razem 254 kB
+BŁĘDY: 0

@@ -1,0 +1,12 @@
+from PIL import Image, ImageDraw, ImageFont
+f=lambda s,b=0:ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans'+('-Bold' if b else '')+'.ttf',s)
+TL,TK,TS,LN=(26,29,31),(232,228,216),(168,166,157),(30,60,90); w,h=960,600; o=lambda n:Image.open(f'rob/D-{n}.png').convert('RGB').resize((w,h),Image.LANCZOS)
+im=o('wprost'); D=ImageDraw.Draw(im); m=960/12.4; X=lambda x:(x-6.3)*m; Y=lambda y:(6.925-y)*m; F=f(16,1)
+def nap(x,y,t): b=D.textbbox((x,y),t,font=F,anchor='mm'); D.rectangle((b[0]-5,b[1]-3,b[2]+5,b[3]+3),fill=(248,246,238)); D.text((x,y),t,font=F,fill=LN,anchor='mm')
+def poz(a,b,y,t): D.line((X(a),Y(y),X(b),Y(y)),fill=LN,width=2); [D.line((X(q),Y(y)-7,X(q),Y(y)+7),fill=LN,width=2) for q in (a,b)]; nap(X((a+b)/2),Y(y),t)
+def pio(x,a,b,t,dx=0): D.line((X(x),Y(a),X(x),Y(b)),fill=LN,width=2); [D.line((X(x)-7,Y(q),X(x)+7,Y(q)),fill=LN,width=2) for q in (a,b)]; nap(X(x)+dx,Y((a+b)/2),t)
+D.rectangle((0,Y(-.6),960,600),fill=(112,118,84))
+poz(7.8,17.2,5.0,'dach 9,40 m, wysunięty 3,90 m'); poz(10.1,14.9,2.84,'między ścianami 4,80 m'); poz(11.45,13.55,2.12,'przejście 2,10 m'); pio(11.62,0,2.3,'2,30'); pio(13.32,0,1.84,'1,84'); pio(16.3,0,3.15,'3,15 m'); pio(17.7,3.6,4.55,'0,95',0); pio(6.9,-.6,0,'4 × 15 cm',10)
+P=Image.new('RGB',(40+3*(w+20)+20,130+h+30),TL); D=ImageDraw.Draw(P); D.text((40,20),'Wejście D: beton, brąz i piaskowiec',font=f(38,1),fill=TK); D.text((40,76),'Jeden betonowy dach z odciskiem desek stoi na dwóch kamiennych ścianach. Te same materiały co na całej elewacji; kadry, światło i postać (1,84 m) jak przy A, B i C.',font=f(21),fill=TS)
+for i,q in enumerate((o('gra'),o('prog'),im)): P.paste(q,(40+i*(w+20),122))
+P.save('wejscie-d.png'); print(P.size)
