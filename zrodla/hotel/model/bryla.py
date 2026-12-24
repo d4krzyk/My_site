@@ -85,12 +85,15 @@ def do_sciany(w,L,g=.15): a,b=L[0],L[-1]; return L+([(b[0],g),(a[0],g)] if w['n'
 def wykusz(w):
     y0=Y(w['p0'])
     if w['n']=='front':
-        for o,a,b in WYK['wsporniki']: B.pryzmat(do_sciany(w,luk(w,o)),y0+a,y0+b,'y','wykusz|beton')
-    else:   # boczny wisi tuż nad oknami piętra 12: wsporniki tylko przy filarach między oknami
-        for z0,z1 in WYK['zebra_bok']: B.pryzmat([(.15,y0-1.6),(-1.4,y0-1.6),(-1.4,y0-1.05),(-2.35,y0-1.05),(-2.35,y0-.25),(.15,y0-.25)],z0,z1,'z','wykusz|beton')
+        B.pryzmat(do_sciany(w,luk(w)),*PAS['y'],'y','pas|beton')     # pas wygina się łukiem wykusza i jest jego podstawą: jedno lico od spodu pasa po balustradę
+    else:   # boczny wisi tuż nad oknami piętra 12: wsporniki węższe od filarów, pośrodku między oknami, od spodu wycięte łukiem
+        q=WYK['wsp_bok']; n=q['N']; u0=.12; LK=[(-q['x']+(q['x']-u0)*math.cos(math.pi/2*i/n),y0-q['scian']+(q['scian']-q['koniec'])*math.sin(math.pi/2*i/n)) for i in range(n+1)]
+        for z in q['z']: B.pryzmat([(.15,LK[0][1])]+LK+[(-q['x'],y0-.25),(.15,y0-.25)],R(z-q['szer']/2),R(z+q['szer']/2),'z','wykusz|beton')
     Z=luk(w); I=luk(w,WYK['gr']); G=luk(w,WYK['szyba']); e=.15; kon=lambda q:(q[0],e) if w['n']=='front' else (e,q[1]); PIER=[kon(Z[0])]+Z+[kon(Z[-1]),kon(I[-1])]+I[::-1]+[kon(I[0])]
     for p in range(w['p0'],w['p1']+1):
-        y=Y(p); ost=p==w['p1']; B.pryzmat(do_sciany(w,Z),y-((WYK['plyta0'] if w['n']=='front' else .3) if p==w['p0'] else WYK['plyta']),y,'y','wykusz|beton'); B.pryzmat(PIER,y-.05,y+(WYK['attyka'] if ost else WYK['pas']),'y','wykusz|beton')
+        y=Y(p); ost=p==w['p1']; pas_=p==w['p0'] and w['n']=='front'
+        if not pas_: B.pryzmat(do_sciany(w,Z),y-(.3 if p==w['p0'] else WYK['plyta']),y,'y','wykusz|beton')
+        B.pryzmat(PIER,y-(0 if pas_ else .05),y+(WYK['attyka'] if ost else WYK['pas']),'y','wykusz|beton')
         if ost: continue
         v0,v1=y+WYK['pas'],y+H-WYK['plyta']
         for i in range(WYK['N']): a,b=G[i],G[i+1]; SZ_.append(([(a[0],a[1],v0),(b[0],b[1],v0),(b[0],b[1],v1),(a[0],a[1],v1)],'wykusz'))

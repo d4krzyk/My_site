@@ -16,7 +16,8 @@ def gdzie(x,y,z,tag):
     if cz in('szyb','szyb-otwor','belka-gorna','zebro','pas','filar-tyl','wys-belka','wys-spod','wys-listwa','wys-poprzeczka','wieza-dach','wieza-pas','loggia'):
         if cz=='szyb' and x>-3.86 and 23.34<z<29.06 and y<D+5.9: return 'szyb-wind',None
         if cz=='wys-spod' and y>f(x)+.4 and 25.2<x<47 and 8.6<z<33.4: return 'pietro',p
-        if not(cz=='szyb' and 0<x): return 'skorupa',None
+        wpas=cz=='pas' and y>PAS['y'][1]-.01 and w_wiel(WP[0][1]+[(WP[0][1][-1][0],.3),(WP[0][1][0][0],.3)],x,z)     # podłoga pierwszego piętra wykusza to wierzch pasa
+        if not(cz=='szyb' and 0<x) and not wpas: return 'skorupa',None
     if cz.startswith('wej-') and z<.22: return 'skorupa',None
     if y>D-.001 or (cz=='niecka' and w_wiel(BAS,x,z) and y>D-1.85): return 'dach',None
     if cz=='fundament' and y<-3.61 or (y<TEREN+.0001 and not(.2<x<25 and .15<z<33.45) and not -3.9<x<.3): return 'fundament',None
@@ -124,6 +125,8 @@ B.pud(q0,KON,D-1.8,D+.9,7.1,8.5,be)
 for w in WYKUSZE:
     L=luk(w)[::4]; L=L+([(L[-1][0],.15),(L[0][0],.15)] if w['n']=='front' else [(.15,L[-1][1]),(.15,L[0][1])]); I=luk(w,.3)[::4]; I=I+([(I[-1][0],.15),(I[0][0],.15)] if w['n']=='front' else [(.15,I[-1][1]),(.15,I[0][1])])
     B.pryzmat(I,Y(w['p0'])-1.6,Y(w['p1'])-.1,'y','daleka|szklo')
+    if w['n']=='front': B.pryzmat(L,PAS['y'][0],Y(w['p0'])+.1,'y',be)
+    else: [B.pryzmat([(.1,Y(w['p0'])-1.9),(-.12,Y(w['p0'])-1.9),(-.8,Y(w['p0'])-1.0),(-2.35,Y(w['p0'])-.5),(.1,Y(w['p0'])-.5)],R(z-.2),R(z+.2),'z',be) for z in WYK['wsp_bok']['z']]
     for p in range(w['p0'],w['p1']+1): B.pryzmat(L,Y(p)-.6,Y(p)+(.35 if p==w['p1'] else .95),'y',be)
 S_=SZYB; dk='daleka|deski'; B.pryzmat(S_['A']+[(.1,25.75)],-1.0,S_['hA'],'y',dk); B.pryzmat(S_['B']+[(.1,26.65)],-1.0,S_['hB'],'y',dk); B.pryzmat([(14.4,33.5),(14.4,40.5),(15.2,41.3),(20,41.3),(20.8,40.5),(20.8,33.5)],TEREN-.4,WIEZA['top']+.4,'y',t)
 for a,b_ in TYL_FILARY['x']: B.pud(a,b_,7.2,D,33.5,34.25,be)

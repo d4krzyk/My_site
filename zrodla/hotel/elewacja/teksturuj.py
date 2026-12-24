@@ -67,6 +67,8 @@ for s in ('front','prawy','lewy','tyl','filar','wiezaL','wiezaP'):
 # odcisk desek: żebra pocięte na poziomach pięter (tam jest przerwa robocza), spody pasów na odcinki o jednym kierunku desek
 for p in range(4,35): tnij((0,0,p*H),(0,0,1),[f for f in b.faces if cz(f)=='zebro' and abs(f.normal.z)<.02])
 for z in (0,18,33.6,40.5): tnij((0,z,0),(0,1,0),[f for f in b.faces if cz(f)=='pas' and f.normal.z<-.9])
+# fugi pasa od frontu liczone od osi wykusza (12,5): jedna pośrodku łuku, dwie na jego bokach, dalej symetrycznie w obie strony
+for x in (1.7,5.3,8.9,12.5,16.1,19.7,23.3): tnij((x-12.5,0,0),(1,0,0),[f for f in b.faces if cz(f)=='pas' and f.normal.z<-.9 and f.calc_center_median().y<0])
 # ---- WEJŚCIE D w bryle: kamień i stopnie pocięte na płyty projektanta, UV i odcień przeniesione z jego siatki
 with bpy.data.libraries.load(K_+'../surowa/wejscie.blend') as (zr_,do_): do_.objects=[n for n in zr_.objects if n.startswith('wejscie-')]
 WZ=[]; WO={o.name.split('.')[0]:o for o in do_.objects}
@@ -107,7 +109,7 @@ for w in WYKUSZE:
     L,Dl=LU[w['n']],DLU[w['n']]
     for k in (5,10):
         (px_,pz_),i=na_luku(L,(Dl[k]+Dl[k+5])/2,Dl); d=(L[i+1][0]-L[i][0],L[i+1][1]-L[i][1]); y0=Y(w['p0'])-.55
-        tnij((px_-12.5,pz_,0),(d[0],d[1],0),[f for f in b.faces if cz(f)=='wykusz' and abs(f.normal.z)<.01 and max(abs((v.co.x+12.5-L[i][0])*d[1]-(v.co.y-L[i][1])*d[0]) for v in f.verts)<.004 and f.calc_center_median().z>y0])
+        tnij((px_-12.5,pz_,0),(d[0],d[1],0),[f for f in b.faces if cz(f) in('wykusz','pas') and abs(f.normal.z)<.01 and max(abs((v.co.x+12.5-L[i][0])*d[1]-(v.co.y-L[i][1])*d[0]) for v in f.verts)<.004 and f.calc_center_median().z>(y0 if w['n']=='bok' else 0)])
 # fazki 2 cm: tylko tam, gdzie gość podchodzi blisko (narożniki parteru do pierwszej fugi, noski stopni, krawędź rampy)
 FAZ=set(); lf=b.faces.layers.int.new('fazka'); FZ=.02
 for x0,z0,sx,sz in ((0,0,1,1),(25.2,0,-1,1),(25.2,33.6,-1,-1),(0,33.6,1,-1)):      # narożnik: dwa paski ścian po 2 cm zastępuje jedna skośna ścianka z domknięciem u góry i u dołu
@@ -271,13 +273,13 @@ for F_ in sorted(b.faces,key=_kol):
         
         if abs(n.x)>.99: G['wys'].append(F_); continue
         nr=round(z/3.1)*.31; bok=abs(n.y)>.9; maluj(F_,'deski',(lambda co:((co-q0).dot(un)/3.6,(co-q0).dot(up_)/3.6+nr)) if bok else (lambda co:((co-q0).dot(un)/3.6/max(.93,min(1,abs(osie(n)[1].dot(un)))) if 0 else (co-q0).dot(un)/3.6,co.y/3.6+nr)),.97) if abs(n.x)<.99 else plasko(F_,'deski',.97,obr=True); continue
-    if c=='wykusz' and pion: 
+    if (c=='wykusz' or c=='pas' and 7.79<x<17.21 and z<-1.19 and abs(n.y)<.9999 or c=='pas' and z<-1.3) and pion: 
         w=WYKUSZE[0] if x>5 else WYKUSZE[1]; L,Dl=LU[w['n']],DLU[w['n']]; k=None
         for i in range(20):
             d=(L[i+1][0]-L[i][0],L[i+1][1]-L[i][1]); l=math.hypot(*d)
             if all(abs((v.co.x+12.5-L[i][0])*d[1]-(v.co.y-L[i][1])*d[0])/l<.004 and -.01<((v.co.x+12.5-L[i][0])*d[0]+(v.co.y-L[i][1])*d[1])/l<l+.01 for v in F_.verts): k=i
-        if k is not None and y>Y(w['p0'])-.52:
-            d=(L[k+1][0]-L[k][0],L[k+1][1]-L[k][1]); l=math.hypot(*d); p=math.floor((y+.9)/H); lp=rh(p,3.3+x*0)
+        if k is not None and (y>Y(w['p0'])-.52 or c=='pas'):
+            d=(L[k+1][0]-L[k][0],L[k+1][1]-L[k][1]); l=math.hypot(*d); p=w['p0'] if y<Y(w['p0'])+1 else math.floor((y+.9)/H); lp=rh(p,3.3+x*0)
             sm=Dl[k]+((x-L[k][0])*d[0]+(z-L[k][1])*d[1])/l; a,e=(None,Dl[5]) if k<5 else (Dl[5],Dl[10]) if k<10 else (Dl[10],Dl[15]) if k<15 else (Dl[15],None)
             def fv(co):
                 s_=Dl[k]+((co.x+12.5-L[k][0])*d[0]+(co.y-L[k][1])*d[1])/l
@@ -285,12 +287,17 @@ for F_ in sorted(b.faces,key=_kol):
                 if e is None: return s_-a
                 return s_-a if sm<(a+e)/2 else e-s_
             maluj(F_,'beton',lambda co:(co.z/3.6+lp,fv(co)/3.6),.97*(1+.012*(2*rh(p,5.5)-1)),.013); continue
-        G['wyk'].append(F_); continue
+        G['pas' if c=='pas' else 'wyk'].append(F_); continue
+    if c=='wykusz' and x<0 and y<46.4 and abs(n.y)<.01 and n.z<-.02:      # łuk pod wspornikami bocznego wykusza: tekstura rozwinięta po łuku
+        q=WYK['wsp_bok']; LK=[Vector((-12.5-q['x']+(q['x']-.12)*math.cos(pi/2*i/q['N']),Y(13)-q['scian']+(q['scian']-q['koniec'])*math.sin(pi/2*i/q['N']))) for i in range(q['N']+1)]
+        def dl(co):
+            p_=Vector((co.x,co.z)); i=min(range(q['N']),key=lambda i:(p_-LK[i]).length+(p_-LK[i+1]).length-(LK[i]-LK[i+1]).length); return sum((LK[j+1]-LK[j]).length for j in range(i))+(p_-LK[i]).length
+        maluj(F_,'gladki',lambda co:(co.y/3.6,dl(co)/3.6),.96); continue
     if c=='zebro' and not pion: plasko(F_,'deski',.97,obr=True); continue
     if c=='wys-poprzeczka': o_=osie(n)[1]; maluj(F_,'deski',lambda co:(co.y/3.6,co.dot(o_)/3.6),.97); continue
     if c in('pas','belka-gorna') and n.z<-.9:
         wz=(c=='pas' and 0<z<33.6) or (c=='pas' and 34.3<z<40.5 and 14.3<x<20.9) or (c=='belka-gorna' and x<5); z0=0 if z<18 else 33.6 if z<34.3 else 40.5
-        maluj(F_,'deski',(lambda co:((co.y-z0)/3.6,co.x/3.6)) if wz else (lambda co:((co.x+12.5)/3.6,co.y/3.6)),.97); continue
+        maluj(F_,'deski',(lambda co:((co.y-z0)/3.6,co.x/3.6)) if wz else (lambda co:((co.x+(0 if c=='pas' and z<0 else 12.5))/3.6,co.y/3.6)),.97); continue
     if pion and c=='pas': G['pas'].append(F_); continue
     if pion and c=='belka-gorna' and (n.y>.9 or n.x>.9 and x<1): plasko(F_,'gladki',.96,du=.13,dv=.21); continue
     if pion and c=='belka-gorna' and x>47.1 and n.x>.9: G['wys'].append(F_); continue
@@ -310,7 +317,7 @@ for _ in range(4):
                     if q not in S_ and abs(q.normal.z)<.02 and q.normal.angle(f0.normal,9)<.01 and mt.get(q)=='gladki' and not q[lf]: S_.add(q); G[g].append(q); mt[q]='beton'
 rozwin(G['szyb'],'deski',.97); rozwin(G['wejd'],'gladki',.99,True); rozwin(G['wejp'],'gladki',.98,True); rozwin(G['cok'],'gladki',.97,True); rozwin(G['wyk'],'gladki',.96,losuj=False); rozwin(G['zeb'],'deski',1.); rozwin(G['fil'],'beton',.97); rozwin(G['wys'],'beton',.95); rozwin(G['reszta'],'beton',.92)
 bok_=lambda sr:(lambda f0:-sr*(UP.cross(f0.normal)).dot(Vector((1,0,0)) if abs(f0.normal.y)>.7 else Vector((0,1,0)))+(12.5*UP.cross(f0.normal).x))
-rozwin(G['pas'],'deski',1.,True,bok_(0)); rozwin(G['belF'],'deski',1.,True,bok_(12.5)); rozwin(G['belL'],'deski',1.,True,lambda f:bok_(13.35 if abs(f.normal.x)>.7 else 1.2)(f)); rozwin(G['belW'],'deski',1.,True,lambda f:bok_(25.2 if abs(f.normal.y)>.7 else 5.4)(f))
+rozwin(G['pas'],'deski',1.,True,lambda f:bok_(12.5 if f.normal.y<-.7 else 0)(f)); rozwin(G['belF'],'deski',1.,True,bok_(12.5)); rozwin(G['belL'],'deski',1.,True,lambda f:bok_(13.35 if abs(f.normal.x)>.7 else 1.2)(f)); rozwin(G['belW'],'deski',1.,True,lambda f:bok_(25.2 if abs(f.normal.y)>.7 else 5.4)(f))
 assert len(mt)==len(b.faces),(len(mt),len(b.faces))
 def strefa(f):
     c,s,n=cz(f),sciana(f),f.normal; x,z,y=XZ(f.calc_center_median()); m=mt[f]
@@ -472,7 +479,9 @@ for p in _m.polygons:
 # ================= 4b. ŚWIATŁO WYPALONE W KOLORZE WIERZCHOŁKÓW =================
 # pochmurne niebo (jaśniejsze z przodu i z lewej, jak na łące), odbicie od ziemi i zacienienie przez sam budynek; bez ostrego słońca, map i świateł na żywo
 from mathutils.bvhtree import BVHTree
-def swiatlo(OB,NR=40,ZAS=22.):
+import cien
+DZIEL=('elewacja','dach-gotowy','dach-reszta','wejscie')
+def swiatlo(OB,NR=64,ZAS=22.):
     V=[];F=[]
     for o in OB: k=len(V); V+=[tuple(v.co+o.location) for v in o.data.vertices]; F+=[tuple(k+i for i in p.vertices) for p in o.data.polygons]
     k=len(V); V+=[(-400,-400,-.62),(400,-400,-.62),(400,400,-.62),(-400,400,-.62)]; F.append((k,k+1,k+2,k+3)); T=BVHTree.FromPolygons(V,F,epsilon=0)
@@ -493,17 +502,24 @@ def swiatlo(OB,NR=40,ZAS=22.):
             d=g*q.x+h*q.y+n*q.z; tr=T.ray_cast(c,d,ZAS); s+=nb(d) if tr[0] is None else nb(d)*(.42+.38*min(1,tr[3]/ZAS)) if tr[0].z>-.6 else nb(d)
         return s/NR
     for o in OB:
+        if not o.name.startswith(DZIEL): continue
+        q=bmesh.new(); q.from_mesh(o.data); print(o.name); MM_=[x.name for x in o.data.materials]; cien.zagesc(q,o.location.copy(),licz,lambda f:'metal' in MM_[f.material_index] or 'okna' in MM_[f.material_index]); q.to_mesh(o.data); q.free()
+    for o in OB:
         m=o.data; a=m.color_attributes['ton']; C=np.zeros(len(m.loops)*4); a.data.foreach_get('color',C); C=C.reshape(-1,4); N=np.zeros(len(m.loops)*3); m.corner_normals.foreach_get('vector',N); N=N.reshape(-1,3); E=collections.defaultdict(list)
         for p in m.polygons:
             c=p.center; dwu=m.materials[p.material_index].name[2:].split('.')[0] in('okna','szklo') and 'okna'==o.name
             for li in p.loop_indices:
                 v=m.vertices[m.loops[li].vertex_index].co; n=Vector(N[li]); u=c-v; l=u.length; q=v+o.location+n*.04+u*(min(.14,l*.35)/max(l,1e-6)); E[(round(v.x,2),round(v.y,2),round(v.z,2),round(n.x,1),round(n.y,1),round(n.z,1))].append((li,q,n))
         UL=m.uv_layers[0].data; MET=[li for p in m.polygons if m.materials[p.material_index].name=='h_wejscie-metal' for li in p.loop_indices if .5<UL[li].uv.x<.75]; C0=C.copy()
+        ZP=[(tuple(q),tuple(n)) for L in E.values() for _,q,n in L[:4]]; WY=iter(cien.rownolegle(licz,ZP)); JAS=np.zeros(len(C),'f4')
         for k,L in E.items():
-            w=sum(licz(q,n) for _,q,n in L[:3])/len(L[:3]); la=lampy(L[0][1],L[0][2]); w=max(.36,min(1.05,.27+1.0*w)); w=[(w*(1-ch)+w**.90*ch+la*q)**2.2 for q,ch in zip(CI,(-.10,.15,.45))]      # cień lekko chłodniejszy od światła
+            w=sum(next(WY) for _ in L[:4])/len(L[:4]); JAS[[li for li,_,_ in L]]=w; la=lampy(L[0][1],L[0][2]); w=max(.36,min(1.05,.27+1.0*w)); w=[(w*(1-ch)+w**.90*ch+la*q)**2.2 for q,ch in zip(CI,(-.10,.15,.45))]      # cień lekko chłodniejszy od światła
             for li,_,_ in L: C[li,:3]*=w
         for li in MET: C[li]=1      # lampa świeci zawsze tak samo
-        C=np.clip(C,0,1); a.data.foreach_set('color',C.ravel()); print('światło',o.name,len(E),'średnio',round(float((C[:,0].mean())**(1/2.2)),3))
+        C=np.clip(C,0,1); a.data.foreach_set('color',C.ravel())
+        if o.name.startswith(DZIEL):
+            j=m.attributes.new('jas','FLOAT','CORNER'); j.data.foreach_set('value',JAS); q=bmesh.new(); q.from_mesh(m); lj=q.loops.layers.float['jas']; cien.przekatne(q,o.location.copy(),licz,lambda l:l[lj]); q.loops.layers.float.remove(q.loops.layers.float['jas']); q.to_mesh(m); q.free()
+        print('światło',o.name,len(E),'średnio',round(float((C[:,0].mean())**(1/2.2)),3))
 swiatlo(list(KOL.objects))
 eksport.materialy(MM,K_)
 for o in list(bpy.data.objects):

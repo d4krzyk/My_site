@@ -1,13 +1,13 @@
-OK    beton (75 obiektów, 36212 ścianek): krawędzie otwarte: 0
+OK    beton (75 obiektów, 36256 ścianek): krawędzie otwarte: 0
 OK    krawędzie niemanifoldowe: 0
 OK    niezgodne normalne sąsiadów: 0
 OK    ścianki zerowe we wszystkich obiektach: 0
 OK    ścianki podwójne: 0
 OK    luźne wierzchołki: 0
-OK    osobne bryły betonu (nic nie wisi): 1 objętość 25735.7 m3 []
+OK    osobne bryły betonu (nic nie wisi): 1 objętość 25749.4 m3 []
 OK    zamknięte puste przestrzenie bez drzwi i okien: 0 []
 OK    przenikanie bez zamierzonego styku: {}
-INFO  zamierzone zagłębienia (rama w betonie, szyba w ramie itp.): {'porecz/porecz': 3222, 'ramy/skorupa': 933, 'porecz/trzon': 16525, 'oscieznica/pietro': 112881, 'stal-prowadnica/szyb': 1172, 'oscieznica/trzon': 6838, 'oscieznica/skorupa': 451, 'oscieznica/szyb': 1634, 'pietro/ramy': 497, 'ramy/szyby': 602, 'pietro/wejscie-ramy': 60, 'wejscie-przedsionek/wejscie-ramy': 51, 'wejscie-ramy/wejscie-szyby': 85, 'dach/oscieznica': 530, 'dach/porecz': 124, 'dach/stal-drabinka': 84, 'stal-drabinka/woda': 132}
+INFO  zamierzone zagłębienia (rama w betonie, szyba w ramie itp.): {'porecz/porecz': 3222, 'ramy/skorupa': 941, 'porecz/trzon': 16427, 'oscieznica/pietro': 112802, 'stal-prowadnica/szyb': 1172, 'oscieznica/trzon': 6794, 'oscieznica/skorupa': 453, 'oscieznica/szyb': 1627, 'pietro/ramy': 509, 'ramy/szyby': 602, 'pietro/wejscie-ramy': 48, 'wejscie-przedsionek/wejscie-ramy': 51, 'wejscie-ramy/wejscie-szyby': 85, 'dach/oscieznica': 529, 'dach/porecz': 129, 'dach/stal-drabinka': 84, 'stal-drabinka/woda': 132}
 OK    płaszczyzny nakładające się bliżej niż 5 mm: {}
 OK    otwory (1204): podłoga: 0 []
 OK    otwory (1204): zasłonięte: 0 []
@@ -25,6 +25,6 @@ OK    plan: sens.cjs: UKŁAD OK 0,1,7,8,9,10,11,13,14,15,16,17,18,19,20,6.5,2,3,
 OK    plan: trasy.cjs: TRASY OK
 OK    plan: strefy.cjs: STREFY OK 39464
 OK    plan: kol0.cjs: kolizje 3
-OK    budżet: skorupa 26283, największe piętro (2818, 'pietro-11'), wersja daleka 1750
+OK    budżet: skorupa 26339, największe piętro (2852, 'pietro-14'), wersja daleka 1810
 INFO  gabaryt skorupy i wersji dalekiej: [(-17.2, 34.7, -5.73, 42.2, 134.4), (-17.1, 34.7, -5.2, 42.2, 134.4)]
 BŁĘDY: 0
