@@ -12,12 +12,12 @@ button{flex:none;font:inherit;color:#22282a;background:#f1f0e8;border:0;border-r
 #sel{position:fixed;right:12px;bottom:84px;width:min(336px,calc(100vw - 24px));background:#f1f0e8;border-radius:6px;padding:14px;box-shadow:0 2px 10px #22282a55}#sel[hidden],#lista[hidden]{display:none}h2{font-size:20px;line-height:1.15;font-weight:600;margin:0}#sel p{margin:2px 0 0;font-size:15px}.gora{display:flex;justify-content:space-between;gap:8px}#sel button{box-shadow:none;background:#dfded3}#zam{width:44px;padding:0;font-size:24px;margin:-6px -6px 0 0}#far{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#sel #far button{width:44px;height:44px;padding:0;background:var(--b);box-shadow:inset 0 0 0 1px #22282a44}#sel #far button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #22282a,inset 0 0 0 5px #fff}#sel #nie{width:100%;margin-top:10px}#far+.dol{margin-top:-10px}#sel #nie[aria-pressed=true]{background:#7c2f2a;color:#fff}
 #lista{position:fixed;left:16px;bottom:84px;display:flex;align-items:center;gap:10px;background:#f1f0e8;border-radius:6px;padding:6px 6px 6px 14px;box-shadow:0 1px 3px #22282a55}#lista button{background:#2c4746;color:#fff;box-shadow:none}
 #zest{position:fixed;left:16px;top:112px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}#zest button{min-height:44px}
-@media(max-width:700px){header{max-width:52vw}header h1{font-size:20px}header p{font-size:14px}#sel{right:12px;left:12px;width:auto;bottom:76px}#zest{top:120px;left:0;right:0;flex-direction:row;overflow-x:auto;padding:2px 12px;scrollbar-width:none}#zest button{font-size:15px;padding:3px 11px 0}#lista{bottom:auto;left:12px;right:12px;top:178px;justify-content:space-between}}
+@media(max-width:700px){header{max-width:50vw}header h1{font-size:20px}header p{font-size:14px}#sel{right:12px;left:12px;width:auto;bottom:76px}#zest{top:178px;left:0;right:0;flex-direction:row;overflow-x:auto;padding:2px 12px;scrollbar-width:none}#zest button{font-size:15px;padding:3px 11px 0}#lista{bottom:auto;left:12px;right:12px;top:236px;justify-content:space-between}}
 @media(min-width:900px){nav::before,nav::after{content:'';margin:auto}}
 </style></head><body>
 <canvas id="c" tabindex="0" aria-label="Model 3D hotelu. Strzałki obracają, plus i minus przybliżają."></canvas>
 <header><h1>Hotel: wybór kolorów</h1><p id="jak"></p></header>
-<div id="op"><button id="ostro" aria-pressed="false">Ostry obraz</button><button id="kopia">Kopiuj widok</button></div>
+<div id="op"><button id="stary" aria-pressed="false">Po 50 latach</button><button id="ostro" aria-pressed="false">Ostry obraz</button><button id="kopia">Kopiuj widok</button></div>
 <div id="zest" role="group" aria-label="Zestawy kolorów"></div>
 <nav id="nav" aria-label="Widoki"></nav>
 <section id="sel" aria-label="Wybrana część" hidden><div class="gora"><div><h2 id="nz" aria-live="polite"></h2><p id="mt"></p></div><button id="zam" aria-label="Zamknij">×</button></div><div id="far" role="group" aria-label="Kolor tej części"></div><div class="dol"><button id="nie" aria-pressed="false">Nie pasuje mi</button></div></section>
@@ -44,8 +44,8 @@ const przesun=(x,y)=>{reka();const a=S.a*rad,p=S.p*rad,m=S.d*1.0/innerHeight,s=M
 // --- wybór części: dotknięcie bez przeciągania ---
 const BAR=[['biały',[230,228,222]],['jasny szary',[190,190,184]],['morski jasny',[134,157,153]],['morski',[84,112,111]],['butelkowa zieleń',[50,64,54]],['bordowy',[134,72,63]],['ceglasty',[182,131,115]],['piaskowy',[205,190,160]],['brązowy',[92,72,58]],['grafitowy',[74,78,80]]], BI=BAR[0][1];
 const kolor=CZESCI.map(()=>0), zle=new Map(); let wyb=-1,wm='',bl0=0; const maluj=()=>{paleta(kolor.map(k=>BAR[k][1].map((v,i)=>v/BI[i])));brud=true};
-const ZEST=[['Cały biały',0,0],['Żebra morskie',3,0],['Żebra bordowe',5,0],['Żebra ceglaste',6,0],['Wnęki morskie',3,1]];
-const zest=i=>{kolor.fill(0);(ZEST[i][2]?CZ_WNEKI:CZ_ZEBRA).forEach(k=>kolor[k]=ZEST[i][1]);maluj();[...$('zest').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));pokaz();spis()};
+const MOJE=[...CZ_WNEKI,13,15,16], ZEST=[['Twój wybór',5,MOJE],['Tylko wnęki',5,CZ_WNEKI],['Morskie zamiast bordo',3,MOJE],['Cały biały',0,[]]];
+const zest=i=>{kolor.fill(0);ZEST[i][2].forEach(k=>kolor[k]=ZEST[i][1]);maluj();[...$('zest').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));pokaz();spis()};
 ZEST.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',!i);b.onclick=()=>zest(i);$('zest').append(b)});
 BAR.forEach(([n,q],i)=>{const b=document.createElement('button');b.style.setProperty('--b','rgb('+q+')');b.title=n;b.setAttribute('aria-label',n);b.onclick=()=>{kolor[wyb]=i;maluj();[...$('zest').children].forEach(b=>b.setAttribute('aria-pressed',false));wskaz(-9,0);pokaz();spis()};$('far').append(b)});
 const pokaz=()=>{if(wyb<0){$('sel').hidden=true;return}$('sel').hidden=false;$('nz').textContent=CZESCI[wyb][0];const t=TEKST[wm]||wm;$('mt').textContent='Tekstura: '+t+(CZESCI[wyb][1]?', kolor: '+BAR[kolor[wyb]][0]:'');$('far').style.display=CZESCI[wyb][1]?'':'none';[...$('far').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===kolor[wyb]));const z=zle.has(wyb+'|'+wm);$('nie').setAttribute('aria-pressed',z);$('nie').textContent=z?'Zaznaczone: nie pasuje':'Nie pasuje mi'};
@@ -63,6 +63,7 @@ C.addEventListener('pointerup',e=>{if(ruch<7&&P.size===1)wez(celuj(e.clientX,e.c
 for(const n of['pointerup','pointercancel'])C.addEventListener(n,e=>{P.delete(e.pointerId);roz=0});
 C.addEventListener('contextmenu',e=>e.preventDefault());C.addEventListener('wheel',e=>{e.preventDefault();blizej(Math.exp(Math.max(-90,Math.min(90,e.deltaY))*.0016))},{passive:false});
 C.addEventListener('keydown',e=>{const k={ArrowLeft:[20,0],ArrowRight:[-20,0],ArrowUp:[0,20],ArrowDown:[0,-20]}[e.key];if(k){obrot(...k);e.preventDefault()}else if(e.key==='+'||e.key==='=')blizej(.88);else if(e.key==='-')blizej(1.14)});
+$('stary').onclick=e=>{const v=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',v);starosc(v?1:0);brud=true};
 $('ostro').onclick=e=>{ost=!ost;e.currentTarget.setAttribute('aria-pressed',ost);uklad()};
 $('kopia').onclick=async()=>{const r=v=>Math.round(v*10)/10,t='WIDOK '+JSON.stringify({cel:S.t.map(r),obrot:r(S.a),pochylenie:r(S.p),odleglosc:r(S.d)});let ok=1;try{await navigator.clipboard.writeText(t)}catch(_){ok=0;prompt_(t)}if(ok){$('kopia').textContent='Skopiowane';setTimeout(()=>$('kopia').textContent='Kopiuj widok',1600)}};
 const prompt_=t=>{$('jak').style.userSelect='text';$('jak').style.pointerEvents='auto';$('jak').textContent=t};
@@ -70,5 +71,5 @@ addEventListener('resize',uklad);
 postep=(a,b)=>{$('st').textContent='Wczytuję model hotelu… '+a+' z '+b};
 c.addEventListener('webglcontextrestored',()=>location.reload());c.addEventListener('webglcontextlost',e=>e.preventDefault());
 window.__pod={wez,zest,kolor,idz,S:()=>S,ust:q=>{ani=null;S=q;brud=true}};
-laduj('biala',[['elewacja','hotel-elewacja.bin'],['dach','hotel-dach.bin'],['wejscie','hotel-wejscie.bin']],CZESCI.map(()=>[1,1,1])).then(w=>{ if(w.bledy.length){$('st').textContent='Model się nie wczytał. Odśwież stronę.';console.error(w.bledy.join('; '));return} postac(10.6,0,-1.9,2.7,'stoi',1.2); $('st').hidden=true; uklad(); znacz(0); if(innerHeight>innerWidth*1.08)S.d=168; requestAnimationFrame(klatka) }).catch(e=>{$('st').textContent='Model się nie wczytał. Odśwież stronę.';console.error(e)});
+laduj('biala',[['elewacja','hotel-elewacja.bin'],['dach','hotel-dach.bin'],['wejscie','hotel-wejscie.bin']],CZESCI.map(()=>[1,1,1]),[['luszcz','stara/luszcz.png'],['gora','stara/luszcz-g.png'],...['plyty','beton','gladki','deski'].map(n=>[n,'stara/'+n+'.webp'])]).then(w=>{ zest(0); if(w.bledy.length){$('st').textContent='Model się nie wczytał. Odśwież stronę.';console.error(w.bledy.join('; '));return} postac(10.6,0,-1.9,2.7,'stoi',1.2); $('st').hidden=true; uklad(); znacz(0); if(innerHeight>innerWidth*1.08)S.d=168; requestAnimationFrame(klatka) }).catch(e=>{$('st').textContent='Model się nie wczytał. Odśwież stronę.';console.error(e)});
 }</script></body></html>
