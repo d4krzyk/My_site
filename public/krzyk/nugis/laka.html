@@ -186,12 +186,12 @@ let POST=null,EM=null; { const q=zrobPostac({}); POST=q; let f=q.material.fragme
 // o: {x,z,k,granica(x,z,m)->[x,z],trasa(x0,z0,x1,z1)->[[x,z]…],wys(x,z),krok(dx,dz),sym}
 const GRACZ=o=>{ const VCH=RUCH.PRED, VMAX=VCH*1.8, VB=RUCH.BPRED*1.45, KW=VCH*RUCH.T*1.2, KB=RUCH.BPRED*RUCH.BT*1.2, BIEGNIE=30, ODDECH=4.2;      // sekundy biegu na pełnej staminie, czas zadyszki
  const sm=(a,b,x)=>{ x=Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x); }, kat=a=>Math.atan2(Math.sin(a),Math.cos(a));
- const P={x:o.x,z:o.z,k:o.k,v:0,f:.31,ta:0,tz:0,tr:[],cel:null,bieg:false,sta:1,zad:0,mz:0,bylo:false,mrok:0,ob:null,poO:null,oW:0,to:0,toV:0,he:0,heV:0,la:0,laV:0,w:0,rk:0,lu:1,st:0,stuk:0};
+ const P={x:o.x,z:o.z,k:o.k,v:0,f:.31,ta:0,tz:0,tr:[],cel:null,bieg:false,sta:1,zad:0,mz:0,bylo:false,mrok:0,ob:null,poO:null,oW:0,to:0,toV:0,he:0,heV:0,la:0,laV:0,w:0,rk:0,lu:1,st:0,ci:0,stuk:0};
   // obrót: najpierw głowa i tułów nad nieruchomymi stopami, a gdy tułów nie może dalej (GMAX od stóp), nogi robią krok i go doganiają.
   // Do 110 stopni jedno przestawienie nóg, dalej dwa. Gdy przed postacią jest wolne miejsce, ostatni krok jest już pierwszym krokiem marszu.
   // Buty to odcinki o promieniu BR: stopa w powietrzu omija tę na ziemi, a ta na ziemi stoi w miejscu.
   // po zatrzymaniu obie ręce wiszą luźno; dopiero po SPO sekundach czekania lewa dłoń opiera się na biodrze
-  const SPO=6; let LUZ=null;
+  const WK=[.22,12,14]; const SPO=6; let LUZ=null;
   const GMAX=.87, BR=.292, BUTO=[-.13,.24], BK=[0,1/3,2/3,1].map(t=>BUTO[0]+(BUTO[1]-BUTO[0])*t);
   const omin=(p,q)=>{ const r={...p}; for(let n=0;n<4;n++){ let m=BR, dx=0, dz=0; for(const a of BK) for(const b of BK){ const x=r.x+Math.sin(r.a)*a-q.x-Math.sin(q.a)*b, z=r.z+Math.cos(r.a)*a-q.z-Math.cos(q.a)*b, d=Math.hypot(x,z); if(d<m){ m=d; dx=x/d; dz=z/d; } } if(m>BR-1e-4) break; r.x+=dx*(BR-m); r.z+=dz*(BR-m); } return r; };
   const kroki=(d,B,wolne)=>{ const J=Math.abs(d)>1.92?2:1, zn=Math.sign(d), TS=B?.17:.21, F={1:{x:.212,z:.05,a:.42},[-1]:{x:-.120,z:-.015,a:-.157}}, K=[], U=J>1?[.30,.70,.80,1]:[.55,1]; U.forEach((u,k)=>{ const s=k%2?-zn:zn, c=d*u, os=k===U.length-1&&wolne, l=os?.20:0, na=omin({x:s*.150*Math.cos(c)+l*Math.sin(d),z:-s*.150*Math.sin(c)+l*Math.cos(d),a:c+s*(os?.14:.244)},F[-s]); K.push({s,od:F[s],na,t:(B?.12:.17)+k*TS+(k>1?.05:0)}); F[s]=na; }); return {d,zn,K,TS,T:K[K.length-1].t+TS,t:0,wolne,F0:{1:K.find(q=>q.s>0).od,[-1]:K.find(q=>q.s<0).od}}; };
@@ -205,10 +205,13 @@ const GRACZ=o=>{ const VCH=RUCH.PRED, VMAX=VCH*1.8, VB=RUCH.BPRED*1.45, KW=VCH*R
   const OY=new THREE.Vector3(0,1,0), OX=new THREE.Vector3(1,0,0), obr=(o,a)=>new THREE.Quaternion().setFromAxisAngle(o,a);
   const skrec=p=>{ if(Math.abs(P.to)+Math.abs(P.he)+Math.abs(P.la)<1e-3) return p; const Y=obr(OY,P.to), Y5=obr(OY,P.to*.5), YG=obr(OY,P.to+P.he), q=p.q.map((a,i)=>i===0||i>11&&i<18?a.clone():(i===1?Y5:i===4||i===5?YG:Y).clone().multiply(a)); if(P.la){ const C=q[2].clone(), L=C.clone().multiply(obr(OX,P.la)).multiply(C.clone().invert()); for(const i of [9,10,11,19,21]) if(q[i]) q[i]=L.clone().multiply(q[i]); } return {...p,q}; };
  const ZA=ZACHOWANIE(POST,EM,RUCH,RM); P.ZA=ZA;
- const idz=(x,z,b)=>{ const g=o.granica(x,z,1); if(b!==undefined) P.bieg=b; if(P.zad>0) P.bieg=false; P.cel=g; P.tr=o.trasa(P.x,P.z,g[0],g[1]); };
+ // drzwi (o.drzwi: {x,z,nx,nz,sz}): droga idzie przez środek otworu, prosto przez ścianę; w progu postać zwalnia i trzyma ręce bliżej siebie (P.ci)
+ const przez=(a,b,T)=>{ const L=[]; let p=[a,b]; for(const q of T){ const W=[]; for(const d of o.drzwi||[]){ const u=(p[0]-d.x)*d.nx+(p[1]-d.z)*d.nz, v=(q[0]-d.x)*d.nx+(q[1]-d.z)*d.nz; if(u*v>=0) continue; const t=u/(u-v), l=(p[0]+(q[0]-p[0])*t-d.x)*-d.nz+(p[1]+(q[1]-p[1])*t-d.z)*d.nx; if(Math.abs(l)>d.sz/2) continue; const e=Math.sign(u); if(Math.abs(u)>.75) W.push([t-1e-4,d.x+d.nx*e*.75,d.z+d.nz*e*.75]); if(Math.abs(v)>.5) W.push([t+1e-4,d.x-d.nx*e*.5,d.z-d.nz*e*.5]); } W.sort((x,y)=>x[0]-y[0]); for(const w of W) L.push([w[1],w[2]]); L.push(q); p=q; } return L; };
+ const ciasno=()=>{ let c=0; for(const d of o.drzwi||[]){ const X=P.x-d.x, Z=P.z-d.z, l=Math.abs(Z*d.nx-X*d.nz); if(l<d.sz/2) c=Math.max(c,(1-sm(.42,1.05,Math.abs(X*d.nx+Z*d.nz)))*(1-sm(1.25,1.6,d.sz))); } return c; };
+ const idz=(x,z,b)=>{ const g=o.granica(x,z,1); if(b!==undefined) P.bieg=b; if(P.zad>0) P.bieg=false; P.cel=g; P.tr=przez(P.x,P.z,o.trasa(P.x,P.z,g[0],g[1])); };
  const c0ok=(x,z)=>o.granica(x,z,.7,P.x,P.z), wolno=a=>[.25,.5,.75].every(r=>{ const x=P.x+Math.sin(a)*r, z=P.z+Math.cos(a)*r, g=o.granica(x,z,.7,P.x,P.z); return Math.hypot(g[0]-x,g[1]-z)<.06; });
  const stop=()=>{ P.cel=null; P.tr=[]; };
- const ruch=dt=>{ const b0=P.k+P.to; krokR(dt);
+ const ruch=dt=>{ const b0=P.k+P.to; P.ci=ciasno(); krokR(dt);
    if(!P.ob){ let c=0; if(P.tr.length&&P.zad<=0) c=kat(Math.atan2(P.tr[0][0]-P.x,P.tr[0][1]-P.z)-P.k); if(Math.hypot((P.tr[0]||[P.x])[0]-P.x,(P.tr[0]||[0,P.z])[1]-P.z)<.15) c=0; spr('to',Math.max(-.5,Math.min(.5,c*.7)),9,dt); spr('he',Math.max(-.4,Math.min(.4,c*.4)),11,dt); }
    if(dt>0) spr('la',Math.max(-.09,Math.min(.09,kat(P.k+P.to-b0)/dt*.018)),13,dt); };
  const krokR=dt=>{ let vc=0; const B=P.bieg&&P.zad<=0; let stoj=false;
@@ -221,7 +224,7 @@ const GRACZ=o=>{ const VCH=RUCH.PRED, VMAX=VCH*1.8, VB=RUCH.BPRED*1.45, KW=VCH*R
    if(P.oW>0){ P.oW=Math.max(0,P.oW-dt/.20); if(P.oo){ if(Math.hypot(P.x-P.oo.x,P.z-P.oo.z)>.8) P.oW=0; else P.poO=obrot(P.oo,stopy(P.oo)); } }
   if(P.tr.length&&P.zad<=0){ while(P.tr.length>1&&Math.hypot(P.tr[0][0]-P.x,P.tr[0][1]-P.z)<.28+.13*P.v) P.tr.shift(); let s=0,a=[P.x,P.z]; for(const q of P.tr){ s+=Math.hypot(q[0]-a[0],q[1]-a[1]); a=q; } const [cx,cz]=P.tr[0], dx=cx-P.x, dz=cz-P.z; { const d=kat(Math.atan2(dx,dz)-P.k), a=Math.abs(d); if(a>GMAX&&P.v<.55&&s>.25){ const w=s>.6&&P.v<.3&&wolno(P.k+d)&&wolno(P.k+d*.8); P.ob=kroki(d,B,w); Object.assign(P.ob,{x:P.x,z:P.z,k:P.k,tA:P.to,vA:0}); return; } if(a>1.75&&P.v>=.55) stoj=true; }
    if(P.tr.length===1&&(s<.07||(s<.32&&P.v<.02&&P.bylo))) stop(); else { const d=kat(Math.atan2(dx,dz)-P.k), al=Math.cos(d), top=B?VB:VMAX; P.k+=Math.sign(d)*Math.min(Math.abs(d)*dt*(B?5.5:3.2),dt*(3.2+2.2*sm(VCH,VB,P.v))*sm(0,.5,P.v/VCH+.18));
-     vc=stoj?0:Math.min(B?VB:s>3?VMAX:VCH+(VMAX-VCH)*sm(1,3,s),Math.sqrt(2*(B?3.2:1.1)*s))*(.30+.70*sm(.1,.9,al)); const n=Math.hypot(dx,dz); if(n<.9) vc=Math.min(vc,top*(.12+.88*sm(-.1,.95,al))); } }
+     vc=stoj?0:Math.min(B?VB:s>3?VMAX:VCH+(VMAX-VCH)*sm(1,3,s),Math.sqrt(2*(B?3.2:1.1)*s))*(.30+.70*sm(.1,.9,al)); const n=Math.hypot(dx,dz); if(n<.9) vc=Math.min(vc,top*(.12+.88*sm(-.1,.95,al))); if(P.ci>0) vc=Math.min(vc,B?VB+(1.7-VB)*P.ci:VMAX+(.95-VMAX)*P.ci); } }
   const a=P.zad>0?3.2:vc>P.v?(B?6.5:2.6):(P.v>VMAX?8:3.4); P.v+=Math.sign(vc-P.v)*Math.min(Math.abs(vc-P.v),a*dt); if(P.v>.02) P.bylo=true; if(!P.cel){ P.bylo=false; if(P.v<VCH) P.bieg=false; }
   if(P.v>VMAX*1.25) P.sta-=dt/BIEGNIE; else P.sta=Math.min(1,P.sta+dt/(P.v>.1?11:6)); if(P.sta<=0&&P.zad<=0){ P.zad=ODDECH; P.tz=0; P.bieg=false; P.sta=0; } if(P.zad>0&&(P.zad-=dt)<=0) P.sta=.6;
   P.mz+=Math.sign((P.zad>.55?1:0)-P.mz)*Math.min(Math.abs((P.zad>.55?1:0)-P.mz),dt/(P.zad>.55?.55:.75)); P.mrok=P.zad>0?sm(0,.55,ODDECH-P.zad)*sm(0,1.3,P.zad):0;
@@ -231,6 +234,7 @@ const GRACZ=o=>{ const VCH=RUCH.PRED, VMAX=VCH*1.8, VB=RUCH.BPRED*1.45, KW=VCH*R
   let p=w<1?RUCH.poza('stoi',P.ta):null; if(w>0){ let c=wr<1?RUCH.poza('chodzi',P.f*RUCH.T):null; if(wr>0){ const b=RUCH.poza('biega',P.f*RUCH.BT); c=c?RUCH.miesz(c,b,wr):b; } p=p?RUCH.miesz(p,c,w):c; } if(P.mz>0) p=RUCH.miesz(p,RUCH.poza('zadyszka',P.tz),sm(0,1,P.mz));
   { const rk=sm(0,1,P.rk); if(P.mz<=0&&(Math.abs(rk-w)>.01||P.oW>0||P.lu>0)){ let A=rk<1?RUCH.poza('stoi',P.ta):null; if(rk>0){ let c=RUCH.poza('chodzi',P.f*RUCH.T); if(wr>0) c=RUCH.miesz(c,RUCH.poza('biega',P.f*RUCH.BT),wr); A=A?RUCH.miesz(A,c,rk):c; } { const R=RUCH.stawy(A.q,-1), L=RUCH.stawy(A.q,1); if(P.lu>0&&rk<1){ if(!LUZ){ LUZ=RUCH.stawy(RUCH.poza('stoi',0).q,-1); LUZ.u=LUZ.u.clone(); LUZ.u.x*=-1; } RUCH.naStawy(p.q,1,RUCH.mixSt(L,LUZ,sm(0,1,P.lu)*(1-rk))); } else RUCH.naStawy(p.q,1,L); RUCH.naStawy(p.q,-1,R); } if(P.oW>0||P.lu>0) for(const s of [1,-1]){ const C=p.q[2], k=C.clone().multiply(obr(new THREE.Vector3(0,0,1),s*(s>0?.03*P.oW+(.06*sm(0,1,P.lu)+.055*Math.sin(Math.PI*P.lu))*Math.max(P.oW,1-rk):.075*P.oW))).multiply(C.clone().invert()); for(const i of s>0?[6,7,8,18,20]:[9,10,11,19,21]) if(p.q[i]) p.q[i]=k.clone().multiply(p.q[i]); } } }
   if(P.oW>0&&P.poO) { const r0=p; p=RUCH.miesz(p,RUCH.postac(P.poO),sm(0,1,P.oW)); for(const s of [1,-1]) RUCH.naStawy(p.q,s,RUCH.stawy(r0.q,s)); }
+   if(P.ci>.01) for(const s of [1,-1]){ const a=RUCH.stawy(p.q,s), c={...a,u:new THREE.Vector3(s*WK[0],-1,Math.max(-.30,Math.min(.22,a.u.z*.55))).normalize(),b:a.b+(WK[1]-a.b)*.8,l:Math.max(a.l,WK[2]),z:a.z*.3,o:a.o*.3}; RUCH.naStawy(p.q,s,RUCH.mixSt(a,c,P.ci)); }
    p=skrec(p); p=ZA.krok(dt,P.mz>.05||P.oW>0?'inne':P.v>VMAX*1.25?'biegnie':w>.05?'idzie':'stoi',p);
   POST.position.set(P.x,o.wys(P.x,P.z)+.02,P.z); POST.rotation.y=P.k; POST.ustaw(p); EM.krok(dt,P.ta,Math.max(w,P.mz),p,RM); ZA.oczy(); if(P.mz>.5&&P.tz%1.64>.7) POST.twarz(1); if(o.sym) for(const s of POST.children) if(s.isSprite&&s.visible){ s.scale.multiplyScalar(o.sym); s.position.y+=.05; } };
  return {P,idz,stop,ustaw,VCH,VB,VMAX}; };
