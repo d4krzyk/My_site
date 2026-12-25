@@ -73,7 +73,7 @@ def lozko(hw,npod=1,kol=None,glow=1.02): # rodzina łóżek; hw pół szerokośc
     warstwy(obrys(hw-.045,.955,.06),[(.28,.01),(.31,0),(.475,0),(.505,.025)],'kolory',B,60)
     # kołdra: opada na boki, dolny brzeg lekko faluje, przy głowie wywinięta
     zp,zt=-1.005,.30; X=hw+.012; N=8; L=[(X,zp+.09+(zt-zp-.09)*i/N) for i in range(N+1)]; O=[*L,*[(-x,z) for x,z in L[::-1]],(-X+.08,zp),(-X*.35,zp-.012),(X*.35,zp-.012),(X-.08,zp)]; m=len(O); fal=lambda i:.022*math.sin(i*2.1)+.012*math.sin(i*.9)
-    U=[(x*(1-.035/X),-.35+(z+.35)*.95) for x,z in O]; C=[(x*.62,-.35+(z+.35)*.72) for x,z in O]; loft3([[(x,.245+fal(i),z) for i,(x,z) in enumerate(O)],[(x*.996,.40,z*.998) for x,z in O],[(x,.51,z) for x,z in odsun(O,.012)],[(x,.555,z) for x,z in U],[(x,.578+.006*math.sin(i*1.7),z) for i,(x,z) in enumerate(C)]],'kolory',kol,70)
+    U=[(x*(1-.035/X),-.35+(z+.35)*.95) for x,z in O]; C=[(x*.62,-.35+(z+.35)*.72) for x,z in O]; loft3([[(x,.245+fal(i),z) for i,(x,z) in enumerate(O)],[(x*.996,.40,z*.998) for x,z in O],[(x,.51,z) for x,z in odsun(O,.012)],[(x,.555,z) for x,z in U],[(x,.578,z) for i,(x,z) in enumerate(C)]],'kolory',kol,70)
     pasek([(-X-.004,.40,.355),(-X+.012,.535,.355),(-X+.07,.585,.355),(-X*.4,.603,.355),(X*.4,.603,.355),(X-.07,.585,.355),(X-.012,.535,.355),(X+.004,.40,.355)][::1],.0,.0,'kolory',B) if 0 else loft3([[(x,y,z) for x,y in ((-X-.006,.36),(-X-.004,.50),(-X+.045,.572),(-X*.4,.596),(X*.4,.596),(X-.045,.572),(X+.004,.50),(X+.006,.36),(X-.012,.36),(X-.04,.49),(-X+.04,.49),(-X+.012,.36))][::-1] for z in (.235,.25,.40,.418)],'kolory',B,50)
     p=(hw-.07)/npod
     for i in range(npod): cx=-(hw-.07)+p*(2*i+1); q=.6*(-1)**i; siedzisko(obrys(p-.035,.19,.045,luk=(-.018,-.018,-.02)),0,.075,'kolory',B,lambda v,cx=cx,q=q:(cx+v[0]*cos(.05*q)-v[2]*sin(.05*q),.488+v[1]+.20*(v[2]+.19),.70+v[2]+v[0]*.05*q),.055,ks=K['blekit'])
@@ -148,14 +148,14 @@ def w_regal():
         x=-.435; kon=(.20,.05,.30)[q]
         while x<kon: w=rn.uniform(.05,.085); ks(x,y+.032,w-.004,rn.uniform(.24,.325),rn.uniform(.19,.215),B[int(rn.integers(7))]); x+=w
         ks(x+.004,y+.028,.055,.27,.20,B[(q*3+1)%7],.26)
-    for x,w,h,c in ((-.24,.19,.24,'piasek2'),(.20,.17,.19,'blekit')): warstwy([(a+x,b) for a,b in obrys(w,.12,.015)],[(.122,.006),(.13,0),(.122+h,0)],'kolory',K[c]); warstwy([(a+x,b) for a,b in obrys(w+.008,.128,.018)],[(.10+h,0),(.15+h,0),(.156+h,.01)],'kolory',K[c]); klocek(x-.045,x+.045,.17,.215,-.1235,-.118,'kolory',K['papier'])
+    for x,w,h,c in ((-.24,.19,.24,'piasek2'),(.20,.17,.19,'blekit')): warstwy([(a+x,b) for a,b in obrys(w,.12,.015)],[(.122,.006),(.13,0),(.122+h,0)],'kolory',K[c]); warstwy([(a+x,b) for a,b in obrys(w+.008,.128,.018)],[(.10+h,0),(.15+h,0),(.156+h,.01)],'kolory',K[c])
     toczone([(.046,0),(.052,.012),(.080,.06),(.082,.10),(.05,.155),(.032,.175),(.046,.20),(.038,.20),(.026,.178)],'kolory',K['blekit'],8,.27,-.01,PO[2]+.032,kat=50); [rurka([(.27,PO[2]+.2,-.01),(.27+a,PO[2]+.33,-.01+b)],.005,'kolory',18,4) for a,b in ((-.05,.0),(.03,.03),(.04,-.04))]
 @mebel
 def w_lodowka():
     k=K['biel']
     Q=lambda w,y0,y1,r,cx=0:[(cx+w,y0+r*.5),(cx+w*1.0,(y0+y1)/2),(cx+w,y1-r),(cx+w-r*.45,y1-r*.3),(cx+w-r*1.3,y1),(cx,y1+.012*(r>.06)),(cx-w+r*1.3,y1),(cx-w+r*.45,y1-r*.3),(cx-w,y1-r),(cx-w,(y0+y1)/2),(cx-w,y0+r*.5),(cx-w+r*.5,y0),(cx+w-r*.5,y0)]; F=lambda p:(p[0],p[2],-p[1])
     loft([(-.31,odsun(Q(.30,.10,1.47,.11),.03)),(-.28,Q(.30,.10,1.47,.11)),(.215,Q(.30,.10,1.47,.11)),(.222,odsun(Q(.30,.10,1.47,.11),.008))],'kolory',k,40,F)
-    loft([(.218,odsun(Q(.30,.10,1.47,.11),.02)),(.238,odsun(Q(.30,.10,1.47,.11),.02))],'kolory',SZ,40,F,False)      # uszczelka: ciemna szczelina dookoła drzwi
+    loft([(.218,odsun(Q(.30,.10,1.47,.11),.009)),(.240,odsun(Q(.30,.10,1.47,.11),.009))],'kolory',K['szary3'],40,F,False)      # uszczelka: ciemna szczelina dookoła drzwi
     R=lambda y0,y1,r:[(.298,y0+.02),(.298,(y0+y1)/2),(.298,y1-r),(.298-r*.45,y1-r*.3),(.298-r*1.3,y1),(0,y1+.012*(r>.06)),(-.298+r*1.3,y1),(-.298+r*.45,y1-r*.3),(-.298,y1-r),(-.298,(y0+y1)/2),(-.298,y0+.02),(-.278,y0),(.278,y0)]
     for y0,y1,r in ((1.035,1.468,.11),(.105,1.02,.022)): D=R(y0,y1,r); loft([(.236,odsun(D,.004)),(.244,D),(.275,D),(.300,odsun(D,.022)),(.312,odsun(D,.075))],'kolory',k,45,F,False)
     for y,l in ((1.14,.075),(.86,.12)):   # klamka: dźwignia na podstawie

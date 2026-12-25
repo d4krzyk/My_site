@@ -1,7 +1,7 @@
 {
 const $=i=>document.getElementById(i),T=THREE,R=new T.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true,preserveDrawingBuffer:true}),TL=new T.TextureLoader(),MAT={},DANE={},GEO={};
 R.outputEncoding=T.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
-const OD={c_biurko:1,c_konsola:1,c_konsola_swiatel:1,a_stol_prez:1,a_mownica:1},kat0=n=>-.55+(OD[n]?Math.PI:0),RM=matchMedia('(prefers-reduced-motion:reduce)').matches,TEX=['drewno','listwa','obicie','obicie-g','kolory','zegar','dywan','lastryko','tapeta-b','wykladzina','parkiet','plytki','gres','posadzka'],czek=[];
+const OD={c_biurko:1,c_konsola:1,c_konsola_swiatel:1,a_stol_prez:1,a_mownica:1},kat0=n=>-.55+(OD[n]?Math.PI:0),RM=matchMedia('(prefers-reduced-motion:reduce)').matches,TEX=['drewno','kolory','listwa','obicie','zegar','dywan','lastryko','obicie-g','beton'],czek=[];
 const tx=n=>{let r;czek.push(new Promise(o=>r=o));const t=TL.load('t/'+n+'.png',r,undefined,r);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;if(n==='kolory'){t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false}return t};
 const TT={};TEX.forEach(n=>TT[n]=tx(n));
 const mat=m=>MAT[m]||(MAT[m]=m==='swiatlo'?new T.MeshLambertMaterial({color:0xfff0cf,emissive:0xc9a066,side:2}):m==='szklo'?new T.MeshPhongMaterial({color:0xa9d3df,shininess:60,specular:0x666666}):m==='metal'?new T.MeshPhongMaterial({map:TT.kolory,shininess:50,specular:0x777777}):new T.MeshLambertMaterial({map:TT[m]||TT.kolory,side:m==='lisc'?2:0}));
