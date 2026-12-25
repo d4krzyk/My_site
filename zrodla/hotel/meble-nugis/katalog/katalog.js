@@ -1,7 +1,7 @@
 {
 const $=i=>document.getElementById(i),T=THREE,R=new T.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true,preserveDrawingBuffer:true}),TL=new T.TextureLoader(),MAT={},DANE={},GEO={};
 R.outputEncoding=T.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
-const RM=matchMedia('(prefers-reduced-motion:reduce)').matches,TEX=['drewno','listwa','obicie','obicie-g','kolory','zegar','dywan','lastryko','tapeta-b','wykladzina','parkiet','plytki','gres','posadzka'],czek=[];
+const OD={c_biurko:1,c_konsola:1,c_konsola_swiatel:1,a_stol_prez:1,a_mownica:1},kat0=n=>-.55+(OD[n]?Math.PI:0),RM=matchMedia('(prefers-reduced-motion:reduce)').matches,TEX=['drewno','listwa','obicie','obicie-g','kolory','zegar','dywan','lastryko','tapeta-b','wykladzina','parkiet','plytki','gres','posadzka'],czek=[];
 const tx=n=>{let r;czek.push(new Promise(o=>r=o));const t=TL.load('t/'+n+'.png',r,undefined,r);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;if(n==='kolory'){t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false}return t};
 const TT={};TEX.forEach(n=>TT[n]=tx(n));
 const mat=m=>MAT[m]||(MAT[m]=m==='swiatlo'?new T.MeshLambertMaterial({color:0xfff0cf,emissive:0xc9a066,side:2}):m==='szklo'?new T.MeshPhongMaterial({color:0xa9d3df,shininess:60,specular:0x666666}):m==='metal'?new T.MeshPhongMaterial({map:TT.kolory,shininess:50,specular:0x777777}):new T.MeshLambertMaterial({map:TT[m]||TT.kolory,side:m==='lisc'?2:0}));
@@ -21,12 +21,12 @@ const zapisz=()=>{try{localStorage.setItem('meble-uwagi',JSON.stringify(Z))}catc
 let bieg=0;async function dzial(i){dz=i;const m=++bieg;[...$('dzialy').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));const[g,q]=LI[i];$('tyt').textContent=g+' ';const s=document.createElement('small');s.textContent=q.length+' rzeczy';$('tyt').append(s);
  $('siatka').replaceChildren(...q.map(([n,t],k)=>{const b=document.createElement('button');b.dataset.n=n;const c=document.createElement('canvas');c.width=c.height=360;b.append(c,t);b.onclick=()=>otworz(k);return b}));zapisz();await Promise.all(czek);
  for(let k=0;k<q.length;k++){const o=await model(q[k][0]);if(m!==bieg)return;while($('okno').open)await new Promise(r=>setTimeout(r,200));if(m!==bieg)return;const c=$('siatka').children[k].firstChild;if(!o){const d=document.createElement('span');d.className='brak';d.textContent='W przygotowaniu';c.replaceWith(d);continue}
-  R.setPixelRatio(1);R.setSize(360,360,false);wstaw(o);rys(-.55,.42,1,360,360);c.getContext('2d').drawImage($('c'),0,0);if(k%3===2)await new Promise(r=>requestAnimationFrame(r))}
+  R.setPixelRatio(1);R.setSize(360,360,false);wstaw(o);rys(kat0(q[k][0]),.42,1,360,360);c.getContext('2d').drawImage($('c'),0,0);if(k%3===2)await new Promise(r=>requestAnimationFrame(r))}
  if(m===bieg)document.documentElement.dataset.gotowe=i}
 let ob=0,wz=.35,zb=1,kt=0,ruch=0,pq=0;const pal=new Map();
 function klatka(){pq=0;if(!$('okno').open||!na)return;const w=$('duzy').clientWidth,h=$('duzy').clientHeight,p=Math.min(2,devicePixelRatio);R.setPixelRatio(p);R.setSize(w,h,false);if(!pal.size&&!RM&&performance.now()-ruch>1500){ob+=.006}rys(ob,wz,zb,w,h);if(!RM&&!pal.size)pros()}
 const pros=()=>{if(!pq)pq=requestAnimationFrame(klatka)};
-async function otworz(k){const q=LI[dz][1];kt=(k+q.length)%q.length;const[n,t]=q[kt],o=await model(n);if(!o)return;if(!$('okno').open)$('okno').showModal();wstaw(o);ob=-.55;wz=.35;zb=1;ruch=0;$('nazwa').textContent=t;$('uwaga').value=Z[n]||'';$('zaz').setAttribute('aria-pressed',n in Z);pros()}
+async function otworz(k){const q=LI[dz][1];kt=(k+q.length)%q.length;const[n,t]=q[kt],o=await model(n);if(!o)return;if(!$('okno').open)$('okno').showModal();wstaw(o);ob=kat0(n);wz=.35;zb=1;ruch=0;$('nazwa').textContent=t;$('uwaga').value=Z[n]||'';$('zaz').setAttribute('aria-pressed',n in Z);pros()}
 const nn=()=>LI[dz][1][kt][0];$('zaz').onclick=()=>{const n=nn();if(n in Z)delete Z[n];else Z[n]=$('uwaga').value;$('zaz').setAttribute('aria-pressed',n in Z);zapisz()};
 $('uwaga').oninput=()=>{const n=nn();if($('uwaga').value||n in Z){Z[n]=$('uwaga').value;$('zaz').setAttribute('aria-pressed',true);zapisz()}};$('pop').onclick=()=>otworz(kt-1);$('nast').onclick=()=>otworz(kt+1);$('zamk').onclick=()=>$('okno').close();
 const c=$('c'),rus=()=>{ruch=performance.now();pros()};c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pal.set(e.pointerId,[e.clientX,e.clientY]);rus()};
