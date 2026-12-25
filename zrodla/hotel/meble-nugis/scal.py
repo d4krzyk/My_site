@@ -43,11 +43,12 @@ def scal(cz):
         KV=defaultdict(list); c=np.cos(np.radians(kat))
         for q,(j,g,n) in enumerate(FF):
             for v in g: KV[v].append(q)
-        un=[n/max(1e-12,np.linalg.norm(n)) for *_,n in FF]; V=[];T=[];ID=[]
+        un=[n/max(1e-12,np.linalg.norm(n)) for *_,n in FF]; V=[];T=[];ID=[]; SL=B.slojeuv(Q,[g for _,g,_ in FF],mt) if uv is None else None
         for q,(j,g,n) in enumerate(FF):
             if np.linalg.norm(n)<1e-10: continue
             uvs=None
             if mt in('kolory','lisc','metal'): ko=kol if kol is not None else {'kolory':24,'lisc':16,'metal':22}[mt]; uvs=[((ko%8+.5)/8,1-(ko//8+.5)/8)]*len(g)
+            elif SL: uvs=SL[q]
             elif uv is not None and j>=0 and len(uv[j])==len(g): uvs=list(uv[j])
             else: uvs=[B._rzut(Q[v],un[q],mt) for v in g]
             o={}

@@ -94,10 +94,38 @@ def material(m):
     elif m=='szklo': b.inputs['Base Color'].default_value=(.45,.62,.68,1); b.inputs['Roughness'].default_value=.2
     else: t=M.node_tree.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(p); M.node_tree.links.new(t.outputs['Color'],b.inputs['Base Color'])
     _mt[m]=M; return M
+
+# UKŁAD SŁOJÓW: drewno zawsze biegnie wzdłuż części (nogi, listwy, krawędzie blatu), a deski na dużych płaszczyznach leżą symetrycznie; żadnych szwów w poprzek wąskich krawędzi
+def slojeuv(P,F,mat):
+    if mat not in('drewno','listwa'): return None
+    P=np.asarray(P,float); s=SK.get(mat,1.2); w=np.ptp(P,axis=0); o=np.argsort(-w); D=[np.eye(3)[k] for k in o]; c=(P.max(0)+P.min(0))/2
+    if w[o[1]]<.45*w[o[0]] or len(P)<=24 and min(w[:2].max(),w[2])<.2*w[1]:
+        q=P-P.mean(0); d=np.linalg.svd(q,full_matrices=False)[2][0]
+        if abs(d[o[0]])>.8: D[0]=d*np.sign(d[o[0]])
+    G={}; N=[]
+    for i,f in enumerate(F):
+        q=P[f]; n=sum((np.cross(q[a]-q[0],q[(a+1)%len(f)]-q[0]) for a in range(len(f))),np.zeros(3)); n=n/max(1e-12,np.linalg.norm(n)); N.append(n); G.setdefault((*np.round(n*8).astype(int),round(float(n@q[0])*80)),[]).append(i)
+    O=[None]*len(F); ziar=int(abs(c@[37.1,91.7,53.3])*100)
+    for I in G.values():
+        n=N[I[0]]; g=None
+        for d in D:
+            g=d-n*(d@n)
+            if np.linalg.norm(g)>.5: break
+        X=np.concatenate([P[F[i]] for i in I]); B_=max(I,key=lambda i:max(np.linalg.norm(P[F[i][k]]-P[F[i][k-1]]) for k in range(len(F[i])))); e=max((P[F[B_][k]]-P[F[B_][k-1]] for k in range(len(F[B_]))),key=np.linalg.norm); l=np.linalg.norm(e)
+        if l>1e-6 and np.ptp(X@np.cross(e/l,n))<.105: g=e if e@g>=0 else -e   # wąska ścianka: słój wzdłuż jej najdłuższej krawędzi
+        g=g/max(1e-9,np.linalg.norm(g)); a=np.cross(g,n); xa=X@a; W=np.ptp(xa); m=(xa.max()+xa.min())/2; dl=np.ptp(X@g); pl=s/4; v0=(ziar%7)/7
+        if W>pl*1.12:   # szeroka płaszczyzna: deski od środka, parzyście albo nieparzyście
+            k=max(2,round(W/pl)); sk=W/k if k<5 else pl; sr=.125 if k%2 else .25
+            u=lambda p:sr+(p@a-m)/sk*.25
+        elif W>.105 and dl<3.2*W+.4: u=lambda p:.625+(p@a-m)/max(W*1.06,pl*.7)*.25   # jeden piękny słój pośrodku
+        else: u=lambda p:.375+.5*(ziar%2)+(p@a-m)/max(s,W*4.4)
+        vm=(X@g).mean(); vv=(lambda p:.5+(p@g-vm)/s*.8) if .105<W<=pl*1.12 else (lambda p:v0+(p@g)/s)
+        for i in I: O[i]=[(float(u(P[v])),float(vv(P[v]))) for v in F[i]]
+    return O
 def siatka2(cz,nazwa,dx=0,dz=0):
     V=[];F=[];FM=[];UV=[];OS=set();off=0; ml=[]
     for P,Fs,mat,uv,kat,kol in cz:
-        P=np.asarray(P,float); E={}
+        P=np.asarray(P,float); E={}; uv=slojeuv(P,Fs,mat) if uv is None else uv
         if mat not in ml: ml.append(mat)
         for i,f in enumerate(Fs):
             q=P[f]; nn=sum((np.cross(q[a]-q[0],q[(a+1)%len(f)]-q[0]) for a in range(len(f))),np.zeros(3)); l=np.linalg.norm(nn)
