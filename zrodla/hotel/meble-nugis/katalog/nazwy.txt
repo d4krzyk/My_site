@@ -1,5 +1,3 @@
-# Wzorce wspólne|w
-fotel=Fotel;kanapa=Kanapa;krzeslo=Krzesło;stolik=Stolik;stol=Stół;biurko=Biurko;szafa=Szafa;komoda=Komoda;nocna=Szafka nocna;lozko=Łóżko;lampka=Lampka;lampa=Lampa stojąca;telefon=Telefon;telewizor=Telewizor;umywalka=Umywalka;wc=Toaleta;regal=Regał;lodowka=Lodówka;kuchenka=Kuchenka;kosz=Kosz;roslina=Roślina
 # Recepcja i hol|a
 lada_front=Lada: front;lada_naroznik=Lada: narożnik;lada_bok=Lada: bok;lada_koniec=Lada: zakończenie;pulpit_recepcji=Pulpit recepcji;tablica_kluczy=Tablica na klucze;szafka_recepcji=Szafka recepcji;krzeslo_obrotowe=Krzesło obrotowe;lampka=Lampka;telefon=Telefon;ksiega=Księga gości;dzwonek=Dzwonek;kartoteka=Kartoteka;zegar=Zegar;wozek_bagazowy=Wózek bagażowy;walizka=Walizka;pulpit_portiera=Pulpit portiera;dywan_okragly=Dywan okrągły;wycieraczka=Wycieraczka;popielnica=Kosz mały;stojak_gazety=Stojak na gazety;lawka=Ławka;donica=Donica;tablica_pieter=Tablica pięter;kabina_tel=Kabina telefoniczna
 # Usługi na parterze|a
