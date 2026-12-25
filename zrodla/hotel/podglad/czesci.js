@@ -16,6 +16,7 @@ function ktoraCzesc(n,m,x,y,z,nx,ny,nz,s){ // x,y,z w układzie hotelu, normalna
  if(y>D+.02)return 26;
  if(z<.2){ for(let i=0;i<4;i++)if(z<.0&&w(x,[9.2,11.2,13.2,15.2][i]-.02,[9.8,11.8,13.8,15.8][i]+.02))return 4; if(s===4)return 5; /* strefa 4 z modelu: krawędzie są tam docięte */ return y<0?29:0 }
  if(x<.2){ if(x<-.02&&y>68)return 6; if(y>68.4)for(const[a,b]of[[7.2,8.8],[10.2,11.8],[14.9,16.5],[17.9,19.5]])if(w(z,a-.03,b+.03))return 7; return y<0?29:1 }
+ if(z>33.3&&z<33.62&&Math.abs(nx)>.9&&(x<.05||x>25.15&&x<25.25&&y<86))return y<0?29:x<1?1:2; /* boczne ściany przy tylnym narożniku */
  if(z>33.3){ if(z>33.62)return 18; if(x<25.21){if(w(y,7.2,D-.6)&&!w(x,14.3,20.8))return 19; return y<0?29:3} return 9 }
  if(x>25.22&&y>86){ if(z<8.38&&y>88.4&&Math.abs(nx)+Math.abs(nz)>.9&&!(Math.abs(ny)>.1))return 8; if(z<9.2&&nz<-.9&&y>88.4+25*(x-25.2)/22+6.6)return 30; if(y<88.4+25*(x-25.2)/22+.05)return 10; if(ny<-.3)return 10; return 9 }
  if(x>25.1){ if(w(z,15.25,20.6)&&y<86.5&&y>3.5)return 17; return y<0?29:2 }
