@@ -30,6 +30,8 @@ Autor: „niektóre wyglądają zbyt słabo połączone częściami i samym kszt
 - Krawędzie są lekko wygięte (`obrys(..., luk=…)`), dolne krawędzie desek mają łuk albo wycięcie, naroża ścięcia różnej wielkości.
 - Uchwyty, nogi i krawędzie powtarzają się w całej rodzinie (bordowa muszla, stopka na nodze, pióro blatu), ale bryły nie.
 
+**Miara (autor, 2026-12-25): „nie przesadzaj, żeby nie były mocno ze szczegółami, tylko po prostu proste, ale zrobione porządnie”.** Porządnie znaczy: dobry kształt i czyste połączenie. Szczegół, którego nie widać z 4 m albo który tylko „jest, bo w prawdziwym jest” (śrubki, dodatkowe szwy, zawiasy, tabliczki, nity, etykiety, małe lampki), wypada. Typowy mebel to 5–9 widocznych części, maszyna 8–12. Lepiej jedna dobrze narysowana bryła niż pięć poprawnych. Wzorce są górną granicą szczegółowości, nie punktem wyjścia.
+
 **C. Czego nie robić:** nie ratuj nudnego kształtu dodatkowymi drobiazgami ani ozdobami, dalej obowiązuje prostota (punkt 2), kanciastość (1) i PRL (4). Jeżeli po zmianie rzecz ma więcej elementów, ale tę samą sylwetkę, to jeszcze nie jest poprawiona.
 
 **Sprawdzian przed odhaczeniem każdej rzeczy (w dużym zbliżeniu, 3–5 rzeczy na obraz):** 1) czy umiem pokazać, czym każda część jest przymocowana, 2) czy po samym cieniu poznaję, co to jest, 3) czy ktoś mógłby ją pomylić z klockiem z innego modelu, 4) czy nie ma dziur, czarnych plam i przebić.
@@ -41,3 +43,12 @@ Autor: „niektóre wyglądają zbyt słabo połączone częściami i samym kszt
 - Dawny model tej rzeczy (co to jest i jak stało): `../bl/meble/A.py`, `B.py`, `C.py`, `D.py`, obrazy `../bl/meble/A-1.png` itd. To tylko opis rzeczy, nie wzór wyglądu.
 - **Każdą rzecz obejrzyj z przodu i z tyłu** i popraw, zanim pójdziesz dalej. Najczęstsze błędy: za cienkie, za dużo drobiazgów, dziury z tyłu, coś lewituje, przebijające się powierzchnie, rzecz trudna do rozpoznania.
 - `!!!` w wyniku oznacza błąd: za duży wymiar, brak styku z podłogą, wywrócona bryła. Na końcu nie może być żadnego. Rzeczy wiszące i leżące na blacie: `@wisi` nad `@mebel`.
+
+## Jedna bryła, bez nakładania (prośba autora 2026-12-25)
+
+Gotowy mebel to **jedna zamknięta bryła**: `scal.py` sumuje wszystkie części, wyrzuca ściany ukryte w środku i zostawia jedną skorupę. Żeby to zadziałało:
+- każda część jest szczelna (ma denka; żadnych luźnych płaszczyzn) i **wchodzi w sąsiednią na 3–10 mm**; nic nie wisi obok i nic nie styka się tylko powierzchnią,
+- dwie powierzchnie patrzące w tę samą stronę nigdy nie leżą w tej samej płaszczyźnie: różnica co najmniej 3 mm albo jedna wyraźnie schowana; dotyczy też naklejek, listew, frontów, wzorów i cienkich płyt,
+- krawędzie części nie przecinają się pod ostrym, przypadkowym kątem; tekstura nie urywa się w połowie ścianki,
+- osobne bryły zostają tylko tam, gdzie rzecz tego wymaga: liście, wiszące ubrania, kule w stojaku, krzesła przy stole, zestaw kilku przedmiotów, rzecz zawieszona na ścianie obok drugiej.
+`sprawdz` pisze o tym sam (`NAKŁADAJĄ SIĘ`, `NIESZCZELNE CZĘŚCI`, `OSOBNYCH BRYŁ`), a bez renderu: `python nakladki.py A2 [id…]`, `python scal.py A2 [id…]`.

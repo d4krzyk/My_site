@@ -23,7 +23,7 @@ def loft3(R,mat,kolor=None,kat=38,mac=None,dol=True,gora=True): # jak loft, ale 
 def warstwy(obr,Y,mat,kolor=None,kat=38,mac=None,dol=True): loft([(y,odsun(obr,o)) for y,o in Y],mat,kolor,kat,mac,dol)  # Y: [(wysokość, wcięcie)…] profil krawędzi rzeźbiony ręcznie
 def blat(obr,y0,y1,mat='drewno',kolor=None,mac=None): h=y1-y0; warstwy(obr,[(y0,h*.62),(y0+h*.42,h*.10),(y1-h*.28,0),(y1,h*.22)],mat,kolor,30,mac)   # podcięty od spodu: wygląda lżej i nie jak klocek
 def deska(obr,g,mat='drewno',kolor=None,f=.012,mac=None,kat=38):  # deska o DOWOLNYM obrysie [(x,y)] (także z wycięciami i łukiem), grubość g wokół z=0
-    bm=bmesh.new(); A=[bm.verts.new((x,y,-g/2)) for x,y in obr]; B=[bm.verts.new((x,y,g/2)) for x,y in obr]; n=len(obr)
+    obr=[q for i,q in enumerate(obr) if math.dist(q,obr[i-1])>1e-5]; f=min(f,g*.38); bm=bmesh.new(); A=[bm.verts.new((x,y,-g/2)) for x,y in obr]; B=[bm.verts.new((x,y,g/2)) for x,y in obr]; n=len(obr)
     for i in range(n): bm.faces.new([A[i],A[(i+1)%n],B[(i+1)%n],B[i]])
     p=bm.faces.new(A[::-1]); t=bm.faces.new(B)
     if f>0: bmesh.ops.bevel(bm,geom=[e for q in (p,t) for e in q.edges],offset=f,segments=1,profile=.5,affect='EDGES',clamp_overlap=True)
@@ -32,9 +32,9 @@ def deska(obr,g,mat='drewno',kolor=None,f=.012,mac=None,kat=38):  # deska o DOWO
         for v in bm.verts: v.co=mac(tuple(v.co))
     sciany(bm); z_bm(bm,mat,kat,kolor)
 def pasek(P,h,g,mat='drewno',kolor=None,f=.012,kat=38,H=None): # gięta listwa: przekrój h (pion) x g (grubość) prowadzony po punktach (x,y,z); H: wysokości w punktach
-    P=[np.array(p,float) for p in P]; R=[]
+    P=[np.array(p,float) for p in P]; R=[]; f=min(f,.38*g,.38*min(H or [h]))
     for i,p in enumerate(P):
-        d=P[min(i+1,len(P)-1)]-P[max(i-1,0)]; d/=np.linalg.norm(d); b=np.cross(d,[0,1,0]); b/=np.linalg.norm(b); u=np.cross(b,d); q=H[i] if H else h
+        d=P[min(i+1,len(P)-1)]-P[max(i-1,0)]; d/=np.linalg.norm(d); b=np.cross(d,[0,1,0]); l=np.linalg.norm(b); b=b/l if l>.02 or not i else b0; b=-b if i and np.dot(b,b0)<0 else b; b=b-d*np.dot(b,d); b/=np.linalg.norm(b); b0=b; u=np.cross(b,d); q=H[i] if H else h
         R.append([p+b*x+u*y for x,y in ((g/2,-q/2+f),(g/2,q/2-f),(g/2-f,q/2),(-g/2+f,q/2),(-g/2,q/2-f),(-g/2,-q/2+f),(-g/2+f,-q/2),(g/2-f,-q/2))])
     loft3(R,mat,kolor,kat)
 def noga2(x,z,h,a=.07,kop=.05,mat='drewno',kolor=None,stopka='listwa',y0=0):  # noga wyrastająca z narożnika ramy: u góry prosta kostka, niżej załamanie na zewnątrz i zwężenie, na końcu stopka. (x,z): ZEWNĘTRZNY narożnik ramy
@@ -47,6 +47,7 @@ def noga2(x,z,h,a=.07,kop=.05,mat='drewno',kolor=None,stopka='listwa',y0=0):  # 
 def rama(px,pz,y0,y1,a=.07,g=.03,luk=.025,h=None,kop=.05,mat='drewno',kolor=None,stopka='listwa',boki='ptlr',cof=.008):  # stelaż: cztery nogi + deski między nimi, dolna krawędź desek wygięta w łuk. y0,y1: wysokość desek; nogi sięgają od podłogi do y1
     for sx in (-1,1):
         for sz in (-1,1): noga2(sx*px,sz*pz,h or y1,a,kop,mat,kolor,stopka)
+    y1=y1-.004   # deski 4 mm niżej niż nogi: nic nie leży w jednej płaszczyźnie
     def d(L): return [(-L,y1),(-L,y0-.005),(-L*.82,y0),(-L*.45,y0+luk),(L*.45,y0+luk),(L*.82,y0),(L,y0-.005),(L,y1)]
     if 'p' in boki: deska(d(px-a+.01),g,mat,kolor,.006,lambda p:(p[0],p[1],p[2]-pz+cof+g/2))
     if 't' in boki: deska(d(px-a+.01),g,mat,kolor,.006,lambda p:(p[0],p[1],p[2]+pz-cof-g/2))
@@ -56,7 +57,7 @@ def skrzynia(x0,x1,y0,y1,z0,z1,otw,mat='drewno',kolor=None,gr=.03,r=.03):  # kor
     c,d=(x0+x1)/2,(z0+gr*.5+z1)/2; loft([(y,[(c+x,d+z) for x,z in odsun(obrys((x1-x0)/2,(z1-z0-gr*.5)/2,r),o)]) for y,o in ((y0,.012),(y0+.014,0),(y1-.014,0),(y1,.012))],mat,kolor,30)
     sciana('x',z0+gr/2,x0,x1,y0,y1,gr,otw,mat,.007)
     if kolor is not None: CZ[-1]=(*CZ[-1][:5],kolor)
-    for a,b,e,f in otw: klocek(a-.004,b+.004,e-.004,f+.004,z0+gr*.55,z0+gr*.8,'kolory',SZ)
+    for a,b,e,f in otw: klocek(a-.004,b+.004,e-.004,f+.004,z0+gr*.28,z0+gr*.6,'kolory',SZ)
 def szuflada(x0,x1,y0,y1,z,mat='drewno',kolor=None,uch='pol',ku=None,s=.007,wyp=.010): # lico wpuszczone w otwór ze szczeliną s, wystaje o wyp ponad ramę z; uch: 'pol' półokrągła muszla, 'gal' gałka, 'pion' uchwyt pionowy (prawy), 'pionl' (lewy), None
     w,h,cx,cy=(x1-x0)/2-s,(y1-y0)/2-s,(x0+x1)/2,(y0+y1)/2; loft([(q,odsun([(cx+a,cy+b) for a,b in ((w,-h+.012),(w,h-.012),(w-.012,h),(-w+.012,h),(-w,h-.012),(-w,-h+.012),(-w+.012,-h),(w-.012,-h))],o)) for q,o in ((-.02,0),(wyp*.35,0),(wyp,.014))],mat,kolor,30,lambda p:(p[0],p[2],z-p[1]),False)
     zl=z-wyp
@@ -77,4 +78,4 @@ def siedzisko(obr,y0,y1,mat='obicie',kolor=None,mac=None,puch=.035,szew=True,ks=
     h=y1-y0; c=np.mean(np.array(obr),0); M=mac or nic
     sk=lambda k:[tuple(c+(np.array(p)-c)*k) for p in obr]; m_=min(np.ptp(np.array(obr),0))/2; k1=1-.030/m_; k2=1-min(.09,.40*m_)/m_
     loft([(y0,sk(k1)),(y0+h*.18,sk(1)),(y0+h*.5,sk(1+.006/m_)),(y1-h*.18,sk(1)),(y1,sk(k1)),(y1+puch*.72,sk(k2)),(y1+puch,sk(k2*.45))],mat,kolor,75,mac)
-    if szew: lamowka([M((x,y1-h*.10,z)) for x,z in odsun(obr,.008)],.011,mat if ks is None else 'kolory',kolor if ks is None else ks)
+    if szew: lamowka([M((x,y1-h*.10,z)) for x,z in odsun(obr,.004)],.011,mat if ks is None else 'kolory',kolor if ks is None else ks)

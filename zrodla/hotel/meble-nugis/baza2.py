@@ -50,7 +50,13 @@ def toczone(prof,mat,kolor=None,n=8,cx=0,cz=0,y=0,mac=None,kat=42,splaszcz=1): #
     if mac: V=[mac(v) for v in V]
     dodaj(V,F,mat,None,kat,kolor)
 def rurka(P,r,mat='metal',kolor=None,n=6,kon=True,kat=50):   # gruba rura po punktach; r liczba albo lista
-    P=[np.array(p,float) for p in P]; R=r if hasattr(r,'__len__') else [r]*len(P); V=[];F=[];u=None
+    P=[np.array(p,float) for p in P]
+    if not kon and len(P)>4 and np.allclose(P[0],P[-2]) and np.allclose(P[1],P[-1]):   # zamknięta pętla (lamówka): jedna szczelna obręcz
+        P=P[:-2]; P=[p for i,p in enumerate(P) if np.linalg.norm(p-P[i-1])>1e-4]; m=len(P); c=sum(P)/m; N=sum((np.cross(P[i-1]-c,P[i]-c) for i in range(m)),np.zeros(3)); N/=np.linalg.norm(N); V=[]
+        for i,p in enumerate(P):
+            d=P[(i+1)%m]-P[i-1]; u=np.cross(N,d); u/=np.linalg.norm(u); d=np.cross(u,N); V+=[p+(u*cos(a)+N*sin(a))*r for a in (np.arange(n)+.5)*2*pi/n]
+        return dodaj(V,[[i*n+k,i*n+(k+1)%n,(i+1)%m*n+(k+1)%n,(i+1)%m*n+k] for i in range(m) for k in range(n)],mat,None,kat,kolor)
+    R=r if hasattr(r,'__len__') else [r]*len(P); V=[];F=[];u=None
     for i,p in enumerate(P):
         d=P[min(i+1,len(P)-1)]-P[max(i-1,0)]; d/=np.linalg.norm(d)
         if u is None: u=np.cross(d,[0,1,0] if abs(d[1])<.9 else [1,0,0])
@@ -123,6 +129,10 @@ def sprawdz(n):   # ostrzeżenia: brak styku z podłogą, dziury, za dużo trój
             for i in range(len(f)): e=(f[i],f[(i+1)%len(f)]); E[e]=E.get(e,0)+1
         zam=all((y,x) in E for x,y in E); vol=sum(np.dot(Q[f[0]],np.cross(Q[f[i]],Q[f[i+1]]))/6 for f in F for i in range(1,len(f)-1))
         if zam and vol<-1e-9 and m!='lisc': U.append(f'część {j} ({m}) wywrócona')
+    o_=__import__('scal').scal(c)[1]
+    if o_['otwarte']: U.append(f"NIESZCZELNE CZĘŚCI (indeks, materiał): {o_['otwarte'][:6]}")
+    if o_['bryly']>1: U.append(f"{o_['bryly']} OSOBNYCH BRYŁ, reszty nie dotykają (cm³, środek): {o_['luzne'][:4]}")
+    if m0:=__import__('nakladki').nakladki(c): U.append('NAKŁADAJĄ SIĘ: '+'; '.join(f'{s:.0f} cm² części {i}/{j} przy {p}' for s,i,j,p in m0[:3])+(f' i {len(m0)-3} innych' if len(m0)>3 else ''))
     return {'w':round(float(w[0]),2),'h':round(float(b[1]),2),'d':round(float(w[2]),2),'tr':tr},U
 WYM=json.load(open(KAT2+'wymiary.json'))  # id: {'w':,'h':,'d':} największe dozwolone wymiary (z planu hotelu)
 def wisi(f): f.wisi=1; return f   # dekorator dla rzeczy na ścianie/suficie/na blacie
@@ -156,4 +166,3 @@ def jak(id,wz,st=0,sk=(1,1,1),**zmiana):   # sk: lekkie rozciągnięcie (x,y,z) 
     f.__name__=id; f.__module__='__main__'; f.wisi=getattr(MEBLE[wz],'wisi',0); MEBLE[id]=f; return f
 def braki(cz):   # czego jeszcze nie ma z listy podzial.json[cz]
     L=json.load(open(KAT2+'podzial.json'))[cz]; b=[k for k in L if k not in MEBLE]; print(f'{cz}: zrobione {len(L)-len(b)}/{len(L)}; brakuje:',' '.join(b)); return b
-SK['obicie-g']=.8; SK['tapeta']=1.2
