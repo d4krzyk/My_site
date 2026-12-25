@@ -11,17 +11,19 @@ def klocek(x0,x1,y0,y1,z0,z1,mat,kolor=None,mac=None): pud(x0,x1,y0,y1,z0,z1,mat
 def plyta(obr,z0,z1,mat,kolor=None,f=.015,mac=None,kat=40):  # gruba płyta o dowolnym obrysie WYPUKŁYM [(x,y)] przeciwnie do zegara (patrząc od tyłu, z +z: x w prawo, y w górę); np. zagłówek z łukiem
     c=np.mean(np.array(obr,float),0); k=lambda o:[(c[0]+(x-c[0])*(1-o/abs(x-c[0]) if abs(x-c[0])>o else 1),c[1]+(y-c[1])*(1-o/abs(y-c[1]) if abs(y-c[1])>o else 1)) for x,y in obr]
     loft([(z0,k(f)),(z0+f,k(0)),(z1-f,k(0)),(z1,k(f))],mat,kolor,kat,lambda p:(lambda q:mac(q) if mac else q)((p[0],p[2],-p[1])))   # uwaga: grubość liczona w -z: od -z0 do -z1
+KANT=lambda n:1 if n<3 else 2   # styl bohatera: kanciasta sylwetka, naroża ścięte jedną płaszczyzną (tylko misy i sedesy, n>=3, mają dwie)
 def pierscien(hw,hd,r,n=2,cx=0,cz=0):   # obrys zaokrąglonego prostokąta, przeciwnie do zegara; 4*(n+1) punktów
-    r=max(1e-4,min(r,hw-1e-4,hd-1e-4)); return [(cx+sx*(hw-r)+cos(f+q)*r,cz+sz*(hd-r)+sin(f+q)*r) for sx,sz,f in ((1,1,0),(-1,1,pi/2),(-1,-1,pi),(1,-1,1.5*pi)) for q in np.linspace(0,pi/2,n+1)]
-def loft(R,mat,kolor=None,kat=60,mac=None,dol=True,gora=True):  # R: [(y,[(x,z)…])] od dołu do góry, równe liczby punktów
+    n=KANT(n); r=max(1e-4,min(r,hw-1e-4,hd-1e-4)); return [(cx+sx*(hw-r)+cos(f+q)*r,cz+sz*(hd-r)+sin(f+q)*r) for sx,sz,f in ((1,1,0),(-1,1,pi/2),(-1,-1,pi),(1,-1,1.5*pi)) for q in np.linspace(0,pi/2,n+1)]
+def loft(R,mat,kolor=None,kat=38,mac=None,dol=True,gora=True):  # R: [(y,[(x,z)…])] od dołu do góry, równe liczby punktów
     m=len(R[0][1]); V=[(x,y,z) for y,P in R for x,z in P]; F=[[i*m+k,(i+1)*m+k,(i+1)*m+(k+1)%m,i*m+(k+1)%m] for i in range(len(R)-1) for k in range(m)]
     if dol: F.append(list(range(m)))
     if gora: F.append([(len(R)-1)*m+k for k in range(m)][::-1])
     if mac: V=[mac(v) for v in V]
     dodaj(V,F,mat,None,kat,kolor)
-def bryla(x0,x1,y0,y1,z0,z1,mat,r=.05,f=None,zw=0,pek=0,kolor=None,mac=None,n=None,kat=60,dol=True):
+def bryla(x0,x1,y0,y1,z0,z1,mat,r=.05,f=None,zw=0,pek=0,kolor=None,mac=None,n=None,kat=38,dol=True):
     # GŁÓWNE NARZĘDZIE: pękaty klocek. r promień naroży w planie, f fazka góra/dół, zw zwężenie ku górze (0.1 = 10%), pek wybrzuszenie boków w metrach
     n=n or (2 if r>.065 else 1); w,d,cx,cz=(x1-x0)/2,(z1-z0)/2,(x0+x1)/2,(z0+z1)/2; f=min(r*.6,(y1-y0)*.45) if f is None else min(f,(y1-y0)*.49); h=y1-y0
+    pek=min(pek,.012) if kat>=80 else min(pek*.4,.004)   # boki prawie płaskie: pękatość daje proporcja i duże ścięcia, nie beczka
     Y=[(y0,-f),(y0+f,0)]+([(y0+h*.5,pek)] if pek else [])+[(y1-f,0),(y1,-f)]
     R=[]
     for y,o in Y: k=1-zw*(y-y0)/h; R.append((y,pierscien(w*k+o,d*k+o,max(.002,r+o*.6),n,cx,cz)))
@@ -31,8 +33,8 @@ def poduszka(x0,x1,y0,y1,z0,z1,mat='obicie',r=.09,kolor=None,mac=None,puch=.03):
 def pod_(x0,x1,y0,y1,z0,z1,mat,r,kolor,mac,puch):
     w,d,cx,cz,h=(x1-x0)/2,(z1-z0)/2,(x0+x1)/2,(z0+z1)/2,y1-y0; f=min(h*.36,r*.8)
     R=[(y0,-f),(y0+f,0),(y1-f,0),(y1-f*.25,-f*.7)]; loft([(y,pierscien(w+o,d+o,max(.004,r+o*.5),2,cx,cz)) for y,o in R]+[(y1+puch*.8,pierscien((w-f)*.55,(d-f)*.55,min(w,d)*.3,2,cx,cz))],mat,kolor,85,mac)
-def toczone(prof,mat,kolor=None,n=10,cx=0,cz=0,y=0,mac=None,kat=50,splaszcz=1): # bryła obrotowa [(r,y)…]; promień 0 zamyka
-    V=[];F=[];m=len(prof)
+def toczone(prof,mat,kolor=None,n=8,cx=0,cz=0,y=0,mac=None,kat=42,splaszcz=1): # bryła obrotowa [(r,y)…]; promień 0 zamyka
+    n=min(n,8); V=[];F=[];m=len(prof)
     for i in range(n):
         a=pi/n+2*pi*i/n
         for r,h in prof: V.append((cx+cos(a)*r,y+h,cz+sin(a)*r*splaszcz))
@@ -46,7 +48,7 @@ def toczone(prof,mat,kolor=None,n=10,cx=0,cz=0,y=0,mac=None,kat=50,splaszcz=1): 
     if prof[-1][0]>1e-6: F.append([i*m+m-1 for i in range(n)][::-1])
     if mac: V=[mac(v) for v in V]
     dodaj(V,F,mat,None,kat,kolor)
-def rurka(P,r,mat='metal',kolor=None,n=6,kon=True,kat=60):   # gruba rura po punktach; r liczba albo lista
+def rurka(P,r,mat='metal',kolor=None,n=6,kon=True,kat=50):   # gruba rura po punktach; r liczba albo lista
     P=[np.array(p,float) for p in P]; R=r if hasattr(r,'__len__') else [r]*len(P); V=[];F=[];u=None
     for i,p in enumerate(P):
         d=P[min(i+1,len(P)-1)]-P[max(i-1,0)]; d/=np.linalg.norm(d)
@@ -55,8 +57,11 @@ def rurka(P,r,mat='metal',kolor=None,n=6,kon=True,kat=60):   # gruba rura po pun
     F=[[i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k] for i in range(len(P)-1) for k in range(n)]
     if kon: F+=[list(range(n))[::-1],[(len(P)-1)*n+k for k in range(n)]]
     dodaj(V,F,mat,None,kat,kolor)
-def noga(x,z,h,mat='drewno',g=.05,d=.03,rozchyl=.05,kolor=None,n=8,y0=0):  # gruba, zwężana i rozchylona; h: wysokość, u góry w (x,z)
-    l=math.hypot(x,z) or 1; rurka([(x,y0+h,z),(x+x/l*rozchyl,y0,z+z/l*rozchyl)],[g,d],mat,kolor,n)
+def bok(x,g,obr,mat='obicie',kolor=None,f=.03,kat=60,zb=0):   # KANCIASTY PODŁOKIETNIK / BOK: wypukły profil boczny [(z,y)…] wyciągnięty na grubość g wokół x; zb: pochylenie na zewnątrz
+    P=obr if sum(p[0]*q[1]-q[0]*p[1] for p,q in zip(obr,obr[1:]+obr[:1]))>0 else obr[::-1]; s=1 if x>=0 else -1
+    plyta(P,-g/2,g/2,mat,kolor,f,lambda p:(x-p[2]+s*zb*(p[1]-P[0][1]),p[1],p[0]),kat)
+def noga(x,z,h,mat='drewno',g=.05,d=.03,rozchyl=.05,kolor=None,n=4,y0=0):  # gruba, zwężana i rozchylona; h: wysokość, u góry w (x,z)
+    l=math.hypot(x,z) or 1; rurka([(x,y0+h,z),(x+x/l*rozchyl,y0,z+z/l*rozchyl)],[g*1.18,d*1.18] if n==4 else [g,d],mat,kolor,n)
 def nogi(px,pz,h,**k): [noga(sx*px,sz*pz,h,**k) for sx in (-1,1) for sz in (-1,1)]
 def galka(x,y,z,r=.03,mat='metal',kolor=None,os_='z'):  # duża okrągła gałka na froncie (wystaje w -z)
     M=(lambda p:(x+p[0],y+p[2],z-p[1])) if os_=='z' else (lambda p:(x+p[0],y+p[1],z+p[2])); toczone([(r*.55,-.004),(r*.55,r*.5),(r,r*.8),(r*.9,r*1.4),(0,r*1.65)],mat,kolor,8,mac=M,kat=80)
