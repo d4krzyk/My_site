@@ -1,0 +1,22 @@
+# Meble świata Nugis: zasady (obowiązują każdy model)
+Obejrzyj najpierw `wzor.png` i `wzor-tyl.png` (wzorce z `W.py`, to jest cel) oraz `../hol2/z/k4.png` i `../hol2/z/t0.png` (hol, w którym stoją).
+
+**Klimat:** beztroski, zabawkowy świat dawnych gier o życiu z ok. 2000–2008 (Habbo Hotel, Club Penguin, Animal Crossing City Folk, The Sims 2, MySims, Harvest Moon). Bierzemy tylko zasady i nastrój, kształty są własne. Hotel jest jednak z PRL: **rzecz i jej konstrukcja są z PRL lat 70., a sposób pokazania jest z gierek.** Nic nie może wyglądać jak z wiejskiej chatki ani z bajki dla przedszkolaków.
+
+1. **Grubo i pękato.** Ta sama wysokość i ten sam rzut co dawniej (`wymiary.json`; `sprawdz` dopuszcza 7 cm zapasu na boki i 10 cm w górę), ale blaty 7–9 cm, nogi 7–10 cm zwężane i rozchylone, rurki 3–4 cm, gałki 5–7 cm, duże zaokrąglenia, korpusy lekko wybrzuszone. Zaokrąglenia rób z małej liczby ścianek i miękkiego cieniowania.
+2. **Prosto.** Jeden pomysł na przedmiot i 3–6 dużych części, po których od razu poznaje się, co to jest (telewizor: ekran, dwie gałki, antena). Zamiast dziesięciu małych przycisków trzy duże. Szczegół, którego nie widać z 4 metrów, wypada. Gdy stary model miał dużo drobiazgów, zostaw 2–4 duże.
+3. **Czytelna sylwetka** z kamery patrzącej z góry pod kątem 30–40°, z każdej strony. Tył i boki też są zrobione.
+4. **PRL, nie chatka:** proste korpusy na skośnych nogach albo na cokole, bez gzymsów, toczonych ozdób, serduszek i kwiatków. Wolno: pionowe żłobki jak na ladzie, bordowy cokół, tapicerka, duże gałki, lastryko.
+5. **Fizyczny sens:** wiadomo, na czym stoi, co niesie blat i gdzie jest uchwyt. Nic nie lewituje, nic się nie przebija na wylot, części wchodzą w siebie na 1–2 cm. Siedzisko 0,44–0,48 m, blat stołu 0,75, blat roboczy 0,88, lada 1,1.
+6. **Maszyny i rury:** jedna spokojna bryła, jeden lub dwa duże zegary, jedno koło albo dźwignia. Rur najwyżej kilka, proste, równoległe, grube (8–14 cm), każda kończy się kołnierzem na maszynie, w podłodze, ścianie albo suficie. Autor odrzucił plątaninę rur.
+7. **Barwy (na razie proste, tekstury dopracujemy później):** `drewno` (miodowe) i `kolory` z listy `K` w `baza2.py`. Najwięcej: biel, krem, piasek, miód; do tego ceglasty, granat, stonowany niebieski, szałwia, musztarda w małych ilościach; ciemne bordo tylko w dodatkach. Metal: `metal`. Najwyżej 4 barwy na przedmiot. **Zakazane:** fiolet i róż (należą do Nugis), złoto, turkus na dużych powierzchniach, czerwień obok zieleni i wszystko, co kojarzy się ze świętami, prawdziwe marki, napisy i litery, ludzie, stojące popielniczki (id `a_popielnica` i `b_popiel` zrób jako mały kosz).
+8. **Trójkąty:** drobiazg do 300, mebel 250–700, duża maszyna do 1200. Powtarzane drobiazgi (książki, butelki, talerze) z `klocek` albo `toczone` z n=6 i w małej liczbie: 6 dużych butelek zamiast 20 małych.
+9. **Rodzina:** jeśli rzecz jest już we wzorcach, użyj `jak('a_sedes','w_wc')` albo wzorca z inną barwą. Inne wersje tej samej rzeczy (łóżko podwójne, dłuższa kanapa) mają te same proporcje i części co wzorzec.
+
+## Praca
+- Plik swojej części: `X.py` (np. `A2.py`) w tym katalogu: `from baza2 import *; import W` na górze, dalej `@mebel def id(): …`, na końcu `if __name__=='__main__': braki('A'); arkusz('A2')`. Nazwy bez zmian (plan hotelu ich używa). Przód zawsze w stronę −z.
+- `baza2.py`, `W.py` i pliki innych osób tylko czytasz. Narzędzia opisane są w komentarzach `baza2.py`: najczęściej `bryla`, `poduszka`, `toczone`, `rurka`, `noga`, `nogi`, `front`, `galka`, `uchwyt`, `klosz`, `plyta`, `klocek`, `loft`, `wstaw`.
+- Podgląd: `../bl/v/bin/python A2.py id1 id2 …` (najlepiej 6–10 rzeczy, ok. 15–25 s), `--tyl`, `--bok`, `--prosto`. Obraz w `z/`. **Pracują naraz inne osoby na 4 rdzeniach: zawsze ustaw `W1=1` i uruchamiaj jeden podgląd naraz.** Żeby obrazy się nie nadpisywały, nazwa arkusza to nazwa twojego pliku.
+- Dawny model tej rzeczy (co to jest i jak stało): `../bl/meble/A.py`, `B.py`, `C.py`, `D.py`, obrazy `../bl/meble/A-1.png` itd. To tylko opis rzeczy, nie wzór wyglądu.
+- **Każdą rzecz obejrzyj z przodu i z tyłu** i popraw, zanim pójdziesz dalej. Najczęstsze błędy: za cienkie, za dużo drobiazgów, dziury z tyłu, coś lewituje, przebijające się powierzchnie, rzecz trudna do rozpoznania.
+- `!!!` w wyniku oznacza błąd: za duży wymiar, brak styku z podłogą, wywrócona bryła. Na końcu nie może być żadnego. Rzeczy wiszące i leżące na blacie: `@wisi` nad `@mebel`.
