@@ -16,14 +16,14 @@ button{flex:none;font:inherit;color:#22282a;background:#f1f0e8;border:0;border-r
 @media(min-width:900px){nav::before,nav::after{content:'';margin:auto}}
 </style></head><body>
 <canvas id="c" tabindex="0" aria-label="Model 3D hotelu. Strzałki obracają, plus i minus przybliżają."></canvas>
-<header><h1>Hotel: wybór kolorów</h1><p id="jak"></p></header>
+<header><h1>Hotel w świecie Nugis</h1><p id="jak"></p></header>
 <div id="op"><button id="nugis" aria-pressed="false">Świat Nugis</button><button id="stary" aria-pressed="false">Po 50 latach</button><button id="ostro" aria-pressed="false">Ostry obraz</button><button id="kopia">Kopiuj widok</button></div>
 <div id="zest" role="group" aria-label="Zestawy kolorów"></div>
 <nav id="nav" aria-label="Widoki"></nav>
 <section id="sel" aria-label="Wybrana część" hidden><div class="gora"><div><h2 id="nz" aria-live="polite"></h2><p id="mt"></p></div><button id="zam" aria-label="Zamknij">×</button></div><div id="far" role="group" aria-label="Kolor tej części"></div><div class="dol"><button id="nie" aria-pressed="false">Nie pasuje mi</button></div></section>
 <div id="lista" hidden><span id="ile"></span><button id="klist">Kopiuj listę</button></div>
 <div id="st" role="status">Wczytuję model hotelu…</div>
-<script src="three.min.js"></script><script src="GLTFLoader.js"></script><script src="postac.js"></script><script src="czesci.js"></script><script src="silnik.js"></script>
+<script src="three.min.js"></script><script src="GLTFLoader.js"></script><script src="postac.js"></script><script src="czesci.js"></script><script src="zabawka.js"></script><script src="silnik.js"></script>
 <script>{
 const $=i=>document.getElementById(i), RM=matchMedia('(prefers-reduced-motion:reduce)').matches, DOTYK=matchMedia('(pointer:coarse)').matches;
 $('jak').textContent=DOTYK?'Dotknij części budynku, żeby ją zaznaczyć. Palec obraca, dwa palce przybliżają.':'Kliknij część budynku, żeby ją zaznaczyć. Przeciągnij, żeby obrócić. Kółko przybliża, prawy przycisk przesuwa.';
@@ -33,7 +33,7 @@ let nug=0,S={t:[...WID[0][1]],a:WID[0][2],p:WID[0][3],d:WID[0][4]},ost=false,ani
 const rad=Math.PI/180, kier=()=>{const a=S.a*rad,p=S.p*rad;return[Math.sin(a)*Math.cos(p),Math.sin(p),-Math.cos(a)*Math.cos(p)]};
 const rozmiar=()=>{const d=devicePixelRatio||1,w=innerWidth,h=innerHeight; SKALA=ost?1:Math.max(1,Math.round(w*d/(h>w*1.08?288:640)))/d; if(ost&&w*h>1600*1000)SKALA=2/Math.max(1,Math.min(d,2)); return[Math.ceil(w/SKALA),Math.ceil(h/SKALA)]};
 let W0,H0; const uklad=()=>{[W0,H0]=rozmiar();brud=true};
-const rys=()=>{ const k=kier(),o=S.t.map((v,i)=>v+k[i]*S.d); if(o[1]<.25)o[1]=.25; const pion=H0>W0*1.08; NEAR=Math.max(.1,S.d*.012); const f=pion?62:50; nug?kadr(o,S.t,f,W0,H0,0,0,[260,1100,.5]):S.d>90?kadr(o,S.t,f,W0,H0,0,0,[90,420,.30]):kadr(o,S.t,f,W0,H0,0,0,[40,260,.22]); };
+const rys=()=>{ const k=kier(),o=S.t.map((v,i)=>v+k[i]*S.d); if(o[1]<.25)o[1]=.25; const pion=H0>W0*1.08; NEAR=Math.max(.1,S.d*.012); const f=pion?62:50; nug?kadr(o,S.t,f,W0,H0,0,0,[300,1500,.5]):S.d>90?kadr(o,S.t,f,W0,H0,0,0,[90,420,.30]):kadr(o,S.t,f,W0,H0,0,0,[40,260,.22]); };
 const klatka=t=>{ if(ani){const q=Math.min(1,(t-ani.t0)/700),e=q*q*(3-2*q);for(let i=0;i<3;i++)S.t[i]=ani.A.t[i]+(ani.B.t[i]-ani.A.t[i])*e;for(const n of'apd')S[n]=ani.A[n]+(ani.B[n]-ani.A[n])*e;brud=true;if(q===1)ani=null} if(brud){brud=false;rys()} requestAnimationFrame(klatka) };
 const znacz=i=>{akt=i;[...$('nav').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i))};
 const idz=i=>{const[,t,a,p,d]=WID[i],pion=innerHeight>innerWidth*1.08,B={t:[...t],a,p,d:pion?(d>150?168:d*1.25):d}; let r=((B.a-S.a)%360+540)%360-180; B.a=S.a+r; znacz(i); if(RM){S=B;brud=true}else ani={t0:performance.now(),A:{...S,t:[...S.t]},B}};
@@ -45,10 +45,10 @@ const przesun=(x,y)=>{reka();const a=S.a*rad,p=S.p*rad,m=S.d*1.0/innerHeight,s=M
 const BAR=[['biały',[230,228,222]],['jasny szary',[190,190,184]],['morski jasny',[134,157,153]],['morski',[84,112,111]],['butelkowa zieleń',[50,64,54]],['bordowy',[134,72,63]],['ceglasty',[182,131,115]],['piaskowy',[205,190,160]],['brązowy',[92,72,58]],['grafitowy',[74,78,80]],['turkusowy',[18,176,184]],['różowy',[244,124,176]],['błękitny',[62,162,234]],['trawiasty',[108,196,82]],['koralowy',[238,112,96]],['liliowy',[172,142,232]],['miętowy',[146,222,200]]], BI=BAR[0][1];
 const kolor=CZESCI.map(()=>0), zle=new Map(); let wyb=-1,wm='',bl0=0; const maluj=()=>{paleta(kolor.map(k=>BAR[k][1].map((v,i)=>v/BI[i])));brud=true};
 const W5=CZ_WNEKI, mapa=(w,pas,wyk,wej,bel)=>{const m={};W5.forEach(k=>m[k]=w);m[13]=pas;m[15]=m[16]=wyk;m[20]=wej;m[14]=bel;return m};
-const ZEST=[['Turkus',mapa(10,10,5,10,0),1],['Turkus i róż',mapa(10,11,5,11,0),1],['Niebo i trawa',mapa(12,13,5,13,0),1],['Koral i mięta',mapa(16,14,5,14,0),1],['Bordo, świat Nugis',mapa(5,5,5,0,0),1],['Bordo, dawny hotel',mapa(5,5,5,0,0),0]];
+const ZEST=[['Niebieski',mapa(12,12,5,5,0),1],['Niebieski, pas bordo',mapa(12,5,5,5,0),1],['Koralowy',mapa(14,14,5,5,0),1],['Bordo, świat Nugis',mapa(5,5,5,5,0),1],['Bordo, dawny hotel',mapa(5,5,5,0,0),0]];
 const swiat=v=>{nug=v;swiatNugis(v?1:0);$('nugis').setAttribute('aria-pressed',!!v);if(v&&$('stary').getAttribute('aria-pressed')==='true'){$('stary').setAttribute('aria-pressed',false);starosc(0)}brud=true};
 const zest=i=>{kolor.fill(0);for(const k in ZEST[i][1])kolor[k]=ZEST[i][1][k];swiat(ZEST[i][2]);maluj();[...$('zest').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));pokaz();spis()};
-ZEST.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',!i);b.onclick=()=>zest(i);$('zest').append(b)});
+ZEST.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',i===1);b.onclick=()=>zest(i);$('zest').append(b)});
 BAR.forEach(([n,q],i)=>{const b=document.createElement('button');b.style.setProperty('--b','rgb('+q+')');b.title=n;b.setAttribute('aria-label',n);b.onclick=()=>{kolor[wyb]=i;maluj();[...$('zest').children].forEach(b=>b.setAttribute('aria-pressed',false));wskaz(-9,0);pokaz();spis()};$('far').append(b)});
 const pokaz=()=>{if(wyb<0){$('sel').hidden=true;return}$('sel').hidden=false;$('nz').textContent=CZESCI[wyb][0];const t=TEKST[wm]||wm;$('mt').textContent='Tekstura: '+t+(CZESCI[wyb][1]?', kolor: '+BAR[kolor[wyb]][0]:'');$('far').style.display=CZESCI[wyb][1]?'':'none';[...$('far').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===kolor[wyb]));const z=zle.has(wyb+'|'+wm);$('nie').setAttribute('aria-pressed',z);$('nie').textContent=z?'Zaznaczone: nie pasuje':'Nie pasuje mi'};
 const wez=h=>{if(!h){wyb=-1;wskaz(-9,0);brud=true;pokaz();return}wyb=h.i;wm=h.m;pokaz();bl0=performance.now();const b=()=>{const q=(performance.now()-bl0)/1500;if(q>=1||wyb<0){wskaz(-9,0);brud=true;return}wskaz(wyb,RM?1:q<.5?1:2-2*q);brud=true;requestAnimationFrame(b)};b()};
@@ -73,5 +73,5 @@ addEventListener('resize',uklad);
 postep=(a,b)=>{$('st').textContent='Wczytuję model hotelu… '+a+' z '+b};
 c.addEventListener('webglcontextrestored',()=>location.reload());c.addEventListener('webglcontextlost',e=>e.preventDefault());
 window.__pod={swiat,wez,zest,kolor,idz,S:()=>S,ust:q=>{ani=null;S=q;brud=true}};
-laduj('biala',[['elewacja','hotel-elewacja.bin'],['dach','hotel-dach.bin'],['wejscie','hotel-wejscie.bin']],CZESCI.map(()=>[1,1,1]),[['luszcz','stara/luszcz.png'],['gora','stara/luszcz-g.png'],...['plyty','beton','gladki','deski'].map(n=>[n,'stara/'+n+'.webp'])]).then(w=>{ zest(0); if(w.bledy.length){$('st').textContent='Model się nie wczytał. Odśwież stronę.';console.error(w.bledy.join('; '));return} postac(10.6,0,-1.9,2.7,'stoi',1.2); $('st').hidden=true; uklad(); znacz(0); if(innerHeight>innerWidth*1.08)S.d=168; requestAnimationFrame(klatka) }).catch(e=>{$('st').textContent='Model się nie wczytał. Odśwież stronę.';console.error(e)});
+laduj('biala',[['elewacja','hotel-elewacja.bin'],['dach','hotel-dach.bin'],['wejscie','hotel-wejscie.bin']],CZESCI.map(()=>[1,1,1]),[['luszcz','stara/luszcz.png'],['gora','stara/luszcz-g.png'],...['plyty','beton','gladki','deski'].map(n=>[n,'stara/'+n+'.webp'])]).then(w=>{ zest(1); if(w.bledy.length){$('st').textContent='Model się nie wczytał. Odśwież stronę.';console.error(w.bledy.join('; '));return} postac(10.6,0,-1.9,2.7,'stoi',1.2); $('st').hidden=true; uklad(); znacz(0); if(innerHeight>innerWidth*1.08)S.d=168; requestAnimationFrame(klatka) }).catch(e=>{$('st').textContent='Model się nie wczytał. Odśwież stronę.';console.error(e)});
 }</script></body></html>
