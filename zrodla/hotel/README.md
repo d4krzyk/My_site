@@ -9,6 +9,7 @@ Pliki robocze hotelu z lokacji Nugis. Nic stąd nie trafia na stronę (folder je
 | `podglad/` | strona podglądu 3D z wyborem części i kolorów (kod; modele i tekstury bierze z `elewacja/`) |
 | `elewacja/wejscie/` | wejście: gruby dach na dwóch kamiennych ścianach; scalone z bryłą w `model/` |
 | `hol/` | hol: skrypt, tekstury i wypalanie światła, opis powierzchni w `POWIERZCHNIE.md` |
+| `hol-nugis/` | ten sam hol w świecie Nugis: malowane tekstury (`maluj.html`, zapis przez `node maluj.cjs`), geometria `hol.py`, potem `wyp.py` i `odszum.py`; strona próbki w `strona/` (postać i three.js jak w `hol/`) |
 | `meble/` | modele wyposażenia (A parter i pierwsze piętro, B pokoje, apartamenty i sauna, C kino, kręgielnia, sale, kuchnia i restauracja, D piwnica, technika i dach) i zasady stylu |
 
 Skrypty Pythona działają z modułem `bpy` 5.3 z PyPI. Część ma wpisane ścieżki katalogu roboczego, w którym powstały; przy ponownym uruchomieniu trzeba je poprawić.
