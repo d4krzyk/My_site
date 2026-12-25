@@ -10,11 +10,32 @@ Obejrzyj najpierw `wzor.png` i `wzor-tyl.png` (wzorce z `W.py`, to jest cel) ora
 5. **Fizyczny sens:** wiadomo, na czym stoi, co niesie blat i gdzie jest uchwyt. Nic nie lewituje, nic się nie przebija na wylot, części wchodzą w siebie na 1–2 cm. Siedzisko 0,44–0,48 m, blat stołu 0,75, blat roboczy 0,88, lada 1,1.
 6. **Maszyny i rury:** jedna spokojna bryła, jeden lub dwa duże zegary, jedno koło albo dźwignia. Rur najwyżej kilka, proste, równoległe, grube (8–14 cm), każda kończy się kołnierzem na maszynie, w podłodze, ścianie albo suficie. Autor odrzucił plątaninę rur.
 7. **Barwy (na razie proste, tekstury dopracujemy później):** `drewno` (miodowe) i `kolory` z listy `K` w `baza2.py`. Najwięcej: biel, krem, piasek, miód; do tego ceglasty, granat, stonowany niebieski, szałwia, musztarda w małych ilościach; ciemne bordo tylko w dodatkach. Metal: `metal`. Najwyżej 4 barwy na przedmiot. **Zakazane:** fiolet i róż (należą do Nugis), złoto, turkus na dużych powierzchniach, czerwień obok zieleni i wszystko, co kojarzy się ze świętami, prawdziwe marki, napisy i litery, ludzie, stojące popielniczki (id `a_popielnica` i `b_popiel` zrób jako mały kosz).
-8. **Trójkąty (autor poluzował limit):** drobiazg do 500, mebel do 1200, duża maszyna do 2000. Wydawaj je na charakter sylwetki (dodatkowe ścięcie, załamany profil, szew tapicerki, żłobki), a nie na wygładzanie łuków ani na więcej drobiazgów; zasada 2 dalej obowiązuje.
+8. **Trójkąty:** drobiazg do 700, mebel do 1600, duża maszyna do 2500. Mają iść na połączenia i rzeźbę kształtu (niżej), nie na wygładzanie łuków.
 9. **Rodzina:** jeśli rzecz jest już we wzorcach, użyj `jak('a_sedes','w_wc')` albo wzorca z inną barwą. Inne wersje tej samej rzeczy (łóżko podwójne, dłuższa kanapa) mają te same proporcje i części co wzorzec.
 
+## Ręczna robota (uwaga autora po pierwszym przebiegu, najważniejsza)
+Autor: „niektóre wyglądają zbyt słabo połączone częściami i samym kształtem, który wygląda zbyt generycznie i nie odręcznie doprecyzowane”. Czyli model nie może wyglądać jak kilka gotowych klocków zsuniętych razem. Porównaj swoje rzeczy z `wzor.png`, `wzor-tyl.png` i zbliżeniami `wzor-blisko1–3.png`; przeczytaj `stolarka.py` i nowe `W.py`, bo tam widać, jak to się robi.
+
+**A. Połączenia: każda część ma powód, żeby trzymać się sąsiedniej.**
+- Noga nie jest wetknięta pod spód: wyrasta z ramy albo jest przedłużeniem słupka (`rama`, `noga2`; krzesło: tylna noga i słupek to jeden gięty kawałek).
+- Szuflady i drzwiczki siedzą w otworach korpusu i mają ciemną szczelinę dookoła (`skrzynia` + `szuflada`), a nie są naklejone. Klapy, drzwi urządzeń i pokrywy mają szczelinę i zawias.
+- Blat ma podcięcie od spodu i mały, celowy okap (`blat`). Płaszczyzny nie kończą się w przypadkowym miejscu: licują się albo wyraźnie wystają.
+- Poduszka leży między bokami dopasowana do ich kształtu, ma ściankę, szew i wypchany środek (`siedzisko`). Tkanina opada i zawija się.
+- Rura wchodzi w kołnierz, gałka stoi na podkładce, kosz wisi na uchwycie, koło siedzi w widełkach, lampa ma obręcz i oprawkę. Gdzie materiał się zmienia, jest listwa, obręcz albo szczelina.
+- Obudowa i jej wnęka (ekran, panel, komora) to jedna skorupa zawinięta do środka (zobacz `w_telewizor`), a nie prostokąt położony na pudełku.
+
+**B. Kształt: narysowany dla tej jednej rzeczy.**
+- Zanim zaczniesz, nazwij jej **jedną cechę charakterystyczną** i przerysuj ją (bok fotela przechodzący jednym ruchem w skrzydło oparcia, skos telefonu z podniesionymi widełkami). Bez takiej cechy rzecz jest generyczna.
+- Profile rób z 7–13 ręcznie dobranych punktów (`deska`, `loft3`, `pasek`), nierównych: szerzej u dołu, wcięcie w talii, przód inny niż tył. `bryla` to tylko dla rzeczy, które naprawdę są pudłem.
+- Krawędzie są lekko wygięte (`obrys(..., luk=…)`), dolne krawędzie desek mają łuk albo wycięcie, naroża ścięcia różnej wielkości.
+- Uchwyty, nogi i krawędzie powtarzają się w całej rodzinie (bordowa muszla, stopka na nodze, pióro blatu), ale bryły nie.
+
+**C. Czego nie robić:** nie ratuj nudnego kształtu dodatkowymi drobiazgami ani ozdobami, dalej obowiązuje prostota (punkt 2), kanciastość (1) i PRL (4). Jeżeli po zmianie rzecz ma więcej elementów, ale tę samą sylwetkę, to jeszcze nie jest poprawiona.
+
+**Sprawdzian przed odhaczeniem każdej rzeczy (w dużym zbliżeniu, 3–5 rzeczy na obraz):** 1) czy umiem pokazać, czym każda część jest przymocowana, 2) czy po samym cieniu poznaję, co to jest, 3) czy ktoś mógłby ją pomylić z klockiem z innego modelu, 4) czy nie ma dziur, czarnych plam i przebić.
+
 ## Praca
-- Plik swojej części: `X.py` (np. `A2.py`) w tym katalogu: `from baza2 import *; import W` na górze, dalej `@mebel def id(): …`, na końcu `if __name__=='__main__': braki('A'); arkusz('A2')`. Nazwy bez zmian (plan hotelu ich używa). Przód zawsze w stronę −z.
+- Plik swojej części: `X.py` (np. `A2.py`) w tym katalogu: `from stolarka import *; import W` na górze (rodziny: `W.tapicerowane`, `W.komoda`, `W.lozko`, `W.abazur`), dalej `@mebel def id(): …`, na końcu `if __name__=='__main__': braki('A'); arkusz('A2')`. Nazwy bez zmian (plan hotelu ich używa). Przód zawsze w stronę −z.
 - `baza2.py`, `W.py` i pliki innych osób tylko czytasz. Narzędzia opisane są w komentarzach `baza2.py`: najczęściej `bryla`, `poduszka`, `toczone`, `rurka`, `noga`, `nogi`, `front`, `galka`, `uchwyt`, `klosz`, `plyta`, `klocek`, `loft`, `wstaw`.
 - Podgląd: `../bl/v/bin/python A2.py id1 id2 …` (najlepiej 6–10 rzeczy, ok. 15–25 s), `--tyl`, `--bok`, `--prosto`. Obraz w `z/`. **Pracują naraz inne osoby na 4 rdzeniach: zawsze ustaw `W1=1` i uruchamiaj jeden podgląd naraz.** Żeby obrazy się nie nadpisywały, nazwa arkusza to nazwa twojego pliku.
 - Dawny model tej rzeczy (co to jest i jak stało): `../bl/meble/A.py`, `B.py`, `C.py`, `D.py`, obrazy `../bl/meble/A-1.png` itd. To tylko opis rzeczy, nie wzór wyglądu.

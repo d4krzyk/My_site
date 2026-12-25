@@ -44,8 +44,9 @@ def toczone(prof,mat,kolor=None,n=8,cx=0,cz=0,y=0,mac=None,kat=42,splaszcz=1): #
             if prof[j][0]<1e-6: q=[a,a+1,b+1]
             elif prof[j+1][0]<1e-6: q=[a,a+1,b]
             F.append(q)
-    if prof[0][0]>1e-6: F.append([i*m for i in range(n)])
-    if prof[-1][0]>1e-6: F.append([i*m+m-1 for i in range(n)][::-1])
+    zam=prof[0]==prof[-1]   # profil zamknięty w pierścień (obręcz, rąbek): bez denek
+    if prof[0][0]>1e-6 and not zam: F.append([i*m for i in range(n)])
+    if prof[-1][0]>1e-6 and not zam: F.append([i*m+m-1 for i in range(n)][::-1])
     if mac: V=[mac(v) for v in V]
     dodaj(V,F,mat,None,kat,kolor)
 def rurka(P,r,mat='metal',kolor=None,n=6,kon=True,kat=50):   # gruba rura po punktach; r liczba albo lista
@@ -144,7 +145,7 @@ def arkusz(plik,szer=6.6,sam=10):
     s=bpy.data.lights.new('s','SUN'); s.energy=2.3; s.angle=.2; s.color=(1,.93,.82); so=bpy.data.objects.new('s',s); so.rotation_euler=(.7,-.5,0); Sc.collection.objects.link(so)
     k=bpy.data.cameras.new('c'); k.type='ORTHO'; el=math.radians(32); hv=top*sin(el)+hz*cos(el)+.5; wv=mx+.5; X=1300; Y=int(X*hv/wv); 
     if Y>1400: X=int(X*1400/Y); Y=1400
-    Sc.render.resolution_x,Sc.render.resolution_y=X,Y; k.ortho_scale=max(wv,hv); co=bpy.data.objects.new('c',k); C=Vector((mx/2,top/2,hz*.5*0+ .5*hz)); D=Vector((0,-cos(el),sin(el))); C=Vector((mx/2,top/2,hz/2)); co.location=C+D*30; co.rotation_euler=(-D).to_track_quat('-Z','Y').to_euler(); Sc.collection.objects.link(co); Sc.camera=co
+    Sc.render.resolution_x,Sc.render.resolution_y=X,Y; k.ortho_scale=max(wv,hv); co=bpy.data.objects.new('c',k); C=Vector((mx/2,top/2,hz*.5*0+ .5*hz)); D=Vector((0,-cos(el),sin(el))); C=Vector((mx/2,top/2,hz/2)); co.location=C+D*60; co.rotation_euler=(-D).to_track_quat('-Z','Y').to_euler(); Sc.collection.objects.link(co); Sc.camera=co
     Sc.render.filepath=KAT2+'z/'+plik+('-tyl' if st==180 else '-bok' if st==90 else '')+'.png'; bpy.ops.render.render(write_still=True); print('->',Sc.render.filepath)
 
 def jak(id,wz,st=0,sk=(1,1,1),**zmiana):   # sk: lekkie rozciągnięcie (x,y,z) do wymiarów; id ma ten sam model co wzorzec wz; zmiana: K=numer koloru zamiast innego, np. jak('b_x','w_lozko',k30=29) zamienia barwę 30 na 29
@@ -155,3 +156,4 @@ def jak(id,wz,st=0,sk=(1,1,1),**zmiana):   # sk: lekkie rozciągnięcie (x,y,z) 
     f.__name__=id; f.__module__='__main__'; f.wisi=getattr(MEBLE[wz],'wisi',0); MEBLE[id]=f; return f
 def braki(cz):   # czego jeszcze nie ma z listy podzial.json[cz]
     L=json.load(open(KAT2+'podzial.json'))[cz]; b=[k for k in L if k not in MEBLE]; print(f'{cz}: zrobione {len(L)-len(b)}/{len(L)}; brakuje:',' '.join(b)); return b
+SK['obicie-g']=.8; SK['tapeta']=1.2
