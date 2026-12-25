@@ -23,7 +23,7 @@ button{flex:none;font:inherit;color:#22282a;background:#f1f0e8;border:0;border-r
 <section id="sel" aria-label="Wybrana część" hidden><div class="gora"><div><h2 id="nz" aria-live="polite"></h2><p id="mt"></p></div><button id="zam" aria-label="Zamknij">×</button></div><div id="far" role="group" aria-label="Kolor tej części"></div><div class="dol"><button id="nie" aria-pressed="false">Nie pasuje mi</button></div></section>
 <div id="lista" hidden><span id="ile"></span><button id="klist">Kopiuj listę</button></div>
 <div id="st" role="status">Wczytuję model hotelu…</div>
-<script src="three.min.js"></script><script src="GLTFLoader.js"></script><script src="postac.js"></script><script src="czesci.js"></script><script src="zabawka.js"></script><script src="silnik.js"></script>
+<script src="three.min.js"></script><script src="GLTFLoader.js"></script><script src="postac.js"></script><script src="czesci.js"></script><script src="wzory.js"></script><script src="zabawka.js"></script><script src="silnik.js"></script>
 <script>{
 const $=i=>document.getElementById(i), RM=matchMedia('(prefers-reduced-motion:reduce)').matches, DOTYK=matchMedia('(pointer:coarse)').matches;
 $('jak').textContent=DOTYK?'Dotknij części budynku, żeby ją zaznaczyć. Palec obraca, dwa palce przybliżają.':'Kliknij część budynku, żeby ją zaznaczyć. Przeciągnij, żeby obrócić. Kółko przybliża, prawy przycisk przesuwa.';
