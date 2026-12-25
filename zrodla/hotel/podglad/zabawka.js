@@ -17,11 +17,13 @@ const los=(i=>()=>{i=(i*16807)%2147483647;return i/2147483647})(4242);
 const KW={p:[],u:[],n:[]}; const karta=(b,t,h,g,n)=>{ const a=b.clone().sub(t),c=b.clone().add(t),H=V(0,h,0),d=c.clone().add(H),e=a.clone().add(H),u0=g/4+.004,u1=(g+1)/4-.004; for(const [q,u,v] of [[a,u0,0],[c,u1,0],[d,u1,1],[a,u0,0],[d,u1,1],[e,u0,1]]){KW.p.push(q.x,q.y,q.z);KW.u.push(u,v);KW.n.push(n.x,n.y,n.z)} };
 const kepa=(x,z,g,s=1)=>{ const f=los()*3; for(const q of[0,1.57]){ const t=V(Math.cos(f+q)*.62*s,0,Math.sin(f+q)*.62*s); karta(V(x,G0-.02,z),t,1.2*s,g,V(0,1,.3).normalize()) } };
 // ---- okna: bez ram, daszków i donic. Od frontu dwa słupy okien łączą się w dwa proste, pionowe pasy w barwie wnęk między żebrami; w części okien gładkie zasłony ----
-const okna=O=>{ O.forEach(([d,s,li,u0,u1,y0,y1,gl,c],nr)=>{ if(!c)return; if(d===0&&s>0&&u0>15&&u1<21)return; /* loggie */ const front=d===1&&s<0,pi=Math.round((y0-1.05)/3.6);
+const okna=O=>{ const LIS=new Set(); O.forEach(([d,s,li,u0,u1,y0,y1,gl,c],nr)=>{ if(!c)return; if(d===0&&s>0&&u0>15&&u1<21)return; /* loggie */ const front=d===1&&s<0,pi=Math.round((y0-1.05)/3.6);
   const pk=(u,y,o)=>d===1?V(u,y,-li-s*o):V(li+s*o,y,-u), nn=(a,b,o)=>{const q=d===1?V(a,b,-s*o):V(s*o,b,-a);return q.normalize()}, zw=(d===1?s<0:s>0)?1:-1, n0=nn(0,0,1), w=u1-u0,h=y1-y0,g=-gl+.05;
   const sc=(a,b,y,yy,oa,ob,k,na,nb)=>{ const A=pk(a,y,oa),B=pk(b,y,ob),C=pk(b,yy,ob),D=pk(a,yy,oa); zw>0?cz(A,B,C,D,k,[na,nb,nb,na]):cz(B,A,D,C,k,[nb,na,na,nb]) };
-  if(front){ const up=Math.min(y1+1.35,65.98); MT='pas'; sc(u0,u1,y1,up,.03,.03,[255,255,255],n0,n0); if(pi<=2)sc(u0,u1,7.12,y0,.03,.03,[255,255,255],n0,n0); }
-  const k=front?[1,0,2,1,0,1,0,2][(nr*5+pi*3)%8]:[0,0,1,0,0,0,2,0,0][(nr*5+pi*3)%9]; if(k){ MT='tkanina2'; const kb=k===1?[246,232,204]:[158,58,54],q=.26,nf=6; for(const str of[0,1])for(let i=0;i<nf;i++){ let t0=i/nf,t1=(i+1)/nf; if(str)[t0,t1]=[t1,t0]; const X=t=>str?u1-t*w*q:u0+t*w*q,o=t=>g+(Math.round(t*nf)%2?.08:.015),n=nn((i%2===0)!==!!str?-.3:.3,0,.85); sc(X(t0),X(t1),y0,y1,o(t0),o(t1),kb,n,n); } }
+  // front: okna leżą w głębokiej, pionowej wnęce między dwoma białymi żebrami, od kamiennego dołu aż pod pas (jak wnęki pośrodku); bez zasłon
+  if(front){ const up=Math.min(y1+1.35,65.98),kp=[188,188,204]; MT='pas'; sc(u0-.05,u1+.05,y1-.05,Math.min(up+.05,65.99),.03,.03,kp,n0,n0); if(pi<=2)sc(u0-.05,u1+.05,7.12,y0+.05,.03,.03,kp,n0,n0);
+    const kl=u0.toFixed(1); if(!LIS.has(kl)){ LIS.add(kl); MT='farba'; for(const u of[u0-.17,u1+.17])pudlo(.42,58.86,.62,.05,K.biel,T(u,7.12,-li+.30)); } MT='farba'; return }
+  const k=[0,0,1,0,0,0,2,0,0][(nr*5+pi*3)%9]; if(k){ MT='tkanina2'; const kb=k===1?[246,232,204]:[158,58,54],q=.26,nf=6; for(const str of[0,1])for(let i=0;i<nf;i++){ let t0=i/nf,t1=(i+1)/nf; if(str)[t0,t1]=[t1,t0]; const X=t=>str?u1-t*w*q:u0+t*w*q,o=t=>g+(Math.round(t*nf)%2?.08:.015),n=nn((i%2===0)!==!!str?-.3:.3,0,.85); sc(X(t0),X(t1),y0,y1,o(t0),o(t1),kb,n,n); } }
   MT='farba'; }) };
 // ---- wejście, parasole, bloki w oddali ----
 // obrys pasa zmierzony na modelu (przekrój na wysokości 67,2 m): odcinki między narożnikami, wykusz jako jedna łamana; żarówki co ok. 1,7 m, równo od narożników
@@ -34,7 +36,7 @@ const daszek=()=>{ const X=4.9,ZB=2.95,RX=1.7,RZ=1.2,O=[]; const dod=(x,z,nx,nz)
  for(let i=0;i<O.length-1;i++){ MT='farba'; for(const [y0,y1] of[[3.06,3.36],[4.32,4.68]]){ const A=[.30,y0],B=[.36,y0+.05],C=[.36,y1-.05],D=[.30,y1]; for(const[a,b,k]of[[A,B,-.7],[B,C,0],[C,D,.7]])cz(p(i,...a),p(i+1,...a),p(i+1,...b),p(i,...b),K.biel,[n(i,k),n(i+1,k),n(i+1,k),n(i,k)]) }
   cz(p(i,.36,3.352),p(i+1,.36,3.352),p(i+1,.10,3.352),p(i,.10,3.352),K.biel,Array(4).fill(V(0,1,0))); ps(i,[.10,4.325],[.36,4.325],mix(K.biel,[70,50,110],.4));
   cz(p(i,.18,3.35),p(i+1,.18,3.35),p(i+1,.18,4.33),p(i,.18,4.33),KB,[n(i),n(i+1),n(i+1),n(i)]);
-  const q=V(0,.2,1).normalize(),U=V(0,1,0); tr(V(0,3.06,0),p(i+1,.30,3.06),p(i,.30,3.06),mix(K.biel,K.krem,.5),q,q,q); tr(p(i,.30,4.68),p(i+1,.30,4.68),V(0,4.68,.9),K.biel,U,U,U); }
+  const q=V(0,.2,1).normalize(),U=V(0,1,0); tr(V(0,3.06,0),p(i+1,.30,3.06),p(i,.30,3.06),mix(K.biel,K.krem,.5),q,q,q); tr(p(i,.30,4.68),p(i+1,.30,4.68),V(0,4.68,0),K.biel,U,U,U); }
  // światło: trzy płaskie, szklane plafony w jednym rzędzie przed drzwiami
  for(const x of[-1.45,0,1.45]){ wloz(new THREE.CylinderGeometry(.33,.33,.07,14),K.biel,T(x,3.03,1.75)); MT='swiatlo'; wloz(new THREE.CylinderGeometry(.27,.20,.09,14),[255,240,196],T(x,2.96,1.75)); MT='farba'; } };
 // drzwi hotelu z lat 70.: ciemny orzech, duże gładkie szyby, a na środku jeden pomysł: dwa półkoliste pochwyty składają się w koło
