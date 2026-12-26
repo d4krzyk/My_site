@@ -29,7 +29,7 @@ Kolejność: kto tu mieszka i co robi, strefy, światło i ściany, dopiero pote
 
 ## Dzień
 
-- Jeden telewizor na pokój albo apartament. Nie stoi na tle okna ani naprzeciw niego.
+- Jeden telewizor na pokój albo apartament. Nie stoi na tle okna ani naprzeciw niego; tylko w czteroosobowym z trzema łóżkami stoi na ścianie między oknami.
 - Przy stole jest tyle krzeseł, ilu gości, i miejsce, żeby je odsunąć.
 - Stół albo fotele stoją przy oknie. Biurko dostaje światło z boku.
 - Przy łóżku, sofie i biurku jest lampa.
@@ -42,4 +42,4 @@ Kolejność: kto tu mieszka i co robi, strefy, światło i ściany, dopiero pote
 - Dywan należy do strefy: leży pod całym stołem, a przy sofie wchodzi pod jej przednie nogi.
 - Wolne miejsce czemuś służy: przejściu, zabawie albo wyjściu na loggię.
 
-Układy na próbę są w `trzy.js`, kontrola w `dane.cjs` (jednostki T i U). Kontrola tylko łapie błędy, nie zastępuje projektu.
+Trzy pierwsze pokoje są w `trzy.js`, pozostałe pokoje i hole w `reszta.js`, ściany i kontrola w `dane.cjs` (`zmien4`). Kontrola tylko łapie błędy, nie zastępuje projektu.

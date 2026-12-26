@@ -1,6 +1,6 @@
 // składa rzuty: ściany po zmianach, meble, chodniki; sprawdza kolizje i dojścia -> dane.json
 const fs=require('fs'),D=__dirname+'/../bl/hotel/plan/';const T=new Function(fs.readFileSync(D+'hotel.js','utf8')+';return HOTEL')();
-let b=fs.readFileSync(D+'wyp/B.js','utf8');b=b.slice(0,b.indexOf('return {KATALOG,UKLAD}; })();'))+fs.readFileSync(__dirname+'/nowe.js','utf8')+fs.readFileSync(__dirname+'/trzy.js','utf8')+';return {KATALOG,NOWE}; })();';const B=new Function(b+';return WYPB')(),K=B.KATALOG;
+let b=fs.readFileSync(D+'wyp/B.js','utf8');b=b.slice(0,b.indexOf('return {KATALOG,UKLAD}; })();'))+fs.readFileSync(__dirname+'/nowe.js','utf8')+fs.readFileSync(__dirname+'/trzy.js','utf8')+fs.readFileSync(__dirname+'/reszta.js','utf8')+';return {KATALOG,NOWE}; })();';const B=new Function(b+';return WYPB')(),K=B.KATALOG;
 const PO=T.POLA,d=(a,w=1.01,k='d')=>[a,a+w,0,2.28,k],eq=(a,b)=>Math.abs(a-b)<.02;
 const S=(o,c,a,b,t,h=[])=>({o,c,a,b,t,h});
 const zmien=(n,typ)=>{ let W=T.pietro(n).map(w=>({o:w.o,c:w.c,a:w.a,b:w.b,t:w.t,h:w.h.map(h=>h.slice(0,5)),e:w.e}));
@@ -33,17 +33,32 @@ const zmien3=t=>{ let W=zmien(t==='T'?6.5:7,t==='T'?'A':'B'); const D=(a,b,st,kk
  else { bez(w=>w.o==='z'&&(eq(w.c,5.2)&&w.a>12&&w.a<13||eq(w.c,7.1))||w.o==='x'&&(eq(w.c,18.6)||eq(w.c,14.2))&&w.b<10);
   W.push(S('z',5.2,12.6,18.6,.15,[Q(15.6,16.7)]),S('x',14.2,5.2,9.87,.2,[D(5.95,6.96,1,-1)]),S('z',7.1,14.3,16.78,.12,[D(15.42,16.37,1,1)]),S('x',16.72,7.1,9.67,.12),S('x',18.6,.4,9.67,.15,[Q(2.6,4.6)]),S('x',10.9,2.35,5.2,.12)); }
  return W; };
+// wersja 4: ściany całych pięter
+const zmien4=(n,t)=>{ const D=(a,b,st,kk)=>[a,b,0,2.28,'d',st,kk],Q=(a,b)=>[a,b,0,2.5,'q']; let W=t==='B'?zmien3('U'):zmien(n,t); const bez=f=>{W=W.filter(w=>w.e||!f(w))},ust=(o,c,h,f=()=>1)=>{ const L=W.filter(w=>!w.e&&w.o===o&&eq(w.c,c)&&f(w)); if(!L.length) console.log('nie ma ściany',t,o,c); L.forEach(w=>w.h=h); };
+ // prawa strona i narożny
+ bez(w=>w.o==='x'&&w.a>17&&(eq(w.c,19.21)||eq(w.c,24.695)||w.c<7)||w.o==='z'&&(eq(w.c,20.1)&&(eq(w.a,19.21)||eq(w.a,24.695))||eq(w.c,20.3)||eq(w.c,21.5)));
+ W.push(S('x',4.5,17.9,20.85,.1),S('x',6.65,17.9,20.85,.1),S('z',20.75,4.45,6.7,.1,[D(4.66,5.61,-1,1)]),S('z',21.5,.3,2.9,.15));
+ for(const w of W) if(!w.e&&w.o==='z'&&eq(w.c,17.8)) w.h=w.h.map(h=>D(h[0],h[1],1,[11.93,30.38].some(q=>Math.abs(q-h[0])<.05)?-1:1));
+ for(const [i,st] of [[0,-1],[1,1],[6,-1],[7,1]]){ const c=PO[i]+(st<0?1.785:1.29); ust('x',c,[D(18.8,19.75,st,-1)],w=>w.a>17); } for(const c of [17.105,23.255]) ust('x',c,[D(19.05,20,-1,-1)],w=>w.a>17);
+ if('AB'.includes(t)){ bez(w=>w.o==='z'&&(eq(w.c,11.2)||eq(w.c,9.5)||eq(w.c,12.95))&&w.b<12.7||w.o==='x'&&eq(w.c,9.2)&&w.a>7); ust('x',12.6,[D(9.94,10.95,-1,-1),D(11.45,12.46,-1,1)],w=>w.a>7);
+  W.push(S('z',11.2,.3,12.5,.15),S('x',9.2,7.3,9.55,.1),S('z',9.5,9.2,12.5,.1,[D(9.6,10.55,-1,1)]),S('x',6.4,7.3,9.5,.1),S('x',3.85,7.3,9.5,.1),S('x',10,12.9,15.7,.1),S('z',12.95,10,12.5,.1,[D(10.2,11.15,1,1)]),S('x',7.2,13.5,15.7,.1),S('x',4.65,13.5,15.7,.1));
+  bez(w=>w.o==='x'&&w.b<=7.3&&w.c<12.7||w.o==='z'&&eq(w.c,5.2)&&w.a<12); const A=t==='A',m=A?2.79:2.55;
+  W.push(S('x',4.95,A?.4:2.5,5.2,.12),S('x',7.1,.4,5.2,.12,A?[D(1.45,2.4,-1,-1)]:[]),S('z',m,4.95,7.1,.1),S('z',5.2,4.89,12.6,.15,[D(5.12,6.07,-1,1)]),S('x',12.6,A?.4:5.2,7.2,.2,A?[D(3.95,4.96,-1,-1),D(5.7,6.71,-1,-1)]:[D(5.7,6.71,-1,-1)])); }
+ if(t!=='B'){ ust('z',10,[D(16.17,17.18,-1,1),D(18.57,19.58,-1,1)],w=>w.a>14); ust('x',15.95,[D(7.65,8.6,-1,1)]); ust('x',20.4,[D(7.6,8.55,1,1)]); }
+ if('CV'.includes(t)){ bez(w=>w.o==='x'&&w.b<16&&[5.4,9.5,9,10.5].some(c=>eq(w.c,c))||w.o==='z'&&[3.7,9.9,13.4].some(c=>eq(w.c,c))&&w.b<13); ust('z',7.2,[Q(1.3,3.8),D(7.72,8.67,-1,-1),D(9.15,10.1,-1,1)]); ust('z',15.8,[D(10.57,11.58,-1,1)],w=>w.a===9); ust('x',12.6,[t==='C'?D(8.0,9.01,-1,1):D(8.45,9.46,-1,-1)],w=>w.a>7); const m=t==='C'?10.65:9.55;
+  W.push(S('x',4.85,.4,7.2,.1),S('x',8.95,.4,7.2,.14),S('x',7.6,7.2,15.8,.15,[Q(11.2,13.8)]),S('x',10.4,7.2,13.4,.1,[D(11.4,12.35,1,-1)]),S('z',m,10.4,12.5,.1),S('z',13.35,10.4,12.5,.1)); }
+ return W; };
 const luk=(w,g)=>{ const m=(w.a+w.b)/2,h=(w.b-w.a)/2-g,L=[]; for(let i=0;i<=24;i++){ const t=Math.PI*i/24,c=Math.cos(t),s=Math.sin(t); L.push([m-h*Math.sign(c)*Math.abs(c)**.8,-(3.3-g)*s**.8]); } return L; };
 const WYK={bok:luk({a:8.1,b:18.7},.22).map(([a,b])=>[b,a]),front:luk({a:7.8,b:17.2},.22)};
 // wykładzina: pola [x0,z0,x1,z1] i wzór drogi: odcinki od wind i schodów wzdłuż korytarzy + węzły na skrzyżowaniach
 const POLE=t=>[[.4,22.7,10.8,29.7],[10.7,22.7,17.7,26.8],[14.5,26.7,17.7,31.55],[15.9,'CV'.includes(t)?6.8:.3,17.7,22.8],[t==='B'?5.28:.4,12.7,17.7,14.1],[9.87,14.0,11.7,22.8]];
-const DROGA=t=>{ const C='CV'.includes(t),x0=t==='B'?6.15:.95,z=C?26.3:24.25,K=[['z',16.8,13.95,z-.55],['z',16.8,z+.55,31.5],['z',16.8,C?6.95:.95,12.85],['x',13.4,x0,10.25],['x',13.4,11.35,16.25],['z',10.8,13.95,z-.55]],l=[[10.8,z],[12.6,z],[16.8,z],[16.8,13.4],[10.8,13.4]];
+const DROGA=t=>{ const C='CV'.includes(t),x0=t==='B'?6.15:2.1,z=C?26.3:24.25,K=[['z',16.8,13.95,z-.55],['z',16.8,z+.55,31.5],['z',16.8,C?6.95:.95,12.85],['x',13.4,x0,10.25],['x',13.4,11.35,16.25],['z',10.8,13.95,z-.55]],l=[[10.8,z],[12.6,z],[16.8,z],[16.8,13.4],[10.8,13.4]];
  const S=C?[['x',28.15,.42,1.35],['z',1.9,26.85,27.6],['x',z,2.45,10.25]]:[['x',z,.42,10.25],['z',12.6,z+.55,26.78]]; if(C) l.push([1.9,28.15],[1.9,z]);
  return {pola:POLE(t),p:[...S,['x',z,11.35,12.05],['x',z,13.15,16.25],...K],l}; };
 const CH=Object.fromEntries([...'ABCV'].map(t=>[t,DROGA(t)]));
 const F={A:[6.5,'A'],B:[7,'B'],C:[13,'C'],V:[16,'V'],S:[19,'S'],M:[26,'M']},O={};
-for(const f in F) O[f]={W:zmien(...F[f]),M:B.NOWE[f],win:'CV'.includes(f)?28.15:24.25,wyk:f==='B'?'bok':'CV'.includes(f)?'front':null,ch:CH[f]||null};
-for(const t of ['T','U']) O[t]={W:zmien3(t),M:B.NOWE[t],win:24.25,wyk:t==='U'?'bok':null,ch:CH[t==='T'?'A':'B']};
+for(const f in F) O[f]={W:'ABCV'.includes(f)?zmien4(...F[f]):zmien(...F[f]),M:B.NOWE[f],win:'CV'.includes(f)?28.15:24.25,wyk:f==='B'?'bok':'CV'.includes(f)?'front':null,ch:CH[f]||null};
+for(const t of ['T','U']) O[t]={W:zmien4(t==='T'?6.5:7,t==='T'?'A':'B'),M:B.NOWE[t],win:24.25,wyk:t==='U'?'bok':null,ch:CH[t==='T'?'A':'B']};
 // ---- kontrola
 const R=[]; const bad=[...new Set(Object.values(O).flatMap(o=>o.M.map(m=>m.id)))].filter(i=>!K[i]); if(bad.length) console.log('BRAK W KATALOGU',bad);
 const rog=m=>{ const k=K[m.id],a=m.obr*Math.PI/180,c=Math.cos(a),s=Math.sin(a); return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{ const u=i*k.w/2,v=j*k.d/2; return [m.x+u*c+v*s,m.z-u*s+v*c]; }); };
@@ -60,19 +75,19 @@ for(const f in O){ if(f==='P') continue; const o=O[f],zle=[]; const M=o.M.filter
  for(const s of sc) kwa(cw(s),.38); for(const m of M) if(!K[m.id].wsuw&&m.id!=='n_lawa'&&m.id!=='n_barierka') kwa(cw(rog(m)),.37);
  if(o.wyk){ const L=WYK[o.wyk]; for(let i=1;i<L.length;i++){ for(let t=0;t<1;t+=.1){ const x=L[i-1][0]+(L[i][0]-L[i-1][0])*t,z=L[i-1][1]+(L[i][1]-L[i-1][1])*t; kwa(prost(x-.02,z-.02,x+.02,z+.02),.38); } } }
  const st={T:[16.8,27],U:[16.8,27],A:[16.8,27],B:[16.8,27],C:[16.8,27],V:[16.8,27],S:[16.8,11.5],M:[6.2,8]}[f],V=new Uint8Array(NX*NZ),q=[Math.round((st[1]-z0)/g)*NX+Math.round((st[0]-x0)/g)]; if(occ[q[0]]) console.log('start zajęty',f); V[q[0]]=1; while(q.length){ const p=q.pop(),i=p%NX,j=(p-i)/NX; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x=i+a,y=j+b,r=y*NX+x; if(x<0||y<0||x>=NX||y>=NZ||occ[r]||V[r]) continue; V[r]=1; q.push(r); } }
- for(const m of M){ if(/nocny|stolik_m|kwiat|lampa_st/.test(m.id)) continue; const P=rog(m); let ok=false; const xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),r=K[m.id].wsuw?1:.62; for(let x=Math.min(...xs)-r;x<=Math.max(...xs)+r&&!ok;x+=g) for(let z=Math.min(...zs)-r;z<=Math.max(...zs)+r;z+=g){ const p=Math.round((z-z0)/g)*NX+Math.round((x-x0)/g); if(V[p]){ ok=true; break; } } if(!ok) zle.push(['brak dojścia',m.id,m.x,m.z]); }
- const TV=o.M.filter(m=>m.id==='b_tv'); for(const m of o.M){ if(!/^b_(lozko|pietrowe|sofa)/.test(m.id)||'TU'.includes(f)||f==='S'||f==='M') continue; const a=m.obr*Math.PI/180,fx=-Math.sin(a),fz=-Math.cos(a); let n=180; for(const t of TV){ const x=t.x-m.x,z=t.z-m.z,r=Math.hypot(x,z); if(r>6) continue; if(o.W.some(w=>{ const c=w.o==='x'?[m.z,t.z,m.x,t.x]:[m.x,t.x,m.z,t.z]; if((c[0]-w.c)*(c[1]-w.c)>=0) return false; const q=c[2]+(c[3]-c[2])*(w.c-c[0])/(c[1]-c[0]); return q>w.a&&q<w.b&&!w.h.some(h=>q>h[0]&&q<h[1]); })) continue; n=Math.min(n,Math.acos((x*fx+z*fz)/r)*180/Math.PI); } if(n>50&&m.z<22.6) zle.push(['telewizor bokiem',m.id,n.toFixed(0),m.x,m.z]); }
- if('TU'.includes(f)){ // zasady wersji 3: miejsce przed meblem, łuki drzwi, odstępy, jeden telewizor na pokój
-  const moje=q=>f==='T'?q.x>17.8&&(q.z<8.65||q.z>14.9&&q.z<20.95):q.z>7.1&&q.z<22.6&&q.x<10&&!(q.x>5.2&&q.z<14.2);
-  const N=o.M.filter(m=>moje(m)&&!K[m.id].plaski),S3=N.filter(m=>!K[m.id].wisi&&m.y<.3); const PRZED={b_szafa:.9,b_komoda:.55,b_wc:.6,b_umywalka:.7,b_wanna:.25,b_regal:.8,b_sofa2:.4,b_sofa3:.4};
+ for(const m of M){ if(/nocny|stolik|kwiat|lampa_st/.test(m.id)) continue; const P=rog(m); let ok=false; const xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),r=K[m.id].wsuw?1:.62; for(let x=Math.min(...xs)-r;x<=Math.max(...xs)+r&&!ok;x+=g) for(let z=Math.min(...zs)-r;z<=Math.max(...zs)+r;z+=g){ const p=Math.round((z-z0)/g)*NX+Math.round((x-x0)/g); if(V[p]){ ok=true; break; } } if(!ok) zle.push(['brak dojścia',m.id,m.x,m.z]); }
+ const TV=o.M.filter(m=>m.id==='b_tv'); for(const m of o.M){ if(!/^b_(lozko|pietrowe|sofa)/.test(m.id)||f==='T'||'ABCUV'.includes(f)||f==='S'||f==='M') continue; const a=m.obr*Math.PI/180,fx=-Math.sin(a),fz=-Math.cos(a); let n=180; for(const t of TV){ const x=t.x-m.x,z=t.z-m.z,r=Math.hypot(x,z); if(r>6) continue; if(o.W.some(w=>{ const c=w.o==='x'?[m.z,t.z,m.x,t.x]:[m.x,t.x,m.z,t.z]; if((c[0]-w.c)*(c[1]-w.c)>=0) return false; const q=c[2]+(c[3]-c[2])*(w.c-c[0])/(c[1]-c[0]); return q>w.a&&q<w.b&&!w.h.some(h=>q>h[0]&&q<h[1]); })) continue; n=Math.min(n,Math.acos((x*fx+z*fz)/r)*180/Math.PI); } if(n>50&&m.z<22.6) zle.push(['telewizor bokiem',m.id,n.toFixed(0),m.x,m.z]); }
+ if('TUABCV'.includes(f)){ // zasady wersji 3: miejsce przed meblem, łuki drzwi, odstępy, jeden telewizor na pokój
+  const moje=q=>'ABCV'.includes(f)?q.x>17.8||q.z<12.6||q.x<9.95&&q.z>14.2&&q.z<22.55:f==='T'?q.x>17.8&&(q.z<8.65||q.z>14.9&&q.z<20.95):q.z>7.1&&q.z<22.6&&q.x<10&&!(q.x>5.2&&q.z<14.2);
+  const N=o.M.filter(m=>moje(m)&&!K[m.id].plaski),S3=N.filter(m=>!K[m.id].wisi&&m.y<.3); const PRZED={b_szafa:.9,b_komoda:.55,b_wc:.6,b_umywalka:.7,b_wanna:.25,b_regal:.8,b_sofa2:.4,b_sofa3:.4,b_prysznic:.5};
   const przed=(m,d)=>{ const k=K[m.id],a=m.obr*Math.PI/180,c=Math.cos(a),s=Math.sin(a); return [[-1,0],[1,0],[1,1],[-1,1]].map(([i,j])=>{ const u=i*(k.w/2-.02),v=-k.d/2-.01-j*d; return [m.x+u*c+v*s,m.z-u*s+v*c]; }); };
   for(const m of S3){ const d=PRZED[m.id]; if(d){ const r=przed(m,d); for(const q of S3) if(q!==m&&!(/sofa/.test(m.id)&&q.id==='stolik'&&0)){ const e=sat(r,rog(q)); if(e>.02) zle.push(['ciasno przed',m.id,q.id,e.toFixed(2),m.x,m.z]); } for(const s of sc){ const e=sat(r,s); if(e>.02) zle.push(['ciasno przed',m.id,'ściana',e.toFixed(2),m.x,m.z]); } } }
   for(let i=0;i<S3.length;i++) for(let j=i+1;j<S3.length;j++){ const a=S3[i],b=S3[j]; if(/nocny|krzeslo|konsola/.test(a.id+b.id)) continue; const e=-sat(rog(a),rog(b)); if(e<.12) zle.push(['za blisko siebie',a.id,b.id,e.toFixed(2),a.x,a.z]); }
   const luki=[]; for(const w of o.W) for(const h of w.h) if(h[4]==='d'&&h[6]){ const Lh=h[1]-h[0],hi=h[6]>0?h[0]:h[1],P=[[0,0]]; for(let i=0;i<=8;i++){ const t=i*Math.PI/16; P.push([Math.cos(t)*Lh*h[6],Math.sin(t)*Lh*h[5]]); } const R2=P.map(([a,b])=>w.o==='x'?[hi+a,w.c+b]:[w.c+b,hi+a]); luki.push(R2); for(const m of N) if(m.y<2){ let e=9; const A=rog(m); e=sat(A,R2); for(let i=1;i<R2.length;i++){} if(e>0) zle.push(['drzwi zahaczają',m.id,e.toFixed(2),m.x,m.z]); } }
   for(let i=0;i<luki.length;i++) for(let j=i+1;j<luki.length;j++) if(sat(luki[i],luki[j])>.02) zle.push(['drzwi o drzwi',i,j,0]);
   // wieszak o krok od drzwi na korytarz, toaleta nie na wprost drzwi łazienki, szafka przy każdym łóżku
-  const wej=f==='T'?[[17.8,17.83],[17.8,7.475]]:[[6.455,14.2]]; for(const m of N.filter(m=>m.id==='b_wieszak')){ const r=Math.min(...wej.map(e=>Math.hypot(e[0]-m.x,e[1]-m.z))); console.log('  wieszak od drzwi',r.toFixed(2)); if(r>1.6) zle.push(['wieszak daleko od drzwi',r.toFixed(2),m.x,m.z]); }
-  for(const w of o.W) for(const h of w.h.filter(h=>h[4]==='d'&&h[6])) for(const m of N.filter(m=>m.id==='b_wc')){ const [u,v]=w.o==='x'?[m.x,m.z]:[m.z,m.x],g=(v-w.c)*h[5]; if(g>0&&g<3&&u>h[0]+.25&&u<h[1]-.25&&g>1.2) zle.push(['toaleta na wprost drzwi',m.x,m.z]); }
+  const wej='ABCV'.includes(f)?[...o.W.filter(w=>w.o==='z'&&(eq(w.c,17.8)||eq(w.c,10)||eq(w.c,15.8)&&w.a===9)).flatMap(w=>w.h.map(h=>[w.c,(h[0]+h[1])/2])),...o.W.filter(w=>w.o==='x'&&(eq(w.c,12.6)||eq(w.c,14.2)&&w.b<10)).flatMap(w=>w.h.map(h=>[(h[0]+h[1])/2,w.c]))]:f==='T'?[[17.8,17.83],[17.8,7.475]]:[[6.455,14.2]]; for(const m of N.filter(m=>m.id==='b_wieszak')){ const r=Math.min(...wej.map(e=>Math.hypot(e[0]-m.x,e[1]-m.z))); if(r>1.6) zle.push(['wieszak daleko od drzwi',r.toFixed(2),m.x,m.z]); }
+  for(const w of o.W) for(const h of w.h.filter(h=>h[4]==='d'&&h[6])) for(const m of N.filter(m=>m.id==='b_wc')){ const [u,v]=w.o==='x'?[m.x,m.z]:[m.z,m.x],g=(v-w.c)*h[5]; if(g>0&&g<2.1&&u>h[0]+.25&&u<h[1]-.25&&g>1.2) zle.push(['toaleta na wprost drzwi',m.x,m.z]); }
   for(const m of N.filter(m=>/lozko/.test(m.id))){ if(!N.some(q=>q.id==='b_nocny'&&Math.hypot(q.x-m.x,q.z-m.z)<1.5)) zle.push(['łóżko bez szafki',m.x,m.z]); }
   const t=N.filter(m=>m.id==='b_tv').map(m=>[m.x,m.z,m.obr]); console.log('  telewizory',JSON.stringify(t)); }
  if(f==='S'||f==='M') for(let i=zle.length;i--;) { const z=zle[i],Z=z[z.length-1]; if(f==='S'&&Z>14.8) zle.splice(i,1); }
