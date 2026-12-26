@@ -19,38 +19,40 @@ const cztery3=()=>{ laz4(); loz5(21.55,21.09,180); for(const x of [21.5,22.96]) 
 // czteroosobowy z łóżkiem piętrowym: piętrowe wzdłuż ściany łazienki
 const cztery2=()=>{ laz4(); M5('b_pietrowe',20.75,21.09,180); loz5(23.1,21.09,180); tv5(22.0,27.06,0); p('b_stol4',23.65,25.2); for(const [x,z,o] of [[0,-.62,180],[0,.62,0],[-.62,0,270],[.62,0,90]]) krz(23.65+x,25.2+z,o); dyw(23.65,25.2,2.1,2.1); };
 const prawa4=w=>{ jeden(0); dwoje(1); nTrojka(); w?cztery2():cztery3(); dwoje(6); jeden(7); };
-// apartamenty rodzinne: wejście i łazienka, wnęka rodziców, wnęka dzieci, dzień przy oknie
+// apartamenty rodzinne: wejście i łazienka, rodzice, dzieci, dzień przy oknie, wszystko w jednym pokoju bez ścianek; telewizor pośrodku ściany naprzeciw łóżek i sofy
 const rodz4=()=>{
  { const X=7.325,M=11.125; W('b_wanna',8.35,12.5,0); umy(X,10.1,270); W('b_wc',X,11.0,270); p('b_dywanik',8.45,11.45); W('b_recznik',9.45,11.6,90,.95);
   W('b_wieszak',9.55,11.4,270,1.6); M5('b_puf',9.55,11.4,270); W('b_lustro_d',M,10.5,90,.2); M5('b_szafa',M,8.1,90); M5('b_szafa',M,9.2,90);
-  loz5(X,7.8,270); M5('b_lozko1',X,4.44,270); M5('b_lozko1',X,5.84,270); M5('b_nocny',X,5.14,270); lam(X+.25,5.14,.5); 
-  M5('b_sofa2',8.35,3.8,0); tv5(8.35,.3,180); p('stolik',8.35,2.1); dyw(8.35,2.35,1.9,1.7);
+  loz5(X,7.8,270); M5('b_lozko1',X,4.36,270); M5('b_lozko1',X,5.74,270); M5('b_nocny',X,5.05,270); lam(X+.25,5.05,.5);
+  M5('b_sofa2',X,2.7,270); tv5(M,5.0,90); p('b_stolik_m',8.85,2.7); dyw(8.7,2.7,1.7,1.9);
   p('b_stol4',10.15,1.3); for(const [x,z,o] of [[0,-.62,180],[0,.62,0],[-.62,0,270],[.62,0,90]]) krz(10.15+x,1.3+z,o); }
  { const X=15.7,M=11.275; W('b_wanna',X,11.65,90); umy(14.45,10.05,180); W('b_wc',13.55,12.5,0); p('b_dywanik',14.6,11.65,90); W('b_recznik',14.5,12.5,0,.95);
   W('b_wieszak',12.9,11.7,90,1.6); M5('b_puf',12.9,11.7,90); W('b_lustro_d',M,10.6,270,.2); M5('b_szafa',M,8.3,270); M5('b_szafa',M,9.4,270);
-  loz5(X,8.6,90); M5('b_lozko1',X,5.24,90); M5('b_lozko1',X,6.64,90); M5('b_nocny',X,5.94,90); lam(X-.25,5.94,.5);
-  M5('b_sofa2',X,3.5,90); tv5(M,3.5,270); p('stolik',13.95,3.5); dyw(14.2,3.5,2.0,2.1);
+  loz5(X,8.55,90); M5('b_lozko1',X,4.9,90); M5('b_lozko1',X,6.3,90); M5('b_nocny',X,5.6,90); lam(X-.25,5.6,.5);
+  M5('b_sofa2',X,3.2,90); tv5(M,5.7,270); p('stolik',13.95,3.2); dyw(14.2,3.2,2.0,2.1);
   p('b_stol4',13.5,1.3); for(const [x,z,o] of [[0,-.62,180],[0,.62,0],[-.62,0,270],[.62,0,90]]) krz(13.5+x,1.3+z,o); }
  zas(0,.3,180,10.12,10.88); zas(0,.3,180,12.12,12.88); zas(0,.3,180,14.12,14.88); };
-// front, trzy osoby: przedpokój z szafami, łazienka na jego końcu, stół przy szerokim oknie
-const przedF=x=>{ W('b_wieszak',5.27,11.45,270,1.6); M5('b_puf',5.27,11.45,270); M5('b_szafa',7.075,9.85,90); M5('b_szafa',7.075,8.75,90); W('b_lustro_d',5.27,10.2,270,.2); M5('b_regal',7.075,7.6,90);
- W('b_wanna',x,6.22,270); W('b_wc',4.03,7.04,0); umy(4.72,7.04,0); p('b_dywanik',x+1.05,6.0,90); W('b_recznik',x+.9,5.01,180,.95); tv5(7.075,3.55,90); zas(0,.3,180,3.8,7);
- p('b_stol_ok',5.3,1.5); krz(4.5,1.5,270); krz(6.1,1.5,90); krz(5.3,2.3,0); dyw(5.3,1.55,2.3,2.2); };
-const frontA=()=>{ przedF(2.85); loz5(.4,3.3,270); M5('b_lozko1',.4,1.45,270); };
-const frontB=()=>{ przedF(2.61); loz5(.4,2.3,270); M5('b_lozko1',.95,7.04,0); M5('b_nocny',1.68,7.04,0); lam(1.68,6.8,.5); };
+// front, trzy osoby: łóżka w rzędzie przy ścianie łazienki, telewizor na wprost nich na ścianie obok okna, stół przy oknie, biurko z boku
+const przedF=()=>{ W('b_wieszak',5.27,11.45,270,1.6); M5('b_puf',5.27,11.45,270); M5('b_szafa',7.075,9.85,90); W('b_lustro_d',5.27,10.2,270,.2); zas(0,.3,180,3.8,7);
+ p('b_stol_ok',5.5,1.4); krz(4.7,1.4,270); krz(6.3,1.4,90); krz(5.5,2.2,0); dyw(5.5,1.45,2.3,2.1); M5('b_biurko',7.075,3.9,90); krz(6.33,3.9,270); lam(6.82,4.25,.75); p('b_telefon',6.82,3.52,90,.75); };
+const rzadF=(a,b,z)=>{ M5('b_lozko1',a,z,0); loz5(b,z,0); tv5((a-.475+b+.85)/2,.3,180); };
+const frontA=()=>{ przedF(); rzadF(1.62,3.46,4.89); M5('b_szafa',7.075,8.75,90); M5('b_regal',7.075,7.6,90);
+ W('b_wanna',2.85,6.22,270); W('b_wc',4.03,7.04,0); umy(4.72,7.04,0); p('b_dywanik',3.9,6.0,90); W('b_recznik',3.75,5.01,180,.95); };
+const frontB=()=>{ przedF(); rzadF(2.0,3.84,5.19); M5('b_regal',7.075,8.7,90); M5('b_szafa',.95,7.04,0); p('b_kwiat',.8,.75);
+ W('b_wanna',1.6,6.175,270); W('b_wc',3.2,7.04,0); umy(4.1,7.04,0); p('b_dywanik',2.65,6.17,90); W('b_recznik',2.75,5.31,180,.95); };
 // tył od lewej, dwie osoby: łóżko bokiem do dwóch okien, stolik na dwoje przy oknie
 const tylA=()=>{ W('b_wanna',.4,6.18,270); W('b_wc',1.6,5.01,180); umy(2.2,5.01,180); p('b_dywanik',1.4,6.2,90); W('b_recznik',.8,5.01,180,1.2);
- loz5(3.77,7.16,180); W('b_wieszak',3.2,12.5,0,1.6); M5('b_puf',3.2,12.5,0); M5('b_szafa',5.12,10.35,90); W('b_lustro_d',5.12,11.25,90,.2); tv5(1.75,12.5,0);
- p('b_stol4',1.15,10.3); krz(1.15,9.68,180); krz(1.15,10.92,0); dyw(1.2,10.3,1.5,2.0); p('b_kwiat',.85,7.65); zas(.4,0,270,7.2,8.8); zas(.4,0,270,10.2,11.8); };
+ loz5(3.77,7.16,180); tv5(3.77,12.5,0); W('b_wieszak',2.5,12.5,0,1.6); M5('b_puf',2.5,12.5,0); M5('b_szafa',5.12,11.2,90); W('b_lustro_d',5.12,10.3,90,.2);
+ p('b_stol4',1.15,9.3); krz(1.15,8.68,180); krz(1.15,9.92,0); dyw(1.2,9.3,1.5,2.0); zas(.4,0,270,7.2,8.8); zas(.4,0,270,10.2,11.8); };
 // lewa strona
 const lewa4=()=>{
  W('b_prysznic',9.43,14.3,180); umy(7.85,14.3,180); W('b_wc',8.5,14.3,180); W('b_recznik',9.9,15.6,90,.95);
- W('b_wieszak',8.95,17.725,0,1.6); M5('b_puf',8.95,17.725,0); M5('b_szafa',7.8,17.725,0); W('b_lustro_d',7.0,17.725,0,.2);
- loz5(5.75,14.3,180); M5('b_sofa2',3.35,14.3,180); p('stolik',3.35,16.05); tv5(3.35,17.725,0); dyw(3.35,16.05,2.2,1.9);
- p('b_stol4',1.15,15.7); krz(1.15,15.08,180); krz(1.15,16.32,0); zas(.4,0,270,14.9,16.5);
+ W('b_wieszak',8.95,17.725,0,1.6); M5('b_puf',8.95,17.725,0); M5('b_szafa',4.04,17.725,0); W('b_lustro_d',7.0,17.725,0,.2);
+ loz5(5.95,14.3,180); M5('b_sofa2',2.8,14.3,180); p('stolik',2.73,16.0); tv5(2.6,17.725,0); dyw(2.8,15.95,2.2,1.9);
+ p('b_stol4',1.03,15.7); krz(1.03,15.08,180); krz(1.03,16.32,0); zas(.4,0,270,14.9,16.5);
  W('b_wanna',9.9,21.68,90); W('b_wc',8.75,22.475,0); umy(8.05,22.475,0); p('b_dywanik',8.85,21.4,90); W('b_recznik',9.2,20.45,180,.95);
- W('b_wieszak',9.3,20.35,0,1.6); M5('b_puf',9.3,20.35,0); M5('b_szafa',8.25,17.875,180); M5('b_szafa',7.15,17.875,180); W('b_lustro_d',7.25,21.3,90,.2);
- loz5(5.25,17.875,180); M5('b_lozko1',3.45,17.875,180); tv5(4.7,22.475,0);
+ W('b_wieszak',9.3,20.35,0,1.6); M5('b_puf',9.3,20.35,0); M5('b_szafa',5.6,22.475,0); M5('b_szafa',6.7,22.475,0); W('b_lustro_d',7.25,21.3,90,.2);
+ loz5(5.25,17.875,180); M5('b_lozko1',3.45,17.875,180); tv5(4.35,22.475,0);
  p('b_stol_ok',1.55,19.8); krz(1.55,19.0,180); krz(1.55,20.6,0); krz(2.35,19.8,90); dyw(1.6,19.8,2.2,2.2); p('b_kwiat',.95,21.9); zas(.4,0,270,17.9,19.5); };
 // wykusz od frontu, część wspólna: wejście, łazienka, pokój telewizyjny bez okna, salon z całym wykuszem
 const przodW=v=>{ W('b_wieszak',15.05,12.5,0,1.6); M5('b_puf',15.05,12.5,0); M5('b_szafa',13.4,11.0,270); W('b_lustro_d',15.7,9.4,90,.2); M5('b_szafa',8.7,10.35,0); if(!v) M5('b_szafa',9.85,10.35,0);
@@ -67,9 +69,9 @@ const rodzinaW=()=>{ przodW(0); sypF('b_lozko2'); M5('b_konsola',17.7,3.3,90); W
 const vipW=()=>{ przodW(1); sypF('b_lozkoV'); M5('b_barek',17.7,3.3,90); p('b_fortepian',9.3,2.2,270); p('b_taboret_f',10.55,2.2,90); p('fotel',8.0,5.6,270); p('fotel',10.0,5.6,90); p('b_stolik_m',9.0,5.6); lam(9.0,5.6,.5); dyw(9.0,5.6,2.2,1.6); M5('b_regal',8.4,7.525,0); M5('b_regal',9.6,7.525,0);
  M5('b_biurkoD',2.6,9.02,180); p('b_fotel_biur',2.6,10.4,0); lam(2.0,9.4,.75); p('b_telefon',3.2,9.4,0,.75); for(const x of [2.0,3.15,4.3]) M5('b_regal',x,12.5,0); M5('fotel',6.0,12.5,0); p('b_stolik_m',5.2,12.2); lam(5.2,12.2,.5); };
 // hol: jedna grupa do czekania, odsunięta od ścian, fotele lekko zwrócone do siebie
-const hol4=(f,b)=>()=>{ wspolne(f,b); L=L.filter(q=>q.id!=='b_chodnik'&&!(q.x<8&&q.z>22.6&&q.z<27)&&!(q.id==='b_kwiat'&&q.x>15.8&&q.z<4)).map(q=>q.z>29.9&&q.z<33.3&&q.x>7.6&&q.x<8.7?{...q,x:q.x-.31}:q);
+const hol4=(f,b,d)=>()=>{ wspolne(f,b); L=L.filter(q=>q.id!=='b_chodnik'&&!(q.x<8&&q.z>22.6&&q.z<27)&&!(q.id==='b_kwiat'&&q.x>15.8&&q.z<4)).map(q=>q.z>29.9&&q.z<33.3&&q.x>7.6&&q.x<8.7?{...q,x:q.x-.31}:q);
  if(f){ p('b_sofa3',5.3,23.4,180); p('b_fotel_ob',3.75,24.65,235); p('b_fotel_ob',6.85,24.65,125); p('stolik',5.3,24.7); p('c_dywan_okr',5.3,24.4); p('lampa_stojaca',3.75,23.35); p('b_kwiat',9.6,23.35); M5('b_konsola',.4,24.6,270); W('b_lustro',.4,24.6,270,1.15); }
  else { p('b_sofa3',2.75,29.0,0); p('fotel',1.25,27.45,250); p('fotel',4.25,27.45,110); p('stolik',2.75,27.7); p('c_dywan_okr',2.75,27.75); p('lampa_stojaca',1.2,29.1); p('b_kwiat',10.3,28.4); M5('b_konsola',.4,26.0,270); W('b_lustro',.4,26.0,270,1.15); p('b_kwiat',9.4,23.1); }
- if(!b){ p('b_fotel_ob',1.0,13.4,300); } };
-Object.assign(NOWE,{A:nowy(hol4(0,0),()=>prawa4(0),nNarozny,rodz4,frontA,tylA,lewa4),B:nowy(hol4(0,1),()=>prawa4(1),nNarozny,rodz4,nWykusz),C:nowy(hol4(1,0),()=>prawa4(0),()=>nNarozny(1),lewa4,rodzinaW),V:nowy(hol4(1,0),()=>prawa4(1),()=>nNarozny(1),lewa4,vipW)});
+ if(!b&&!d){ p('b_fotel_ob',1.0,13.4,300); } };
+Object.assign(NOWE,{A:nowy(hol4(0,0,1),()=>prawa4(0),nNarozny,rodz4,frontA,tylA,lewa4),B:nowy(hol4(0,1),()=>prawa4(1),nNarozny,rodz4,nWykusz),C:nowy(hol4(1,0),()=>prawa4(0),()=>nNarozny(1),lewa4,rodzinaW),V:nowy(hol4(1,0),()=>prawa4(1),()=>nNarozny(1),lewa4,vipW)});
 NOWE.T=nowy(nTrojka,nNarozny); NOWE.U=nowy(nWykusz);

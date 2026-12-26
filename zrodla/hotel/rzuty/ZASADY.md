@@ -5,13 +5,13 @@ Kolejność: kto tu mieszka i co robi, strefy, światło i ściany, dopiero pote
 ## Wejście
 
 - Wieszak i ławka stoją o krok od drzwi, po stronie klamki. Płaszcza nie niesie się do innego pomieszczenia.
-- Szafy są po drodze z wejścia do pokoju, najmniej jedna na dwie osoby. Przy nich wisi duże lustro.
+- Szafy są po drodze z wejścia do pokoju, najmniej jedna na dwie osoby. Jeśli zwężałyby wejście, stoją dalej, obok telewizora. Przy drodze do pokoju wisi duże lustro.
 - Z progu widać światło albo okno, a nie toaletę ani czyjeś łóżko.
 
 ## Ściany
 
 - Każda ściana ma powód: osłania sen, tłumi hałas albo zamyka łazienkę. Osobne pomieszczenie powstaje tylko wtedy, gdy nie wystarczy wnęka albo kawałek ściany.
-- Drzwi otwierają się na wolną ścianę i nie trafiają na meble ani na inne drzwi.
+- Drzwi otwierają się na wolną ścianę i nie trafiają na meble ani na inne drzwi. Drzwi na końcu korytarza stoją w osi chodnika.
 
 ## Łazienka
 
@@ -25,11 +25,11 @@ Kolejność: kto tu mieszka i co robi, strefy, światło i ściany, dopiero pote
 - Każda osoba ma dostęp do łóżka z boku i szafkę z lampką w zasięgu ręki.
 - Łóżko stoi bokiem do okna albo na wprost niego, nigdy pod nim.
 - Wezgłowie nie styka się z windą, schodami ani zapleczem.
-- W pokoju rodzinnym rodzice i dzieci śpią w osobnych częściach.
+- W jednym pokoju łóżek nie odgradza się ściankami: strefy robią odstęp, dywan i ustawienie mebli. Osobne sypialnie są tylko w apartamentach.
 
 ## Dzień
 
-- Jeden telewizor na pokój albo apartament. Nie stoi na tle okna ani naprzeciw niego; tylko w czteroosobowym z trzema łóżkami stoi na ścianie między oknami.
+- Jeden telewizor na pokój albo apartament. Stoi na wprost łóżek albo sofy, najwyżej ok. 4 m od nich. Nie stoi na tle okna ani naprzeciw niego; tylko w czteroosobowym z trzema łóżkami stoi na ścianie między oknami.
 - Przy stole jest tyle krzeseł, ilu gości, i miejsce, żeby je odsunąć.
 - Stół albo fotele stoją przy oknie. Biurko dostaje światło z boku.
 - Przy łóżku, sofie i biurku jest lampa.
