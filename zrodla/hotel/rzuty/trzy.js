@@ -5,14 +5,14 @@ const tv5=(x,z,o)=>G(x,z,o,0,()=>{ M5('b_komoda',0,0); p('b_tv',0,-.26,0,.72); }
 // 1. trzyosobowy z loggią: garderoba przy wejściu, łóżka wzdłuż spokojnej ściany, naprzeciw telewizor, stół przy oknie
 const nTrojka=()=>{
  p('b_wanna',18.27,15.76,270); W('b_wc',19.08,14.94,180); umy(19.72,14.94,180); p('b_dywanik',19.05,15.95); W('b_recznik',18.5,17.05,0,.95);
- M5('b_szafa',18.42,20.91,0); M5('b_puf',19.55,20.91,0); W('b_wieszak',19.55,20.91,0,1.6); W('b_lustro_d',17.9,19.75,270,.2);
+ W('b_wieszak',17.9,18.89,270,1.6); M5('b_puf',17.9,18.89,270); M5('b_szafa',18.48,20.91,0); M5('b_szafa',19.6,20.91,0); W('b_lustro_d',20.62,20.91,0,.2);
  loz5(21.62,14.94,180); M5('b_lozko1',23.5,14.94,180);
  tv5(22.0,20.91,0); p('b_stol_ok',23.6,19.0); p('b_krzeslo',23.6,18.2,180); p('b_krzeslo',23.6,19.8,0); p('b_krzeslo',22.8,19.0,270); dyw(23.55,19.0,2.3,2.3);
  zas(24.8,0,90,...OKN[2]); zas(24.8,0,90,...OKN[3]); };
 // 2. narożny dla dwóch: wejście, salonik przy oknie, sypialnia w głębi
 const nNarozny=()=>{
- p('b_wanna',18.27,5.42,270); W('b_wc',19.15,6.6,0); W('b_umywalka',20.7,5.08,90); W('b_lustro',20.7,5.08,90,1.15); p('b_dywanik',19.05,5.4,90); W('b_recznik',19.5,4.55,180,.95);
- M5('b_puf',18.5,8.61,0); W('b_wieszak',18.5,8.61,0,1.6); M5('b_szafa',19.75,8.61,0); M5('b_szafa',20.95,8.61,0); W('b_lustro_d',20.8,5.75,270,.2);
+ p('b_wanna',18.27,5.42,270); W('b_wc',19.15,6.6,0); umy(20.1,6.6,0); p('b_dywanik',19.0,5.35,90); W('b_recznik',19.1,4.55,180,.95);
+ M5('b_puf',18.5,8.61,0); W('b_wieszak',18.5,8.61,0,1.6); M5('b_szafa',19.75,8.61,0); M5('b_szafa',20.95,8.61,0); W('b_lustro_d',20.8,6.2,270,.2);
  loz5(19.45,4.45,0); M5('b_komoda',19.45,.3,180); dyw(19.45,2.45,2.6,1.7);
  M5('b_sofa2',24.8,1.95,90); tv5(21.58,1.95,270); p('stolik',23.05,1.95); dyw(23.12,1.95,2.0,2.5); p('lampa_stojaca',24.42,.75);
  p('b_stol4',24.05,4.65); p('b_krzeslo',24.05,3.98,180); p('b_krzeslo',24.05,5.32,0);
@@ -21,9 +21,9 @@ const nNarozny=()=>{
 // 3. wykusz z boku, rodzina: rodzice na północy, salon z całym wykuszem, dzieci w alkowie
 const nWykusz=()=>{ frontN();
  // przedpokój, garderoba, jedna łazienka
- M5('b_puf',6.15,18.53,0); W('b_wieszak',6.15,18.53,0,1.6); W('b_lustro_d',7.04,16.65,90,.2);
+ W('b_wieszak',5.28,14.86,270,1.6); M5('b_puf',5.28,14.86,270); W('b_lustro_d',6.15,18.53,0,.2);
  M5('b_szafa',7.85,18.53,0); M5('b_szafa',9.05,18.53,0);
- W('b_wanna',8.82,14.3,180); W('b_wc',9.67,16.05,90); umy(8.45,16.65,0); p('b_dywanik',8.82,15.32); W('b_recznik',7.55,14.3,180,.95);
+ W('b_wanna',8.82,14.3,180); umy(9.67,15.7,90); W('b_wc',8.55,16.65,0); p('b_dywanik',8.82,15.32); W('b_recznik',7.55,14.3,180,.95);
  // rodzice: łóżko z widokiem na wykusz, za ścianką
  loz5(5.12,9.05,90); M5('b_szafa',.95,7.16,180); M5('b_komoda',2.25,7.16,180); W('b_lustro',2.25,7.16,180,1.15);
  // salon
