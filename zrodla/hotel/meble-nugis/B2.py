@@ -1,7 +1,8 @@
 # część B, drugi przebieg: pokoje gości, łazienki, apartamenty VIP, dyżurka piętra, zaplecze pięter, masaże, sauna. W komentarzu przy rzeczy: jej cecha charakterystyczna
 from stolarka import *
 from baza import _rzut
-import W
+import W, uvm
+uvm.KAFEL.update({'b2-dywan':1.8,'b2-dywan-luki':3.24,'b2-chodnik':1.16,'b2-woda':1.5,'b2-klawisze':.655,'b2-plecionka':.34,'b2-waz':.48})   # malunki: tek/mal_B2.py
 Q=K; KL='kolory'; DR='drewno'
 # ---------- narzędzia ----------
 def ccw(P): a=sum(P[i][0]*P[(i+1)%len(P)][1]-P[(i+1)%len(P)][0]*P[i][1] for i in range(len(P))); return list(P) if a>0 else list(P)[::-1]
@@ -15,8 +16,6 @@ def okrx(x,y,z,s=1): return lambda p:(x+s*p[1],y+p[0],z-s*p[2])   # toczone wok�
 def ramka(O,sz,z0,g,mat=DR,kolor=None,szk=None,mz=None):   # rama w jednym kawałku: wypukłe lico zawija się do wnęki; w głębi szkło
     F=lambda p:(p[0],p[2],z0-p[1]); loft([(0,odsun(O,.004)),(g*.55,O),(g,odsun(O,min(.012,sz*.3))),(g,odsun(O,sz*.72)),(g*.42,odsun(O,sz))],mat,kolor,30,F,True,False)
     I=odsun(O,sz-.004); loft([(g*.38,I),(g*.44,I)],szk or KL,mz if szk is None else None,30,F,False)
-def odblask(x,y,z,w,h):   # dwa skośne paski światła na lustrze
-    for a,b in ((0,w),(w*1.5,w*.4)): klocek(x+a,x+a+b,y,y+h,z-.004,z+.006,KL,Q['biel'],lambda p:(p[0]+(p[1]-y)*.45,p[1],p[2]))
 def zawias(x,y,z,h=.05): walec((x,y-h/2,z),(x,y+h/2,z),.011,'metal',None,6)
 def walec(p,q,r,mat=KL,kolor=None,n=8,kat=45): rurka([p,q],r,mat,kolor,n,True,kat)
 def kolo(x,z,r=.055,y=None,g=.034,kolor=None):   # kółko w widełkach: piasta, dwie blaszki, trzpień; y: wysokość trzpienia
@@ -26,10 +25,15 @@ def tkanina(P,Y,n,am,gr=.018,mat=KL,kolor=None,kot=.5,kat=50):   # prawdziwy, po
     P=np.array(P,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; T=L[-1]
     def pt(s):
         s=min(max(s,0),T); i=min(int(np.searchsorted(L,s,'right'))-1,len(P)-2); d=(P[i+1]-P[i])/(L[i+1]-L[i]); return P[i]+d*(s-L[i]),np.array([d[1],-d[0]])
-    U=[((i+f)/n,w) for i in range(n) for f,w in ((.04,-1),(.40,-1),(.54,1),(.90,1))]; R=[]
-    for y,sk,a,dx in Y:
-        A=[];B=[]
-        for k,(u,w) in enumerate(U): p,m=pt((kot+(u-kot)*sk)*T); w=w*am*a*(1+.25*sin(k*1.7)); p=p+[dx,0]; yy=y+(.006*sin(k*2.3) if (y,sk,a,dx)==Y[0] else 0); A.append((*(p+m*(w+gr/2)),yy)); B.append((*(p+m*(w-gr/2)),yy))
+    SZ_=[1.25,.70,1.05,.82,1.42,.76,1.12,.9][:n]; GL=[.95,.52,1.08,.70,.86,.46,1.0,.64][:n]; q=np.r_[0,np.cumsum(SZ_)]/sum(SZ_); U=[]   # każda fałda innej szerokości i głębokości, grzbiet szerszy albo węższy od doliny
+    for i in range(n):
+        g=GL[i]; h=GL[(i+1)%n]; b=(.50,.60,.44,.55)[i%4]
+        for f,w in ((0,-g),(b*.36,-g*.72),(b*.72,g*.35),(b,g),(b+(1-b)*.36,g*.74),(b+(1-b)*.74,-h*.42)): U.append((q[i]+f*(q[i+1]-q[i]),w))
+    U.append((1,-GL[0]*.4)); R=[]
+    g0=gr
+    for w_ in Y:   # piąta liczba: grubość tkaniny w tym miejscu (tunel na szynę)
+        y,sk,a,dx=w_[:4]; gr=w_[4] if len(w_)>4 else g0; A=[];B=[]
+        for k,(u,w) in enumerate(U): p,m=pt((kot+(u+.08*u*(1-u)*sin(y*2.1+k*.45)-kot)*sk)*T); w=w*am*a; p=p+[dx,0]; yy=y+(.006*sin(k*.7) if w_ is Y[0] else 0); A.append((*(p+m*(w+gr/2)),yy)); B.append((*(p+m*(w-gr/2)),yy))
         R.append([(x,yy,z) for x,z,yy in A+B[::-1]])
     n=len(R[0]); h=n//2; V=[p for r in R for p in r]; Z=(len(R)-1)*n; F=[[i*n+k,(i+1)*n+k,(i+1)*n+(k+1)%n,i*n+(k+1)%n] for i in range(len(R)-1) for k in range(n)]+[q for i in range(h-1) for q in ([i,i+1,n-2-i,n-1-i],[Z+n-1-i,Z+n-2-i,Z+i+1,Z+i])]; W=np.array(V)-np.mean(V,0)
     if sum(np.dot(W[f[0]],np.cross(W[f[i]],W[f[i+1]])) for f in F for i in (1,2))<0: F=[f[::-1] for f in F]
@@ -73,6 +77,15 @@ def rozwin(n):   # ostatni loft z rowkami: tekstura rozwinięta wzdłuż obrysu 
     for f in F:
         if len(f)!=4: nn=(0,1,0) if P[f[0]][1]>P[:,1].mean() else (0,-1,0); U.append([_rzut(P[v],np.array(nn,float),mt) for v in f]); continue
         K=[v%n for v in f]; hi=(max(K)-min(K))>1; U.append([_rzut(np.array((s[n] if hi and v%n==0 else s[v%n],P[v][1],0)),np.array((0,0,-1.)),mt) for v in f])
+    CZ[-1]=(V,F,mt,U,kat,kol)
+def dookola(n,S):   # ostatni loft: wzór biegnie dookoła ścianek (n punktów w pierścieniu) i w górę po profilu, więc splot jest wszędzie poziomy
+    V,F,mt,_,kat,kol=CZ[-1]; P=np.array(V,float); m=len(P)//n; s=[0.]; t=[0.]; M=P[n:2*n]
+    for i in range(n): s.append(s[-1]+float(np.linalg.norm(M[(i+1)%n]-M[i])))
+    for j in range(1,m): t.append(t[-1]+float(np.linalg.norm(P[j*n]-P[(j-1)*n])))
+    U=[]
+    for f in F:
+        if len(f)!=4: U.append([(P[v][0]/S,P[v][2]/S) for v in f]); continue
+        K_=[v%n for v in f]; hi=max(K_)-min(K_)>1; U.append([((s[n] if hi and v%n==0 else s[v%n])/S,t[v//n]/S) for v in f])
     CZ[-1]=(V,F,mt,U,kat,kol)
 def sy(k,kz=1):   # dekorator: cała rzecz niższa/wyższa o k, płytsza o kz
     def d(f):
@@ -156,7 +169,7 @@ def b_wannaV():   # cecha: wybrzuszony front z lastryka z dopasowanym stopniem; 
 jak('b_wc','w_wc'); skala('b_umywalka','w_umywalka',1,.915,1)
 @mebel
 def b_lustro():   # cecha: rama węższa u dołu, z uszami, które trzymają szklaną półkę; mleczna lampa w oprawkach
-    O=[(.185,.105),(.232,.150),(.262,.52),(.235,.655),(.150,.705),(-.150,.705),(-.235,.655),(-.262,.52),(-.232,.150),(-.185,.105)]; ramka(O,.042,.062,.052,DR,None,None,Q['szklo']); odblask(-.13,.32,.039,.055,.27)
+    O=[(.185,.105),(.232,.150),(.262,.52),(.235,.655),(.150,.705),(-.150,.705),(-.235,.655),(-.262,.52),(-.232,.150),(-.185,.105)]; ramka(O,.042,.062,.052,DR,None,None,Q['szklo'])
     for s in (-1,1): bokd([(.054,.0),(.054,.13),(.03,.125),(.018,.06),(-.045,.045),(-.052,.012),(-.01,.0)],s*.185,.026,DR,None,.006)
     plan(obrys(.255,.052,.025,luk=(.014,0,0)),.048,.022,KL,Q['porcelana'],.005); toczone([(.028,0),(.036,.012),(.040,.085),(.034,.088),(.026,.02),(0,.02)],KL,Q['blekit'],8,.10,-.008,.058,kat=38)
     bokd([(.057,.66),(.057,.82),(.02,.82),(.005,.785),(.02,.74),(.035,.66)],0,.07,'metal',None,.005); walec((-.165,.775,-.012),(.165,.775,-.012),.036,'swiatlo',None,8,70); [toczone([(.030,-.012),(.041,-.008),(.041,.012),(.030,.030),(0,.032)],'metal',None,8,mac=okrx(s*.160,.775,-.012,s),kat=40) for s in (-1,1)]
@@ -177,24 +190,27 @@ def b_prysznic():   # cecha: brodzik ze ściętymi narożami i szyna biegnąca j
     for y in (.52,.90,1.28,1.66): klocek(-.428,.428,y,y+.014,.3985,.404,KL,Q['blekit'])
     for x in (-.145,.145): klocek(x-.007,x+.007,.16,2.05,.3990,.404,KL,Q['blekit'])
     S=[(-.415,.405),(-.415,-.155),(-.165,-.415),(.165,-.415),(.415,-.155),(.415,.405)]; rurka([(x,2.0,z) for x,z in S],.017,n=6); [toczone([(.040,-.004),(.040,.008),(.022,.018)],'metal',None,8,mac=okr(s*.415,2.0,.404)) for s in (-1,1)]
-    tkanina([(-.415,.36),(-.415,-.155),(-.165,-.415),(.03,-.415)],[(.175,1.0,1.15,0),(.9,1,1,0),(1.75,1,.85,0),(2.015,1,.55,0),(2.035,1,.45,0)],6,.026,.016,KL,Q['niebieski'],0)
+    tkanina([(-.415,.36),(-.415,-.155),(-.165,-.415),(.03,-.415)],[(.175,1.0,1.15,0),(.9,1,1,0),(1.75,1,.85,0),(1.945,1,.42,0),(1.968,1,.22,0,.054),(2.022,1,.20,0,.054),(2.036,1,.2,0,.03)],6,.027,.016,KL,Q['niebieski'],0,72)
     rurka([(0,1.02,.352),(0,1.86,.352),(0,1.95,.31),(0,1.955,.13),(0,1.92,.07)],[.017,.017,.017,.017,.020],n=6); [bokd([(.405,y-.022),(.405,y+.022),(.36,y+.028),(.332,y+.014),(.332,y-.014),(.36,y-.028)],0,.034,'metal',None,.005) for y in (1.40,1.78)]
     M=lambda p:(p[0],1.90+p[1]*.94+p[2]*.34,.065+p[2]*.94-p[1]*.34); toczone([(0,-.034),(.120,-.036),(.132,-.032),(.132,-.022),(.125,-.012),(.045,.012),(.022,.03)],'metal',None,8,mac=M,kat=38)
     pasek([(-.13,1.02,.355),(-.04,1.02,.345),(.04,1.02,.345),(.13,1.02,.355)],.052,.05,'metal',None,.012,H=[.04,.06,.06,.04]); [klocek(s*.10-.014,s*.10+.014,1.008,1.032,.35,.41,'metal') for s in (-1,1)]
     for s,k in ((-1,'bordo2'),(1,'niebieski')): kurek(0,0,0,k,lambda p,s=s:(s*.135+s*p[1],1.02-s*p[0],.355+p[2]))
     plan(obrys(.085,.045,.02),1.22,.018,KL,Q['porcelana'],.004); warstwy([(x*.6-.0,z*.55) for x,z in obrys(.085,.045,.02)],[(1.228,.004),(1.235,0),(1.252,.006)],KL,Q['musztarda']); CZ[-2:]=[(np.array(c[0])+[.22,0,.36],*c[1:]) for c in CZ[-2:]]
 # ---------- tkaniny ----------
-def dywan(O,pasy,h=.018,F=None):   # pola tkane schodkami: każde następne leży 3,5 mm wyżej, brzeg obszyty wałeczkiem
-    F=F or (lambda i:odsun(O,i)); loft([(0,odsun(O,.008)),(h*.5,O),(h*.85,odsun(O,.003)),(h,odsun(O,.012))],KL,pasy[0][1],60)
-    for n,(i,k) in enumerate(pasy[1:]): A=F(i); loft([(h-.008+.0035*n,A),(h+.0015+.0035*n,A),(h+.0035*(n+1),odsun(A,.004))],KL,k,20)
+def dywan(O,mt,h=.020,sr=(0,0)):   # jeden kawałek runa z miękkim brzegiem; malowany wzór leży wprost na wierzchu, a na brzegach idzie dalej bez rozciągania
+    S=uvm.KAFEL[mt]; R=[(0,.006,.0307),(h*.45,0,.0199),(h*.85,.003,.0114),(h,.014,.0)]; m=len(O); V=[];T=[]; w=odsun(O,.014)
+    for y,o,e in R:
+        for (x,z),(a,b) in zip(odsun(O,o),odsun(w,-e-.0001)): V.append((x,y,z)); T.append(((a-sr[0])/S+.5,(b-sr[1])/S+.5))
+    n=len(R); F=[[i*m+k,(i+1)*m+k,(i+1)*m+(k+1)%m,i*m+(k+1)%m] for i in range(n-1) for k in range(m)]+[list(range(m)),[(n-1)*m+k for k in range(m)][::-1]]
+    dodaj(V,F,mt,[[T[v] for v in f] for f in F],60,None)
 @mebel
 def b_dywan():   # cecha: grube frędzle na krótszych bokach
-    dywan(obrys(.84,.44,.07,luk=(.010,.010,.0)),[(0,Q['granat']),(.06,Q['piasek']),(.13,Q['niebieski']),(.25,Q['piasek'])])
+    dywan(obrys(.84,.44,.07,luk=(.010,.010,.0)),'b2-dywan')
     for s in (-1,1):
-        for i in range(6): z=-.33+i*.132; d=.010*sin(i*2.3); plan([(s*.825,z-.040),(s*.825,z+.040),(s*.875,z+.046+d),(s*(.905+d*.6),z+d),(s*.875,z-.046+d)],.009,.016,KL,Q['piasek'],.003)
+        for i in range(6): z=-.33+i*.132; d=.010*sin(i*2.3); plan([(s*.825,z-.040),(s*.825,z+.040),(s*.875,z+.046+d),(s*(.905+d*.6),z+d),(s*.875,z-.046+d)],.009,.016,KL,Q['piasek2'],.003)
 @mebel
-def b_dywanD():   # cecha: wielki ośmiokąt z „tunelem” z lat 70., którego środek ucieka w jeden róg
-    O=obrys(1.57,1.16,.52,1.57,(.04,.04,.03)); dywan(O,[(0,Q['granat']),(.09,Q['piasek']),(.24,Q['cegla2']),(.44,Q['piasek']),(.58,Q['musztarda']),(.78,Q['piasek'])],.018,lambda i:[(x+.31*max(0,i-.09),z+.20*max(0,i-.09)) for x,z in odsun(O,i)])
+def b_dywanD():   # cecha: wielki ośmiokąt z „tunelem” z lat 70., z obłymi łukami uciekającymi w jeden róg
+    dywan(obrys(1.57,1.16,.52,1.57,(.04,.04,.03)),'b2-dywan-luki')
 @mebel
 def b_dywanik():   # cecha: puchaty, pikowany w poprzek w pięć wałków
     Z=[]; n=5
@@ -202,11 +218,11 @@ def b_dywanik():   # cecha: puchaty, pikowany w poprzek w pięć wałków
     R=[[(x,max(.0,y*k),z*q) for z,y in Z]+[(x,.001,.222*q),(x,0,.10),(x,0,-.10),(x,.001,-.222*q)] for x,k,q in ((-.345,.30,.93),(-.325,.85,.985),(-.12,1,1.01),(.12,1,1.0),(.325,.85,.985),(.345,.30,.93))]; loft3(R,KL,Q['blekit'],50)
 @mebel
 def b_chodnik():   # cecha: gładki pas z jedną jasną linią, na końcach dociśnięty metalową listwą
-    dywan(obrys(.545,1.985,.02),[(0,Q['bordo']),(.075,Q['piasek2']),(.115,Q['bordo'])])
+    dywan(obrys(.545,1.985,.02),'b2-chodnik')
     for s in (-1,1): deska([(-.553,-.022),(.553,-.022),(.553,.022),(-.553,.022)],.014,'metal',None,.005,lambda p,s=s:(p[0],.019+p[2],s*1.965+p[1]))
 @mebel
 def b_zaslona():   # cecha: prawdziwe fałdy ściągnięte szarfą ku ścianie, luźny brzuch materiału nad nią
-    tkanina([(-.168,0),(.168,0)],[(.012,1.0,1.15,0),(.50,.88,1.1,-.018),(.98,.52,.9,-.055),(1.10,.44,.8,-.065),(1.20,.52,.95,-.055),(1.42,.98,1.25,0),(1.9,1,1.1,0),(3.0,1,.9,0),(3.115,1,.60,0)],5,.034,.02,KL,Q['cegla2'])
+    tkanina([(-.168,0),(.168,0)],[(.012,1.0,1.15,0),(.50,.88,1.1,-.018),(.98,.52,.9,-.055),(1.10,.44,.8,-.065),(1.20,.52,.95,-.055),(1.30,.74,1.1,-.034),(1.46,.97,1.2,-.004),(1.9,1,1.1,0),(3.0,1,.9,0),(3.115,1,.60,0)],5,.036,.02,KL,Q['cegla2'],kat=72)
     loft3([[(-.065+x*k,y,z*k) for x,z in obrys(.098,.052,.03)] for y,k in ((1.055,.96),(1.065,1.04),(1.135,1.04),(1.145,.96))],KL,Q['piasek'],35)
     walec((-.175,3.09,0),(.175,3.09,0),.019,DR,None,8); [toczone([(.026,-.008),(.031,0),(.026,.022),(0,.028)],'listwa',None,8,mac=okrx(s*.170,3.09,0,s),kat=40) for s in (-1,1)]; bokd([(.08,3.04),(.08,3.19),(.05,3.19),(-.03,3.145),(-.03,3.11),(.03,3.10)],.0,.03,DR,None,.006)
 # ---------- światła ----------
@@ -293,7 +309,7 @@ def b_fortepian():   # popisowy; cecha: skrzydło z głębokim wcięciem w prawy
     plan([(-.69,-.16),(.68,-.16),(.68,-.10),(-.69,-.10)],.718,.03,KL,Q['cegla2'])
     warstwy([(x,z-.675) for x,z in obrys(.73,.215,.03,luk=(.012,0,0))],[(.50,.03),(.52,.004),(.55,0),(.635,0),(.645,.006)],KL,cz,35)
     for s in (-1,1): bokd([(-.885,.55),(-.905,.62),(-.88,.70),(-.80,.725),(-.74,.80),(-.65,.835),(-.46,.835),(-.46,.55)],s*.70,.085,KL,cz,.014,30)
-    klocek(-.655,.655,.64,.688,-.865,-.60,KL,Q['porcelana']); [klocek(-.655+i*.131-.004,-.655+i*.131+.004,.684,.6905,-.868,-.60,KL,Q['szary2']) for i in range(1,10)]
+    klocek(-.655,.655,.64,.688,-.865,-.60,'b2-klawisze'); V,F,mt,_,kt,kl=CZ[-1]; CZ[-1]=(V,F,mt,[[((V[v][0]+.655)/.655+(V[v][2]*1.0 if np.ptp([V[k][0] for k in f])<1e-6 else 0),(V[v][2]+V[v][1])/.655) for v in f] for f in F],kt,kl)   # szpary między klawiszami są namalowane
     for i in range(9):
         if i%7 not in(2,6): x=-.655+.131*(i+1); deska([(-.775,.685),(-.765,.722),(-.61,.726),(-.61,.685)],.062,KL,cz,.006,lambda p,x=x:(x-p[2],p[1],p[0]))
     bokd([(-.625,.64),(-.60,.79),(-.57,.835),(-.46,.835),(-.46,.64)],0,1.36,KL,cz,.012,30)
@@ -355,7 +371,7 @@ def b_regal():   # cecha: jak regał z holu, ale z dolną szafką na dwie pary d
     ksiazka(-.120,.648,.065,.26,.19,'granat',.24,.03); paczka(.20,.655,.02,.17,.17,.10,Q['piasek2'],0); toczone([(.046,0),(.052,.012),(.080,.06),(.082,.10),(.05,.155),(.032,.175),(.046,.20),(.038,.20),(.026,.178)],KL,Q['blekit'],8,-.22,.02,1.10,kat=50); paczka(.18,1.55,.02,.20,.16,.10,Q['blekit'],0)
 @mebel
 def b_lustro_d():   # cecha: wysoka rama rozszerzająca się ku górze, ze ściętą „koroną” i szeroką stopą
-    O=[(-.23,.04),(.23,.04),(.285,.10),(.325,1.30),(.29,1.52),(.15,1.655),(-.15,1.655),(-.29,1.52),(-.325,1.30),(-.285,.10)]; ramka(O,.050,.030,.050,DR,None,None,Q['szklo']); odblask(-.16,.80,.008,.09,.52)
+    O=[(-.23,.04),(.23,.04),(.285,.10),(.325,1.30),(.29,1.52),(.15,1.655),(-.15,1.655),(-.29,1.52),(-.325,1.30),(-.285,.10)]; ramka(O,.050,.030,.050,DR,None,None,Q['szklo'])
     przod([(-.335,.0),(.335,.0),(.30,.07),(.20,.092),(-.20,.092),(-.30,.07)],-.003,.074,DR,None,.012)
 @mebel
 def b_puf():   # cecha: szeroki, ośmiokątny puf „kapsel” z zapadniętym guzikiem i falbaną z drewna
@@ -374,7 +390,7 @@ def b_popiel():   # mały kosz na korytarz; cecha: ścięty wrzut w pochylonym d
 # ---------- zaplecze i dyżurka ----------
 @mebel
 def b_lada_et():   # cecha: front wybrzuszony w trzy szerokie płaszczyzny, nad nim wyższy pulpit jak rampa, niżej z tyłu blat roboczy
-    F=[(-.72,.02),(-.72,-.17),(-.60,-.27),(-.24,-.325),(.24,-.325),(.60,-.27),(.72,-.17),(.72,.02)]; O=ccw(F); warstwy(ccw([(x*.965,z+.03 if z<0 else z) for x,z in F]),[(0,0),(.09,0)],'listwa'); warstwy(O,[(.08,.008),(.095,0),(.99,0)],DR)
+    F=[(-.72,.02),(-.72,-.17),(-.60,-.27),(-.24,-.325),(.24,-.325),(.60,-.27),(.72,-.17),(.72,.02)]; O=ccw(F); warstwy(ccw([(x*.965,z+.03 if z<0 else z) for x,z in F]),[(0,0),(.09,0)],'listwa'); warstwy(O,[(.08,.008),(.095,0),(.99,0)],DR); rozwin(len(O))
     for x in (-.24,.24): deska([(-.016,.10),(.016,.10),(.016,.98),(-.016,.98)],.03,'listwa',None,.005,lambda p,x=x:(x+p[0],p[1],-.322+p[2]))
     blat(ccw([(x*1.04,z-.022 if z<0 else z+.055) for x,z in F]),.975,1.05,KL,Q['bordo'])
     for s in (-1,1): bokd([(-.02,.0),(-.02,.74),(.30,.74),(.31,.70),(.30,.06),(.24,.0)],s*.70,.045,DR,None,.007)
@@ -388,7 +404,7 @@ def b_tablica():   # tablica na klucze: cecha: rama z łukiem u góry i trzy pó
 @mebel
 def b_hydrant():   # cecha: ścięta szafka na wąż z wypukłymi drzwiami i wielkim okrągłym bębnem w wytłoczeniu
     k=Q['bordo2']; O=[(-.30,.0),(.30,.0),(.325,.03),(.325,.70),(.28,.75),(-.28,.75),(-.325,.70),(-.325,.03)]; F=lambda p:(p[0],p[2],.10-p[1]); loft([(0,odsun(O,.008)),(.01,O),(.135,O),(.145,odsun(O,.01))],KL,k,30,F); loft([(.13,odsun(O,.028)),(.150,odsun(O,.028))],KL,SZ,30,F)
-    D=odsun(O,.036); loft([(.14,D),(.168,D),(.182,odsun(D,.016))],KL,k,30,F); toczone([(.215,-.01),(.215,.006),(.185,.018),(.165,.018),(.150,.008),(0,.008)],KL,Q['krem'],8,mac=okr(-.03,.385,-.080)); toczone([(.060,.0),(.060,.022),(.045,.030),(0,.030)],KL,k,8,mac=okr(-.03,.385,-.084))
+    D=odsun(O,.036); loft([(.14,D),(.168,D),(.182,odsun(D,.016))],KL,k,30,F); toczone([(.215,-.01),(.215,.006),(.185,.018),(.165,.018),(.150,.008),(0,.008)],'b2-waz',None,8,mac=okr(-.03,.385,-.080)); V,F,mt,_,kt,kl=CZ[-1]; E=(.2363,.2203,.188,.168,.150,0); u=lambda v:tuple((V[v][k]-c)*E[v%6]/max(1e-6,math.hypot(V[v][0]+.03,V[v][1]-.385))/.48+.5 for k,c in ((0,-.03),(1,.385))); CZ[-1]=(V,F,mt,[[u(v) for v in f] for f in F],kt,kl); toczone([(.060,.0),(.060,.022),(.045,.030),(0,.030)],KL,k,8,mac=okr(-.03,.385,-.084))
     listewka(.245,.385,-.082,.085,None,'metal')
 jak('b_lodowka','w_lodowka')
 @sy(.885)
@@ -452,7 +468,7 @@ def b_regal_p():   # cecha: regał pralni z drewnianą ramą, stosy ręczników 
     klocek(-.56,.56,.09,1.95,.205,.228,DR)
     for y in (.10,.56,1.02,1.48,1.93): blat([(x,z-.003) for x,z in obrys(.562,.222,.004)],y,y+.036)
     for x,y,n,k in ((-.35,.136,4,'biel'),(.02,.136,3,'blekit'),(-.35,.596,3,'piasek'),(.36,.596,4,'biel'),(-.02,1.056,4,'biel'),(.36,1.056,2,'blekit'),(-.35,1.516,3,'biel')): reczniki(x-.155,x+.155,y-.006,-.19,.17,n,[Q[k]],.078)
-    for x,y,k in ((.36,.13,'cegla'),(-.36,1.05,'musztarda'),(.20,1.51,'cegla')): warstwy([(a+x,b) for a,b in obrys(.155,.18,.03)],[(y,.02),(y+.02,.012),(y+.22,0),(y+.25,-.008),(y+.27,0),(y+.27,.018),(y+.14,.024)],KL,Q[k],35)
+    for x,y,k in ((.36,.13,'cegla'),(-.36,1.05,'musztarda'),(.20,1.51,'cegla')): warstwy([(a+x,b) for a,b in obrys(.155,.18,.03)],[(y,.02),(y+.02,.012),(y+.22,0),(y+.25,-.008),(y+.27,0),(y+.27,.018),(y+.14,.024)],'b2-plecionka',None,35); dookola(12,.34)
 @mebel
 def b_wozek():   # cecha: wózek pokojowej: worek na bieliznę w metalowym kabłąku z tyłu, z przodu skrzynia z półkami
     O=obrys(.575,.25,.05); warstwy(O,[(.135,.014),(.155,0),(.195,0),(.205,.01)],DR); [kolo(s*.47,z,.062,.150) for s in (-1,1) for z in (-.18,.18)]
@@ -547,7 +563,7 @@ def b_piec_s():   # cecha: kosz z rozchylonych prętów pełen dużych kamieni
     for (x,z),(a,b) in zip(odsun(O,.010),odsun(O,-.028)): walec((x,.515,z),(a,.80,b),.014,KL,SZ,6)
     warstwy(odsun(O,.03),[(.52,0),(.72,-.02)],KL,SZ)
     rn=np.random.default_rng(7)
-    for x,z,y,r in ((-.17,-.13,.74,.115),(.04,-.16,.75,.105),(.20,-.08,.74,.10),(-.20,.09,.74,.105),(-.02,.03,.78,.125),(.18,.12,.75,.115),(-.04,.18,.73,.095),(.07,-.02,.84,.095)): a=rn.uniform(0,1.5); kk=rn.uniform(.86,1.1,(4,6)); loft3([[(x+r*q*kk[i,j]*cos(j*pi/3+a),y+r*h,z+r*q*kk[i,j]*sin(j*pi/3+a)) for j in range(6)] for i,(h,q) in enumerate(((-.7,.55),(-.15,1),(.35,.92),(.74,.45)))],KL,Q['szary1' if int(x*100)%3 else 'szary2'],30)
+    for x,z,y,r in ((-.17,-.13,.74,.115),(.04,-.16,.75,.105),(.20,-.08,.74,.10),(-.20,.09,.74,.105),(-.02,.03,.78,.125),(.18,.12,.75,.115),(-.04,.18,.73,.095),(.07,-.02,.84,.095)): a=rn.uniform(0,1.5); kk=rn.uniform(.86,1.1,(4,6)); loft3([[(x+r*q*kk[i,j]*cos(j*pi/3+a),y+r*h,z+r*q*kk[i,j]*sin(j*pi/3+a)) for j in range(6)] for i,(h,q) in enumerate(((-.7,.55),(-.15,1),(.35,.92),(.74,.45)))],KL,Q['szary2' if int(x*100)%3 else 'szary3'],30)
 @mebel
 def b_basenik():   # cecha: podłużny ośmiokąt z szerokim obrzeżem z lastryka, pod wodą siedzisko dookoła, z przodu poręcz
     O=obrys(1.98,1.28,.62,luk=(.02,.02,.02)); I=odsun(O,.30); J=odsun(O,.62)

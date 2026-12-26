@@ -1,9 +1,28 @@
 # C1: kino, automaty, kręgielnia, bar, scena, radiowęzeł, sala treningowa, narciarnia, ciemnia, kącik dziecięcy (świat Nugis), drugi przebieg: stolarka
 from stolarka import *
-import W
+import W, uvm
+uvm.KAFEL.update({'c1-klepki':1.19,'c1-tor':1.65,'c1-rozbieg':1.65,'c1-aksamit':1.0,'c1-aksamit-g':1.0,'c1-wykladzina':1.3,'c1-ekran':2.4,'c1-maskownica':.22,'c1-siatka':.30,'c1-plyta':.32,'c1-fliper':1.2,'c1-obrazki':1.35})   # tekstury z tek/mal_C1.py
 D,O,M,C,L,S,G='drewno','obicie','metal','kolory','listwa','swiatlo','szklo'
 CM=K['szary3']; k_=lambda n:K[n]
 # ---------- narzędzia tej części ----------
+def mal(fn,mat=None,os_='z',ile=1): # układa malunek na ostatniej części: fn(x,y) -> (u,v); lico bez zniekształceń, boki odwinięte jak karton. os_: 'z' obraz na stojąco (przód -z), 'y' obraz na leżąco (x,z)
+    for q in range(len(CZ)-ile,len(CZ)):
+        P,F,m,_,kat,kol=CZ[q]; P=np.array(P,float); Q=P if os_=='z' else P[:,[0,2,1]]*[1,1,-1]; z0=Q[:,2].min(); U=[]
+        for f in F:
+            p=Q[list(f)]; N=sum(np.cross(p[a]-p[0],p[(a+1)%len(f)]-p[0]) for a in range(1,len(f))); N=N/max(1e-12,np.linalg.norm(N)); a=int(np.argmax(np.abs(N)*[1,1,1.0001])); g=(p[:,2]-z0)*(1 if a==2 else np.sign(N[a]) if abs(N[2])<.05 else -np.sign(N[2]*N[a]))
+            U.append([fn(*t) for t in (zip(p[:,0]+(g if a==0 else 0),p[:,1]+(g if a==1 else 0)))])
+        CZ[q]=(P,F,mat or m,U,kat,None if mat else kol)
+def wzdluz(ile=1): # słój zawsze wzdłuż części, każda ścianka osobno (gdy rozwinięcie dałoby słoje na skos)
+    import baza2 as _b
+    for q in range(len(CZ)-ile,len(CZ)): P,F,m,_,kat,kol=CZ[q]; CZ[q]=(P,F,m,_b.slojeuv(P,F,m),kat,kol)
+_szu=szuflada
+def szuflada(*a,**k): # drewniane lico i jego ścięty brzeg to jedna deska: słój przechodzi przez fazę bez przeskoku
+    import baza2 as _b; n=len(CZ); _szu(*a,**k); P,F,m,_,kat,kol=CZ[n]
+    if m!='drewno': return
+    P=np.array(P,float); U=_b.slojeuv(P,F,m); N=[sum((np.cross(P[f[i]]-P[f[0]],P[f[(i+1)%len(f)]]-P[f[0]]) for i in range(len(f))),np.zeros(3)) for f in F]; j=max(range(len(F)),key=lambda i:abs(N[i][2])); A=np.linalg.lstsq(np.c_[P[F[j]][:,:2],np.ones(len(F[j]))],np.array(U[j],float),rcond=None)[0]
+    CZ[n]=(P,F,m,[(np.c_[P[f][:,:2],np.ones(len(f))]@A).tolist() if abs(v[2])>.55*np.linalg.norm(v) else u for f,u,v in zip(F,U,N)],kat,kol)
+def obrazek(i,cx,cy,w): # pole arkusza c1-obrazki o szerokości w metrów, środek w (cx,cy); patrzymy od -z, więc x rośnie w lewo
+    k=.25/w; return lambda x,y:((i%4+.5)/4-(x-cx)*k,1-(i//4+.5)/4+(y-cy)*k)
 def prf(P,x0,x1,mat=D,kolor=None,f=.012): deska(P,x1-x0,mat,kolor,f,lambda p:((x0+x1)/2-p[2],p[1],p[0]))   # profil boczny [(z,y)] pociągnięty od x0 do x1
 def bd(P,x,g,mat=D,kolor=None,f=.01): prf(P,x-g/2,x+g/2,mat,kolor,f)
 def dw(P,z,g,mat=D,kolor=None,f=.006): deska(P,g,mat,kolor,f,lambda p:(p[0],p[1],p[2]+z))   # deska stojąca przodem: obrys [(x,y)], środek grubości na z
@@ -82,15 +101,20 @@ def c_fotele_kinowe(): # cecha: odlewane kozły płynnie przechodzące w podłok
     P=[(-.15,0),(-.155,.022),(-.03,.055),(.0,.18),(-.01,.33),(-.09,.45),(-.27,.515),(-.275,.55),(.16,.55),(.175,.50),(.095,.37),(.085,.18),(.12,.055),(.235,.022),(.23,0)]
     for i in range(n+1):
         x=(i-n/2)*w; bd(P,x,.034,C,kr,.007); pasek([(x,.555,-.325),(x,.574,-.26),(x,.578,-.05),(x,.566,.175)],.036,.066,D,None,.010,30)
+def wykl(): # wykładzina: wzór leży równo na stopnicach i podstopnicach (rozwinięta wzdłuż profilu)
+    P,F,m,_,kat,kol=CZ[-1]; P=np.array(P,float); U=[]
+    for f in F:
+        p=P[list(f)]; n=np.abs(sum(np.cross(p[a]-p[0],p[(a+1)%len(f)]-p[0]) for a in range(1,len(f)))); a=int(np.argmax(n)); U.append([(x/1.3,(y+z)/1.3) if a else (z/1.3,y/1.3) for x,y,z in p])
+    CZ[-1]=(P,F,'c1-wykladzina',U,kat,None)
 def _stopien(h,z0,z1): # wymiary co do milimetra: wykładzina, drewniany nosek i cofnięty bordowy cokół
-    prf([(z0+.030,0),(z0+.030,.075),(z0+.014,.075),(z0+.014,h-.06),(z0+.05,h-.06),(z0+.05,h),(z1,h),(z1,0)],-4.17,4.17,C,K['niebieski'],0); prf([(z0,h-.06),(z0,h),(z0+.05,h),(z0+.05,h-.012),(z0+.056,h-.012),(z0+.056,h-.054),(z0+.03,h-.06)],-4.1665,4.1665,D,None,0); klocek(-4.17,4.17,.0,.073,z0+.021,z0+.031,L)
+    prf([(z0+.030,0),(z0+.030,.075),(z0+.014,.075),(z0+.014,h-.06),(z0+.05,h-.06),(z0+.05,h),(z1,h),(z1,0)],-4.17,4.17,C,K['niebieski'],0); wykl(); prf([(z0,h-.06),(z0,h),(z0+.05,h),(z0+.05,h-.012),(z0+.056,h-.012),(z0+.056,h-.054),(z0+.03,h-.06)],-4.1665,4.1665,D,None,0); klocek(-4.17,4.17,.0,.073,z0+.021,z0+.031,L)
 for _q in (31,26,21,16,11,6):
     def _f(h=_q/10): _stopien(h,-.575,.575)
     _f.__name__=f'c_stopien_{_q}'; mebel(_f)
 @mebel
 def c_podest_kina(): _stopien(3.6,-.7,.7)
 def _schodki(h): # drewniane policzki po bokach, stopnice z noskiem, świetlna listwa wpuszczona pod nosek
-    a=h/2; prf([(-.280,0),(-.280,a-.045),(-.25,a-.045),(-.25,a),(.02,a),(.02,h-.045),(.05,h-.045),(.05,h),(.3,h),(.3,0)],-.46,.46,C,K['niebieski'],0)
+    a=h/2; prf([(-.280,0),(-.280,a-.045),(-.25,a-.045),(-.25,a),(.02,a),(.02,h-.045),(.05,h-.045),(.05,h),(.3,h),(.3,0)],-.46,.46,C,K['niebieski'],0); wykl()
     for y,z in ((a,-.3),(h,0)): prf([(z+.004,y-.045),(z,y-.034),(z,y-.006),(z+.006,y),(z+.052,y),(z+.052,y-.045)],-.46,.46,D,None,0); klocek(-.40,.40,y-.078,y-.052,z+.010,z+.022,S)
     for s in (-1,1): prf([(-.3,0),(-.3,a-.01),(-.29,a),(-.01,a),(0,a+.01),(0,h-.01),(.01,h),(.3,h),(.3,0),(.20,0),(.17,.03),(-.17,.03),(-.20,0)],min(s*.5,s*.459),max(s*.5,s*.459),D,None,.005)
 @mebel
@@ -99,11 +123,11 @@ def c_schodek(): _schodki(.4)
 def c_schodki_widowni(): _schodki(.333)
 @mebel
 def c_ekran_kina(): # cecha: kurtyna zebrana w pasie szarfą i falisty lambrekin; ekran w skośnej czarnej ramie
-    O_=osm(0,1.95,3.56,1.62,.10); skor(O_,[(.15,.03),(.14,0),(-.02,0),(-.035,.015),(-.035,.10),(.03,.19)],C,SZ,32,True); skor(O_,[(.034,.185),(.028,.195)],C,K['biel'],60,False,True)
+    O_=osm(0,1.95,3.56,1.62,.10); skor(O_,[(.15,.03),(.14,0),(-.02,0),(-.035,.015),(-.035,.10),(.03,.19)],C,SZ,32,True); skor(O_,[(.034,.185),(.028,.195)],'c1-ekran',None,60,False,True)
     for s in (-1,1): klocek(min(s*3.5,s*2.95),max(s*3.5,s*2.95),0,.40,.02,.12,C,SZ)
     warstwy(obrys(2.86,.115,.05),[(0,.0),(.07,0)],L); loft([(y,[(x*w/3.02,z*d/.14) for x,z in obrys(3.02,.14,.06,luk=(.02,0,0))]) for y,w,d in ((.065,2.95,.125),(.09,2.98,.13),(.235,2.98,.13))],D,None,30); blat(obrys(3.05,.15,.05,luk=(.025,0,0)),.225,.30)
     for s in (-1,1):
-        zaslona([(y,*sorted((s*a,s*b)),q) for y,a,b,q in ((0,3.84,3.18,.032),(.55,3.84,3.26,.030),(1.22,3.80,3.46,.016),(1.38,3.80,3.46,.016),(1.95,3.84,3.18,.030),(3.62,3.86,2.86,.036))],-.075,6,C,K['cegla'])
+        zaslona([(y,*sorted((s*a,s*b)),q) for y,a,b,q in ((0,3.84,3.18,.032),(.55,3.84,3.26,.030),(1.22,3.80,3.46,.016),(1.38,3.80,3.46,.016),(1.95,3.84,3.18,.030),(3.62,3.86,2.86,.036))],-.075,6,'c1-aksamit')
         warstwy([(x+s*3.63,z-.07) for x,z in obrys(.185,.062,.03,luk=(.012,0,0))],[(1.24,.006),(1.26,0),(1.34,0),(1.36,.006)],C,K['krem'],30)
     n=9; Q=[(3.84,3.70),(-3.84,3.70)]
     for i in range(n):
@@ -119,7 +143,7 @@ def c_fliper(): # cecha: klinowaty korpus z wcięciem od spodu i trapezowa głow
     prf([(-.755,.878),(-.762,.905),(-.745,.935),(-.67,.948),(-.665,.925),(-.725,.905),(-.74,.878)],-.375,.375,M,None,.005)
     with gr(lambda v:(v[0],v[1]+y(v[2]),v[2])): # pole gry
         dw_=lambda P,h,kol,f=.006,y0=0: deska(P,h,C,kol,f,lambda p:(p[0],y0+h/2+p[2],p[1]))
-        dw_([(-.305,.10),(.21,.02),(.21,.485),(-.305,.485)],.006,K['niebieski'],0); dw_([(-.305,-.69),(-.305,-.55),(-.10,-.665),(.10,-.665),(.305,-.55),(.305,-.69)],.05,gn,.008)
+        deska([(-.306,-.692),(.306,-.692),(.306,.488),(-.306,.488)],.012,'c1-fliper',None,0,lambda p:(p[0],p[2],p[1])); mal(lambda x,z:(.5-x/1.2,(z+.70)/1.2),None,'y'); dw_([(-.305,-.69),(-.305,-.55),(-.10,-.665),(.10,-.665),(.305,-.55),(.305,-.69)],.05,gn,.008)
         for x,z in ((-.17,.30),(.07,.32),(-.05,.13)): toczone([(.062,0),(.062,.008),(.034,.014),(.034,.044)],C,K['biel'],8,x,z); toczone([(.040,.040),(.070,.050),(.070,.060),(.030,.078),(0,.080)],C,mu,8,x,z,kat=35)
         for s,q in ((-1,-.03),(1,-.03)):
             dw_([(q+s*(.165+x*.913-z*.408),-.40+x*.408+z*.913) for x,z in ((.02,-.032),(.03,0),(.02,.032),(-.105,.016),(-.12,0),(-.105,-.016))],.045,gn,.006)
@@ -142,11 +166,11 @@ def c_automat(): # cecha: esowaty bok z obwódką, daszek wystaje jak czapka, ek
     for s in (-1,1): bd(P,s*.322,.052,C,b,.010); bd(odsun(P,-.006),s*.322,.018,C,mu,.004)
     klocek(-.30,.30,0,.075,-.245,.33,C,SZ); klocek(-.30,.30,.07,.735,-.262,-.235,C,kr); prf([(-.262,.70),(-.350,.845),(-.362,.905),(-.150,.970),(-.120,.935),(-.235,.70)],-.30,.30,C,kr,.006)
     with gr(rx(1.0,-.10,.20)): # wnęka ekranu
-        klocek(-.30,.30,.955,1.45,-.075,-.05,C,SZ); wneka(osm(0,1.185,.252,.165,.045),-.075,.030,.026,.018,C,K['szary3'],G)
+        klocek(-.30,.30,.955,1.45,-.075,-.05,C,SZ); wneka(osm(0,1.185,.252,.165,.045),-.075,.030,.026,.018,C,K['szary3'],'c1-obrazki'); mal(obrazek(12,0,1.185,.60))
         for x in (-.12,0,.12): dw([(x-.036,1.245),(x-.018,1.245),(x-.010,1.26),(x+.010,1.26),(x+.018,1.245),(x+.036,1.245),(x+.036,1.275),(x+.018,1.30),(x-.018,1.30),(x-.036,1.275)],-.087,.008,C,mu,0)
         dw([(-.005,1.085),(.075,1.085),(.075,1.105),(.045,1.105),(.035,1.13),(.025,1.105),(-.005,1.105)],-.087,.008,C,K['biel'],0)
     prf([(-.085,1.365),(-.262,1.455),(-.270,1.505),(-.235,1.515),(.02,1.40),(.02,1.365)],-.30,.30,C,kr,0)
-    klocek(-.30,.30,1.50,1.71,-.262,-.22,S); [prf([(-.300,a),(-.300,a+.022),(-.255,a+.026),(-.255,a-.004)],-.30,.30,M,None,0) for a in (1.505,1.690)]; [dw([(x+cos(q)*r,1.605+sin(q)*r) for q,r in ((-1.57,.055),(-.6,.025),(0,.055),(.6,.025),(1.57,.055),(2.5,.025),(3.14,.055),(3.8,.025))],-.268,.016,C,K['cegla'],0) for x in (-.17,0,.17)]
+    klocek(-.30,.30,1.50,1.71,-.262,-.22,S); [prf([(-.300,a),(-.300,a+.022),(-.255,a+.026),(-.255,a-.004)],-.30,.30,M,None,0) for a in (1.505,1.690)]; [dw([(x+cos(q)*r,1.605+sin(q)*r) for q,r in ((-1.57,.046),(-.8,.049),(0,.050),(.8,.048),(1.57,.050),(2.4,.047),(3.14,.049),(3.9,.050))],-.268,.016,C,K[c],0) for x,c in ((-.17,'cegla'),(0,'niebieski'),(.17,'cegla'))]
     prf([(-.265,1.705),(-.265,1.738),(.185,1.738),(.280,1.678),(.355,1.475),(.355,.06),(.325,.06),(.325,1.465),(.255,1.655),(.18,1.705)],-.30,.30,C,kr,0)
     f=lambda v:(v[0],v[1]+.921+(v[2]+.30)*.307,v[2])   # pulpit
     with gr(f): tok([(.050,-.01),(.050,.008),(.034,.014),(.018,.030)],-.14,0,-.25,'y',C,SZ); rurka([(-.14,.02,-.25),(-.135,.10,-.262)],.011,M,None,5); kul(-.134,.122,-.264,.036,K['cegla'],n=8); [tok([(.037,-.01),(.037,.006),(.027,.010),(.027,.022),(.019,.029),(0,.029)],x,0,z,'y',C,mu) for x,z in ((.04,-.285),(.13,-.262),(.22,-.255))]
@@ -169,14 +193,14 @@ def c_pilkarzyki(): # cecha: skrzynia rozchylona ku górze na szeroko rozstawion
 def c_szafa_grajaca(): # cecha: szerokie ramiona nad wciętą talią i świetlna wstęga wpuszczona w rowek dookoła okna
     H=lustro([(.395,.075),(.420,.11),(.412,.56),(.462,.72),(.462,1.02),(.385,1.27),(.215,1.435)]); kr=K['krem']; gn=K['granat']
     warstwy([(x,z+.030) for x,z in obrys(.40,.205,.04,luk=(.015,0,0))],[(0,.008),(.085,0)],L)
-    skor(H,[(.262,.018),(.247,0),(-.125,0),(-.165,.022),(-.165,.046),(-.140,.052)],D,None,32,True); skor(H,[(-.138,.048),(-.172,.054),(-.180,.066),(-.180,.092),(-.172,.104),(-.138,.110)],S,None,50); skor(H,[(-.02,.106),(-.186,.110),(-.192,.118),(-.192,.140),(-.075,.150)],D,None,32); skor(H,[(-.070,.145),(-.078,.152)],C,gn,60,False,True)
+    skor(H,[(.262,.018),(.247,0),(-.125,0),(-.165,.022),(-.165,.046),(-.140,.052),(-.060,.056)],D,None,32,True); skor(H,[(-.060,.050),(-.138,.048),(-.172,.054),(-.180,.066),(-.180,.092),(-.172,.104),(-.138,.110),(-.060,.113)],S,None,50); skor(H,[(-.02,.106),(-.186,.110),(-.192,.118),(-.192,.140),(-.075,.150)],D,None,32); skor(H,[(-.070,.145),(-.078,.152)],C,gn,60,False,True)
     # gramofon stojący w oknie, półka z klawiszami, żebrowana maskownica
-    toczone([(.205,-.002),(.205,.010),(.195,.016)],M,None,8,mac=os_(0,1.055,-.078,'z')); toczone([(.182,.014),(.182,.024),(.174,.028),(.085,.028),(.080,.024)],C,SZ,8,mac=os_(0,1.055,-.078,'z')); toczone([(.072,.022),(.068,.032),(0,.032)],C,K['cegla'],8,mac=os_(0,1.055,-.078,'z')); toczone([(.010,.03),(.008,.044),(0,.045)],M,None,6,mac=os_(0,1.055,-.078,'z'))
-    kolnierz(.225,.93,-.078,.020,'z'); pasek([(.225,.935,-.125),(.222,1.06,-.128),(.150,1.125,-.122),(.105,1.135,-.118)],.018,.014,M,None,.004); dw([(.075,1.115),(.115,1.115),(.125,1.155),(.085,1.155)],-.120,.022,C,kr,.004)
+    toczone([(.205,-.002),(.205,.010),(.195,.016)],M,None,8,mac=os_(0,1.055,-.078,'z')); toczone([(.182,.014),(.182,.024),(.174,.028),(.085,.028),(.080,.024)],'c1-plyta',None,8,mac=os_(0,1.055,-.078,'z')); mal(lambda x,y:(.5+x/.39,.5+(y-1.055)/.39)); toczone([(.072,.022),(.068,.032),(0,.032)],C,K['cegla'],8,mac=os_(0,1.055,-.078,'z')); toczone([(.010,.03),(.008,.044),(0,.045)],M,None,6,mac=os_(0,1.055,-.078,'z'))
+    kolnierz(.225,.93,-.078,.020,'z'); wal(.225,.93,-.082,.011,.046,'z',M,None,6,.003); pasek([(.225,.935,-.125),(.222,1.06,-.128),(.150,1.125,-.122),(.105,1.135,-.118)],.018,.014,M,None,.004); dw([(.075,1.115),(.115,1.115),(.125,1.155),(.085,1.155)],-.120,.022,C,kr,.004)
     prf([(-.345,.655),(-.358,.690),(-.340,.722),(-.215,.832),(-.18,.838),(-.12,.838),(-.12,.625),(-.21,.612)],-.375,.375,C,kr,.012)
     for s in (-1,1): bd([(-.365,.640),(-.372,.700),(-.345,.745),(-.215,.862),(-.12,.868),(-.12,.590),(-.19,.560)],s*.388,.030,D,None,.007)
     for i in range(6): x=-.305+i*.122; q=lambda t,h:(-.340+t*.125-h*.66,.722+t*.110+h*.75); prf([q(.20,-.01),q(.16,.022),q(.24,.030),q(.80,.020),q(.86,-.01)],x-.050,x+.050,C,(K['cegla'],K['niebieski'])[i%2],.004)
-    klocek(-.285,.285,.215,.60,-.150,-.120,C,K['piasek2']); [prf([(-.140,.20),(-.190,.225),(-.215,.40),(-.205,.60),(-.140,.62)],x-.017,x+.017,C,kr,.004) for x in (-.24,-.144,-.048,.048,.144,.24)]; pasek([(-.29,.212,-.197),(0,.200,-.205),(.29,.212,-.197)],.035,.022,L)
+    klocek(-.285,.285,.215,.60,-.150,-.120,'c1-maskownica'); [prf([(-.140,.20),(-.190,.225),(-.215,.40),(-.205,.60),(-.140,.62)],x-.017,x+.017,C,kr,.004) for x in (-.24,-.144,-.048,.048,.144,.24)]; pasek([(-.29,.212,-.197),(0,.200,-.205),(.29,.212,-.197)],.035,.022,L)
     kratka(-.20,.20,.34,.62,.267,3,SZ,True)
 # ================= LADY I BAR =================
 def _lada(w,h,d,n,k): # cecha: żłobkowany front wygięty w łuk, blat z okapem nad nim, boki z łukowym wycięciem
@@ -217,8 +241,8 @@ def c_zaplecze_baru(): # cecha: nadstawka z łukowym nadprożem i bokami opadaj�
 def plan(P,y0,y1,mat=D,kolor=None,f=.01): deska(P,y1-y0,mat,kolor,f,lambda p:(p[0],(y0+y1)/2+p[2],p[1]))   # płyta o dowolnym obrysie z góry [(x,z)]
 @mebel
 def c_tor(): # rozbieg od strony gracza (+z), dalej tor między rynnami; powierzchnia i wymiary bez zmian
-    klocek(-.55,.55,0,.12,4.897,9.3,D); T=lambda p:(p[0],p[1],p[2]-2.2); W_=lambda P,mat,kol=None,l=14.2: deska(P,l,mat,kol,0,T)
-    W_([(-.55,0),(.55,0),(.55,.12),(.53,.12),(.53,.03),(.41,.03),(.41,.12),(-.41,.12),(-.41,.03),(-.53,.03),(-.53,.12),(-.55,.12)],D)
+    klocek(-.55,.55,0,.12,4.897,9.3,D); mal(lambda x,z:(x/1.65,z/1.65),'c1-rozbieg','y'); T=lambda p:(p[0],p[1],p[2]-2.2); W_=lambda P,mat,kol=None,l=14.2: deska(P,l,mat,kol,0,T)
+    W_([(-.55,0),(.55,0),(.55,.12),(.53,.12),(.53,.03),(.41,.03),(.41,.12),(-.41,.12),(-.41,.03),(-.53,.03),(-.53,.12),(-.55,.12)],D); mal(lambda x,z:(x/1.65,z/1.65),'c1-tor','y')
     for s in (-1,1): W_([(s*x,y) for x,y in ((.53,.0165),(.53,.117),(.50,.05),(.44,.05),(.41,.117),(.41,.0165))][::s],C,K['granat'],14.186)
     klocek(-.408,.408,.09,.1235,4.80,4.93,C,K['bordo'])
     for i in range(-1,2): x=i*.24; z=.6+abs(i)*.45; plan([(x-.07,z+.42),(x+.07,z+.42),(x,z-.10)],.09,.1235,C,K['bordo'],0)
@@ -275,7 +299,7 @@ def c_stol_punktow(): # cecha: pochyły pulpit na rozkraczonym stelażu, lampka 
     rama(.36,.19,.56,.68,.062,.028,.02,kop=.055)
     for s in (-1,1): bd([(-.19,.66),(-.20,.705),(.20,.80),(.19,.66)],s*.325,.030,D,None,.004)
     with gr(rx(.745,0,-.232)):
-        blat(obrys(.45,.245,.05,luk=(.012,0,0)),.735,.80); dw_=lambda x0,x1,y0,y1,z0,z1,k:klocek(x0,x1,y0,y1,z0,z1,C,k); dw_(-.35,.06,.797,.806,-.19,.17,K['biel']); [dw_(-.30,.01,.803,.809,-.115+i*.09,-.085+i*.09,K['niebieski']) for i in range(3)]; prf([(-.235,.79),(-.235,.822),(-.215,.822),(-.205,.79)],-.38,.38,L,None,.004)
+        blat(obrys(.45,.245,.05,luk=(.012,0,0)),.735,.80); klocek(-.35,.06,.797,.806,-.19,.17,C,K['biel']); mal(lambda x,z:(.625-(x+.145)*.6,.125+(z+.01)*.6),'c1-obrazki','y'); prf([(-.235,.79),(-.235,.822),(-.215,.822),(-.205,.79)],-.38,.38,L,None,.004)
     dw([(-.32,.66),(.32,.66),(.32,.80),(-.32,.80)],.160,.026,D,None,.004)
     wal(.31,.80,.13,.068,.045,'y',C,K['granat'],8,.012); rurka([(.31,.83,.13),(.31,.90,.165),(.295,.925,.13),(.25,.925,.055)],.012,M,None,6)
     with gr(rx(.90,.05,.30)): toczone([(0,.850),(.068,.850),(.078,.858),(.042,.922),(.024,.934),(0,.934)],C,K['granat'],8,.240,.045,kat=40); toczone([(0,.836),(.034,.840),(.042,.856),(0,.860)],S,None,8,.240,.045)
@@ -294,10 +318,10 @@ def c_ping_pong(): # cecha: dwie połówki, każda na własnym koźle z wygięt�
 def parkiet(w,n):
     h=.02; g=.12; a=w/2-g; s=2*a/n; m=n+1; V=[(-a+i*s,h,-a+j*s) for i in range(m) for j in range(m)]; F=[];U=[]; I=lambda i,j:i*m+j
     for i in range(n):
-        for j in range(n): f=[I(i,j),I(i,j+1),I(i+1,j+1),I(i+1,j)]; F.append(f); U.append([((V[v][0]/1.2,V[v][2]/1.2) if (i+j)%2 else (V[v][2]/1.2,V[v][0]/1.2)) for v in f])
+        for j in range(n): f=[I(i,j),I(i,j+1),I(i+1,j+1),I(i+1,j)]; F.append(f); B_=(i//2*5+j//2*3+(i//2)*(j//2))%4; U.append([(lambda a,b:(a if B_&1 else -a,b if B_&2 else -b))((V[v][0]+a)/(2*s),(V[v][2]+a)/(2*s)) for v in f])   # wzór co dwa pola, na przemian odbity, żeby się nie powtarzał
     B=[I(i,0) for i in range(n)]+[I(n,j) for j in range(n)]+[I(i,n) for i in range(n,0,-1)]+[I(0,j) for j in range(n,0,-1)]; o=len(V); V+=[(V[v][0],0,V[v][2]) for v in B]; q=len(B)
-    for k in range(q): F.append([B[k],B[(k+1)%q],o+(k+1)%q,o+k]); U.append([(0,0)]*4)
-    F.append([o+k for k in range(q)]); U.append([(0,0)]*q); dodaj(V,F,D,U,20); klocek(-w/2+.03,w/2-.03,.005,.014,-w/2+.03,w/2-.03,L)
+    for k in range(q): F.append([B[k],B[(k+1)%q],o+(k+1)%q,o+k]); U.append([(V[v][0]/2/s,V[v][2]/2/s-V[v][1]/2/s) if abs(V[B[k]][2]-V[B[(k+1)%q]][2])<1e-6 else (V[v][0]/2/s-V[v][1]/2/s,V[v][2]/2/s) for v in F[-1]])
+    F.append([o+k for k in range(q)]); U.append([(V[v][0]/2/s,V[v][2]/2/s) for v in F[-1]]); dodaj(V,F,'c1-klepki',U,20); klocek(-w/2+.03,w/2-.03,.005,.014,-w/2+.03,w/2-.03,L)
     for s_ in (-1,1): prf([(s_*a,0),(s_*a,h),(s_*(w/2-.02),h),(s_*w/2,.004),(s_*w/2,0)][::s_],-a,a,L,None,0); bd([(-w/2,0),(-w/2,.004),(-w/2+.02,h),(w/2-.02,h),(w/2,.004),(w/2,0)],s_*(w/2-g/2),g,L,None,0)
 @mebel
 def c_parkiet(): parkiet(5,8)
@@ -305,7 +329,7 @@ def c_parkiet(): parkiet(5,8)
 def c_parkiet_duzy(): parkiet(7.6,12)
 def _podium(w,d,h): # wypukłe pola tapicerki pod drewnianym noskiem, cofnięty cokół
     klocek(-w/2+.08,w/2-.08,0,.07,-d/2+.12,d/2-.05,C,K['czern']); zlob(w/2-.03,.05,h-.055,-d/2+.045,d/2-.02,round(w/.42),.035,0,C,K['bordo'])
-    klocek(-w/2,w/2,h-.07,h,-d/2+.12,d/2,D); prf([(-d/2+.03,h-.07),(-d/2,h-.045),(-d/2,h-.012),(-d/2+.012,h),(-d/2+.12,h),(-d/2+.12,h-.07)],-w/2,w/2,L,None,0)
+    klocek(-w/2,w/2,h-.07,h,-d/2+.12,d/2,D); mal(lambda x,z:(z/1.65,x/1.65),'c1-rozbieg','y'); prf([(-d/2+.03,h-.07),(-d/2,h-.045),(-d/2,h-.012),(-d/2+.012,h),(-d/2+.12,h),(-d/2+.12,h-.07)],-w/2,w/2,L,None,0)
 @mebel
 def c_estrada(): _podium(4.4,2.4,.35)
 @mebel
@@ -318,14 +342,14 @@ def klawisze(x0,x1,y,z0,z1,okt=2): # białe z rowkami, czarne grupami po dwa i t
         if i%7 in (0,1,3,4,5): prf([(z0+(z1-z0)*.40,y+.02),(z0+(z1-z0)*.46,y+.054),(z1,y+.054),(z1,y+.02)],x-w*.28,x+w*.28,C,K['czern'],0)
         klocek(x-.003,x+.003,y+.02,y+.0335,z0+.009,z1-.01,C,SZ)
 def nuty(y,z,a,w=.20,h=.26): # rozłożony zeszyt: dwie strony wygięte ku grzbietowi
-    with gr(rx(y,z,a)): pasek([(-w,y+h/2,z-.020),(-w*.5,y+h/2,z-.028),(0,y+h/2,z-.008),(w*.5,y+h/2,z-.028),(w,y+h/2,z-.020)],h,.012,C,K['biel'],.003,30); [prf([(z-.040,y+h*q-.010),(z-.040,y+h*q+.010),(z-.028,y+h*q+.010),(z-.028,y+h*q-.010)],s*w*.52-.055,s*w*.52+.055,C,K['granat'],0) for q in (.33,.66) for s in (-1,1)]
+    with gr(rx(y,z,a)): pasek([(-w,y+h/2,z-.020),(-w*.5,y+h/2,z-.028),(0,y+h/2,z-.008),(w*.5,y+h/2,z-.028),(w,y+h/2,z-.020)],h,.012,'c1-obrazki',None,.003,30); mal(lambda a,b:(.375-a/w*.12,.125+(b-y-h/2)/w*.12))
 @mebel
 def c_pianino(): # cecha: bok wycięty z jednej deski, esowato przechodzi z nogi w poręcz klawiatury
     B=[(.29,0),(.29,1.17),(.02,1.17),(-.035,1.06),(-.030,.90),(-.075,.82),(-.20,.775),(-.295,.745),(-.315,.69),(-.300,.575),(-.290,.045),(-.300,0),(-.215,0),(-.215,.40),(-.175,.50),(-.075,.525),(-.030,.46),(-.030,.08),(-.05,0)]
     for s in (-1,1): bd(B,s*.695,.068,D,None,.012)
     klocek(-.665,.665,.02,1.165,.255,.283,D); klocek(-.665,.665,0,.075,.0,.05,L); wneka(osm(0,.32,.662,.245,.02),-.005,.075,.022,.012,D,None,L,None); prf([(-.28,.545),(-.295,.585),(-.295,.645),(-.28,.66),(.02,.66),(.02,.545)],-.665,.665,D,None,.006)
     klawisze(-.60,.60,.655,-.268,-.085); [klocek(min(s*.60,s*.664),max(s*.60,s*.664),.655,.70,-.268,-.085,D) for s in (-1,1)]; prf([(-.105,.655),(-.108,.735),(-.085,.775),(-.03,.80),(.02,.80),(.02,.655)],-.664,.664,D,None,.008)
-    with gr(rx(.80,-.02,.10)): wneka(osm(0,.985,.66,.185,.02),-.022,.070,.022,.012,D,None,D,None); prf([(-.075,.845),(-.085,.875),(-.075,.882),(-.01,.868),(-.01,.835)],-.34,.34,D,None,.005); nuty(.878,-.030,.06,.19,.225)
+    with gr(rx(.80,-.02,.10)): wneka(osm(0,.985,.66,.185,.02),-.022,.070,.022,.012,D,None,D,None); prf([(-.075,.845),(-.085,.875),(-.075,.882),(-.01,.868),(-.01,.835)],-.34,.34,D,None,.005); nuty(.878,-.042,.06,.19,.225)
     with gr(prz(0,0,.135)): blat(obrys(.745,.180,.03,luk=(.010,0,0)),1.155,1.22)
     for x in (-.07,.07): prf([(-.115,.065),(-.13,.08),(-.115,.098),(-.05,.085),(.0,.085),(.0,.065)],x-.026,x+.026,M,None,.005)
     [klocek(x-.045,x+.045,.0,1.12,.278,.318,D) for x in (-.62,0,.62)]
@@ -355,7 +379,7 @@ def c_pulpit(): # cecha: szeroka płyta o ściętych rogach pochylona na cienkim
 @mebel
 def c_mikrofon(): # cecha: ciężka ścięta stopa, cienki drążek i pękata kratka na skos
     toczone([(.205,0),(.215,.012),(.205,.035),(.085,.062),(.030,.080),(.022,.11),(0,.11)],C,K['czern'],8,kat=35); rurka([(0,.09,0),(0,.92,0)],.017,M,None,8); toczone([(.017,.86),(.030,.87),(.030,.945),(.012,.965)],C,K['czern'],8); rurka([(0,.95,0),(0,1.39,0)],.012,M,None,6)
-    with gr(rx(1.39,0,-.95)): toczone([(0,1.33),(.028,1.33),(.034,1.36),(.026,1.38)],C,K['czern'],8); toczone([(.022,1.34),(.026,1.36),(.040,1.475),(.048,1.480),(.048,1.500),(.040,1.503)],C,K['granat'],8,kat=35); toczone([(.044,1.498),(.070,1.525),(.075,1.565),(.060,1.605),(.028,1.622),(0,1.624)],M,None,8,kat=60)
+    with gr(rx(1.39,0,-.95)): toczone([(0,1.33),(.028,1.33),(.034,1.36),(.026,1.38)],C,K['czern'],8); toczone([(.022,1.34),(.026,1.36),(.040,1.475),(.048,1.480),(.048,1.500),(.040,1.503)],C,K['granat'],8,kat=35); toczone([(.044,1.498),(.070,1.525),(.075,1.565),(.060,1.605),(.028,1.622),(0,1.624)],'c1-siatka',None,8,kat=60)
 def beben(x,y,z,r,h,k,mac=None,dol=True): # beczułkowaty korpus, obręcze zawijają się nad naciąg
     T=(lambda p:mac((x+p[0],y+p[1],z+p[2]))) if mac else prz(x,y,z); toczone([(r,.02),(r*1.03,h*.5),(r,h-.02)],C,k,8,mac=T,kat=50)
     for a,s in ((h,1),(0,-1)): toczone([(r-.002,a-s*.034),(r+.016,a-s*.032),(r+.016,a+s*.006),(r-.004,a+s*.008),(r-.012,a-s*.006),(0,a-s*.003)] if 0 else [(r-.002,a-s*.034),(r+.016,a-s*.032),(r+.016,a+s*.006),(r-.006,a+s*.008),(r-.012,a-s*.008)][::s],M,None,8,mac=T,kat=35); toczone([(r-.008,a-s*.012),(r-.012,a-s*.004),(0,a-s*.003)][::s],C,K['krem'],8,mac=T)
@@ -418,7 +442,7 @@ def suwak(x,z0,z1,q,k,w=.030): klocek(x-.010,x+.010,-.01,.003,z0,z1,C,SZ); loft(
 def _plecy_konsoli():
     with gr(lambda v:(v[0],v[1],v[2]-.1039*(v[1]-.09))): kratka(-.50,.50,.32,.72,-.285,4)
 def gramofon(x,z,r,k): # talerz w obręczy, płyta z etykietą, ramię na kołnierzu
-    toczone([(r*1.12,-.01),(r*1.12,.012),(r*1.06,.018)],M,CM,8,x,z); toczone([(r,.014),(r,.028),(r*.96,.033),(r*.40,.033),(r*.36,.028)],C,SZ,8,x,z); toczone([(r*.34,.026),(r*.30,.036),(0,.036)],C,k,8,x,z)
+    toczone([(r*1.12,-.01),(r*1.12,.012),(r*1.06,.018)],M,CM,8,x,z); toczone([(r,.014),(r,.028),(r*.96,.033),(r*.40,.033),(r*.36,.028)],'c1-plyta',None,8,x,z); mal(lambda a,b:(.5+(a-x)/r/2.12,.5+(b-z)/r/2.12),None,'y'); toczone([(r*.34,.026),(r*.30,.036),(0,.036)],C,k,8,x,z)
 @mebel
 def c_konsola():
     f,g=_konsola(K['krem']); _plecy_konsoli()
@@ -480,7 +504,7 @@ def pudlo(x,y,z,a,b,h,k): warstwy([(p+x,q+z) for p,q in obrys(a,b,.012)],[(y,.00
 @mebel
 def c_regal_tasm(): # na przemian: okrągłe puszki z filmami i kartony
     Y=[.13,.61,1.09,1.57]; _regal(1.6,.42,2.1,Y)
-    for y,N in ((.61,(3,2,0,4)),(1.57,(2,0,3,1))):
+    for y,N in ((.61,(3,2,0,3)),(1.57,(2,0,2,1))):
         for i,n in enumerate(N): [toczone([(.156,0),(.156,.034),(.163,.036),(.163,.060),(.152,.066),(0,.066)],M if (i+q)%2 else C,None if (i+q)%2 else K['musztarda'],8,-.555+i*.37,-.015,y-.004+q*.0635) for q in range(n)]
     for y,N in ((.13,((-.50,.17,.30,'piasek2'),(-.12,.17,.24,'niebieski'),(.46,.21,.32,'cegla'))),(1.09,((-.48,.20,.26,'krem'),(.10,.17,.32,'piasek2'),(.50,.17,.25,'niebieski')))): [pudlo(x,y,-.01,a,.135,h,K[k]) for x,a,h,k in N]
 @mebel
@@ -493,7 +517,7 @@ def c_regal_plyt(): # u góry okładki przodem na skośnej półce, niżej grube
             with gr(rz(b+.10,y,-.13)): klocek(b+.075,b+.125,y-.008,y+.31,-.115,.13,C,K['granat'])
     prf([(-.165,1.05),(-.172,1.12),(-.145,1.13),(-.135,1.10),(.165,1.45),(.165,1.36),(-.10,1.05)],-.537,.537,D,None,.004)
     with gr(rx(1.10,-.132,.70)):
-        for x,k,q in ((-.28,'krem','cegla'),(.28,'niebieski','krem')): deska(osm(x,1.27,.165,.165,.008),.022,C,K[k],.003,lambda p:(p[0],p[1],p[2]-.146)); dw([(x+cos(a)*.105,1.27+sin(a)*.105) for a in np.arange(8)*pi/4],-.160,.010,C,K[q],.002)
+        for x,k,q in ((-.28,'krem','cegla'),(.28,'niebieski','krem')): deska(osm(x,1.27,.165,.165,.008),.022,'c1-obrazki',None,.003,lambda p:(p[0],p[1],p[2]-.146)); mal(obrazek(4 if x<0 else 5,x,1.27,.345))
 # ================= SALA TRENINGOWA =================
 # plan(): zob. kręgielnia
 @mebel
@@ -613,11 +637,11 @@ def c_suszarka_zdjec(): # cecha: linka na dwóch wygiętych wspornikach, na niej
     rurka([(-.65,.405,-.03),(-.32,.388,-.03),(0,.382,-.03),(.32,.388,-.03),(.65,.405,-.03)],.008,C,K['krem'],5)
     for i,(h,k) in enumerate(((.30,'niebieski'),(.345,'granat'),(.29,'piasek2'))):
         x=(-.40,0,.40)[i]; y=.40
-        with gr(rz(x,y,(.04,-.03,.03)[i])): dw([(x-.135,y-h),(x+.135,y-h),(x+.135,y),(x-.135,y)],-.030,.024,C,K['biel'],.003); dw([(x-.108,y-h+.045),(x+.108,y-h+.045),(x+.108,y-.03),(x-.108,y-.03)],-.041,.010,C,K[k],0); dw([(x-.104,y-h+.049),(x+.104,y-h+.049),(x+.104,y-h*.52),(x+.03,y-h*.42),(x-.04,y-h*.60),(x-.104,y-h*.50)] if i!=1 else [(x+cos(a)*.055,y-h*.45+sin(a)*.055) for a in np.arange(8)*pi/4],-.0455,.010,C,K[('krem','musztarda','cegla')[i]],0); prf([(-.058,y-.045),(-.060,y+.045),(-.040,y+.05),(-.032,y+.012),(-.022,y+.05),(-.002,y+.045),(-.004,y-.045)],x-.020,x+.020,D,None,.003)
+        with gr(rz(x,y,(.04,-.03,.03)[i])): dw([(x-.135,y-h),(x+.135,y-h),(x+.135,y),(x-.135,y)],-.030,.024,C,K['biel'],.003); dw([(x-.108,y-h+.045),(x+.108,y-h+.045),(x+.108,y-.03),(x-.108,y-.03)],-.041,.010,'c1-obrazki',None,0); mal(obrazek((0,2,1)[i],x,y-h/2+.0075,(.236,.285,.232)[i])); prf([(-.058,y-.045),(-.060,y+.045),(-.040,y+.05),(-.032,y+.012),(-.022,y+.05),(-.002,y+.045),(-.004,y-.045)],x-.020,x+.020,D,None,.003)
 @mebel
 def c_kotara(): # cecha: ciężki materiał wisi na szerokich szlufkach
-    gn=K['granat']; zaslona([(0,-.725,.725,.028),(.9,-.70,.70,.022),(2.12,-.72,.72,.028),(2.16,-.72,.72,.026)],0,7,C,gn,.045)
-    for i in range(6): x=-.62+i*.248; bd([(-.034,2.13),(-.040,2.26),(-.024,2.290),(.024,2.290),(.040,2.26),(.034,2.13)],x,.085,C,gn,.008)
+    zaslona([(0,-.725,.725,.028),(.9,-.70,.70,.022),(2.12,-.72,.72,.028),(2.16,-.72,.72,.026)],0,7,'c1-aksamit-g',None,.045)
+    for i in range(6): x=-.62+i*.248; bd([(-.034,2.13),(-.040,2.26),(-.024,2.290),(.024,2.290),(.040,2.26),(.034,2.13)],x,.085,'c1-aksamit-g',None,.008)
     rurka([(-.70,2.245,0),(.70,2.245,0)],.022,M,None,8); [tok([(0,-.01),(.022,-.01),(.034,.0),(.040,.022),(.026,.042),(0,.045)],s*.695,2.245,0,'x' if s>0 else 't',M,None) for s in (-1,1)]
 # ================= KĄCIK DZIECIĘCY =================
 @mebel
@@ -656,15 +680,15 @@ def c_sztaluga(): # cecha: smukła litera A z wysokim nosem, obraz stoi na szero
     with gr(P):
         for s in (-1,1): loft3([[(s*a+u*.024,y,v*.020) for u,v in ((-1,-1),(1,-1),(1,1),(-1,1))] for y,a in ((0,.300),(1.50,.045))],D,None,30)
         dw([(-.055,1.40),(.055,1.40),(.060,1.58),(.035,1.64),(-.035,1.64),(-.060,1.58)],.0,.050,D,None,.008); prf([(-.125,.50),(-.130,.575),(-.105,.58),(-.095,.545),(.026,.545),(.026,.50)],-.32,.32,D,None,.006); dw([(-.13,1.17),(.13,1.17),(.13,1.225),(-.13,1.225)],-.015,.045,D,None,.006); dw([(-.026,1.165),(.026,1.165),(.026,1.24),(-.026,1.24)],-.055,.060,D,None,.005)
-        dw([(-.30,.54),(.30,.54),(.30,1.185),(-.30,1.185)],-.048,.040,C,K['biel'],.004); dw([(-.265,.575),(.265,.575),(.265,1.15),(-.265,1.15)],-.066,.012,C,K['blekit'],0); dw([(-.262,.579),(.262,.579),(.262,.80),(.15,.86),(.02,.82),(-.12,.90),(-.262,.84)],-.070,.012,C,K['szalwia'],0); dw([(.13+cos(a)*.060,1.03+sin(a)*.060) for a in np.arange(8)*pi/4],-.070,.012,C,K['musztarda'],0)
+        dw([(-.30,.54),(.30,.54),(.30,1.185),(-.30,1.185)],-.048,.040,C,K['biel'],.004); dw([(-.265,.575),(.265,.575),(.265,1.15),(-.265,1.15)],-.066,.012,'c1-obrazki',None,0); mal(obrazek(3,0,.8625,.60))
     loft3([[(u*.026,y,z+v*.020) for u,v in ((-1,-1),(1,-1),(1,1),(-1,1))] for y,z in ((0,.355),(1.50,.025))],D,None,30)
 @mebel
 def c_stojak_gazet(): # cecha: trzy schodkowe półki w bokach o falistym przodzie
     for s in (-1,1): bd([(-.205,0),(-.21,.10),(-.205,.40),(-.165,.52),(-.13,.74),(-.09,.86),(-.055,1.08),(-.015,1.20),(.015,1.38),(.05,1.45),(.12,1.45),(.145,1.40),(.205,.10),(.205,0),(.12,0),(.09,.055),(-.09,.055),(-.12,0)],s*.415,.062,D,None,.010)
-    bd([(.105,.10),(.075,1.40),(.100,1.41),(.165,.10)],0,.79,D,None,.0); dw([(-.39,.05),(-.28,.075),(.28,.075),(.39,.05),(.39,.18),(-.39,.18)],-.155,.026,D,None,.005); C_=(('cegla','niebieski'),('musztarda','granat'),('niebieski','cegla')); W_=(('krem','musztarda'),('granat','krem'),('krem','musztarda'))
+    bd([(.105,.10),(.075,1.40),(.100,1.41),(.165,.10)],0,.79,D,None,.0); dw([(-.39,.05),(-.28,.075),(.28,.075),(.39,.05),(.39,.18),(-.39,.18)],-.155,.026,D,None,.005)
     for j in range(3):
         y=.30+j*.37; z=-.170+j*.077; prf([(z-.022,y),(z-.028,y+.09),(z-.006,y+.095),(z+.004,y+.035),(.125-j*.012,y+.035),(.125-j*.012,y)],-.392,.392,D,None,.005)
         with gr(rx(y+.03,z+.02,(.24,.22,.16)[j])):
-            for i in range(2): x=(-.19,.19)[i]; dw([(x-.155,y+.022),(x+.155,y+.022),(x+.155,y+.355),(x-.155,y+.355)],z+.024,.034,C,K[C_[j][i]],.004); dw([(x+cos(a)*.085,y+.215+sin(a)*.085) for a in np.arange(8)*pi/4] if (i+j)%2 else [(x-.10,y+.13),(x+.10,y+.13),(x,y+.30)],z+.0065,.012,C,K[W_[j][i]],.002)
+            for i in range(2): x=(-.19,.19)[i]; dw([(x-.155,y+.022),(x+.155,y+.022),(x+.155,y+.355),(x-.155,y+.355)],z+.024,.034,'c1-obrazki',None,.004); mal(obrazek(6+j*2+i,x,y+.1885,.35))
 DOKL=('c_stopien','c_podest','c_tor','c_parkiet','c_estrada','c_scena') # wymiary co do milimetra
 if __name__=='__main__': braki('C1'); arkusz('C1')

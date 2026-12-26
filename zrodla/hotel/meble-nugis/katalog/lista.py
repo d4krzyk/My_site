@@ -1,5 +1,5 @@
 import json,sys
-S='/tmp/claude-0/s/111232509825/scratchpad/'; G=[]
+S='/tmp/hotel/'; G=[]
 for l in open(S+'kat/nazwy.txt'):
     l=l.strip()
     if l[0]=='#': n,p=l[2:].split('|'); G.append([n,p,[]]); continue

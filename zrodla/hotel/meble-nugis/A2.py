@@ -1,5 +1,5 @@
 # świat Nugis, część A (drugi przebieg, „ręczna robota”): parter i pierwsze piętro. W komentarzu przy każdej rzeczy: jej cecha charakterystyczna
-from stolarka import *; import W
+from stolarka import *; import W, uvm; uvm.KAFEL['a2-ekran']=2.7
 D,KO,ME,LI,OB='drewno','kolory','metal','listwa','obicie'
 BI,PS,PS2,CE,CE2,GR,NI,BL,MU,MU2,SA,BU,SA2,KR,MI,CN,PO,S1,S2,S3,BO,BO2,PA=(K[q] for q in 'biel piasek piasek2 cegla cegla2 granat niebieski blekit musztarda musztarda2 szalwia butelka szalwia2 krem miod czern porcelana szary1 szary2 szary3 bordo bordo2 papier'.split())
 # ---------- własne narzędzia ----------
@@ -15,7 +15,30 @@ def tasma(P,w,g,mat=ME,k=None,x=0,kat=38):   # gięty płaskownik w płaszczyźn
     P=np.array(P,float); R=[]
     for i,p in enumerate(P): d=P[min(i+1,len(P)-1)]-P[max(i-1,0)]; d/=np.linalg.norm(d); n=np.array([-d[1],d[0]])*g/2; W_=w[i] if hasattr(w,'__len__') else w; R.append([(x+sx*W_/2,p[0]+q*n[0],p[1]+q*n[1]) for sx,q in ((-1,-1),(1,-1),(1,1),(-1,1))])
     ringi(R,mat,k,kat)
-def pionowo(): q=CZ[-1]; CZ[-1]=(*q[:3],[[(q[0][v][0]/1.2,q[0][v][1]/1.2) for v in f] for f in q[1]],*q[4:])   # słoje żłobków ciągłe w pionie, bez przerw na załamaniach
+def pionowo():   # słoje żłobków ciągłe w pionie, bez przerw na załamaniach: szerokość liczona po obwodzie przekroju, denka mają własny, poziomy słój
+    q=CZ[-1]; P=np.asarray(q[0],float); m=len(q[1][-1]); r=P[:m]; L=np.r_[0,np.cumsum(np.linalg.norm((np.roll(r,-1,0)-r)[:,[0,2]],axis=1))]
+    def uv(f):
+        if len(f)>4 or len({v//m for v in f})==1: return [(P[v][2]/1.2+.06,P[v][0]/1.2+.3) for v in f]
+        k=[v%m for v in f]; z=0 in k and m-1 in k; return [((L[m] if z and i==0 else L[i])/1.2,P[v][1]/1.2) for i,v in zip(k,f)]
+    CZ[-1]=(*q[:3],[uv(f) for f in q[1]],*q[4:])
+def rzut(a,b,s,mat=None,uv0=(.5,.5),i=-1):   # malunek albo słój położony wprost na część: a w prawo, b w górę, s metrów na całą teksturę (liczba albo para); wąskie boki dostają głębokość zamiast rozmazania
+    a,b=[np.array(v,float)/np.linalg.norm(v) for v in (a,b)]; n=np.cross(a,b); q=CZ[i]; P=np.asarray(q[0],float); c=(P.max(0)+P.min(0))/2; sx,sy=s if hasattr(s,'__len__') else (s,s); U=[]
+    for f in q[1]:
+        N=np.abs(sum((np.cross(P[f[k]]-P[f[0]],P[f[(k+1)%len(f)]]-P[f[0]]) for k in range(len(f))),np.zeros(3))@np.array([a,b,n]).T); k=int(np.argmax(N*[1,1,1.35])); o=[float(np.mean((P[f]-c)@w)) if k==j else 0 for j,w in ((0,a),(1,b))]; g=((P-c)@n).max(); A_,B_=(-n*np.sign(o[0]),b) if k==0 else (a,-n*np.sign(o[1])) if k==1 else (a,b); o=[x+np.sign(x)*g for x in o]   # bok kartki zaczyna się tam, gdzie kończy się lico
+        U.append([(((P[v]-c)@A_+o[0])/sx+uv0[0],((P[v]-c)@B_+o[1])/sy+uv0[1]) for v in f])
+    CZ[i]=(q[0],q[1],mat or q[2],U,q[4],None if mat else q[5])
+def obwod(m,s=1.2,i=-1):   # rama jako pętla przekrojów po m punktów: słój biegnie wzdłuż każdego boku, w narożach łączenie na skos
+    q=CZ[i]; P=np.asarray(q[0],float); n=len(P)//m; r=P[:m]; L=np.r_[0,np.cumsum(np.linalg.norm(np.roll(r,-1,0)-r,axis=1))]; C=P.reshape(n,m,3).mean(1); U=[]
+    for f in q[1]:
+        S_=sorted({v//m for v in f}); a,b=(S_[1],S_[0]) if S_==[0,n-1] and n>2 else S_; d=C[b]-C[a]; d/=np.linalg.norm(d); J=[v%m for v in f]; z=0 in J and m-1 in J; U.append([((L[m] if z and j==0 else L[j])/s+.27*a,(P[v]-C[a])@d/s+.31*a) for v,j in zip(f,J)])
+    CZ[i]=(*q[:3],U,*q[4:])
+def oprawa(m,s=1.2,i=-1):   # rama z lico(): słój biegnie dookoła ramy, wzdłuż jej boków; plecy mają zwykłe deski
+    q=CZ[i]; P=np.asarray(q[0],float); r=P[:m]; L=np.r_[0,np.cumsum(np.linalg.norm(np.roll(r,-1,0)-r,axis=1))]; E_=np.roll(r,-1,0)-r; E_/=np.linalg.norm(E_,axis=1)[:,None]; R=P.reshape(-1,m,3); X=(R+np.roll(R,-1,1))/2; X=np.diff(X,axis=0); X-=(X*E_).sum(2,keepdims=True)*E_; H=np.concatenate([np.zeros((1,m)),np.cumsum(np.linalg.norm(X,axis=2),axis=0)]); W_=slojeuv(P,q[1],'drewno'); U=[]
+    for f,w in zip(q[1],W_):
+        if len({v//m for v in f})==1: U.append(w); continue
+        J=[v%m for v in f]; z=0 in J and m-1 in J; k=m-1 if z else min(J); U.append([(H[v//m][k]/s+.06,(L[k]+(P[v]-r[k])@E_[k])/s) for v in f])
+    CZ[i]=(*q[:3],U,*q[4:])
+def okladka(nr,w): rzut((-1,0,0),(0,1,.2),w*3.2,'a2-okladki',((nr%3+.5)/3,1-(nr//3+.5)/3))   # obrazek nr z arkusza ilustracji, w: szerokość na okładce
 def ciag(T,prof,mat,k=None,kat=38): ringi([[(x+nx*o,y,z+nz*o) for o,y in prof] for x,z,nx,nz in T],mat,k,kat)
 def cap(f,M):   # wykonaj f i przekształć to, co zbudowała
     St=list(CZ); CZ.clear(); f(); N=list(CZ); CZ.clear(); CZ.extend(St)
@@ -89,9 +112,9 @@ def lada(tor,m,n,prz=()):   # żłobkowany front między listwą a cokołem, zao
     for i in range(4*n+1): x,z,nx,nz=tor(min(1,(i//4+(0,.16,.5,.84)[i%4])/n)); o=(0,.030,.040,.030)[i%4]; V+=[(x+nx*o,.13,z+nz*o),(x+nx*o,1.02,z+nz*o)]
     for i in range(4*n): u,v=i*dl/(4*n)/1.2,(i+1)*dl/(4*n)/1.2; F.append([2*i,2*i+1,2*i+3,2*i+2]); U.append([(u,.11),(u,.87),(v,.87),(v,.11)])
     N=len(V)//2; V+=[(p[0]+(tor(min(1,(i//4+(0,.16,.5,.84)[i%4])/n))[2])*-.045,p[1],p[2]+(tor(min(1,(i//4+(0,.16,.5,.84)[i%4])/n))[3])*-.045) for i,p in enumerate(V[::2])]+[(p[0]+(tor(min(1,(i//4+(0,.16,.5,.84)[i%4])/n))[2])*-.045,p[1],p[2]+(tor(min(1,(i//4+(0,.16,.5,.84)[i%4])/n))[3])*-.045) for i,p in enumerate(V[1::2])]
-    a,b=lambda i:2*N+i,lambda i:3*N+i; q=[(0,0),(0,.1),(.1,.1),(.1,0)]
-    for i in range(N-1): F+=[[2*i+1,b(i),b(i+1),2*i+3],[b(i),a(i),a(i+1),b(i+1)],[a(i),2*i,2*i+2,a(i+1)]]; U+=[q]*3
-    F+=[[0,a(0),b(0),1],[2*N-2,2*N-1,b(N-1),a(N-1)]]; U+=[q]*2
+    a,b=lambda i:2*N+i,lambda i:3*N+i; gl=lambda i:.405+(.045+(0,.030,.040,.030)[i%4])/1.2
+    for i in range(N-1): u,v=i*dl/(4*n)/1.2,(i+1)*dl/(4*n)/1.2; F+=[[2*i+1,b(i),b(i+1),2*i+3],[b(i),a(i),a(i+1),b(i+1)],[a(i),2*i,2*i+2,a(i+1)]]; U+=[[(gl(i),u),(.405,u),(.405,v),(gl(i+1),v)],[(u,.87),(u,.11),(v,.11),(v,.87)],[(.405,u),(gl(i),u),(gl(i+1),v),(.405,v)]]
+    F+=[[0,a(0),b(0),1],[2*N-2,2*N-1,b(N-1),a(N-1)]]; U+=[[(.44,.11),(.405,.11),(.405,.87),(.44,.87)],[(.44,.11),(.44,.87),(.405,.87),(.405,.11)]]
     dodaj(V,F,D,U,48); ciag(T,[(-.001,.15),(-.001,1.04),(-.045,1.04),(-.045,.15)],D)
     ciag(T,[(.050,0),(.050,.125),(.030,.150),(-.55,.150),(-.55,0)],KO,CN); ciag(T,[(.046,.985),(.052,1.0),(.052,1.045),(-.01,1.045),(-.01,.985)],D)   # listwa zamyka żłobki od góry
     Tw=[tor(.02/dl),*T[1:-1],tor(1-.02/dl)]; ciag(Tw,[(-.04,.56),(-.04,.595),(-.555,.595),(-.565,.58),(-.555,.56)],D); ciag(Tw,[(-.548,.985),(-.548,1.05),(-.575,1.05),(-.575,.985)],D)
@@ -160,7 +183,7 @@ jak('a_lampka','w_lampka',sk=(1.06,1.16,1.06)); jak('a_telefon','w_telefon')
 def a_ksiega():   # wypukłe bloki kartek różnej grubości, tasiemka wychodząca za okładkę
     for s in (-1,1): deska([(s*.004,-.172),(s*.262,-.172),(s*.270,-.160),(s*.270,.160),(s*.262,.172),(s*.004,.172)],.014,KO,BO,.004,lambda p:(p[0],.007+p[2]+.0*p[0],p[1]))
     klocek(-.014,.014,0,.018,-.170,.170,KO,BO2)
-    for s,h in ((-1,1.0),(1,.72)): X=[(.004,.013),(.004,.030),(.030,.030+.034*h),(.085,.030+.044*h),(.160,.030+.032*h),(.236,.018+.018*h),(.250,.013)]; ringi([[(s*x,y,z) for x,y in X] for z in (-.155,.155)],KO,PA,50); 0
+    for s,h in ((-1,1.0),(1,.72)): X=[(.004,.013),(.004,.030),(.030,.030+.034*h),(.085,.030+.044*h),(.160,.030+.032*h),(.236,.018+.018*h),(.250,.013)]; ringi([[(s*x,y,z) for x,y in X] for z in (-.155,.155)],KO,PA,50); rzut((-1,0,0),(0,0,1),(.27,.35),'a2-pismo')
     ringi([[(x,y,z) for x in (-.011,.011)]+[(x,y+.003,z) for x in (.011,-.011)] for y,z in ((.034,.12),(.034,-.152),(.016,-.176),(.002,-.200),(.001,-.232))],KO,BO2,40)
     ringi([[(.10+t*.10+r*cos(a)*.8,.054+r*(1+sin(a))-.10*t*.10,.06+t*.05+r*cos(a)*-.6) for a in (0,pi/3,2*pi/3,pi,4*pi/3,5*pi/3)] for t,r in ((-.25,.002),(-.05,.0075),(.9,.0085),(1.0,.005))],KO,GR,40)
 @wisi
@@ -178,7 +201,7 @@ def a_kartoteka():   # szufladka z niskim przodem, karty odchylone do tyłu
 def a_zegar():   # schodkowa drewniana obręcz, stalowy rant, tarcza w głębi
     n=8; c=.45; toczone([(.40,-.035),(.44,-.03),(.455,-.012),(.450,.012),(.425,.030),(.405,.030),(.390,.012),(.390,-.035),(.40,-.035)],D,None,8,mac=przod(0,c,0),kat=35); toczone([(.40,-.034),(.40,-.024),(0,-.024)],D,None,8,mac=przod(0,c,0)); toczone([(.392,.004),(.398,.020),(.388,.026),(.368,.006),(.368,-.01),(.392,.004)],ME,None,8,mac=przod(0,c,0),kat=35)
     a=lambda i:2*pi*i/n+pi/n; R=.375; V=[(0,c,.0)]+[(cos(a(i))*R,c+sin(a(i))*R,.0) for i in range(n)]
-    dodaj(V,[[0,1+(i+1)%n,1+i] for i in range(n)],'zegar',[[(.5,.5),(.5-cos(a(i+1))*.48,.5+sin(a(i+1))*.48),(.5-cos(a(i))*.48,.5+sin(a(i))*.48)] for i in range(n)]); toczone([(.020,-.002),(.020,.010),(.012,.016),(0,.016)],KO,BO,8,mac=przod(0,c,0))
+    dodaj(V,[[0,1+(i+1)%n,1+i] for i in range(n)],'a2-zegar',[[(.5,.5),(.5-cos(a(i+1))*.48,.5+sin(a(i+1))*.48),(.5-cos(a(i))*.48,.5+sin(a(i))*.48)] for i in range(n)]); toczone([(.020,-.002),(.020,.010),(.012,.016),(0,.016)],KO,BO,8,mac=przod(0,c,0))
 # ---------- hol ----------
 @mebel
 def a_wozek_bagazowy():   # dwa pałąki w tulejach spięte drążkiem z kulą, gumowy odbój dookoła platformy
@@ -196,7 +219,7 @@ def a_pulpit_portiera():   # boki jak wygięty kadłub: wąska talia, głowa wyc
     n=5; p=.43/n; prof=[(-.180,.08),(-.155,.45),(-.170,.80),(-.212,1.065)]
     ringi([[(-.215+(i+q)*p,y,z-(o-.3)*.026) for i in range(n) for q,o in ((0,0),(.2,.8),(.5,1),(.8,.8))]+[(.215,y,z+.008),(.215,y,z+.035),(-.215,y,z+.035)] for z,y in prof],D,None,40); pionowo()
     cokol(-.215,.215,-.165,.12,.09); klocek(-.215,.215,.50,.53,-.14,.13,D); klocek(-.215,.215,.085,.115,-.15,.15,D); pasek([(-.215,.515,.140),(.215,.515,.140)],.045,.018)
-    T=lambda v:(v[0],v[1]-.235*(v[2]+.01),v[2]-.005); blat(obrys(.295,.245,.05,luk=(.012,0,0)),1.024,1.095,LI,None,T); plytka([(-.145,-.15),(.145,-.15),(.145,.15),(-.145,.15)],.010,KO,PA,lambda p:T((p[0],1.097+p[2],p[1]-.0))); deska([(-.20,0),(.20,0),(.20,.028),(.185,.042),(-.185,.042),(-.20,.028)],.018,D,None,.005,lambda p:T((p[0],1.092+p[1],p[2]+.195)))
+    T=lambda v:(v[0],v[1]-.235*(v[2]+.01),v[2]-.005); blat(obrys(.295,.245,.05,luk=(.012,0,0)),1.024,1.095,LI,None,T); plytka([(-.145,-.15),(.145,-.15),(.145,.15),(-.145,.15)],.010,KO,PA,lambda p:T((p[0],1.097+p[2],p[1]-.0))); rzut((1,0,0),(0,.229,-.973),.31,'a2-pismo'); deska([(-.20,0),(.20,0),(.20,.028),(.185,.042),(-.185,.042),(-.20,.028)],.018,D,None,.005,lambda p:T((p[0],1.092+p[1],p[2]+.195)))
 @mebel
 def a_dywan_okragly():   # wzór słońca z holu, gruby obszyty rant
     n=24; h=.022; c=lambda j,r=.465:(.5+cos(2*pi*j/n)*r,.5+sin(2*pi*j/n)*r); P=lambda r,y:[(cos(2*pi*i/n)*r,y,sin(2*pi*i/n)*r) for i in range(n)]
@@ -218,7 +241,7 @@ def a_stojak_gazety():   # odchylona drabinka na płozach, gazety w korytkach
     for i in range(3):
         y=.14+i*.42; z=-.150+i*.036; T=lambda v,y=y,z=z:(v[0],v[1],v[2]+z+.20*(v[1]-y)); klocek(-.36,.36,y,y+.028,-.012,.13,D,None,T); klocek(-.36,.36,y,y+.36,.12,.14,D,None,T); pasek([(-.36,y+.042,z-.002),(0,y+.036,z-.008),(.36,y+.042,z-.002)],.08,.022,H=[.094,.082,.094])
         for j in range(3):
-            x=-.236+j*.236; k=C[i][j]; d=.03*(j%2); plytka([(x-.098,y+.020),(x+.098,y+.020),(x+.098,y+.355+d),(x-.098,y+.355+d)],.026,KO,k,lambda p,T=T:T((p[0],p[1],p[2]+.075)),.004); q=KR if k not in (KR,PS) else CE; klocek(x-.07,x+.07,y+.17,y+.28,.055,.064,KO,q,T)
+            x=-.236+j*.236; k=C[i][j]; d=.03*(j%2); plytka([(x-.098,y+.020),(x+.098,y+.020),(x+.098,y+.355+d),(x-.098,y+.355+d)],.026,KO,k,lambda p,T=T:T((p[0],p[1],p[2]+.075)),.004); q=KR if k not in (KR,PS) else CE; klocek(x-.07,x+.07,y+.17,y+.28,.055,.064,KO,q,T); okladka((0,3,5,1,4,8,7,6,2)[i*3+j],.14)
 @mebel
 def a_lawka():   # boki z jednej giętej ramy: noga przechodzi w oparcie; trzy szyte siedzenia
     B=[(-.275,0),(-.235,0),(-.190,.255),(.105,.235),(.175,0),(.225,0),(.165,.30),(.205,.56),(.275,.80),(.235,.805),(.160,.60),(.110,.345),(-.215,.345),(-.245,.32)]
@@ -235,7 +258,7 @@ def a_donica():   # lastrykowa donica zawieszona w drewnianym stelażu
 @wisi
 @mebel
 def a_tablica_pieter():   # listwy wsuwane w szyny, u góry wygięta głowica, wskaźnik bieżącego piętra
-    G=[(.40,.04),(.40,.99),(.33,1.055),(0,1.10),(-.33,1.055),(-.40,.99),(-.40,.04),(-.36,0),(.36,0)]; lico([(.030,odsun(G,.006)),(.022,G),(-.018,G),(-.034,odsun(G,.014)),(-.034,odsun(G,.062)),(-.012,odsun(G,.070))],D,None,32); lico([(.005,odsun(G,.066)),(-.0165,odsun(G,.066))],KO,GR)
+    G=[(.40,.04),(.40,.99),(.33,1.055),(0,1.10),(-.33,1.055),(-.40,.99),(-.40,.04),(-.36,0),(.36,0)]; lico([(.030,odsun(G,.006)),(.022,G),(-.018,G),(-.034,odsun(G,.014)),(-.034,odsun(G,.062)),(-.012,odsun(G,.070))],D,None,32); oprawa(9); lico([(.005,odsun(G,.066)),(-.0165,odsun(G,.066))],KO,GR)
     for i,l in enumerate((.36,.24,.42,.30,.38,.27)):
         y=.115+i*.140; klocek(-.325,.325,y-.012,y,-.026,-.010,ME); kc(-.215,-.215+l,y+.003,y+.055,-.026,-.012,KR,.004); kc(-.315,-.245,y+.003,y+.055,-.026,-.012,PS2 if i!=3 else MU,.004)
 @mebel
@@ -300,7 +323,7 @@ def a_regal_kiosk():   # dół głęboki, góra odchylona do tyłu jak lada z cz
         y=.921+r*.50; zz=-.110+r*.052; T=lambda v,y=y,zz=zz:(v[0],v[1],v[2]+zz+.102*(v[1]-y)); klocek(-.85,.85,y-.012,y+.49,.055,.075,D,None,T)
         if r: klocek(-.85,.85,y-.034,y,-.010,.06,D,None,T)
         pasek([(-.85,y+.045,zz-.012),(0,y+.040,zz-.020),(.85,y+.045,zz-.012)],.055,.020)
-        for i in range(4): x=-.63+i*.42; k=C[r][i]; d=.025*((i+r)%2); T2=lambda v,T=T,y=y:T((v[0],v[1],v[2]+.10*(v[1]-y))); plytka([(x-.150,y-.004),(x+.150,y-.004),(x+.150,y+.385+d),(x-.150,y+.385+d)],.022,KO,k,lambda p,T2=T2:T2((p[0],p[1],p[2]+.012)),.004); klocek(x-.105,x+.105,y+.17,y+.33,-.004,.006,KO,KR if k not in (KR,PS) else CE,T2)
+        for i in range(4): x=-.63+i*.42; k=C[r][i]; d=.025*((i+r)%2); T2=lambda v,T=T,y=y:T((v[0],v[1],v[2]+.10*(v[1]-y))); plytka([(x-.150,y-.004),(x+.150,y-.004),(x+.150,y+.385+d),(x-.150,y+.385+d)],.022,KO,k,lambda p,T2=T2:T2((p[0],p[1],p[2]+.012)),.004); klocek(x-.105,x+.105,y+.17,y+.33,-.004,.006,KO,KR if k not in (KR,PS) else CE,T2); okladka((5,1,2,7,8,0,4,3)[r*4+i],.21)
     for x,w,h,k in ((-.60,.42,.24,PS2),(-.12,.42,.24,PS2),(.42,.50,.28,NI)): pudlo(x,.13,-.02,w,h,.22,k)
     for i in range(4): sloj(-.68+i*.23,.50,-.03,(MU,BL,CE,MU)[i],.27,.088)
     pudlo(.50,.50,-.02,.50,.20,.22,CE)
@@ -328,7 +351,7 @@ jak('a_sedes','w_wc',sk=(1,.99,1)); jak('a_umywalka','w_umywalka',sk=(1,.92,1));
 @wisi
 @mebel
 def a_lustro():   # rama węższa u dołu, z półeczką odlaną razem z ramą
-    G=[(.205,.02),(.250,.12),(.250,.56),(.205,.665),(.10,.695),(0,.70),(-.10,.695),(-.205,.665),(-.250,.56),(-.250,.12),(-.205,.02),(0,.015)]; lico([(.030,odsun(G,.006)),(.022,G),(-.004,G),(-.020,odsun(G,.012)),(-.020,odsun(G,.040)),(-.002,odsun(G,.050))],D,None,35); lico([(.004,odsun(G,.047)),(-.007,odsun(G,.047))],'szklo'); blat([(x,z-.024) for x,z in obrys(.215,.036,.022,luk=(.008,0,0))],.0,.038)
+    G=[(.205,.02),(.250,.12),(.250,.56),(.205,.665),(.10,.695),(0,.70),(-.10,.695),(-.205,.665),(-.250,.56),(-.250,.12),(-.205,.02),(0,.015)]; lico([(.030,odsun(G,.006)),(.022,G),(-.004,G),(-.020,odsun(G,.012)),(-.020,odsun(G,.040)),(-.002,odsun(G,.050))],D,None,35); oprawa(12); lico([(.004,odsun(G,.047)),(-.007,odsun(G,.047))],'szklo'); rzut((-1,0,0),(0,1,0),.62,'a2-lustro'); blat([(x,z-.024) for x,z in obrys(.215,.036,.022,luk=(.008,0,0))],.0,.038)
 @wisi
 @mebel
 def a_pisuar():   # jedna skorupa jak kropla: wysokie plecy przechodzą w wysuniętą wargę
@@ -349,7 +372,7 @@ def a_lada_baru():   # trzy wyściełane pola między słupkami, poręcz na stop
 @mebel
 def a_kredens_baru():   # nadstawka z łukowym lustrem i wciętymi bokami
     cokol(-.66,.66,-.14,.175,.11); O=[(-.655,-.008,.135,.815),(.008,.655,.135,.815)]; skrzynia(-.685,.685,.10,.85,-.175,.195,O,r=.02)
-    for a,b,c,d in O: szuflada(a,b,c,d,-.175,uch=None)
+    for a,b,c,d in O: szuflada(a,b,c,d,-.175,uch=None); rzut((-1,0,0),(0,1,0),1.2,None,(.25,.5+a*.4))   # lico i jego ścięty brzeg to jedna deska: wspólny słój
     for s in (-1,1): listewka(s*.045,.52,-.185,.08)
     blat(obrys(.70,.204,.035,luk=(.008,0,0)),.84,.915,LI)
     for s in (-1,1): deska([(-.150,.90),(-.135,.99),(-.045,1.12),(-.030,1.70),(-.060,1.92),(-.045,2.00),(.192,2.00),(.192,.90)],.040,D,None,.008,bk(s*.655,s))
@@ -412,7 +435,7 @@ def a_stanowisko_fryz():   # tylne nogi idą bez przerwy w górę i niosą lustr
         ringi([[(s*x+u*a,y,z+v*b) for u,v in ((1,-1),(1,1),(-1,1),(-1,-1))] for y,x,z,a,b in ((0,.555,.170,.018,.018),(.60,.535,.170,.030,.024),(.76,.535,.172,.032,.024),(1.60,.490,.172,.032,.022),(1.86,.440,.172,.026,.020))],D,None,30); noga2(s*.555,-.165,.70,.06,.035)
         for y in (1.00,1.32,1.64): x=s*(.523-.053*max(0,(y-.76)/.84)); toczone([(.020,-.006),(.036,.018),(.032,.048),(.014,.062),(0,.063)],'swiatlo',None,8,mac=przod(x,y,.151),kat=70)
     O=((-.50,-.012,.565,.672),(.012,.50,.565,.672)); skrzynia(-.52,.52,.545,.69,-.163,.17,O,r=.015); [szuflada(*o,-.163) for o in O]; blat(obrys(.60,.193,.05,luk=(.016,0,0)),.68,.75,LI)
-    G=[(.435,.74),(.445,1.55),(.385,1.80),(.26,1.915),(0,1.965),(-.26,1.915),(-.385,1.80),(-.445,1.55),(-.435,.74)]; lico([(.187,odsun(G,.006)),(.180,G),(.146,G),(.136,odsun(G,.010)),(.136,odsun(G,.040)),(.156,odsun(G,.050))],D,None,35); lico([(.165,odsun(G,.046)),(.151,odsun(G,.046))],'szklo')
+    G=[(.435,.74),(.445,1.55),(.385,1.80),(.26,1.915),(0,1.965),(-.26,1.915),(-.385,1.80),(-.445,1.55),(-.435,.74)]; lico([(.187,odsun(G,.006)),(.180,G),(.146,G),(.136,odsun(G,.010)),(.136,odsun(G,.040)),(.156,odsun(G,.050))],D,None,35); oprawa(9); lico([(.165,odsun(G,.046)),(.151,odsun(G,.046))],'szklo'); rzut((-1,0,0),(0,1,0),1.16,'a2-lustro')
     butla(-.40,.75,.03,NI,.24,.046); butla(-.29,.75,-.01,MU,.18,.044); sloj(.40,.75,.02,BL,.15,.055,S2)
 @mebel
 def a_fotel_fryz():   # jeden profil od siedziska po zagłówek, podnóżek na giętej ramie
@@ -490,7 +513,7 @@ def a_maszyna():   # obudowa schodzi do klawiatury dwoma stopniami, szeroki wał
     for j,(n,y,zz) in enumerate(((5,.048,-.148),(6,.062,-.102),(5,.076,-.058))):
         for i in range(n): x=(i-(n-1)/2)*.054; toczone([(.020,-.014),(.021,.010),(.016,.014),(0,.012)],KO,KR,6,x,zz,y,kat=35)
     toczone([(.024,-.195),(.032,-.193),(.032,-.180),(.026,-.178),(.026,.178),(.032,.180),(.032,.193),(.024,.195)],KO,CN,8,mac=lambda p:(p[1],.152-p[0],.090+p[2]),kat=38); [plytka([(.055,.10),(.055,.150),(.075,.178),(.110,.178),(.135,.150),(.135,.10)],.014,KO,SA,bk(s*.163)) for s in (-1,1)]
-    tasma([(.156,.085),(.185,.045),(.182,-.005)],.014,.014,ME,x=-.186); ringi([[(x,y,z) for x in (-.115,.115)]+[(x,y,z+.006) for x in (.115,-.115)] for y,z in ((.125,.110),(.185,.112),(.225,.128),(.270,.158))],KO,PA,60)
+    tasma([(.156,.085),(.185,.045),(.182,-.005)],.014,.014,ME,x=-.186); ringi([[(x,y,z) for x in (-.115,.115)]+[(x,y,z+.006) for x in (.115,-.115)] for y,z in ((.125,.110),(.185,.112),(.225,.128),(.270,.158))],KO,PA,60); rzut((-1,0,0),(0,.95,.31),.26,'a2-pismo',(.5,.68))
 @wisi
 @mebel
 def a_lampa_biurkowa():   # jedna gięta rurka od stopy po klosz ścięty z przodu
@@ -500,6 +523,7 @@ def a_lampa_biurkowa():   # jedna gięta rurka od stopy po klosz ścięty z przo
 @mebel
 def a_papiery():   # dwa stosy ułożone na krzyż, na wierzchu ołówek
     for (w,d,y0,y1,k,st,x,z) in ((.140,.105,0,.030,PS2,.05,-.008,.006),(.130,.098,.026,.052,PA,-.16,.006,-.004)): ringi([[(x+a*cos(st)-b*sin(st),y,z+a*sin(st)+b*cos(st)) for a,b in ((-w,-d),(w,-d),(w,d),(-w,d))] for y in (y0,y1)],KO,k,30)
+    rzut((-cos(.16),0,sin(.16)),(sin(.16),0,cos(.16)),(.28,.215),'a2-pismo')
     ringi([[(-.075+t*.13*cos(.5)+r*sin(a)*-sin(.5),.056+r*cos(a),-.02+t*.13*sin(.5)+r*sin(a)*cos(.5)) for a in np.arange(6)*pi/3] for t,r in ((-.14,.001),(0,.0085),(1,.0085),(1.02,.004))],KO,CE,38)
 # ---------- kuchnia ----------
 def garnek(x,y,z,r,h,k,kp=None,uch=True):   # brzuch zwężony ku dołowi, wywinięty rant, wpuszczona pokrywa z gałką
@@ -623,7 +647,7 @@ def a_stol_prez():   # żłobkowany front wygięty do sali (+z), od strony prezy
     zlobki(-1.97,1.97,.10,.70,.200,16); cokol(-1.95,1.95,.12,.205,.12); klocek(-1.97,1.97,.46,.49,-.06,.18,D)
     for x in (-1.95,-.65,.65,1.95): deska([(-.20,0),(-.24,.10),(-.245,.60),(-.275,.70),(.215,.70),(.215,.02),(.10,0)],.055,D,None,.010,bk(x))
     blat(obrys(2.10,.350,.08,luk=(0,.025,0)),.68,.76)
-    for x in (-1.3,0,1.3): plytka([(-.13,-.18),(.13,-.18),(.13,.18),(-.13,.18)],.018,KO,PA,lambda p,x=x:(x+p[0],.764+p[2],p[1]-.08))
+    for x in (-1.3,0,1.3): plytka([(-.13,-.18),(.13,-.18),(.13,.18),(-.13,.18)],.018,KO,PA,lambda p,x=x:(x+p[0],.764+p[2],p[1]-.08)); rzut((-1,0,0),(0,0,1),(.28,.38),'a2-pismo')
     for x in (-.65,.65): [kubek(x+q,.76,.05,BL,.042,.085) for q in (-.07,.07)]
 @mebel
 def a_mownica():   # kadłub rozszerza się ku górze jak kielich, pochyły pulpit z mikrofonem; żłobki do sali (+z)
@@ -631,13 +655,13 @@ def a_mownica():   # kadłub rozszerza się ku górze jak kielich, pochyły pulp
     for s in (-1,1): deska(B,.045,D,None,.010,bk(s*.240,s))
     n=5; p=.45/n; ringi([[(-.225+(i+q)*p,y,z+o*.024) for i in range(n) for q,o in ((.02,0),(.2,.8),(.5,1),(.8,.8),(.98,0))]+[(.225,y,z-.03),(-.225,y,z-.03)] for y,z in ((.08,.158),(.40,.143),(.80,.180),(1.05,.198))],D,None,45); pionowo()
     cokol(-.22,.22,-.12,.165,.10); klocek(-.23,.23,.56,.59,-.14,.16,D); T=lambda v:(v[0],v[1]+.20*v[2],v[2]+.005); blat(obrys(.295,.245,.06,luk=(0,.014,0)),1.018,1.085,LI,None,T)
-    plytka([(-.15,-.15),(.15,-.15),(.15,.15),(-.15,.15)],.014,KO,PA,lambda p:T((p[0],1.088+p[2],p[1]))); deska([(-.20,0),(.20,0),(.20,.030),(.185,.042),(-.185,.042),(-.20,.030)],.018,D,None,.005,lambda p:T((p[0],1.078+p[1],p[2]-.195)))
+    plytka([(-.15,-.15),(.15,-.15),(.15,.15),(-.15,.15)],.014,KO,PA,lambda p:T((p[0],1.088+p[2],p[1]))); rzut((-1,0,0),(0,.196,.98),.32,'a2-pismo'); deska([(-.20,0),(.20,0),(.20,.030),(.185,.042),(-.185,.042),(-.20,.030)],.018,D,None,.005,lambda p:T((p[0],1.078+p[1],p[2]-.195)))
     rurka([(.21,1.10,.17),(.21,1.16,.16),(.185,1.20,.10),(.175,1.205,.05)],.012,n=6); rurka([(.175,1.205,.07),(.175,1.205,.05),(.175,1.205,.0),(.175,1.205,-.015)],[.016,.027,.027,.015],KO,CN,8)
 @wisi
 @mebel
 def a_ekran():   # kaseta z zaokrąglonym czołem, płótno z czarną ramą, listwa obciążająca z kółkiem do ciągnięcia
     ringi([[(x,y,z) for y,z in ((1.675,-.035),(1.70,-.062),(1.79,-.062),(1.82,-.035),(1.82,.055),(1.675,.055))] for x in (-1.50,1.50)],D,None,32)
-    klocek(-1.41,1.41,.13,1.70,-.012,.012,KO,S3); klocek(-1.34,1.34,.20,1.62,-.0165,.004,KO,KR); klocek(-1.34,1.34,.20,1.62,-.004,.0165,KO,KR)
+    klocek(-1.41,1.41,.13,1.70,-.012,.012,KO,S3); klocek(-1.34,1.34,.20,1.62,-.0165,.004,KO,KR); rzut((-1,0,0),(0,1,0),2.7,'a2-ekran'); klocek(-1.34,1.34,.20,1.62,-.004,.0165,KO,KR); rzut((1,0,0),(0,1,0),2.7,'a2-ekran')
     pasek([(-1.44,.12,0),(1.44,.12,0)],.060,.050,D,None,.014); toczone([(.022,-.012),(.040,-.012),(.040,.012),(.022,.012),(.022,-.012)],ME,None,8,mac=przod(0,.062,0),kat=35)
 @mebel
 def a_rzutnik():   # dwie szpule na wysięgnikach nad korpusem, stoi na stoliku z półką
@@ -651,11 +675,11 @@ def a_rzutnik():   # dwie szpule na wysięgnikach nad korpusem, stoi na stoliku 
 def a_bilard():   # ciężka skrzynia na sześciu zwężanych nogach, banda z ciemnymi kieszeniami, kule w trójkącie
     for sx in (-1,1):
         for z in (-1.12,0,1.12): c=lambda y,a,o,sx=sx,z=z:[(sx*(.50+o)+u*a,y,z+v*a) for u,v in ((1,-1),(1,1),(-1,1),(-1,-1))]; loft3([c(.06,.045,.03),c(.34,.066,.015),c(.42,.080,0),c(.58,.080,0)],D,None,30); loft3([c(0,.040,.034),c(.065,.050,.029)],LI,None,30)
-    warstwy(obrys(.66,1.29,.09),[(.50,.075),(.57,.010),(.62,0),(.735,0)],D); warstwy(obrys(.66,1.29,.03),[(.70,0),(.765,0)],KO,BU)
+    warstwy(obrys(.66,1.29,.09),[(.50,.075),(.57,.010),(.62,0),(.735,0)],D); warstwy(obrys(.66,1.29,.03),[(.70,0),(.765,0)],'a2-sukno')
     # rama bandy jako jedna pętla o ściętych narożach
     O=lambda o:[(x,z) for x,z in odsun([(.775,-1.30),(.775,1.30),(.675,1.40),(-.675,1.40),(-.775,1.30),(-.775,-1.30),(-.675,-1.40),(.675,-1.40)],o)]
-    ringi([[(*[(a,y,b) for a,b in [O(o)[i]]][0],) for o,y in ((.012,.690),(0,.72),(0,.795),(.022,.822),(.110,.822),(.125,.812),(.125,.690))] for i in range(8)],D,None,30,True)
-    ringi([[(*[(a,y,b) for a,b in [O(o)[i]]][0],) for o,y in ((.115,.755),(.115,.815),(.150,.812),(.172,.795),(.160,.755))] for i in range(8)],KO,SA2,30,True)
+    ringi([[(*[(a,y,b) for a,b in [O(o)[i]]][0],) for o,y in ((.012,.690),(0,.72),(0,.795),(.022,.822),(.110,.822),(.125,.812),(.125,.690))] for i in range(8)],D,None,30,True); obwod(7)
+    ringi([[(*[(a,y,b) for a,b in [O(o)[i]]][0],) for o,y in ((.115,.755),(.115,.815),(.150,.812),(.172,.795),(.160,.755))] for i in range(8)],'a2-sukno',None,30,True)
     for sx in (-1,1):
         for z in (-1.265,0,1.265): x=sx*(.645 if z else .668); toczone([(.085,.74),(.090,.832),(.080,.844),(.066,.842),(.060,.830),(0,.830)],KO,CN,8,x,z,kat=40)
     r=.036
@@ -675,7 +699,7 @@ def a_stojak_kije():   # boki jak wieszak: łukowe szczyty, kije w gniazdach i w
     c=(0,.80); T=[(c[0]+cos(a)*.17,c[1]+sin(a)*.17) for a in (pi/2,pi/2+2*pi/3,pi/2+4*pi/3)]; q=lambda k:[(c[0]+(x-c[0])*k,c[1]+(y-c[1])*k) for x,y in T]; ringi([[(*q(k)[i],z) for k,z in ((1.12,.033),(1.12,-.004),(.80,-.004),(.80,.033))] for i in range(3)],KO,CE2,30,True); rurka([(0,.975,.04),(0,.965,-.022)],.012,n=6)
 @mebel
 def a_stol_brydz():   # sukno wpuszczone w ramę, w narożach gniazda na szklanki, karty w wachlarzu
-    rama(.385,.385,.56,.675,a=.07,luk=.035,kop=.055); blat(obrys(.44,.44,.13,luk=(.012,.012,.012)),.665,.732); O=obrys(.345,.345,.13); warstwy(O,[(.72,0),(.736,0),(.739,.004)],KO,BU)
+    rama(.385,.385,.56,.675,a=.07,luk=.035,kop=.055); blat(obrys(.44,.44,.13,luk=(.012,.012,.012)),.665,.732); O=obrys(.345,.345,.13); warstwy(O,[(.72,0),(.736,0),(.739,.004)],'a2-sukno')
     for sx in (-1,1):
         for sz in (-1,1): toczone([(.046,.722),(.046,.742),(.034,.742),(.032,.736),(0,.736)],ME,None,8,sx*.335,sz*.335)
     for i in range(5): a=-.5+i*.25; plytka([(-.028,-.045),(.028,-.045),(.028,.045),(-.028,.045)],.004,KO,PO if i<4 else BO2,lambda p,a=a,i=i:(-.02+(p[0])*cos(a)+(p[1]+.09)*sin(a),.7405+i*.0032+p[2],-.17+(-p[0]*sin(a)+(p[1]+.09)*cos(a)))); 

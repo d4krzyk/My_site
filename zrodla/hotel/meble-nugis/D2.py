@@ -85,7 +85,7 @@ def kolko(x,z,r=.05,k='czern',g=.04):   # kółko w widełkach
     zz=z+r*.30; wal((x-g/2,r,zz),'x',[(r*.86,0),(r,g*.22),(r,g*.78),(r*.86,g)],k,8,40)
     fd(zz,.022,[(x-g/2-.020,r*.75),(x-g/2-.006,r*.75),(x-g/2-.006,r*2.05),(x+g/2+.006,r*2.05),(x+g/2+.006,r*.75),(x+g/2+.020,r*.75),(x+g/2+.020,r*2.4),(x-g/2-.020,r*2.4)],'stal2',0,mac=lambda p:(p[0],p[1],p[2]-(p[1]-r)/r*r*.2))
 def recznik(x0,x1,y,h,z0,z1,k='biel'):   # tkanina złożona na pół: zaokrąglone zagięcie z przodu, z boku widać rowek między połówkami
-    bd((x0+x1)/2,x1-x0,[(z0+.022,y),(z1-.01,y),(z1,y+h*.12),(z1,y+h*.44),(z0+.060,y+h*.50),(z1,y+h*.56),(z1-.004,y+h*.90),(z1-.02,y+h),(z0+.030,y+h),(z0+.004,y+h*.72),(z0,y+h*.40)],k,.012,70)
+    bd((x0+x1)/2,x1-x0,[(z0+.022,y),(z1-.01,y),(z1,y+h*.12),(z1,y+h*.44),(z0+.060,y+h*.50),(z1,y+h*.56),(z1-.004,y+h*.90),(z1-.02,y+h),(z0+.030,y+h),(z0+.004,y+h*.72),(z0,y+h*.40)],k,.004,60)
 def reczniki(x0,x1,y,n,z0,z1,K_=('biel','niebieski'),h=.125):
     for i in range(n): e=(0,.014,.005,.018)[i%4]; recznik(x0+e,x1-e*.6,y+i*h-.003*(i>0),h,z0+e*.7,z1-e*.4,K_[i%len(K_)])
 def karton(x0,x1,y,h,z0,z1,k='piasek2',typ=0):   # pudło archiwalne z nakładanym wiekiem i otworem na dłoń
@@ -107,6 +107,32 @@ def rura4(P,k,r=.03,n=6): m,c=mk(k); rurka(P,r,m,c,n)
 def skaluj(n0,sx=1,sy=1,sz=1,dx=0,dy=0,dz=0):   # przeskalowanie części dopisanych od indeksu n0
     for i in range(n0,len(CZ)): P,*r=CZ[i]; CZ[i]=(np.array([(p[0]*sx+dx,p[1]*sy+dy,p[2]*sz+dz) for p in P]),*r)
 def noz4(px,pz,h,k,a=.05,kop=.03): m,c=mk(k); [noga2(sx*px,sz*pz,h,a,kop,m,c,'listwa' if k=='drewno' else m) for sx in (-1,1) for sz in (-1,1)]
+
+# ================= WŁASNE MALUNKI (tek/mal_D2.py): kafel w metrach i układ na ściankach =================
+import uvm; uvm.KAFEL.update({'d2-tarcza':.2,'d2-tarcza2':.2,'d2-zwoj-c':.36,'d2-zwoj-g':.36,'d2-zwoj-m':.36,'d2-zwoj-n':.36,'d2-zwoj-p':.24,'d2-pasy-n':.5,'d2-pasy-c':.5,'d2-drelich':.6,'d2-kafle':.6,'d2-woda':1.5,'d2-kartki':.6,'d2-wykroj':.68})
+def nrm(P,f): n=sum((np.cross(P[f[a]]-P[f[0]],P[f[(a+1)%len(f)]]-P[f[0]]) for a in range(len(f))),np.zeros(3)); return n/max(1e-12,np.linalg.norm(n))
+def rzuc(t,s,os='z',o=(0,0),i=-1,lustro=1): # malunek t na części i: płasko na ściankach prostopadłych do os, na bokach zawinięty; s: metry na kafel (albo para)
+    P,F,_,_,kat,_=CZ[i]; P=np.asarray(P,float); a,b,c={'z':(0,1,2),'y':(0,2,1),'x':(2,1,0)}[os]; sa,sb=s if hasattr(s,'__len__') else (s,s); U=[]
+    for f in F:
+        n=np.abs(nrm(P,f)); k=int(np.argmax(n*[1.0,1.0,1.0]+np.eye(3)[c]*.05)); q=(a,b) if k==c else (c,b) if k==a else (a,c); U.append([((lustro*P[v][q[0]]-o[0])/sa,(P[v][q[1]]-o[1])/sb) for v in f])
+    CZ[i]=(P,F,t,U,kat,None)
+def krag(t,g,r,h0,h1,r1=None,kat=40): # okrągła tarcza z malunkiem: lico na h1, brzeg na h0; układ lokalny jak w zegar_
+    V=[];U_=[]; n=8
+    for i in range(n):
+        a=pi/n+2*pi*i/n
+        for q,h in ((r,h0),(r1 or r*.985,h1)): V.append(g((cos(a)*q,h,sin(a)*q))); w=.485*(1+(h1-h0)/r if h==h0 else 1); U_.append((.5-cos(a)*w,.5+sin(a)*w))
+    F=[[i*2,i*2+1,((i+1)%n)*2+1,((i+1)%n)*2] for i in range(n)]+[[i*2 for i in range(n)],[i*2+1 for i in range(n)][::-1]]; dodaj(V,F,t,[[U_[v] for v in f] for f in F],kat,None)
+_tz=[0]
+def zegar_(c,os,r=.09,k='szary3',a=.8,tlo='biel',g=None,t=None):   # jak wyżej, tylko tarcza jest malowana ręcznie (bez cyfr)
+    g=g or T(c,os); wal(None,None,[(r*1.10,-.012),(r*1.10,.006),(r*.98,.012),(r*.98,.040),(r*.90,.052),(r*.80,.050),(r*.77,.034)],k,8,35,g); krag(t or ('d2-tarcza' if a>0 else 'd2-tarcza2'),g,r*.80,.030,.037)
+    kl(-r*.055,r*.055,.034,.044,-r*.16,r*.60,'cegla',lambda p:g((p[0]*cos(a)+p[2]*sin(a),p[1],-p[0]*sin(a)+p[2]*cos(a)))); wal(None,None,[(r*.13,.034),(r*.11,.050)],k,6,40,g)
+def pasy_wzdluz(t,i=-1): P,F,_,_,kat,_=CZ[i]; CZ[i]=(P,F,t,None,kat,None)   # płótno w pasy: pas biegnie wzdłuż najdłuższego boku (układ robi uvm)
+def zwiniety(x,y,z,R,l,t='d2-pasy-n',tz='d2-zwoj-p'): # zwinięty materac leżaka: pasy obiegają rulon, na czołach spirala
+    P=[(R*.86,0),(R,.022),(R,l-.022),(R*.86,l)]; toczone(P,t,None,8,mac=T((x,y,z),'z'),kat=60); Q,F,_,_,kat,_=CZ.pop(); s=.5; U=[[((P[j+q][1]-.03)/s,(i+e)*2*pi*R/8/s) for q,e in ((0,0),(1,0),(1,1),(0,1))] for i in range(8) for j in range(3)]
+    dodaj(Q,F,t,U+[[(.02+.1*cos(k),.1*sin(k)) for k in np.arange(8)*pi/4]]*2,kat,None)
+    for os,z0 in (('-z',z+.012),('z',z+l-.012)): krag(tz,T((x,y,z0),os),R*.84,0,.018,kat=30)
+def plask(P,f,s): # ścianka rzucona na płaszczyznę, w której leży: v w górę (albo w głąb)
+    k=int(np.argmax(np.abs(nrm(P,f)))); a,b={0:(2,1),1:(0,2),2:(0,1)}[k]; return [(P[v][a]/s+.03,P[v][b]/s) for v in f]
 # ================= RURY, KANAŁY, KORYTA (długość dokładnie z nazwy; końce płaskie, bez wystających części) =================
 def siodelko(x,y,r,Z,h0,zk,k='stal3',g=.05):   # poprzeczka z wyciętymi gniazdami pod dwie rury; P od dołu, potem górą przez gniazda
     G=[]
@@ -165,7 +191,7 @@ def d_prycza(): # cecha: stelaż z jednej giętej rury na każdym końcu; koc zw
     for i,y in enumerate((.30,.86,1.42)):
         for z in (-.322,.322): fd(z,.034,[(-.95,y+.10),(-.95,y),(-.70,y),(-.60,y+.030),(.60,y+.030),(.70,y),(.95,y),(.95,y+.10)],'drewno',.006)
         for s in (-1,1): kl(s*.93-.02,s*.93+.02,y+.02,y+.10,-.31,.31,'drewno')
-        kl(-.92,.92,y+.055,y+.08,-.31,.31,'drewno'); materacyk(0,0,.915,.305,y+.075,y+.18,'piasek'); jasiek(-.70,.0,.17,.24,y+.175,.10,'biel',.04*(i-1)); koc(-.46,.90,y+.18,-.338,.318,('niebieski','szalwia','niebieski')[i],(.19,.14,.21)[i])
+        kl(-.92,.92,y+.055,y+.08,-.31,.31,'drewno'); materacyk(0,0,.915,.305,y+.075,y+.18,'piasek'); pasy_wzdluz('d2-drelich'); jasiek(-.70,.0,.17,.24,y+.175,.10,'biel',.04*(i-1)); koc(-.46,.90,y+.18,-.338,.318,('niebieski','szalwia','niebieski')[i],(.19,.14,.21)[i])
     for x in (.36,.66): rr([(x,0,-.40),(x,1.55,-.40),(x,1.60,-.345)],.018,'szary2',6)
     for y in (.27,.55,.83,1.11,1.39): rura4([(.36,y,-.40),(.66,y,-.40)],'szary2',.015)
 @mebel
@@ -215,7 +241,7 @@ def d_apteczka(): # cecha: górna nadstawka z boków ściętych jak daszek, na d
     for s in (-1,1): bd(s*.376,.040,[(-.165,.84),(.195,.84),(.195,1.80),(-.045,1.80),(-.165,1.62),(-.165,1.50),(-.100,1.38),(-.100,1.00)],'biel',.008)
     kl(-.37,.37,.84,1.79,.165,.187,'krem'); kl(-.36,.36,1.250,1.285,-.095,.175,'biel'); kl(-.36,.36,1.752,1.786,-.045,.17,'biel')
     L=lico((-.150,1.60),(-.040,1.785)); g=L(0,.5); loft([(q,[(x,y) for x,y in ((.36,-.105),(.36,.105),(-.36,.105),(-.36,-.105))]) for q in (-.022,.006)],*mk('biel'),30,g)
-    m,c=mk('niebieski'); deska([(-.024,-.075),(.024,-.075),(.024,-.024),(.075,-.024),(.075,.024),(.024,.024),(.024,.075),(-.024,.075),(-.024,.024),(-.075,.024),(-.075,-.024),(-.024,-.024)],.014,m,c,0,lambda p:g((p[0],p[2]+.008,p[1])))
+    [kl(-a,a,-.004,h,-b_,b_,'niebieski',g) for a,b_,h in ((.024,.075,.016),(.075,.024,.012))]
     butla(-.24,.843,.04,.080,.32,'niebieski'); butla(-.02,.843,.02,.095,.26,'piasek'); butla(.22,.843,.05,.075,.30,'granat'); butla(-.20,1.283,.05,.085,.24,'cegla2'); reczniki(.02,.30,1.283,2,-.08,.14,('biel',),.075)
 @mebel
 def d_parawan(): # cecha: płótno wiązane w fałdy między drążkami
@@ -252,7 +278,7 @@ def d_wieszak(): # cecha: deska z falistym dolnym brzegiem, na skrajnych hakach 
 @mebel
 def d_natrysk(): # cecha: zasłona zebrana z lewej na wygiętym drążku, deszczownica na łuku rury
     k='porcelana'; war(ob(0,0,.45,.45,.045),[(0,.02),(.03,.004),(.115,0),(.145,.012),(.145,.060),(.075,.095),(.065,.30)],k,38); wal((0,.062,0),'y',[(.055,0),(.050,.012),(0,.012)],'stal2',8,30)
-    fd(.428,.044,[(-.45,.135),(.45,.135),(.45,2.0),(.42,2.03),(-.42,2.03),(-.45,2.0)],'blekit',.008); bd(-.428,.044,[(-.38,.135),(.41,.135),(.41,2.03),(-.34,2.03),(-.38,1.99)],'blekit',.008)
+    fd(.428,.044,[(-.45,.135),(.45,.135),(.45,2.0),(.42,2.03),(-.42,2.03),(-.45,2.0)],'blekit',.008); rzuc('d2-kafle',.6,'z',(.45,.135)); bd(-.428,.044,[(-.38,.135),(.41,.135),(.41,2.03),(-.34,2.03),(-.38,1.99)],'blekit',.008); rzuc('d2-kafle',.6,'x',(-.44,.135))
     rr([(-.41,1.93,-.405),(.415,1.93,-.405),(.415,1.93,.405)],.016,'stal',6); wal((.415,.140,-.405),'y',[(.036,0),(.034,.012),(.016,.022),(.016,1.79)],'stal',8,40)
     fd(.392,.050,[(-.125,1.035),(.125,1.035),(.135,1.06),(.125,1.085),(-.125,1.085),(-.135,1.06)],'stal2',.008)
     for s,c in ((-1,'bordo2'),(1,'niebieski')): wal((s*.085,1.06,.370),'-z',[(.022,0),(.022,.020),(.042,.026),(.036,.052),(0,.056)],c,8,38)
@@ -489,7 +515,7 @@ def d_kabina_wc(): # cecha: ścianki na nóżkach, uchylone drzwi z zaokrąglony
     wstaw('w_wc',0,0,.315); wal((-.410,.74,.02),'x',[(.045,0),(.040,.016),(.018,.022),(.018,.035),(.058,.036),(.058,.13),(0,.132)],'biel',8,45); fd(.632,.030,[(-.44,.60),(.44,.60),(.44,.70),(-.44,.70)],'blekit',.006)
 @mebel
 def d_umywalka(): # cecha: wzorcowa misa przy wykafelkowanym panelu, lustro o ściętych rogach
-    W.w_umywalka(); fd(.219,.040,[(-.27,.70),(.27,.70),(.27,1.71),(.23,1.75),(-.23,1.75),(-.27,1.71)],'blekit',.008)
+    W.w_umywalka(); fd(.219,.040,[(-.27,.70),(.27,.70),(.27,1.71),(.23,1.75),(-.23,1.75),(-.27,1.71)],'blekit',.008); rzuc('d2-kafle',.54,'z',(.27,.70))
     fd(.194,.024,[(-.16,1.13),(.16,1.13),(.21,1.18),(.21,1.61),(.16,1.68),(-.16,1.68),(-.21,1.61),(-.21,1.18)],'biel',.008); fd(.182,.012,[(-.145,1.16),(.145,1.16),(.18,1.195),(.18,1.60),(.145,1.65),(-.145,1.65),(-.18,1.60),(-.18,1.195)],'szklo',0)
 jak('d_wc','w_wc'); jak('d_stol_kw','w_stol'); jak('d_krzeslo','w_krzeslo'); jak('d_kuchenka','w_kuchenka',sk=(1,.95,1)); jak('d_lodowka','w_lodowka')
 @mebel
@@ -508,8 +534,8 @@ def d_blat_kuchenny(): # cecha: lastrykowy blat ze zlewem w jednym ciągu z fart
 @mebel
 def d_tablica_ogl(): # cecha: jedna rama, pięć krzywo przypiętych kartek
     fd(.018,.044,[(-.60,0),(.60,0),(.60,.80),(-.60,.80)],'drewno',.012); fd(-.002,.014,[(-.54,.06),(.54,.06),(.54,.74),(-.54,.74)],'szalwia2',0)
-    for x,y,w,h,k,a in ((-.33,.42,.14,.23,'biel',.06),(.04,.40,.13,.25,'krem',-.05),(.37,.46,.10,.16,'musztarda',.08),(-.30,.16,.12,.17,'blekit',-.07),(.22,.14,.18,.17,'biel',.04)):
-        M=lambda p,x=x,y=y+h/2,a=a:(x+p[0]*cos(a)-p[1]*sin(a),y+p[0]*sin(a)+p[1]*cos(a),p[2]); kl(-w,w,-h/2,h/2,-.016,-.006,k,M); wal(M((0,h/2-.030,-.012)),'-z',[(.020,0),(.014,.016),(0,.018)],'cegla',6)
+    for x,y,w,h,k,a,q in ((-.38,.36,.112,.32,'biel',.05,(0,1)),(-.09,.385,.105,.30,'krem',-.05,(1,1)),(.38,.42,.09,.265,'musztarda',.07,(0,0)),(-.24,.09,.08,.23,'blekit',-.06,(0,1)),(.17,.12,.115,.33,'biel',.04,(1,0))):
+        M=lambda p,x=x,y=y+h/2,a=a:(x+p[0]*cos(a)-p[1]*sin(a),y+p[0]*sin(a)+p[1]*cos(a),p[2]); kl(-w,w,-h/2,h/2,-.016,-.006,k); rzuc('d2-kartki',(4*w*1.03,2*h*1.03),'z',(-w*1.03-q[0]*2*w*1.03,-h/2*1.03-q[1]*h*1.03)); CZ[-1]=(np.array([M(p) for p in CZ[-1][0]]),*CZ[-1][1:]); wal(M((0,h/2-.030,-.012)),'-z',[(.020,0),(.014,.016),(0,.018)],'cegla',6)
 # ================= PRALNIA =================
 def okno_(x,y,z,R): # duży właz: pierścień zawinięty do środka, wypukłe szkło, rygiel
     wal((x,y,z),'-z',[(R,-.006),(R,.035),(R*.93,.055),(R*.80,.050),(R*.76,.020)],'stal2',8,38); wal((x,y,z),'-z',[(R*.78,.015),(R*.60,.040),(R*.30,.052),(0,.055)],'szklo',8,60); fd(z-.045,.044,[(x+R*.74,y-.05),(x+R*1.10,y-.035),(x+R*1.13,y),(x+R*1.10,y+.035),(x+R*.74,y+.05)],'bordo',.010)
@@ -536,7 +562,13 @@ def d_magiel(): # cecha: dwa żeliwne stojaki jak kowadła, między nimi wałki,
 @mebel
 def d_zsyp_dol(): # cecha: szyb zakończony skośną gardzielą, z której wysuwa się worek z bielizną
     for a,e in ((1.42,2.36),(2.36,3.30)): war(ob(0,.005,.345,.245,.04),[(a,.008),(a+.008,0),(a+.05,0),(a+.06,.022),(e+.004,.022)],'beton',35)
-    bd(0,.62,[(-.20,1.45),(-.235,1.36),(-.285,1.17),(-.27,1.13),(-.10,1.13),(.19,1.36),(.19,1.45)],'niebieski',.014); m,c=mk('biel'); L=lico((-.285,1.17),(-.235,1.36)); g=L(0,.5); loft([(-.01,pierscien(.24,.095,.04)),(.004,pierscien(.24,.095,.04)),(.030,pierscien(.20,.075,.05)),(.045,pierscien(.11,.04,.03))],m,c,60,lambda p:g((p[0],p[1],p[2]-.02)))
+    lo([[(x,y,z) for x,z in ob(0,cz,w,d,.05)] for y,w,d,cz in ((1.265,.225,.150,-.055),(1.30,.232,.156,-.052),(1.40,.310,.215,.002),(1.45,.318,.222,.005))],'niebieski',35)   # lej zwężający się ku przodowi
+    n=18; W_=(.9,-.5,.4,-.8,.7,-.3,.8,-.7,.5,-.9,.6,-.2,.9,-.6,.3,-.8,.6,-.4); m,c=mk('biel'); R=[]   # worek naciągnięty na lej i ściągnięty taśmą: marszczenia pod taśmą, pełny brzuch, miękkie dno
+    for y,w,d,f in ((1.285,.238,.160,.002),(1.262,.246,.168,.003),(1.225,.268,.186,.008),(1.150,.300,.212,.007),(1.060,.308,.220,.005),(.985,.280,.196,.005),(.945,.205,.140,.004),(.930,.110,.075,.0)):
+        P=[]
+        for i in range(n): a=2*pi*(i+.5)/n; k=(abs(cos(a))**3+abs(sin(a))**3)**(-1/3); P.append((cos(a)*k*(w+f*W_[i]),y+(.007*W_[(i*5)%n] if y>1.32 else 0),-.052+sin(a)*k*(d+f*W_[i])))
+        R.append(P)
+    loft3(R[::-1],m,c,70); lo([[(x,y,z) for x,z in ob(0,-.052,w,d,.085)] for y,w,d in ((1.262,.236,.158),(1.266,.262,.184),(1.294,.262,.184),(1.298,.236,.158))],'granat',45)
 @mebel
 def d_zsyp_klapa(): # cecha: betonowy szyb z jedną odchylaną klapą
     for a,e in ((0,3.24),): war(ob(0,.045,.345,.205,.04),[(0,0),(.11,0),(.125,.020),(3.21,.020),(3.22,0),(3.295,0)],'beton',35)
@@ -601,7 +633,7 @@ def d_maszyna_szycia(): # cecha: czarna maszyna o wyciętym ramieniu na żeliwny
 @mebel
 def d_stol_kroj(): # cecha: stół roboczy, na nim rozwinięty materiał i nożyce, na półce bele
     d_stol_rob(); [wal((-.80,.238+r_*.924,z),'x',[(r_*.95,0),(r_,.010),(r_,1.59),(r_*.95,1.60)],k,8,50) or wal((-.84,.238+r_*.924,z),'x',[(r_*.36,0),(r_*.36,1.68)],'piasek2',8,50) for z,r_,k in ((-.265,.110,'cegla'),(0,.125,'niebieski'),(.265,.110,'musztarda'))]
-    bd(-.20,1.0,[(-.522,.70),(-.518,.888),(-.500,.900),(.40,.900),(.40,.874),(-.490,.874),(-.505,.70)],'blekit',0,60); pd(.901,.010,[(-.52,-.33),(.02,-.36),(.10,-.12),(.02,.08),(.08,.28),(-.50,.30),(-.56,.02)],'krem',.0)
+    bd(-.20,1.0,[(-.522,.70),(-.518,.888),(-.500,.900),(.40,.900),(.40,.874),(-.490,.874),(-.505,.70)],'blekit',0,60); pd(.901,.010,[(-.52,-.33),(.02,-.36),(.10,-.12),(.02,.08),(.08,.28),(-.50,.30),(-.56,.02)],'krem',.0); rzuc('d2-wykroj',.68,'y',(-.12,-.37))
     for s in (-1,1): M=lambda p,s=s:(.60+p[0]*cos(.24*s)-p[2]*sin(.24*s),.8765+p[1]+(.007 if s>0 else 0),.05+p[0]*sin(.24*s)+p[2]*cos(.24*s)); m,c=mk('stal2'); deska([(-.012,-.28),(.016,-.02),(.012,.10),(-.012,.10),(-.018,-.02)],.012,m,c,0,lambda p:M((p[0],p[2]+.004,p[1]))); q=M((0,.006,.145)); obrecz(q,'y',.050,.015,'bordo',8,4)
 @mebel
 def d_deska_pras(): # cecha: deska zwężona w nos, na nogach skrzyżowanych w X, żelazko z dziobem
@@ -626,24 +658,25 @@ def d_stoly_stos(): # cecha: duży stół, a na nim mniejszy odwrócony nogami d
 def d_materace(): # cecha: krzywo ułożone materace w różnych pokrowcach na dwóch legarach, spięte jednym pasem
     [bd(x,.10,[(-.27,0),(.27,0),(.27,.05),(-.27,.05)],'drewno',.008) for x in (-.62,.62)]
     for i,(dx,st,k) in enumerate(((0,0,'biel'),(.02,.012,'blekit'),(-.015,-.010,'biel'),(.012,.014,'blekit'),(-.01,-.006,'biel'))):
-        M=lambda p,dx=dx,st=st:(dx+p[0]*cos(st)-p[2]*sin(st),p[1],p[0]*sin(st)+p[2]*cos(st)); y=.042+i*.2; war(obrys(.975,.285,.07,luk=(-.006,-.006,-.004)),[(y,.022),(y+.030,.002),(y+.100,-.004),(y+.172,.002),(y+.206,.026)],k,60,M)
+        M=lambda p,dx=dx,st=st:(dx+p[0]*cos(st)-p[2]*sin(st),p[1],p[0]*sin(st)+p[2]*cos(st)); y=.042+i*.2; war(obrys(.975,.285,.07,luk=(-.006,-.006,-.004)),[(y,.022),(y+.030,.002),(y+.100,-.004),(y+.172,.002),(y+.206,.026)],k,60,M); pasy_wzdluz('d2-drelich')
     bd(.10,.07,[(-.306,.03),(-.306,1.035),(-.285,1.056),(.285,1.056),(.306,1.035),(.306,.03),(.290,.03),(.290,1.02),(.275,1.035),(-.275,1.035),(-.290,1.02),(-.290,.03)],'cegla',.0)
 @mebel
-def d_mebel_plachta(): # cecha: pod jedną płachtą czytelny kształt kanapy; brzeg w fałdach do ziemi
-    X=[-.93,-.74,-.70,-.35,0,.35,.70,.74,.93]; Pz=lambda x:[(-.40,.60),(-.36,.665),(.10,.665),(.17,.80),(.34,.80),(.40,.60)] if abs(x)>.72 else [(-.40,.43),(-.34,.475),(.07,.46),(.13,.875),(.33,.90-.02*(abs(x)<.1)),(.40,.74)]
-    n=len(X); F=[]; V=[]; 
-    top=[[(x*(.985 if j in(0,5) and abs(x)>.9 else 1),y-(.045 if abs(x)>.9 else 0),z) for j,(z,y) in enumerate(Pz(x))] for x in X]; kk=len(top[0])
-    # brzeg: obwód górnej siatki, potem opadające fałdy
-    ob_=[(i,0) for i in range(n)]+[(n-1,j) for j in range(1,kk)]+[(i,kk-1) for i in range(n-2,-1,-1)]+[(0,j) for j in range(kk-2,0,-1)]; V=[p for r in top for p in r]; id_=lambda i,j:i*kk+j
-    for i in range(n-1):
-        for j in range(kk-1): F.append([id_(i,j),id_(i,j+1),id_(i+1,j+1),id_(i+1,j)])
-    m=len(ob_); b0=len(V)
-    for lv,(y,e) in enumerate(((.30,.018),(0,.045))):
-        for q,(i,j) in enumerate(ob_): x,yy,z=top[i][j]; r=V3(x,0,z); d=r/np.linalg.norm(r); f=e*(1 if q%2 else -.35); V.append((x+f*np.sign(x)*(abs(x)>.9),y,z+f*np.sign(z)*(j in (0,kk-1))))
-    for q in range(m):
-        w=(q+1)%m; u=[id_(*ob_[q]),id_(*ob_[w])]; F.append([u[0],u[1],b0+w,b0+q]); F.append([b0+q,b0+w,b0+m+w,b0+m+q])
-    F.append([b0+m+q for q in range(m)])
-    vol=sum(np.dot(V[f[0]],np.cross(V[f[a]],V[f[a+1]])) for f in F for a in range(1,len(f)-1)); mm,c=mk('krem'); dodaj(V,F if vol>0 else [f[::-1] for f in F],mm,None,42,c)
+def d_mebel_plachta(): # cecha: miękkie płótno narzucone na kanapę; siedzisko, boki i oparcie tylko się domyślają, brzeg w nierównych fałdach
+    r=np.random.default_rng(12); xs=[-.905,-.86,-.77,-.68,-.56,-.38,-.17,.04,.25,.44,.60,.70,.78,.86,.905]; zs=[-.385,-.345,-.27,-.15,-.01,.09,.165,.235,.32,.365,.385]
+    gl=lambda x,a,b:(lambda t:t*t*(3-2*t))(min(1,max(0,(x-a)/(b-a))))
+    def H(x,z): # tkanina napięta między podporami: miękkie zejścia, lekkie zwisy pośrodku siedziska i oparcia
+        b_=gl(abs(x),.56,.80); o_=gl(z,.02,.25); s_=.475-.030*(1-(x/.6)**2)*(1-abs(z+.13)/.3)*(abs(x)<.6); a_=.655-.012*cos(z*7); op=.895-.022*cos(x*4.2)-.05*gl(abs(x),.55,.9); y=max(s_+(a_-s_)*b_,0); y=y+(op-y)*o_*(1-.10*b_)
+        k=max(gl(abs(x),.80,.93),gl(-z,.30,.41),gl(z,.34,.41)); return y-.050*k*k+.006*sin(x*9+z*13)*(1-k)
+    nx,nz=len(xs),len(zs); V=[(x+r.normal(0,.006)*(0<i<nx-1),H(x,z),z+r.normal(0,.005)*(0<j<nz-1)) for i,x in enumerate(xs) for j,z in enumerate(zs)]; id_=lambda i,j:i*nz+j; F=[[id_(i,j),id_(i,j+1),id_(i+1,j+1),id_(i+1,j)] for i in range(nx-1) for j in range(nz-1)]
+    ob_=[(i,0) for i in range(nx)]+[(nx-1,j) for j in range(1,nz)]+[(i,nz-1) for i in range(nx-2,-1,-1)]+[(0,j) for j in range(nz-2,0,-1)]; m=len(ob_); A=[(1 if q%2 else -1)*r.uniform(.45,1.25)*(1-.55*(r.random()<.25)) for q in range(m)]; b0=len(V); C=V3(0,0,0)
+    LV=((.80,.004,.45),(.45,.016,1.2),(.16,.030,1.75),(0,.034,1.95))   # wysokość jako ułamek zwisu, rozchylenie, siła fałdy
+    for l,(h,e,s) in enumerate(LV):
+        for q,(i,j) in enumerate(ob_):
+            x,y,z=V[id_(i,j)]; nx_=np.sign(x)*(i in(0,nx-1)); nz_=np.sign(z)*(j in(0,nz-1)); L_=math.hypot(nx_,nz_); d=e+.015*s*A[q]+.004*sin(q*1.7+l); V.append((x+nx_/L_*d+.010*s*sin(q*2.3)*(nx_==0),y*h,z+nz_/L_*d+.010*s*sin(q*1.9)*(nz_==0)))
+    for l in range(len(LV)):
+        for q in range(m): w=(q+1)%m; u=(id_(*ob_[q]),id_(*ob_[w])) if l==0 else (b0+(l-1)*m+q,b0+(l-1)*m+w); F.append([u[0],u[1],b0+l*m+w,b0+l*m+q])
+    F.append([b0+(len(LV)-1)*m+q for q in range(m)]); V=[V3(*p) for p in V]
+    vol=sum(np.dot(V[f[0]],np.cross(V[f[a]],V[f[a+1]])) for f in F for a in range(1,len(f)-1)); mm,c=mk('krem'); dodaj(V,F if vol>0 else [f[::-1] for f in F],mm,None,70,c)
 @mebel
 def d_regal_dywany(): # cecha: niski, szeroki stelaż, z którego patrzą rulony jak plastry
     for sx in (-1,1):
@@ -651,10 +684,10 @@ def d_regal_dywany(): # cecha: niski, szeroki stelaż, z którego patrzą rulony
     for y in (.08,.72,1.36): 
         for z in (-.33,.33): fd(z,.05,[(-1.13,y),(1.13,y),(1.13,y+.085),(-1.13,y+.085)],'szary1',.006)
         kl(-1.124,1.124,y+.045,y+.072,-.33,.33,'szary1')
-    KL=('cegla','granat','musztarda','blekit','piasek2','niebieski','cegla2'); q=0
+    KL=('cegla','granat','musztarda','blekit','piasek2','niebieski','cegla2'); KZ=dict(cegla='c',cegla2='c',granat='g',blekit='n',niebieski='n',musztarda='m',piasek2='m'); q=0
     for y,Rs in ((.155,(.20,.185,.21,.19,.18)),(.795,(.17,.20,.18,.205,.17,.13)),(1.435,(.185,.20,.17,.19,.20))):
         x=-1.09; w=sum(2*a for a in Rs); g=(2.18-w)/(len(Rs)-1)
-        for a in Rs: k=KL[q%7]; wal((x+a,y+a*.924-.004,-.40+.025*(q%2)),'z',[(a*.42,.030),(a*.50,0),(a*.94,0),(a,.025),(a,.76),(a*.94,.78)],k,8,50); wal((x+a,y+a*.924-.004,-.40+.025*(q%2)),'z',[(a*.45,.022),(a*.45,.10)],'krem',8,40); x+=2*a+g; q+=1
+        for a in Rs: k=KL[q%7]; z=-.385+.025*(q%2); wal((x+a,y+a*.924-.004,z),'z',[(a*.95,0),(a,.022),(a,.735),(a*.95,.755)],k,8,60); [krag('d2-zwoj-'+KZ[k],T((x+a,y+a*.924-.004,zz),o),a*.93,-.004,.010,kat=30) for o,zz in (('-z',z),('z',z+.755))]; x+=2*a+g; q+=1
 @mebel
 def d_stojak_zaslon(): # cecha: jezdny stojak z jednej rury, trzy różne zasłony zebrane w fałdy
     rr([(-.86,.09,0),(-.86,1.86,0),(.86,1.86,0),(.86,.09,0)],.026,'szary1',6); wal((-.86,.24,0),'x',[(.020,0),(.020,1.72)],'szary1',6,45)
@@ -704,41 +737,54 @@ def zaslonka(x0,x1,z,y0,y1,k,n=6): # jedna tkanina w zakładkach, u góry zebran
 def d_przebieralnia(): # cecha: boki z zaokrąglonym progiem, zasłona na drążku, ławeczka od ściany do ściany
     for s in (-1,1): bd(s*.425,.055,[(-.45,0),(-.45,1.95),(-.41,2.0),(.41,2.0),(.45,1.95),(.45,0),(.33,0),(.29,.16),(-.29,.16),(-.33,0)],'drewno',.010)
     fd(.415,.050,[(-.405,.16),(.405,.16),(.405,1.94),(-.405,1.94)],'piasek',.006); rurka([(-.405,1.86,-.36),(.405,1.86,-.36)],.022,'metal',n=6); bd(0,.81,[(.08,.40),(.07,.43),(.085,.46),(.395,.46),(.395,.38),(.12,.38)],'drewno',.008)
-    fd(.385,.034,[(-.28,1.54),(.28,1.54),(.28,1.64),(-.28,1.64)],'drewno',.008); [bd(x,.034,[(.375,1.60),(.33,1.60),(.29,1.64),(.27,1.63),(.31,1.56),(.375,1.555)],'bordo',.006) for x in (-.15,.15)]; zaslonka(-.385,.10,-.36,.20,1.885,'niebieski')
+    fd(.385,.034,[(-.28,1.54),(.28,1.54),(.28,1.64),(-.28,1.64)],'drewno',.008); [bd(x,.034,[(.375,1.60),(.33,1.60),(.29,1.64),(.27,1.63),(.31,1.56),(.375,1.555)],'bordo',.006) for x in (-.15,.15)]; zaslonka(-.385,.10,-.36,.20,1.885,'niebieski'); P,F,_,_,kt,_=CZ[-1]; CZ[-1]=(P,F,'d2-pasy-n',[[(min(v%14,13-v%14)*.105/.5+.04,P[v][1]/.5) for v in f] if len(f)==4 and set(v%14 for v in f) not in ({6,7},{0,13}) else plask(P,f,.5) for f in F],kt,None)
 @mebel
 def d_lezaki_stos(): # cecha: pięć złożonych leżaków z krótkimi nogami, na nich dwa rzędy zwiniętych materacy
     for i in range(5):
         y=i*.185; dx=.012*(-1)**i
         for s in (-1,1): fd(s*(.300+.004*(i%2)),.062,[(-.95+dx,y+.115),(-.93+dx,y+.178),(.93+dx,y+.178),(.95+dx,y+.115),(.80,y+.105),(.775,y-(.012 if i else 0)),(.715,y-(.012 if i else 0)),(.69,y+.105),(-.69,y+.105),(-.715,y-(.012 if i else 0)),(-.775,y-(.012 if i else 0)),(-.80,y+.105)],'drewno',.008)
-        kl(-.92+dx,.92+dx,y+.125,y+.160,-.285,.285,'drewno')
+        L=.92 if i==4 else .79; kl(-L+dx,L+dx,y+.125,y+.160,-.285,.285,'drewno')
     for j,(y,X) in enumerate(((.905,(-.456,-.228,0,.228,.456)),(1.094,(-.342,-.114,.114,.342)))):
-        for x in X: wal((x,y+.110,-.31+.01*j),'z',[(.10,0),(.118,.02),(.118,.60),(.10,.62)],'niebieski',8,60)
+        for x in X: zwiniety(x,y+.110,-.30+.01*j,.118,.60)
+def plotno_par(t): # pasy zbiegają się ku czubkowi tak jak brzegi klinów prawdziwego parasola
+    P,F,_,_,kat,_=CZ[-1]; m=len(P)//8; O_=[sum(np.linalg.norm(P[i*8+k]-P[i*8+(k+1)%8]) for k in range(8)) for i in range(m)]; H=[0]
+    for i in range(1,m): d=np.mean([np.linalg.norm(P[i*8+k]-P[i*8-8+k]) for k in range(8)]); H.append(H[-1]+d*2/(O_[i]+O_[i-1]))
+    CZ[-1]=(P,F,t,[[((v%8+(8 if v%8==0 and max(w%8 for w in f)==7 and len(f)==4 else 0))/8+.03,H[v//8]) for v in f] if len(f)==4 else [(P[v][0]/.5,P[v][2]/.5) for v in f] for f in F],kat,None)
 @mebel
 def d_parasole(): # cecha: cztery złożone parasole jak zamknięte kwiaty w drewnianym stojaku
     war(ob(0,0,.58,.26,.07),[(0,0),(.09,.004),(.12,.03)],'beton',35); [bd(s*.52,.055,[(-.21,.11),(-.21,.66),(-.18,.69),(.18,.69),(.21,.66),(.21,.11),(.15,.11),(.15,.60),(-.15,.60),(-.15,.11)],'drewno',.006) for s in (-1,1)]
     [fd(z,.040,[(-.515,.60),(.515,.60),(.515,.665),(-.515,.665)],'drewno',.006) for z in (-.182,.182)]; kl(-.50,.50,.612,.642,-.17,.17,'drewno')
     for x,k in ((-.36,'cegla'),(-.12,'biel'),(.12,'cegla'),(.36,'biel')):
-        rurka([(x,.10,0),(x,1.53,0)],.024,'drewno',n=6); m,c=mk(k); loft([(y,[(x+cos(2*pi*(i+.5)/8)*r_*(1 if i%2 else 1-q),sin(2*pi*(i+.5)/8)*r_*(1 if i%2 else 1-q)) for i in range(8)]) for y,r_,q in ((.645,.050,.1),(.72,.118,.32),(.92,.112,.32),(.985,.075,.10),(1.03,.074,.10),(1.10,.098,.25),(1.46,.034,.05))],m,c,32); wal((x,1.52,0),'y',[(.020,0),(.034,.025),(.014,.06),(0,.062)],'drewno',6,60)
+        rurka([(x,.10,0),(x,1.53,0)],.024,'drewno',n=6); m,c=mk(k); loft([(y,[(x+cos(2*pi*(i+.5)/8)*r_*(1 if i%2 else 1-q),sin(2*pi*(i+.5)/8)*r_*(1 if i%2 else 1-q)) for i in range(8)]) for y,r_,q in ((.645,.050,.1),(.72,.118,.32),(.92,.112,.32),(.985,.075,.10),(1.03,.074,.10),(1.10,.098,.25),(1.19,.082,.20),(1.28,.066,.15),(1.37,.050,.10),(1.46,.034,.05))],m,c,32); plotno_par('d2-pasy-c' if k=='cegla' else 'd2-pasy-n'); wal((x,1.52,0),'y',[(.020,0),(.034,.025),(.014,.06),(0,.062)],'drewno',6,60)
 @mebel
 def d_skrzynki(): # cecha: dwa stosy skrzynek z uchwytem wyciętym w boku, w górnych stoją butelki
-    for x0,n,k,kb in ((-.583,4,'cegla','butelka'),(-.009,3,'niebieski','musztarda')):
+    for x0,n,k,kb in ((-.583,4,'cegla','blekit'),(-.009,3,'niebieski','musztarda')):
         cx=x0+.29
         for j in range(n):
             y=j*.276; m,c=mk(k); O=lambda o:odsun(ob(cx,0,.29,.39,.045),o)
             loft([(y,O(.020)),(y+.04,O(.018)),(y+.05,O(0)),(y+.235,O(0)),(y+.245,O(.012)),(y+.280,O(.012))]+([(y+.280,O(.040)),(y+.06,O(.045))] if j==n-1 else []),m,c,38); [fd(s*.387,.024,[(cx-.11,y+.12),(cx-.09,y+.105),(cx+.09,y+.105),(cx+.11,y+.12),(cx+.11,y+.175),(cx-.11,y+.175)],'szary3',.006) for s in (-1,1)]
         for i in range(6): wal((cx-.12+i%2*.24,y+.055,-.24+i//2*.24),'y',[(.082,0),(.086,.02),(.086,.17),(.034,.26),(.034,.34),(0,.345)],kb,8,45)
 # ================= DACH =================
+def pasy_mat(S): # pasy wzdłuż leżaka: v to droga po materacu (osobno wierzch i spód), u w poprzek; boki zawijają się bez przerwy
+    P,F,_,_,kat,_=CZ[-1]; G=[[0],[0]]
+    for a,b_ in zip(S,S[1:]): [G[e].append(G[e][-1]+math.hypot(b_[e][0]-a[e][0],b_[e][1]-a[e][1])) for e in (0,1)]
+    def w(v): i,j=divmod(v,8); x=P[v][0]; k=min(j,7-j); return (math.copysign(abs(x)+(.160,.088,.01,0)[k],x)/.5+.06,(G[0][i]*(.93,.75,.25,.07)[k]+G[1][i]*(.07,.25,.75,.93)[k])/.5)
+    def f_(f):
+        J=set(v%8 for v in f)
+        if len(f)!=4: s=1 if P[f[0]][2]<0 else -1; return [(P[v][0]/.5+.06,(P[v][1] if s>0 else (P[v][1]-P[v][2])*.707)/.5) for v in f]
+        return [(P[v][0]/.5+.06,w(v)[1]) for v in f] if J=={0,7} else [w(v) for v in f]
+    CZ[-1]=(P,F,'d2-pasy-n',[f_(f) for f in F],kat,None)
 @mebel
 def d_lezak(): # cecha: jedna gięta drewniana rama, na niej jeden długi materac z dwoma przeszyciami; nogi leżącego w stronę -z
     for s in (-1,1):
-        bd(s*.300,.066,[(-.95,.225),(-.935,.275),(.18,.275),(.27,.305),(.80,.745),(.835,.705),(.62,.505),(.72,0),(.655,0),(.565,.455),(.31,.235),(.20,.205),(-.62,.205),(-.72,0),(-.785,0),(-.70,.205),(-.90,.205)],'drewno',.010)
+        bd(s*.300,.066,[(-.95,.225),(-.935,.275),(.18,.275),(.27,.305),(.80,.745),(.835,.705),(.31,.235),(.20,.205),(-.90,.205)],'drewno',.010); bd(s*.300,.056,[(.655,0),(.72,0),(.640,.56),(.545,.50)],'drewno',.008); bd(s*.300,.056,[(-.785,0),(-.72,0),(-.612,.25),(-.70,.25)],'drewno',.008)
     bd(0,.55,[(-.90,.232),(-.90,.258),(.19,.258),(.275,.290),(.775,.705),(.790,.685),(.285,.265),(.20,.232)],'drewno',0)
     S=[((-.935,.268),(-.93,.385)),((-.90,.262),(-.90,.402)),((-.58,.262),(-.58,.402)),((-.555,.262),(-.555,.380)),((-.53,.262),(-.53,.402)),((-.19,.262),(-.19,.402)),((-.165,.262),(-.165,.380)),((-.14,.262),(-.14,.402)),((.19,.262),(.135,.402)),((.268,.288),(.180,.418)),((.50,.480),(.410,.610)),((.525,.501),(.448,.612)),((.55,.522),(.460,.652)),((.79,.718),(.700,.848)),((.815,.740),(.735,.840))]
     m,c=mk('niebieski'); R=[]
     for i,(d,g) in enumerate(S):
         w=.30 if i in(0,14) else .325; q=[(d[0]+(g[0]-d[0])*t,d[1]+(g[1]-d[1])*t) for t in (0,.22,.78,1)]; zz=lambda f:[(s*a,q[j][1],q[j][0]) for s,a,j in f]
         R.append(zz(((-1,w-.03,0),(-1,w,1),(-1,w,2),(-1,w-.04,3),(1,w-.04,3),(1,w,2),(1,w,1),(1,w-.03,0))))
-    loft3(R,m,c,55); a=.69; M=lambda p:(p[0],.695+p[2]*sin(a)+p[1]*cos(a),.525+p[2]*cos(a)-p[1]*sin(a)); m,c=mk('biel'); war([(x,z) for x,z in obrys(.22,.105,.06,luk=(.008,.008,.012))],[(-.045,.030),(.0,.004),(.030,0),(.062,.012),(.078,.045)],'biel',65,lambda p:M((p[0],p[1],p[2]+.115)))
+    loft3(R,m,c,55); pasy_mat(S); a=.69; M=lambda p:(p[0],.695+p[2]*sin(a)+p[1]*cos(a),.525+p[2]*cos(a)-p[1]*sin(a)); m,c=mk('biel'); war([(x,z) for x,z in obrys(.22,.105,.06,luk=(.008,.008,.012))],[(-.045,.030),(.0,.004),(.030,0),(.062,.012),(.078,.045)],'biel',65,lambda p:M((p[0],p[1],p[2]+.115)))
 def okr(P,k,x=0,z=0,q=.42): m,c=mk(k); loft([(y,pierscien(a,a,a*q,1,x,z)) for y,a in P],m,c,40)   # kwadrat o ściętych narożach z profilu [(y, połowa boku)…]
 @mebel
 def d_stolik_lez(): # cecha: betonowy grzybek z lastrykowym kapeluszem
@@ -756,7 +802,7 @@ def d_natrysk_dach(): # cecha: betonowa płetwa zawinięta u góry w daszek, spo
     wal((0,2.225,-.085),'-y',[(.045,0),(.040,.055),(.105,.10),(.105,.125),(.085,.135)],'stal2',8,40); wal((0,1.12,.085),'-z',[(.060,0),(.055,.022),(.028,.030),(.028,.060),(.062,.066),(.056,.115),(0,.12)],'niebieski',8,40)
 @mebel
 def d_brodzik(): # cecha: rant z lastryka z zaokrągloną koroną, woda do kostek; wymiary i położenie jak w planie
-    R=[(0,.84,1.29),(.05,.85,1.30),(.13,.80,1.25),(.16,.77,1.22),(.158,.66,1.11),(.07,.63,1.08)]; loft([(y,pierscien(a,c,.16)) for y,a,c in R],'lastryko',None,38); loft([(y,pierscien(a,a+.45,.16)) for y,a in ((.060,.640),(.105,.652))],*mk('blekit'),30)
+    R=[(0,.84,1.29),(.05,.85,1.30),(.13,.80,1.25),(.16,.77,1.22),(.158,.66,1.11),(.07,.63,1.08)]; loft([(y,pierscien(a,c,.16)) for y,a,c in R],'lastryko',None,38); loft([(y,pierscien(a,a+.45,.16)) for y,a in ((.060,.640),(.105,.652))],*mk('blekit'),30); rzuc('d2-woda',1.5,'y')
 @mebel
 def d_pergola(): # cecha: słup rozszerza się w głowicę, belka leży w jej siodle, żebra są nacięte na belkę; słupy .32 co 4,4 m w z=±2,95 z planu
     for i in range(5):
@@ -771,11 +817,16 @@ def d_ratownik(): # cecha: wysokie krzesło na rozkraczonych nogach, z przodu tr
         x=T_(.55,0)*s; bd(x,.034,[(-.32,.52),(-.32,.58),(.32,.58),(.32,.52)],'biel',.006); bd(s*.325,.050,[(-.27,1.15),(-.285,1.42),(-.30,1.47),(.29,1.47),(.34,1.88),(.39,1.87),(.33,1.40),(.30,1.15),(.24,1.15),(.255,1.41),(-.215,1.41),(-.205,1.15)],'biel',.008)
     for y in (.29,.58,.87): z=-T_(y,1); w=T_(y,0)+.02; fd(z-.028,.056,[(-w,y-.026),(w,y-.026),(w,y+.026),(-w,y+.026)],'drewno',.006)
     bl(ob(0,-.005,.375,.315,.05),1.14,1.205); sied(ob(0,-.03,.285,.245,.06,(.012,0,0)),1.195,1.275,'niebieski'); [fd(0,.036,[(-.31,0),(.31,0),(.31,.16),(-.31,.16)],'drewno',.008,mac=(lambda p,y=y:(p[0],y+p[1],.290+(y+p[1]-1.40)*.115+p[2]))) for y in (1.50,1.70)]
+def klepki(n): # każda klepka lady to osobna deska: słój pionowo, inny kawałek drewna
+    P,F,_,_,kat,_=CZ[-1]; m=4*n+2; W_=lambda v,i:(.125+.25*((i*3+1)%4)+(-.145,-.075,.075,.145)[(v%m)%4]/1.2,P[v][1]/1.2+(i*.37)%1); U=[]
+    for f in F:
+        S=set((v%m)//4 for v in f if v%m<4*n); U.append([W_(v,min(S)) for v in f] if len(f)==4 and len(S)==1 and all(v%m<4*n for v in f) else plask(P,f,1.2))
+    CZ[-1]=(P,F,'drewno',U,kat,None)
 @mebel
 def d_bar_dach(): # cecha: lada z pionowych klepek o falistym licu; moduł: końce równe, żeby stały jeden przy drugim; goście od -z
     ciag(2.17,[(-.155,.0),(-.155,.14),(.23,.14),(.23,0)],'szary3'); n=10; P=[]
     for i in range(n): x=-1.1+i*.22; P+=[(x+(.0 if i==0 else .010),-.160),(x+.035,-.225),(x+.185,-.225),(x+(.22 if i==n-1 else .210),-.160)]
-    P+=[(1.1,-.110),(-1.1,-.110)]; lo([[(x,y,z) for x,z in P] for y in (.10,1.06)],'drewno',30)
+    P+=[(1.1,-.110),(-1.1,-.110)]; lo([[(x,y,z) for x,z in P] for y in (.10,1.06)],'drewno',30); klepki(n)
     ciag(2.2,[(-.290,1.05),(-.305,1.065),(-.305,1.105),(-.285,1.12),(.275,1.12),(.295,1.105),(.295,1.065),(.275,1.05)],'listwa',kat=30); [bd(x,.045,[(-.13,.12),(-.13,1.06),(.265,1.06),(.265,.12)],'drewno',.0) for x in (-1.0725,0,1.0725)]; [ciag(2.15,[(-.125,y),(-.125,y+.045),(.25,y+.045),(.25,y)],'drewno') for y in (.13,.58)]
     wal((-1.1,.24,-.275),'x',[(.028,0),(.028,2.2)],'stal',8,45); [bd(x,.045,[(-.292,.215),(-.292,.262),(-.215,.30),(-.215,.18)],'stal2',.006) for x in (-.55,.55)]
 @mebel

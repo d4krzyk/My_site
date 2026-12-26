@@ -11,6 +11,8 @@ Pliki robocze hotelu z lokacji Nugis. Nic stąd nie trafia na stronę (folder je
 | `hol/` | hol: skrypt, tekstury i wypalanie światła, opis powierzchni w `POWIERZCHNIE.md` |
 | `hol-nugis/` | ten sam hol w świecie Nugis: malowane tekstury (`maluj.html`, zapis przez `node maluj.cjs`), geometria `hol.py`, potem `wyp.py` i `odszum.py`; strona próbki w `strona/` (postać i three.js jak w `hol/`) |
 | `meble-nugis/` | to samo wyposażenie w świecie Nugis: narzędzia kształtu `baza2.py` (korzysta z `meble/baza.py`) i połączeń `stolarka.py`, wzorce `W.py`, zasady `STYL-NUGIS.md` |
+| `tekstury/` | malowane tekstury mebli i pokoi, eksport i kontrola (rozciąganie, szwy, nakładanie); zobacz `tekstury/README.md` |
+| `pokoje/` | pokoje świata Nugis wycięte z planu: powierzchnie, meble na miejscach, kontrole |
 | `meble/` | modele wyposażenia (A parter i pierwsze piętro, B pokoje, apartamenty i sauna, C kino, kręgielnia, sale, kuchnia i restauracja, D piwnica, technika i dach) i zasady stylu |
 
 Skrypty Pythona działają z modułem `bpy` 5.3 z PyPI. Część ma wpisane ścieżki katalogu roboczego, w którym powstały; przy ponownym uruchomieniu trzeba je poprawić.

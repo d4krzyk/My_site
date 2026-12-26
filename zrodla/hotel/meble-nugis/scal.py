@@ -31,10 +31,10 @@ def scal(cz):
     for i,(P,F,mt,uv,kat,kol) in enumerate(cz):
         P=np.asarray(P,float); F=[[int(v) for v in f] for f in F]; nn=[]
         # scal identyczne wierzchołki, żeby część była szczelna
-        _,rep,inv=np.unique(np.round(P,6),axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); G=[]
+        _,rep,inv=np.unique(np.round(P,6),axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); G=[]; UVG={}
         for j,f in enumerate(F):
-            g=[int(inv[v]) for v in f]; g=[v for a,v in enumerate(g) if v!=g[a-1]]
-            if len(set(g))>2: G.append((j,g))
+            g=[int(inv[v]) for v in f]; zost=[a for a,v in enumerate(g) if v!=g[a-1]]; g=[g[a] for a in zost]
+            if len(set(g))>2: G.append((j,g)); UVG[j]=[uv[j][a] for a in zost] if uv is not None else None
         Q=P[rep]
         kap=[] if mt in CIENKIE else _domknij([g for _,g in G])
         fn=lambda g:sum((np.cross(Q[g[a]]-Q[g[0]],Q[g[(a+1)%len(g)]]-Q[g[0]]) for a in range(len(g))),np.zeros(3))
@@ -47,9 +47,9 @@ def scal(cz):
         for q,(j,g,n) in enumerate(FF):
             if np.linalg.norm(n)<1e-10: continue
             uvs=None
-            if mt in('kolory','lisc','metal'): ko=kol if kol is not None else {'kolory':24,'lisc':16,'metal':22}[mt]; uvs=[((ko%8+.5)/8,1-(ko//8+.5)/8)]*len(g)
+            if uv is not None and j>=0: uvs=[tuple(q_) for q_ in UVG[j]]
+            elif mt in('kolory','lisc','metal'): ko=kol if kol is not None else {'kolory':24,'lisc':16,'metal':22}[mt]; uvs=[((ko%8+.5)/8,1-(ko//8+.5)/8)]*len(g)
             elif SL: uvs=SL[q]
-            elif uv is not None and j>=0 and len(uv[j])==len(g): uvs=list(uv[j])
             else: uvs=[B._rzut(Q[v],un[q],mt) for v in g]
             o={}
             for v,t in zip(g,uvs):

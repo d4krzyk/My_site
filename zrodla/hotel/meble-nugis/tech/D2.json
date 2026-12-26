@@ -1,0 +1,576 @@
+{
+"d_rury_350": {
+"*": "emalia",
+"krem": "tkanina"
+},
+"d_rury_300": {
+"*": "emalia",
+"krem": "tkanina"
+},
+"d_rury_230": {
+"*": "emalia",
+"krem": "tkanina"
+},
+"d_rury_165": {
+"*": "emalia",
+"krem": "tkanina"
+},
+"d_rury_313": {
+"*": "emalia",
+"krem": "tkanina"
+},
+"d_rury_324": {
+"*": "emalia",
+"krem": "tkanina"
+},
+"d_rury_114": {
+"*": "emalia",
+"krem": "tkanina"
+},
+"d_rurynis_670": {
+"*": "emalia",
+"krem": "tkanina",
+"niebieski": "lakier"
+},
+"d_rurynis_660": {
+"*": "emalia",
+"krem": "tkanina",
+"niebieski": "lakier"
+},
+"d_rurynis_638": {
+"*": "emalia",
+"krem": "tkanina",
+"niebieski": "lakier"
+},
+"d_kanal_345": {
+"*": "lakier"
+},
+"d_kanal_512": {
+"*": "lakier"
+},
+"d_koryto_260": {
+"*": "plastik"
+},
+"d_koryto_400": {
+"*": "plastik"
+},
+"d_prycza": {
+"*": "lakier",
+"piasek": "tkanina",
+"biel": "tkanina",
+"niebieski": "plusz",
+"szalwia": "plusz"
+},
+"d_zbiornik_wody": {
+"*": "lakier",
+"szary2": "emalia",
+"szary3": "plastik",
+"bordo2": "plastik"
+},
+"d_regal": {
+"*": "lakier",
+"piasek2": "papier",
+"cegla2": "papier",
+"piasek": "papier",
+"czern": "plastik"
+},
+"d_regal_bielizna": {
+"*": "plusz",
+"#0": "lakier",
+"#1": "lakier",
+"#2": "lakier",
+"#3": "lakier",
+"#4": "lakier",
+"#5": "lakier",
+"#6": "lakier",
+"#7": "lakier",
+"#8": "lakier",
+"#9": "lakier",
+"#10": "lakier",
+"#11": "lakier"
+},
+"d_apteczka": {
+"*": "lakier",
+"piasek": "ceramika",
+"granat": "ceramika",
+"cegla2": "ceramika",
+"#21": "ceramika",
+"#22": "plastik",
+"#29": "plusz",
+"#30": "plusz"
+},
+"d_parawan": {
+"*": "tkanina"
+},
+"d_toaleta_sucha": {
+"*": "emalia"
+},
+"d_wieszak": {
+"*": "tkanina",
+"czern": "plastik"
+},
+"d_natrysk": {
+"*": "ceramika",
+"porcelana": "ceramika",
+"biel": "tkanina",
+"bordo2": "plastik",
+"niebieski": "plastik"
+},
+"d_kosz_metal": {
+"*": "lakier",
+"czern": "plastik",
+"szary3": "plastik"
+},
+"d_filtr_schron": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia"
+},
+"d_went_korba": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa"
+},
+"d_przylacze": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia"
+},
+"d_wymiennik": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia"
+},
+"d_pompa": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia"
+},
+"d_rozdzielacz": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia"
+},
+"d_rozdzielacz_pion": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia"
+},
+"d_naczynie": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia"
+},
+"d_sterownica": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa"
+},
+"d_hydrofor": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia"
+},
+"d_wodomierz": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia"
+},
+"d_zbiornik_przerw": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia",
+"szklo": "szklo"
+},
+"d_zbiornik_wyr": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia",
+"szklo": "szklo"
+},
+"d_szafa_nn": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa"
+},
+"d_agregat": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa"
+},
+"d_centrala": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"szklo": "szklo"
+},
+"d_pion_rury": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia"
+},
+"d_pion_went": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa"
+},
+"d_filtr_basen": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia"
+},
+"d_dmuchawa": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "plastik",
+"cegla": "plastik",
+"listwa": "listwa",
+"krem": "tkanina",
+"szary1": "emalia",
+"szary3": "emalia",
+"granat": "emalia",
+"#7": "lakier"
+},
+"d_hydrant": {
+"*": "lakier",
+"krem": "tkanina",
+"szary3": "plastik"
+},
+"d_szafka_bhp": {
+"*": "lakier",
+"musztarda": "plastik",
+"szklo": "szklo"
+},
+"d_mata": {
+"*": "plastik"
+},
+"d_stol_warszt": {
+"*": "lakier",
+"granat": "emalia"
+},
+"d_tablica_narz": {
+"*": "emalia",
+"cegla": "plastik",
+"niebieski": "lakier"
+},
+"d_wiertarka": {
+"*": "lakier",
+"musztarda": "plastik"
+},
+"d_stol_rob": {
+"*": "emalia"
+},
+"d_stojak_pretow": {
+"*": "lakier",
+"krem": "plastik",
+"cegla": "lakier"
+},
+"d_szafki": {
+"*": "lakier"
+},
+"d_lawka_szatnia": {
+"*": "lakier"
+},
+"d_kabina_wc": {
+"*": "lakier",
+"porcelana": "ceramika",
+"biel": "plastik"
+},
+"d_umywalka": {
+"*": "ceramika",
+"biel": "lakier",
+"bordo2": "plastik",
+"niebieski": "plastik",
+"szklo": "szklo"
+},
+"d_wc": {
+"*": "ceramika"
+},
+"d_kuchenka": {
+"*": "lakier",
+"szklo": "szklo"
+},
+"d_lodowka": {
+"*": "lakier"
+},
+"d_blat_kuchenny": {
+"*": "lakier",
+"cegla": "ceramika",
+"#9": "lakier"
+},
+"d_tablica_ogl": {
+"*": "papier",
+"szalwia2": "tkanina",
+"cegla": "plastik"
+},
+"d_pralnica": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "lakier",
+"szklo": "szklo"
+},
+"d_suszarka": {
+"*": "lakier",
+"bordo": "plastik",
+"musztarda": "lakier",
+"szklo": "szklo"
+},
+"d_magiel": {
+"*": "lakier",
+"krem": "tkanina",
+"biel": "tkanina",
+"#8": "plusz",
+"#9": "plusz",
+"#10": "plusz",
+"#11": "plusz"
+},
+"d_zsyp_dol": {
+"*": "lakier",
+"biel": "tkanina",
+"granat": "tkanina"
+},
+"d_zsyp_klapa": {
+"*": "lakier"
+},
+"d_kosz_bielizny": {
+"*": "tkanina",
+"czern": "plastik",
+"szary2": "lakier",
+"niebieski": "emalia"
+},
+"d_wozek_towar": {
+"*": "papier",
+"czern": "plastik",
+"niebieski": "lakier"
+},
+"d_wozek_pokoj": {
+"*": "plusz",
+"czern": "plastik",
+"szary3": "plastik",
+"musztarda": "plastik",
+"piasek": "tkanina",
+"#22": "plastik",
+"#24": "plastik"
+},
+"d_wozek_sprzat": {
+"*": "lakier",
+"czern": "plastik",
+"musztarda": "plastik",
+"krem": "plusz",
+"szary3": "plastik",
+"cegla": "plastik",
+"blekit": "plusz",
+"bordo2": "plastik",
+"#24": "plusz",
+"#10": "plastik",
+"#21": "plastik"
+},
+"d_lozko": {
+"*": "tkanina",
+"granat": "plusz"
+},
+"d_regal_ksiazki": {
+"*": "emalia",
+"papier": "papier",
+"piasek2": "papier",
+"blekit": "papier",
+"#116": "ceramika",
+"#117": "emalia"
+},
+"d_szafa_akt": {
+"*": "lakier"
+},
+"d_telewizor": {
+"*": "plastik",
+"szklo": "szklo"
+},
+"d_maszyna_szycia": {
+"*": "lakier",
+"szary3": "emalia",
+"niebieski": "tkanina",
+"cegla": "tkanina"
+},
+"d_stol_kroj": {
+"*": "tkanina",
+"biel": "emalia",
+"piasek2": "papier",
+"krem": "papier",
+"bordo": "plastik"
+},
+"d_deska_pras": {
+"*": "tkanina",
+"szary1": "lakier",
+"szary2": "lakier",
+"szary3": "plastik",
+"bordo": "lakier",
+"czern": "plastik"
+},
+"d_krzesla_stos": {
+"*": "lakier"
+},
+"d_stoly_stos": {
+"*": "emalia"
+},
+"d_materace": {
+"*": "tkanina"
+},
+"d_mebel_plachta": {
+"*": "tkanina"
+},
+"d_regal_dywany": {
+"*": "plusz",
+"szary1": "lakier"
+},
+"d_stojak_zaslon": {
+"*": "tkanina",
+"szary1": "lakier",
+"czern": "plastik"
+},
+"d_dozownik": {
+"*": "lakier",
+"blekit": "plastik",
+"szary3": "plastik",
+"krem": "plastik",
+"granat": "plastik",
+"cegla": "plastik"
+},
+"d_beczki": {
+"*": "lakier",
+"musztarda": "plastik"
+},
+"d_oczomyjka": {
+"*": "ceramika",
+"musztarda": "plastik"
+},
+"d_przebieralnia": {
+"*": "emalia",
+"bordo": "plastik"
+},
+"d_skrzynki": {
+"*": "plastik",
+"blekit": "ceramika",
+"musztarda": "ceramika"
+},
+"d_lezak": {
+"*": "tkanina"
+},
+"d_natrysk_dach": {
+"*": "plastik"
+},
+"d_ratownik": {
+"*": "emalia",
+"niebieski": "skora"
+},
+"d_bar_dach": {
+"*": "lakier"
+},
+"d_bar_regal": {
+"*": "emalia",
+"butelka": "ceramika",
+"granat": "ceramika",
+"musztarda": "ceramika",
+"piasek": "ceramika",
+"szary3": "lakier"
+},
+"d_hoker_dach": {
+"*": "lakier",
+"cegla": "skora"
+},
+"d_krzeslo_dach": {
+"*": "emalia"
+},
+"d_kolo_rat": {
+"*": "tkanina",
+"bordo": "plastik"
+}
+}

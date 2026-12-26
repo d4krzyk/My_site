@@ -1,9 +1,9 @@
 # baza mebli świata Nugis. Mebel: @mebel def nazwa(): środek podstawy w (0,0,0), y w górę, PRZÓD w stronę -z, metry.
 # from baza2 import *  ;  na końcu pliku: if __name__=='__main__': arkusz('PLIK')   (opcjonalnie nazwy mebli w argumentach; --tyl obraca o 180, --bok o 90)
-import sys; _av=sys.argv; sys.argv=['x']; sys.path.insert(0,'/tmp/claude-0/s/111232509825/scratchpad/bl/meble')
+import sys; _av=sys.argv; sys.argv=['x']; sys.path.insert(0,'/tmp/hotel/bl/meble')
 import baza as _b; from baza import *; from baza import _rzut; sys.argv=_av
 import os
-KAT2='/tmp/claude-0/s/111232509825/scratchpad/meb2/'
+KAT2='/tmp/hotel/meb2/'
 K=dict(biel=24,piasek=25,piasek2=26,cegla=27,cegla2=28,granat=29,niebieski=30,blekit=31,musztarda=32,musztarda2=33,szalwia=34,butelka=35,szalwia2=36,krem=37,miod=38,czern=39,porcelana=40,szary1=41,szary2=42,szary3=43,bordo=44,bordo2=45,papier=46,szklo=47,lisc=16,lisc2=17,lisc3=18,ziemia=8)
 MEBLE=_b.MEBLE
 def nic(p): return p
@@ -112,14 +112,14 @@ def slojeuv(P,F,mat):
             g=d-n*(d@n)
             if np.linalg.norm(g)>.5: break
         X=np.concatenate([P[F[i]] for i in I]); B_=max(I,key=lambda i:max(np.linalg.norm(P[F[i][k]]-P[F[i][k-1]]) for k in range(len(F[i])))); e=max((P[F[B_][k]]-P[F[B_][k-1]] for k in range(len(F[B_]))),key=np.linalg.norm); l=np.linalg.norm(e)
-        if l>1e-6 and np.ptp(X@np.cross(e/l,n))<.105: g=e if e@g>=0 else -e   # wąska ścianka: słój wzdłuż jej najdłuższej krawędzi
+        if l>1e-6 and np.ptp(X@np.cross(e/l,n))<.105 and np.ptp(X@g)<.05+.5*abs(e@g): g=e if e@g>=0 else -e   # wąska ścianka: słój wzdłuż jej najdłuższej krawędzi
         g=g/max(1e-9,np.linalg.norm(g)); a=np.cross(g,n); xa=X@a; W=np.ptp(xa); m=(xa.max()+xa.min())/2; dl=np.ptp(X@g); pl=s/4; v0=(ziar%7)/7
-        if W>pl*1.12:   # szeroka płaszczyzna: deski od środka, parzyście albo nieparzyście
+        if W>pl*1.41:   # szeroka płaszczyzna: deski od środka, parzyście albo nieparzyście
             k=max(2,round(W/pl)); sk=W/k if k<5 else pl; sr=.125 if k%2 else .25
             u=lambda p:sr+(p@a-m)/sk*.25
         elif W>.105 and dl<3.2*W+.4: u=lambda p:.625+(p@a-m)/max(W*1.06,pl*.7)*.25   # jeden piękny słój pośrodku
         else: u=lambda p:.375+.5*(ziar%2)+(p@a-m)/max(s,W*4.4)
-        vm=(X@g).mean(); vv=(lambda p:.5+(p@g-vm)/s*.8) if .105<W<=pl*1.12 else (lambda p:v0+(p@g)/s)
+        seg=dl<.6*np.ptp(P@g); vm=c@g if seg else (X@g).mean(); vf=1 if seg else 1/min(1.45,max(.7,W*1.06/pl)); vv=(lambda p:.5+(p@g-vm)/s*vf) if .105<W<=pl*1.41 else (lambda p:v0+(p@g)/s)
         for i in I: O[i]=[(float(u(P[v])),float(vv(P[v]))) for v in F[i]]
     return O
 def siatka2(cz,nazwa,dx=0,dz=0):
