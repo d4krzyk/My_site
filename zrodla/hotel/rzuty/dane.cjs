@@ -4,23 +4,37 @@ let b=fs.readFileSync(D+'wyp/B.js','utf8');b=b.slice(0,b.indexOf('return {KATALO
 const PO=T.POLA,d=(a,w=1.01,k='d')=>[a,a+w,0,2.28,k],eq=(a,b)=>Math.abs(a-b)<.02;
 const S=(o,c,a,b,t,h=[])=>({o,c,a,b,t,h});
 const zmien=(n,typ)=>{ let W=T.pietro(n).map(w=>({o:w.o,c:w.c,a:w.a,b:w.b,t:w.t,h:w.h.map(h=>h.slice(0,5)),e:w.e}));
- const usun=f=>{W=W.filter(w=>!f(w))};
+ const usun=f=>{W=W.filter(w=>w.e||!f(w))}, lin=(o,c,f=()=>1)=>W.filter(w=>w.o===o&&eq(w.c,c)&&f(w)), D=(a,s,w=1.01)=>{const q=d(a,w);q[5]=s;return q};
  if('ABCV'.includes(typ)){ usun(w=>w.o==='x'&&w.a>17&&(eq(w.c,PO[3])||eq(w.c,PO[5])));
-  for(const w of W){ if(w.o==='z'&&eq(w.c,20.1)&&w.a>8.7) w.h=[]; if(w.o==='z'&&eq(w.c,17.8)){ w.h=w.h.filter(h=>!(h[0]>PO[2]&&h[0]<PO[6]-.1)); for(const i of [3,5]) w.h.push(d(PO[i]-.505)); }
-   if(w.o==='x'&&w.a>17&&w.b<20.2&&w.c>8.8){ const i=Math.floor((w.c-PO[0])/3.075); w.h=[d([0,1,6,7].includes(i)?18.8:19.05,.95)]; } } }
- if(typ==='B'){ for(const w of W){ if(w.o==='x'&&eq(w.c,14.4)) w.h=[]; if(w.o==='z'&&eq(w.c,9.77)){ w.h.push(d(16.3),d(20)); } if(w.o==='z'&&eq(w.c,6.6)&&w.a>18.6) w.h=[]; } W.push(S('x',14.4,-2.95,.4,.12)); }
- if(typ==='C'){ W.push(S('z',12.5,-3.02,12.5,.15),S('z',14.35,9.1,12.5,.1,[d(11.35,.95)])); for(const w of W){ if(w.o==='x'&&eq(w.c,12.6)&&w.a>7) w.h.push(d(9.3)); if(w.o==='x'&&eq(w.c,9)&&w.a>7) w.h.push(d(14.6)); } }
- if(typ==='S') W.push(S('z',20.95,8.79,12.52,.12,[d(11.2,.9)]),S('x',12.46,20.95,24.8,.12));
+  // łazienki w połączonych polach: szersze, między nimi przedpokój
+  for(const [f,g,c] of [[PO[3],1.285,1.285],[PO[5],1.285,.62]]){ for(const w of W){ if(w.a<17||w.o!=='x'||w.b>20.2) continue; if(eq(w.c,f-1.285)) w.c=f-.82; else if(eq(w.c,f+1.285)) w.c=f+c; }
+   for(const w of W) if(w.o==='z'&&eq(w.c,20.1)){ if(eq(w.b,f-1.285)) w.b=f-.82; if(eq(w.a,f+1.285)) w.a=f+c; } }
+  for(const w of W){ if(w.o==='z'&&eq(w.c,20.1)&&w.a>8.7) w.h=[]; if(w.o==='z'&&eq(w.c,17.8)){ w.h=w.h.filter(h=>h[0]>8.7&&!(h[0]>PO[2]&&h[0]<PO[6]-.1)); w.h.push(D(6.97,1)); for(const i of [3,5]) w.h.push(d(PO[i]-.6)); }
+   if(w.o==='x'&&w.a>17&&w.b<20.2&&w.c>8.8){ const i=Math.floor((w.c-PO[0])/3.075); w.h=[d([0,1,6,7].includes(i)?18.8:19.05,.95)]; } }
+  // narożny
+  usun(w=>w.c>3&&w.c<5.6&&w.o==='x'&&w.a>17&&w.b<20.2||w.o==='z'&&eq(w.c,20.1)&&w.b<6||w.o==='z'&&eq(w.c,21.6));
+  W.push(S('z',21.5,.3,3.7,.15),S('x',4.5,17.9,20.3,.1),S('x',6.65,17.9,20.3,.1,[D(18.6,-1,.95)]),S('z',20.3,4.45,6.7,.1)); }
+ if(typ==='A'||typ==='B'){ // apartamenty rodzinne bez ścianki; front i lewa strona od nowa, każde drzwi prosto z korytarza
+  usun(w=>w.o==='x'&&eq(w.c,5.6)&&w.a>7); usun(w=>w.o==='x'&&w.b<=8.05&&w.c<12.7||w.o==='z'&&w.c<5.3&&w.b<12.7);
+  W.push(S('x',4.95,.4,5.2,.12),S('x',7.1,.4,5.2,.12),S('z',5.2,4.89,12.6,.15,[D(5.5,-1,.95)]),S('x',12.6,typ==='A'?.4:5.2,7.2,.2,typ==='A'?[D(3.95,-1,.95),D(5.7,-1)]:[D(5.7,-1)]));
+  if(typ==='A') W.push(S('x',9.06,.4,5.2,.12,[D(3.95,-1,.95)])); }
+ if(typ==='B'){ usun(w=>w.o==='z'&&eq(w.c,9.77)||w.o==='x'&&(eq(w.c,14.4)||eq(w.c,18.6))&&w.b<10||w.o==='z'&&eq(w.c,6.6)&&w.a>14);
+  W.push(S('z',5.2,12.6,18.6,.15,[d(15.13,.95)]),S('x',14.2,5.2,9.87,.2,[D(5.65,1)]),S('z',9.77,14.1,22.6,.2,[D(20.1,-1)]),S('x',18.6,.4,9.67,.15,[D(2.1,1,.95)]),S('z',5.2,18.6,22.5,.15),S('z',7.1,14.3,18.55,.12,[D(14.95,1,.95)])); }
+ if(typ==='C'||typ==='V'){ usun(w=>w.o==='x'&&eq(w.c,9)&&w.b<16); for(const w of lin('z',7.2)) w.h=typ==='C'?[D(1.2,-1),D(7.9,-1),D(10.95,-1)]:[D(6.1,-1),D(1.2,-1)];
+  if(typ==='C') W.push(S('x',9.5,.4,7.2,.14)); W.push(S('x',9,7.2,15.8,.15,[[11.7,13.3,0,2.6,'p']]),S('x',10.5,9.9,13.4,.1,[D(11.6,1,.95)]),S('z',9.9,10.5,12.5,.1),S('z',13.4,10.5,12.5,.1)); }
+ if('ACV'.includes(typ)){ for(const w of W) if(w.o==='x'&&eq(w.c,17.4)&&w.b<10) w.c=17.8; for(const w of W) if(w.o==='z'&&eq(w.c,10)&&w.a>14) w.h=[D(16.17,-1),D(18.57,-1)]; }
+ if(typ==='S') W.push(S('z',20.95,8.79,12.52,.12),S('x',12.46,20.95,24.8,.12,[D(21.5,1,.9)]));
  return W; };
 const luk=(w,g)=>{ const m=(w.a+w.b)/2,h=(w.b-w.a)/2-g,L=[]; for(let i=0;i<=24;i++){ const t=Math.PI*i/24,c=Math.cos(t),s=Math.sin(t); L.push([m-h*Math.sign(c)*Math.abs(c)**.8,-(3.3-g)*s**.8]); } return L; };
 const WYK={bok:luk({a:8.1,b:18.7},.22).map(([a,b])=>[b,a]),front:luk({a:7.8,b:17.2},.22)};
-// chodniki korytarzy (o: oś, c: środek, a–b, f: frędzle na początku/końcu) i płytki na złączach
-const CH={ A:{p:[['z',16.815,1.9,12.85,1,0],['z',16.815,13.95,30.9,0,1],['x',13.4,.9,10.25,1,0],['x',13.4,11.35,16.265,0,0],['z',10.8,13.95,22.1,0,1],['z',6.175,3.6,11.9,1,1]],l:[[16.815,13.4],[10.8,13.4]]},
- B:{p:[['z',16.815,1.9,12.85,1,0],['z',16.815,13.95,30.9,0,1],['x',13.4,11.35,16.265,0,0],['z',10.8,13.95,22.1,0,1]],l:[[16.815,13.4],[10.8,13.4]]},
- C:{p:[['z',16.815,7.3,12.85,1,0],['z',16.815,13.95,30.9,0,1],['x',13.4,.9,10.25,1,0],['x',13.4,11.35,16.265,0,0],['z',10.8,13.95,22.1,0,1]],l:[[16.815,13.4],[10.8,13.4]]} }; CH.V=CH.C;
+// wykładzina: pola [x0,z0,x1,z1] i wzór drogi: odcinki od wind i schodów wzdłuż korytarzy + węzły na skrzyżowaniach
+const POLE=t=>[[.4,22.7,10.8,29.7],[10.7,22.7,17.7,26.8],[14.5,26.7,17.7,31.55],[15.9,'CV'.includes(t)?6.8:.3,17.7,22.8],[t==='B'?5.28:.4,12.7,17.7,14.1],[9.87,14.0,11.7,22.8]];
+const DROGA=t=>{ const C='CV'.includes(t),x0=t==='B'?6.15:.95,z=C?26.3:24.25,K=[['z',16.8,13.95,z-.55],['z',16.8,z+.55,31.5],['z',16.8,C?6.95:.95,12.85],['x',13.4,x0,10.25],['x',13.4,11.35,16.25],['z',10.8,13.95,z-.55]],l=[[10.8,z],[12.6,z],[16.8,z],[16.8,13.4],[10.8,13.4]];
+ const S=C?[['x',28.15,.42,1.35],['z',1.9,26.85,27.6],['x',z,2.45,10.25]]:[['x',z,.42,10.25],['z',12.6,z+.55,26.78]]; if(C) l.push([1.9,28.15],[1.9,z]);
+ return {pola:POLE(t),p:[...S,['x',z,11.35,12.05],['x',z,13.15,16.25],...K],l}; };
+const CH=Object.fromEntries([...'ABCV'].map(t=>[t,DROGA(t)]));
 const F={A:[6.5,'A'],B:[7,'B'],C:[13,'C'],V:[16,'V'],S:[19,'S'],M:[26,'M']},O={};
-for(const f in F) O[f]={W:zmien(...F[f]),M:B.NOWE[f],wyk:f==='B'?'bok':'CV'.includes(f)?'front':null,ch:CH[f]||null};
-O.P={W:zmien(16,'V'),M:B.NOWE.P,wyk:'front'};
+for(const f in F) O[f]={W:zmien(...F[f]),M:B.NOWE[f],win:'CV'.includes(f)?28.15:24.25,wyk:f==='B'?'bok':'CV'.includes(f)?'front':null,ch:CH[f]||null};
 // ---- kontrola
 const R=[]; const bad=[...new Set(Object.values(O).flatMap(o=>o.M.map(m=>m.id)))].filter(i=>!K[i]); if(bad.length) console.log('BRAK W KATALOGU',bad);
 const rog=m=>{ const k=K[m.id],a=m.obr*Math.PI/180,c=Math.cos(a),s=Math.sin(a); return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{ const u=i*k.w/2,v=j*k.d/2; return [m.x+u*c+v*s,m.z-u*s+v*c]; }); };
@@ -38,6 +52,7 @@ for(const f in O){ if(f==='P') continue; const o=O[f],zle=[]; const M=o.M.filter
  if(o.wyk){ const L=WYK[o.wyk]; for(let i=1;i<L.length;i++){ for(let t=0;t<1;t+=.1){ const x=L[i-1][0]+(L[i][0]-L[i-1][0])*t,z=L[i-1][1]+(L[i][1]-L[i-1][1])*t; kwa(prost(x-.02,z-.02,x+.02,z+.02),.38); } } }
  const st={A:[16.8,27],B:[16.8,27],C:[16.8,27],V:[16.8,27],S:[16.8,11.5],M:[6.2,8]}[f],V=new Uint8Array(NX*NZ),q=[Math.round((st[1]-z0)/g)*NX+Math.round((st[0]-x0)/g)]; if(occ[q[0]]) console.log('start zajęty',f); V[q[0]]=1; while(q.length){ const p=q.pop(),i=p%NX,j=(p-i)/NX; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x=i+a,y=j+b,r=y*NX+x; if(x<0||y<0||x>=NX||y>=NZ||occ[r]||V[r]) continue; V[r]=1; q.push(r); } }
  for(const m of M){ if(/nocny|stolik_m|kwiat/.test(m.id)) continue; const P=rog(m); let ok=false; const xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),r=K[m.id].wsuw?1:.62; for(let x=Math.min(...xs)-r;x<=Math.max(...xs)+r&&!ok;x+=g) for(let z=Math.min(...zs)-r;z<=Math.max(...zs)+r;z+=g){ const p=Math.round((z-z0)/g)*NX+Math.round((x-x0)/g); if(V[p]){ ok=true; break; } } if(!ok) zle.push(['brak dojścia',m.id,m.x,m.z]); }
+ const TV=o.M.filter(m=>m.id==='b_tv'); for(const m of o.M){ if(!/^b_(lozko|pietrowe|sofa)/.test(m.id)||f==='S'||f==='M') continue; const a=m.obr*Math.PI/180,fx=-Math.sin(a),fz=-Math.cos(a); let n=180; for(const t of TV){ const x=t.x-m.x,z=t.z-m.z,r=Math.hypot(x,z); if(r>6) continue; if(o.W.some(w=>{ const c=w.o==='x'?[m.z,t.z,m.x,t.x]:[m.x,t.x,m.z,t.z]; if((c[0]-w.c)*(c[1]-w.c)>=0) return false; const q=c[2]+(c[3]-c[2])*(w.c-c[0])/(c[1]-c[0]); return q>w.a&&q<w.b&&!w.h.some(h=>q>h[0]&&q<h[1]); })) continue; n=Math.min(n,Math.acos((x*fx+z*fz)/r)*180/Math.PI); } if(n>50&&m.z<22.6) zle.push(['telewizor bokiem',m.id,n.toFixed(0),m.x,m.z]); }
  if(f==='S'||f==='M') for(let i=zle.length;i--;) { const z=zle[i],Z=z[z.length-1]; if(f==='S'&&Z>14.8) zle.splice(i,1); }
  console.log(f,O[f].M.length,'uwag',zle.length); zle.forEach(z=>console.log('  ',z.join(' '))); }
 fs.writeFileSync(__dirname+'/dane.json',JSON.stringify({O,WYK,K}));
