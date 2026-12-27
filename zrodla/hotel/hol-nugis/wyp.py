@@ -1,6 +1,6 @@
 # wypiek światła i eksport: v/bin/python wyp.py [bez] (bez = sama geometria)
 import bpy, numpy as np, json, sys, time, math
-KAT='/tmp/claude-0/s/111232509825/scratchpad/hol2/'; T0=time.time(); BEZ='bez' in sys.argv; PR=int(next((a[1:] for a in sys.argv if a[0]=='p' and a[1:].isdigit()),96)); ROZ=1536
+KAT='/tmp/claude-0/s/111232509825/scratchpad/hol3/'; T0=time.time(); BEZ='bez' in sys.argv; PR=int(next((a[1:] for a in sys.argv if a[0]=='p' and a[1:].isdigit()),96)); ROZ=2048
 bpy.ops.wm.open_mainfile(filepath=KAT+'hol0.blend'); ob=bpy.data.objects['hol']; me=ob.data; S=bpy.context.scene
 N=np.load(KAT+'norm.npz')['n']; N=N[:,[0,2,1]]  # hotel -> blender
 # kolejność wierzchołków ma zgadzać się z normalną

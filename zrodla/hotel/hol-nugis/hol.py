@@ -1,10 +1,21 @@
 import bpy, bmesh, math, numpy as np, sys, json, os as _os, time
 from math import pi, sin, cos, tan
-KAT='/tmp/claude-0/s/111232509825/scratchpad/hol2/'; T0=time.time()
+KAT='/tmp/claude-0/s/111232509825/scratchpad/hol3/'; T0=time.time()
 bpy.ops.wm.read_factory_settings(use_empty=True)
-MAT=['piask','posadzka','deski','beton','drewno','obicie','dywan','listwa','lastryko','kolory','zegar','mozaika','metal','swiatlo','lisc','szklo','tapeta','boazeria','tynk']
-SK={'piask':2.4,'posadzka':2.4,'deski':2.4,'beton':2.4,'drewno':1.2,'obicie':.8,'listwa':1.2,'lastryko':.8,'metal':1,'swiatlo':1,'szklo':1,'tapeta':1.2,'boazeria':1.2,'tynk':2.4}
+MAT=['piask','posadzka','deski','beton','drewno','obicie','dywan','listwa','lastryko','kolory','zegar','mozaika','metal','swiatlo','lisc','szklo','tapeta','boazeria','tynk','p-orzech','p-orzech-c','p-granat','p-skaj','p-szyba','s-lastryko-prl']
+SK={'piask':2.4,'posadzka':2.4,'deski':2.4,'beton':2.4,'drewno':1.2,'obicie':.8,'listwa':1.2,'lastryko':.8,'metal':1,'swiatlo':1,'szklo':1,'tapeta':1.2,'boazeria':1.2,'tynk':2.4,**{k:1.2 for k in ('p-orzech','p-orzech-c','p-granat','p-skaj','p-szyba','s-lastryko-prl')}}
 sys.path.insert(0,KAT); from powierzchnie import uklad_kamieni,uv_kamienia,szukaj
+_cw=_os.getcwd(); _a=sys.argv; sys.argv=['x']; sys.path.insert(0,'/tmp/claude-0/s/111232509825/scratchpad/meb2'); _os.chdir('/tmp/claude-0/s/111232509825/scratchpad/meb2'); import P1, A2 as MA2, baza2 as _bz; from uvm import przygotuj as _prz; _os.chdir(_cw); sys.argv=_a; bpy.ops.wm.read_factory_settings(use_empty=True)
+_PM={}
+def wstaw(id,x,y,z,obr=0,prz=0,lustro=False):   # gotowy mebel w układzie z uklad.json; prz: przechylenie wokół osi z mebla, lustro: odbicie lewo-prawo
+    if id not in _PM: _PM[id]=_prz(id,_bz.czesci(_bz.MEBLE[id]))
+    c,s=cos(math.radians(obr)),sin(math.radians(obr)); a,b=cos(math.radians(prz)),sin(math.radians(prz))
+    for P,F_,mat,uv,kat,kol in _PM[id]:
+        P=np.array(P,float); P=np.stack([P[:,0]*a-P[:,1]*b,P[:,0]*b+P[:,1]*a,P[:,2]],1)
+        if lustro: P[:,0]*=-1; F_=[f[::-1] for f in F_]; uv=None if uv is None else [u[::-1] for u in uv]
+        m='metal' if mat in('metal','blacha') else mat if mat in MAT else 'kolory'
+        if m in('kolory','metal','lisc','swiatlo'): uv=None; kol=kol if kol is not None else {'metal':22,'lisc':16}.get(m,24)
+        CZ.append((np.stack([x+P[:,0]*c+P[:,2]*s,y+P[:,1],z-P[:,0]*s+P[:,2]*c],1),F_,m,uv,kat,kol))
 CZ=[]  # części: (wierzchołki hotelowe x,y,z; ściany; materiał; uv albo None; kąt wygładzania)
 def dodaj(V,F,mat,uv=None,kat=50,kolor=None): CZ.append((np.array(V,float),F,mat,uv,kat,kolor))
 def z_bm(bm,mat,kat=50,kolor=None,uvf=None):
@@ -206,7 +217,7 @@ def dwa(W1,W2): return [(a[0],a[1],a[2]+b[2],a[3]+[0]+b[3]) for a,b in zip(W1,W2
 WL=dwa(uk(.3,12.1,okL,PZ,q='L'),uk(12.75,22.725+6.95,paL,(17.9,),(22.725,),q='l'))
 WP=dwa(uk(.3,12.1,okP,PZ[:1],q='P'),uk(12.75,22.5,paP,(17.9,),q='p'))
 KTN=[(2,.285),(2,12.115),(2,12.735),(1,3.343)]
-sciana('z',7.2,.3,22.725,0,3.42,.3,okL+paL,'piask',plan=strefy('z',XL),tnij=KTN); sciana('z',17.8,.3,22.6,0,3.42,.3,okP+paP,'piask',plan=strefy('z',XP),tnij=KTN+[(2,22.515)])
+sciana('z',7.2,.3,22.725,0,3.384,.3,okL+paL,'piask',plan=strefy('z',XL),tnij=KTN); sciana('z',17.8,.3,22.6,0,3.384,.3,okP+paP,'piask',plan=strefy('z',XP),tnij=KTN+[(2,22.515)])
 for c,l,p,q in ((7.2,XL,PZ,'gl'),(17.8,XP,PZ[:1],'gp')): sciana('z',c,.3,12.75,3.42,7.3,.3,[],'piask',plan=strefy('z',l,True),tnij=[(2,.285),(2,12.465),(1,3.6),(1,6.615)])
 # gzyms między piętrami na bocznych ścianach
 for x0,x1,O in ((XL-.02,XL+.10,[.28,*PZ,12.47]),(XP-.10,XP+.02,[.28,PZ[0],12.47])):
@@ -233,7 +244,7 @@ def tarcza(r,z0,z1,n=9,b=.05):
 # belka nad przejściem i uskoki portalu do pasażu
 def filar(x,s):
     bm=bmesh.new(); bmesh.ops.create_cube(bm,size=1); x0,x1=sorted((x-s*.05,x+s*.62))
-    for v in bm.verts: v.co=((x0+x1)/2+v.co.x*(x1-x0),1.42+v.co.y*2.96,12.425+v.co.z*.65)
+    for v in bm.verts: v.co=((x0+x1)/2+v.co.x*(x1-x0),1.435+v.co.y*2.99,12.425+v.co.z*.65)
     fazuj(bm,.02); sciany(bm); potnij(bm,0,x); W=[]
     for y in YD[1:4]: potnij(bm,1,y)
     # taśma: czoło 0-.62, bok .62-1.27, tył 1.27-1.89; parzyste warstwy: spoina w połowie czoła i tyłu, nieparzyste: w połowie boku
@@ -293,7 +304,7 @@ def listwa_b(os,c,s_,a,b):
 for os_,c,s_,a,b in COK:
     if not ((os_=='z' and (c in (XL,XP,10.675,.4) or (c==14.3 and a>20))) or (os_=='x' and c in (22.5,22.725,26.775,29.7))): continue
     R=[(a,b)]
-    for u,v in ({XL:[(.91,2.39),(5.26,6.94)],XP:[(1.11,3.09)]}.get(c,[]) if os_=='z' else []): R=[q for p in R for q in ((p[0],min(p[1],u)),(max(p[0],v),p[1])) if q[1]-q[0]>.05]
+    for u,v in ({XL:[(.91,2.39),(5.26,6.94)],XP:[(1.11,3.09),(5.05,5.55),(11.45,11.95)]}.get(c,[]) if os_=='z' else []): R=[q for p in R for q in ((p[0],min(p[1],u)),(max(p[0],v),p[1])) if q[1]-q[0]>.05]
     for p in R: listwa_b(os_,c,s_,*p)
 # sufity
 kaseton([(XL+.05,.3,6.60),*[(x+.1,.24,6.60) for x in (9.31,11.37,13.43,15.49)],(XP-.05,.3,6.60)],[(.42,.3,6.39),*[(2.41+i*2.15,.34,6.19 if i in (1,3) else 6.39) for i in range(5)],(12.35,.3,6.39)],0,0,YS,0,'deski','beton')
@@ -303,6 +314,7 @@ dodaj([(7.2,2.94,22.6),(17.7,2.94,22.6),(17.7,3.34,22.6),(7.2,3.34,22.6)],[[0,1,
 # lampy: płaskie, mleczne klosze w metalowej obręczy
 LAMPY=[]
 def lampa(x,z,y,r,e=1):
+    wstaw('p_plafon_d',x,y,z); LAMPY.append((x,y-.42,z,r,e*(1 if y>5 else 1.25))); return
     obrot([(r*.20,0),(r*.20,-.10),(r*.96,-.12),(r*1.06,-.13),(r*1.06,-.27),(r*.96,-.28)],x,z,16,'metal',12,40,y); obrot([(r*.96,-.27),(r*.90,-.31),(r*.55,-.35),(0,-.365)],x,z,16,'swiatlo',None,60,y); LAMPY.append((x,y-.42,z,r,e))
 for i in range(5):
     for j,z in enumerate((3.485,7.785,10.0+.0)): 
@@ -355,13 +367,13 @@ def drzwi(os,c,a,b,h,strona,grub=.3,okno=False):
     def p(u0,u1,y0,y1,w0,w1,mat,bev=.008,kol=None,seg=1):
         A,B=P(u0,y0,w0),P(u1,y1,w1); x0,x1=sorted((A[0],B[0])); z0,z1=sorted((A[2],B[2])); pud(x0,x1,y0,y1,z0,z1,mat,bev,seg,kol)
     g=grub/2; f=FD
-    p(a-f,a,0,h+f,g-.02,g+.032,'drewno',.010,None,2); p(b,b+f,0,h+f,g-.02,g+.032,'drewno',.010,None,2); p(a,b,h,h+f,g-.02,g+.032,'drewno',.010,None,2)
+    p(a-f,a,0,h+f,g-.02,g+.032,'drewno',.010,None,2); p(b,b+f,0,h+f,g-.02,g+.032,'drewno',.010,None,2); p(a-.013,b+.013,h,h+f-.004,g-.02,g+.027,'drewno',.010,None,2)   # nadproże wchodzi w stojaki i jest odrobinę cofnięte, więc fazy nie robią rowka
     p(a-.03,a,0,h,-g,g-.006,'drewno',.0); p(b,b+.03,0,h,-g,g-.006,'drewno',.0); p(a-.03,b+.03,h,h+.03,-g,g-.006,'drewno',.0)
     m=(a+b)/2; S=[(a-.002,b+.002)] if b-a<1.2 else [(a-.002,m-.002),(m+.002,b+.002)]; w1=min(.055,g-.02)
     if len(S)>1: p(m-.012,m+.012,.006,h,w1-.03,w1+.008,'drewno',.004)            # listwa przymykowa zamiast ciemnej szczeliny
     for k,(u0,u1) in enumerate(S):
         skrzydlo(P,u0,u1,.004,h+.002,w1,k+int(a*7)%4)
-        kl=u1-.062 if k==0 else u0+.062; dk=-1 if k==0 else 1; rura([P(kl,1.04,w1),P(kl,1.04,w1+.045),P(kl+dk*.02,1.04,w1+.06),P(kl+dk*.12,1.035,w1+.06)],.010,6,'metal'); p(kl-.018,kl+.018,.95,1.12,w1-.002,w1+.006,'metal',.002)
+        kl=u1-.062 if k==0 else u0+.062; dk=-1 if k==0 else 1; ku=(1 if strona>0 else -1) if os=='z' else (-1 if strona>0 else 1); X_,Y_,Z_=P(kl,1.04,w1); wstaw('p_klamka',X_,Y_,Z_,(270 if strona>0 else 90) if os=='z' else (180 if strona>0 else 0),0,ku*dk<0)
 for a,b in DL+DS: drzwi('z',7.2,a,b,HD,1)
 for a,b in DP: drzwi('z',17.8,a,b,HD,-1)
 drzwi('x',26.9,*D2[0],HD,-1,.25)
@@ -396,12 +408,13 @@ def okienko(x,s,a,b,wn,za=None,zb=None):
 okienko(7.2,1,1.0,2.3,'wieszaki',.35,4.37); okienko(7.2,1,5.35,6.85,'polki',4.43,7.3); okienko(17.8,-1,1.2,3,'polki')
 # wejścia do baru i kawiarni: uskok i ciepły mrok za nim
 # kinkiety na pilastrach: mleczny kielich w stalowej obręczy, świeci w górę i w dół
-def kinkiet(x,z,s,y=2.42):
+def kinkiet(x,z,s,y=2.12):
+    wstaw('p_kinkiet_d',x+s*.152,y,z,270 if s>0 else 90); LAMPY.append((x+s*.56,y-.02,z,.14,1.9)); return
     cx=x+s*.27; obrot([(.0,-.20),(.055,-.17),(.12,-.02),(.15,.10),(.135,.10)],cx,z,8,'swiatlo',None,50,y); obrot([(.128,-.02),(.142,.0),(.142,.03),(.136,.045)],cx,z,8,'metal',None,40,y); obrot([(0,-.25),(.03,-.24),(.06,-.17)],cx,z,8,'metal',None,40,y); x0,x1=sorted((x+s*.12,x+s*.20)); pud(x0,x1,y-.24,y+.06,z-.05,z+.05,'metal',.01,1)
     LAMPY.append((cx+s*.02,y+.26,z,.09,1.1)); LAMPY.append((cx+s*.16,y-.22,z,.09,.45))
 for z in PZ: kinkiet(XL,z,1); 
 kinkiet(XP,PZ[0],-1)
-for z in (17.9,): kinkiet(XL,z,1,2.05); kinkiet(XP,z,-1,2.05)
+for z in (17.9,): kinkiet(XL,z,1,1.95); kinkiet(XP,z,-1,1.95)
 # listwa z lampami nad mozaiką
 pud(9.2,15.8,6.27,6.33,11.92,12.0,'metal',.012,1)
 for x in (9.6,12.5,15.4): pud(x-.02,x+.02,6.285,6.315,12.0,12.46,'metal',.005,1)
@@ -419,99 +432,19 @@ for z in (3.30,.42):
     for x in (12.44,12.56): rura([(x,.75,z+.035),(x,.75,z+.075),(x,1.35,z+.075),(x,1.35,z+.035)],.012,6,'metal',None)
 for x in (10.8,14.2): sciana('z',x,.28,3.4,0,3.4,.2,[(.5,3,.5,3.2)],'piask',plan=kam([(0,.725,[.28,1.32,2.36,3.62],[2,6,4])]+[(a,b,[.28,1.75,3.62],[i%6,(i+3)%6+6]) for i,(a,b) in enumerate(zip(YD[1:],YD[2:]))],'z',x-.1 if x<12 else x+.1),tnij=[(2,.3)])
 sciana('x',1.87,10.6,14.4,3.15,3.6,3.18,[],'deski',.02,uvf=lambda f,p:((p.z if abs(f.normal.x)>.6 else p.x-DX)/2.4,((p.z-.31) if abs(f.normal.y)>.6 else p.y)/2.4),tnij=[(2,.3)])
-# ================= RECEPCJA =================
-def tor(o):  # zewnętrzny obrys lady odsunięty o o; gęsto próbkowany
-    R=1.2+o; P=[(17.64,5.8-o),(16.4,5.8-o)]+[(16.4-sin(t)*R,7-cos(t)*R) for t in np.linspace(0,pi/2,4)[1:]]; Q=[(x,17.6-z) for x,z in P][::-1]; Q[-1]=(16.7,11.8+o); return np.array(P+Q)
-def probki(P,n):
-    d=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))]; s=np.linspace(0,d[-1],n); return np.stack([np.interp(s,d,P[:,0]),np.interp(s,d,P[:,1])],1),d[-1]
-def pas(P,Y,mat,kat=50): # profil: lista (odsunięcie toru, y)
-    pass
-A,L=probki(tor(0),1000); nz=int(L/.17); K=nz*4+1; A,_=probki(tor(0),K); t=np.gradient(A,axis=0); t/=np.hypot(*t.T)[:,None]; n=np.stack([t[:,1],-t[:,0]],1); 
-if np.dot(n[K//2],[-1,0])<0: n=-n
-fal=np.array([[-.012,.022,.022,-.012][i%4] for i in range(K)]); V=[];F=[]
-for y in (.16,1.02): V+=[(a[0],y,a[1]) for a in A+n*fal[:,None]]
-F=[[i,i+1,i+1+K,i+K] for i in range(K-1)]; dodaj(V,F,'drewno',[[(i*.17/4/1.2,.1),((i+1)*.17/4/1.2,.1),((i+1)*.17/4/1.2,.85),(i*.17/4/1.2,.85)] for i in range(K-1)],18)
-def wstega(prof,mat,m=60,kat=50):  # przekrój ciągnięty po torze: [(odsunięcie na zewnątrz, y)]
-    A=tor(0); m=len(A); t=np.gradient(A,axis=0); d_=np.diff(A,axis=0); d_/=np.hypot(*d_.T)[:,None]; t=np.vstack([d_[:1],d_[:-1]+d_[1:],d_[-1:]]); t/=np.hypot(*t.T)[:,None]; sk=1/np.maximum(.5,np.r_[1,(t[1:-1]*d_[1:]).sum(1),1]); n=np.stack([t[:,1],-t[:,0]],1)*sk[:,None]; n=n if np.dot(n[m//2],[-1,0])>0 else -n; PR_=np.r_[0,np.cumsum([math.dist(a,b) for a,b in zip(prof,prof[1:])])]/1.2; DL_=np.r_[0,np.cumsum(np.hypot(*np.diff(A,axis=0).T))]/1.2; V=[(a[0]+q[0]*o,y,a[1]+q[1]*o) for o,y in prof for a,q in zip(A,n)]; k=len(prof); dodaj(V,[[j*m+i,j*m+i+1,(j+1)*m+i+1,(j+1)*m+i] for j in range(k-1) for i in range(m-1)],mat,None if mat!='listwa' else [[(.08+PR_[b],DL_[a]) for a,b in ((i,j),(i+1,j),(i+1,j+1),(i,j+1))] for j in range(k-1) for i in range(m-1)],28)
-    for e in (0,m-1): dodaj([V[j*m+e] for j in range(k)],[list(range(k))],mat,None,20)
-wstega([(-.06,0),(-.06,.16)],'kolory',40); wstega([(-.02,.13),(.045,.135),(.045,.20),(-.01,.21)],'kolory',50); 
-wstega([(-.63,1.03),(-.63,1.115),(-.615,1.13),(.06,1.13),(.10,1.095),(.10,1.05),(.07,1.025),(-.02,1.02)],'listwa',50,45); wstega([(-.60,1.03),(-.60,.74),(-.60,0)],'drewno',40)
-# ścianka na klucze
-kz0,kz1=7.89,9.71
-pud(17.56,17.66,1.15,2.95,kz0-.08,kz1+.08,'drewno',.015,2); 
-for i in range(8): z=kz0+i*(kz1-kz0)/7; pud(17.36,17.57,1.22,2.88,z-.018,z+.018,'drewno',.004)
-for i in range(6): y=1.22+i*.324; pud(17.36,17.57,y-.018,y+.018,kz0,kz1,'drewno',.004)
-pud(17.30,17.60,2.92,3.02,kz0-.11,kz1+.11,'drewno',.02,2); r=np.random.default_rng(5)
-for i in range(7):
-    for j in range(5):
-        z=kz0+(i+.5)*.26; y=1.24+j*.324
-        if r.random()<.72: rura([(17.42,y+.225,z),(17.42,y+.12,z)],.006,4,'metal',None,False); pud(17.405,17.43,y+.04,y+.14,z-.036,z+.036,'kolory',.004,1,4)
-        if r.random()<.22: pud(17.42,17.55,y+.012,y+.16,z-.075,z-.055,'kolory',.002,1,10)
-for z in (7.4,10.2): pass
-# zegar nad kluczami (na gzymsie wyżej)
-def zegar(x,y,z,r):
-    n=12; V=[(x,y,z)]+[(x,y+sin(2*pi*i/n)*r,z+cos(2*pi*i/n)*r) for i in range(n)]; F=[[0,1+(i+1)%n,1+i] for i in range(n)]; uv=[[(.5,.5),(.5-cos(2*pi*(i+1)/n)*.485,.5+sin(2*pi*(i+1)/n)*.485),(.5-cos(2*pi*i/n)*.485,.5+sin(2*pi*i/n)*.485)] for i in range(n)]
-    dodaj(V,F,'zegar',uv); rura([(x+.02,y+sin(2*pi*i/n)*r,z+cos(2*pi*i/n)*r) for i in range(n+1)],.028,6,'metal',None,False)
-zegar(17.56,4.75,8.8,.42); obrot([(.0,0),(.42,0)],0,0,3,'metal') if 0 else None
-# na ladzie: telefon, dzwonek, księga, lampa
-def telefon(x,y,z,o):
-    M=lambda p:(x+cos(o)*p[0]-sin(o)*p[2],y+p[1],z+sin(o)*p[0]+cos(o)*p[2]); V=[(-.11,0,-.09),(.11,0,-.09),(.11,0,.09),(-.11,0,.09),(-.11,.035,-.09),(.11,.035,-.09),(.11,.035,.09),(-.11,.035,.09),(-.085,.095,.0),(.085,.095,.0),(.085,.095,.07),(-.085,.095,.07)]; dodaj([M(p) for p in V],[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,9,8],[5,6,10,9],[6,7,11,10],[7,4,8,11],[8,9,10,11]],'kolory',None,35,3)
-    obrot([(.05,.0),(.048,.012),(0,.014)],0,0,12,'kolory',0,40,0,0,lambda p:M((p[0],.062+p[1]+.60*(p[2]+.0),p[2]*.85-.047))); rura([M(p) for p in ((-.125,.115,.035),(-.10,.135,.035),(-.05,.145,.035),(.05,.145,.035),(.10,.135,.035),(.125,.115,.035))],[.026,.024,.014,.014,.024,.026],8,'kolory',3)
-obrot([(.055,0),(.055,.012),(.045,.018),(.043,.035),(.03,.055),(.008,.062),(.006,.075),(0,.076)],15.32,8.8,14,'metal',None,60,1.13)
-# lampa z kloszem
-def lampka(x,y,z,h,r,stoj=False):
-    b=.17 if stoj else .085; obrot([(b,0),(b,.03),(b*.55,.06),(.024,.09),(.024,h)],x,z,14,'metal',10,50,y); obrot([(r*1.08,h-.10),(r*1.0,h+.02),(r*.60,h+.17),(0,h+.19)],x,z,18,'swiatlo',None,60,y); LAMPY.append((x,y+h+.02,z,.08,.42)); LAMPY.append((x,y+h+.34,z,.08,.12))
-lampka(15.52,1.13,7.15,.36,.17); lampka(15.52,1.13,10.45,.36,.17)
 # ================= SALONIK =================
-CXs,CZs=10.4,8.8
+CXs,CZs=9.9,8.4
 n=28; R=1.75; V=[(CXs,.012,CZs)]+[(CXs+cos(2*pi*i/n)*R,.012,CZs+sin(2*pi*i/n)*R) for i in range(n)]+[(CXs+cos(2*pi*i/n)*(R+.012),0,CZs+sin(2*pi*i/n)*(R+.012)) for i in range(n)]
 dodaj(V,[[0,1+(i+1)%n,1+i] for i in range(n)]+[[1+i,1+(i+1)%n,1+n+(i+1)%n,1+n+i] for i in range(n)],'dywan',[[(.5,.5),*[(.5+cos(2*pi*j/n)*.465,.5+sin(2*pi*j/n)*.465) for j in ((i+1)%n,i)]] for i in range(n)]+[[(.5+cos(2*pi*j/n)*.455,.5+sin(2*pi*j/n)*.455) for j in (i,(i+1)%n,(i+1)%n,i)] for i in range(n)])
-def mpod(x0,x1,y0,y1,z0,z1,r,mac):   # gruba poduszka: duże ścięcia, cieniowanie bez kantów
-    bm=bmesh.new(); bmesh.ops.create_cube(bm,size=1)
-    for v in bm.verts: k=.93 if v.co.y>0 else 1; v.co=((x0+x1)/2+v.co.x*(x1-x0)*k,(y0+y1)/2+v.co.y*(y1-y0),(z0+z1)/2+v.co.z*(z1-z0)*k)
-    bmesh.ops.bevel(bm,geom=list(bm.edges),offset=r,segments=2,profile=.5,affect='EDGES',clamp_overlap=True)
-    for v in bm.verts: v.co=mac(v.co)
-    sciany(bm); z_bm(bm,'obicie',80)
-def fotel(x,z,o):  # klubowy, pękaty: przód w stronę -z lokalnie, obrót o
-    M=lambda p:(x+cos(o)*p[0]-sin(o)*p[2],p[1],z+sin(o)*p[0]+cos(o)*p[2])
-    od=lambda p:M((p[0],p[1],p[2]+.24*max(0,p[1]-.36)))
-    mpod(-.28,.28,.27,.47,-.43,.22,.07,M); mpod(-.36,.36,.26,.86,.17,.39,.095,od)
-    for s in (-1,1): mpod(s*.36-.095,s*.36+.095,.19,.62,-.42,.34,.08,lambda p,s=s:M((p[0]+s*.05*max(0,p[1]-.3),p[1]-.04*p[2],p[2])))
-    for sx in (-1,1):
-        for sz in (-1,1): a=M((sx*.29,.23,sz*.27)); b=M((sx*.35,0,sz*.35)); rura([a,b],[.042,.024],8,'drewno')
-FO=[(9.3,7.75),(11.5,7.75),(9.3,9.85),(11.5,9.85)]; CZ_=len(CZ)
-for fx,fz in FO:
-    a=math.atan2(CXs-fx,-(CZs-fz)); fotel(fx,fz,a+{0:.10,1:-.08,2:.04,3:-.12}[FO.index((fx,fz))])
-# stolik: zaokrąglony blat, półka, skośne nogi
-def blat(cx,cz,a,y0,y1,mat,r=.14):
-    P=[(cx+sx*(a-r)+cos(f+q)*r,cz+sz*(a-r)+sin(f+q)*r) for sx,sz,f in ((1,1,0),(-1,1,pi/2),(-1,-1,pi),(1,-1,3*pi/2)) for q in np.linspace(0,pi/2,2)]; wyciag(P,y0,y1,mat,.012,2,True,True)
-blat(CXs,CZs,.40,.40,.435,'drewno'); blat(CXs,CZs,.28,.19,.205,'drewno',.1)
-for sx in (-1,1):
-    for sz in (-1,1): rura([(CXs+sx*.26,.40,CZs+sz*.26),(CXs+sx*.36,0,CZs+sz*.36)],[.038,.022],8,'drewno')
-for i,(k,o) in enumerate(((10,.3),(4,.55))): c,s=cos(o),sin(o); pud(-.10,.10,.436+i*.007,.442+i*.007,-.14,.14,'kolory',.0015,1,k,lambda p,c=c,s=s:(CXs-.13+p[0]*c-p[2]*s,p[1],CZs+.10+p[0]*s+p[2]*c))
-lampka(8.42,0,8.8,1.45,.24,True)
-# donica i fikus
-def roslina(cx,cz,sc,seed,ile=16):
-    r=np.random.default_rng(seed); w=.25*sc; h0=.46*sc
-    obrot([(w*.74,0),(w*.80,.03),(w*1.02,h0*.86),(w*1.12,h0*.88),(w*1.12,h0),(w*.94,h0),(w*.94,h0-.05)],cx,cz,8,'lastryko',None,50); obrot([(w*.95,h0-.05),(0,h0-.03)],cx,cz,8,'kolory',8)
-    for k in range(4):
-        f=k*1.6+r.uniform(0,.5); h=(.95,1.3,.62,.40)[k]*sc; P=[np.array([cx+cos(f)*.05+cos(f)*.16*t*t*sc,h0-.05+h*t,cz+sin(f)*.05+sin(f)*.16*t*t*sc]) for t in np.linspace(0,1,4)]; rura(P,[.026,.022,.018,.010],5,'kolory',9)
-        m=(7,8,5,4)[k]
-        for i in range(m):
-            t=.22+.78*i/(m-1); j=min(2,int(t*3)); p=P[j]+(P[j+1]-P[j])*(t*3-j); a=i*2.4+k*1.3+seed+r.uniform(-.2,.2); el=.35+.75*t+r.uniform(-.1,.1); l=r.uniform(.46,.56)*sc*(1-.15*t); d=np.array([cos(a)*cos(el),sin(el),sin(a)*cos(el)]); b=np.array([-sin(a),0,cos(a)]); u=np.cross(d,b); u=u if u[1]>0 else -u; dol=lambda q:np.array([0,-.30*l*q*q,0]); sz=l*.34
-            S=[p,p+d*l*.34+dol(.34),p+d*l*.7+dol(.7),p+d*l*1.04+dol(1.04)]; kk=int(r.choice([15,16,16]))
-            for s_,ko in ((1,kk+1),(-1,kk)): L1=S[1]+b*s_*sz*.92+u*.07*l; L2=S[2]+b*s_*sz*.86+u*.05*l; dodaj([*S,L1,L2],[[0,1,4],[1,2,5,4],[2,3,5]] if s_>0 else [[0,4,1],[1,4,5,2],[2,5,3]],'lisc',None,60,ko)
-roslina(7.8,11.65,1.05,3); roslina(17.2,5.15,.95,8); roslina(7.76,.62,.92,5); roslina(17.24,.62,.92,6); roslina(17.3,20.42,.8,9); roslina(15.35,12.2-.45,.9,12,27) if 0 else None
-# tablica pięter przy przejściu? zostaje pusta ściana. Wycieraczka z kokosu
-pud(11.3,13.7,0,.014,3.7,4.9,'kolory',.005,1,4)
+pud(11.3,13.7,0,.014,3.7,4.9,'kolory',.005,1,8)
 NM=len(CZ)
-# ================= MEBLE Z KATALOGU A =================
-_a=sys.argv; sys.argv=['A']; sys.path.insert(0,'/tmp/claude-0/s/111232509825/scratchpad/bl/meble'); import A as MA, baza as _bz; sys.argv=_a
-def wstaw(id,x,z,y=0,obr=0):
-    c,s=cos(math.radians(obr)),sin(math.radians(obr))
-    for P,F_,mat,uv,kat,kol in _bz.czesci(_bz.MEBLE[id]): P=np.asarray(P,float)*([.8,1,1] if id=='a_szafka_recepcji' else [1,1,1]); CZ.append((np.stack([x+P[:,0]*c+P[:,2]*s,y+P[:,1],z-P[:,0]*s+P[:,2]*c],1),F_,mat,uv,kat,kol))
-for q in (('a_pulpit_recepcji',16.055,8.8,0,270),('a_krzeslo_obrotowe',16.62,7.9,0,80),('a_krzeslo_obrotowe',16.60,9.7,0,104),('a_szafka_recepcji',17.475,8.8,0,90),('a_ksiega',15.42,8.1,1.13,90),('a_telefon',15.4,9.6,1.13,90),('a_telefon',16,7.35,.76,270),('a_kartoteka',16,8.6,.76,270),('a_telefon',16,10.2,.76,270),
-  ('a_pulpit_portiera',10.2,3.95,0,270),('a_wozek_bagazowy',9.1,.95,0,180),('a_wozek_bagazowy',9.95,.95,0,180),('a_lawka',15.55,.62,0,180),('a_stojak_gazety',7.58,7.85,0,270),('a_lawka',17.34,19.25,0,90),('a_lawka',17.34,21.58,0,90),('a_lawka',7.66,21.3,0,270)): wstaw(*q)
+# ================= MEBLE z uklad.json =================
+for q in json.load(open(KAT+'uklad.json')):
+    if q[0]=='a_dywan_okragly': continue   # dywan ma własną siatkę wyżej
+    wstaw(q[0],q[1],q[2],q[3],q[4],q[5] if len(q)>5 else 0)
+    if q[0]=='p_lampka_h': LAMPY.append((q[1],q[2]+.235,q[3],.06,.8))
+    if q[0]=='p_lampa_p': LAMPY.append((q[1],q[2]+1.42,q[3],.08,1.1))
+    if q[0]=='p_budka': LAMPY.append((q[1],2.0,q[3],.08,.30))
 # ================= SIATKA =================
 print('części',len(CZ),NM,round(time.time()-T0,1))
 X0=12.5; OTW=[]; V=[];F=[];FM=[];UV=[];NR=[]; KOL=[]; off=0
@@ -552,7 +485,7 @@ for ic,(P,Fs,mat,uv,kat,kol) in enumerate(CZ):
 F=[f[::-1] for f in F]; NR=[n[::-1] for n in NR]; UV=[list(u)[::-1] for u in UV]
 from mathutils.bvhtree import BVHTree; from mathutils import Vector as Wk
 B=BVHTree.FromPolygons([tuple(v) for v in V],F); rg=np.random.default_rng(1); OCZ=[]
-for (x0,x1,y0,y1,z0,z1,n_) in ((7.6,17.4,.3,6.3,.7,12,70),(10.95,14.05,.3,3,.5,3.2,14),(7.6,17.4,.3,2.8,12.8,22.3,40),(.7,17.4,.3,3,22.9,26.6,26),(.7,10.4,.3,3,26.9,29.5,8),(5.2,6.9,.3,2.6,.8,3.4,8),(5.2,6.9,.3,2.6,4.7,6.4,8),(18.1,19.8,.3,2.6,.8,3.4,8),(4,6.9,.3,2.9,13.4,17.4,8),(18.1,21,.3,2.9,13.4,17.4,8),(15.95,17.2,.1,1,6.7,10.9,14),(9.4,10.7,.05,.17,8.1,9.5,8),(9.4,10.7,.23,.38,8.1,9.5,8)):
+for (x0,x1,y0,y1,z0,z1,n_) in ((7.6,17.4,.3,6.3,.7,12,70),(10.95,14.05,.3,3,.5,3.2,14),(7.6,17.4,.3,2.8,12.8,22.3,40),(.7,17.4,.3,3,22.9,26.6,26),(.7,10.4,.3,3,26.9,29.5,8),(5.2,6.9,.3,2.6,.8,3.4,8),(5.2,6.9,.3,2.6,4.7,6.4,8),(18.1,19.8,.3,2.6,.8,3.4,8),(4,6.9,.3,2.9,13.4,17.4,8),(18.1,21,.3,2.9,13.4,17.4,8),(15.75,17.2,.1,1,5.6,11.4,24),(16.9,17.2,1.2,2.6,7,10.6,10),(9.3,10.5,.04,.17,7.9,8.9,10),(9.3,10.5,.23,.44,7.9,8.9,10),(8.9,10.9,.03,.16,7.0,9.8,16),(16.8,17.4,.2,1.9,19,19.6,8)):
     for _ in range(n_): p=rg.uniform([x0,y0,z0],[x1,y1,z1]); OCZ.append(Wk((p[0]-X0,p[2],p[1])))
 def widac(P,n,ile=1):
     k=0
@@ -570,6 +503,7 @@ ok=[];odw=0
 for i,f in enumerate(F):
     P=[Wk(V[v]) for v in f]; c=sum(P,Wk())/len(P); m=sum((np.array(n) for n in NR[i]),np.zeros(3)); n=Wk((m[0],m[2],m[1])).normalized(); S_=[c]+[c.lerp(p,.8) for p in P]+([c.lerp(p,.4) for p in P] if max((p-c).length for p in P)>.7 else [])+([c.lerp(p,.95) for p in P]+[P[j].lerp(P[j-1],.5).lerp(c,.1) for j in range(len(P))] if FM[i]<5 else [])
     a_,b_=(widac(S_,n,400),widac(S_,-n,400)) if OTW[i] else (widac(S_,n),0)
+    if not a_ and not b_ and not OTW[i] and sum(((P[j]-P[0]).cross(P[j-1]-P[0])).length for j in range(2,len(P)))/2>.12: a_=1   # duża ściana zamkniętej bryły zostaje, nawet gdy próbki trafiły w zasłonięte miejsca (plecy tablicy na klucze)
     if a_ and a_>=b_: ok.append(i)
     elif b_: F[i]=f[::-1]; NR[i]=[-q for q in NR[i]][::-1]; UV[i]=UV[i][::-1]; ok.append(i); odw+=1
 print({m:sum(1 for i in ok if FM[i]==MAT.index(m)) for m in ('obicie','listwa')},'widoczne',len(ok),'z',len(F),'odwrócone',odw,round(time.time()-T0,1)); F=[F[i] for i in ok]; FM=[FM[i] for i in ok]; NR=[NR[i] for i in ok]; UV=[UV[i] for i in ok]
@@ -579,6 +513,9 @@ for m in MAT:
     M=bpy.data.materials.new(m); M.use_nodes=True; b=M.node_tree.nodes['Principled BSDF']; b.inputs['Roughness'].default_value=.9; p=KAT+'t/'+m+'.png'; nt=M.node_tree
     if _os.path.exists(p) or m in('metal','lisc'):
         t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(p if _os.path.exists(p) else KAT+'t/kolory.png'); nt.links.new(t.outputs['Color'],b.inputs['Base Color'])
+    if m=='swiatlo':
+        mx=nt.nodes.new('ShaderNodeMixShader'); tr=nt.nodes.new('ShaderNodeBsdfTransparent'); lp=nt.nodes.new('ShaderNodeLightPath'); o_=nt.nodes['Material Output']; nt.links.new(lp.outputs['Is Shadow Ray'],mx.inputs[0]); nt.links.new(b.outputs[0],mx.inputs[1]); nt.links.new(tr.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],o_.inputs['Surface'])
+    if m=='p-szyba': tr=nt.nodes.new('ShaderNodeBsdfTransparent'); nt.links.new(tr.outputs[0],nt.nodes['Material Output'].inputs['Surface'])
     if m=='swiatlo': b.inputs['Emission Color'].default_value=(1,.86,.66,1); b.inputs['Emission Strength'].default_value=1.2
     me.materials.append(M)
 me.polygons.foreach_set('material_index',FM); uvl=me.uv_layers.new(name='uv'); uvl.data.foreach_set('uv',np.array([c for f in UV for c in f],float).ravel())

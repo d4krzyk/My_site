@@ -8,7 +8,7 @@ def daj(S,plik,PRZY=1.0):
         if cel: o.rotation_euler=(Vector((cel[0]-12.5,cel[2],cel[1]))-o.location).to_track_quat('-Z','Y').to_euler()
         S.collection.objects.link(o); return l
     for x,y,z,r,e in json.load(open(plik))['lampy']:
-        l=ob('l','POINT',(x,y,z)); duza=r>.2; l.energy=(165 if y>5 else 105)*e if duza else 60*e; l.color=(1,.965,.925) if duza else (1,.84,.66); l.shadow_soft_size=max(r,.05)
+        l=ob('l','POINT',(x,y,z)); duza=r>.2; l.energy=(100 if y>5 else 66)*e if duza else 42*e; l.color=(1,.965,.925) if duza else (1,.87,.72); l.shadow_soft_size=max(r,.05)
     # dzień: słońce przez drzwi kładzie jasną plamę na posadzce, niebo dopełnia chłodem
     s=bpy.data.lights.new('slonce','SUN'); s.energy=48; s.angle=.018; s.color=(1,.95,.86); o=bpy.data.objects.new('slonce',s); o.rotation_euler=Vector((.30,1,-.36)).to_track_quat('-Z','Y').to_euler(); S.collection.objects.link(o)
     a=ob('niebo','AREA',(12.5,1.6,3.42),(12.5,.9,9)); a.shape='RECTANGLE'; a.size=3.0; a.size_y=2.9; a.energy=420; a.color=(.72,.86,1)

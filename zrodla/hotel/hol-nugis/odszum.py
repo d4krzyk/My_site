@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import median_filter, distance_transform_edt, binary_dilation
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-K='/tmp/claude-0/s/111232509825/scratchpad/hol2/'; A=np.load(K+'lm.npy').astype('f4'); R0=A.shape[0]
+K='/tmp/claude-0/s/111232509825/scratchpad/hol3/'; A=np.load(K+'lm.npy').astype('f4'); R0=A.shape[0]
 j=json.load(open(K+'www/hol.json')); d=open(K+'www/hol.bin','rb').read(); n=j['n']; lm=np.frombuffer(d,'<u2',2*n,20*n).reshape(-1,2); T=np.frombuffer(d,'<u4',j['i'],24*n).reshape(-1,3)
 _,k=np.unique(lm,axis=0,return_inverse=True); k=k.ravel(); m=k.max()+1; t=k[T]; g=coo_matrix((np.ones(2*len(t)),(np.r_[t[:,0],t[:,1]],np.r_[t[:,1],t[:,2]])),shape=(m,m)); nc,c=connected_components(g,False); ct=c[t[:,0]]+1
 I=Image.new('I',(R0,R0),0); D=ImageDraw.Draw(I); P=lm[T]/65535*R0-.5

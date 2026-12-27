@@ -141,6 +141,8 @@ def warianty():   # łazienki w czterech barwach (płytki, lastryko, farba nad p
         for x in (.17,.83): p.kl((np.abs(p.X-round(x*W))<.6)*((np.abs(v-.0375)<.0375)|(np.abs(v-.44)<.04)|(np.abs(v-.97)<.03))*.5,c)
         zapisz(n,p.C)
     plyc('d-plycina','#7d4c2f','#8f5a39','#4c2817','#a8734c',91); plyc('d-plycina-j','#c4935a','#d3a56b','#a9743f','#e6c48e',92)
-L='pokoje_g mahon oliwka plecionka meble reszta plytki ceratka plakieta ryba szklo drzwi kapa_j warianty'.split()
+def granat():   # obicie holu: splot jak w p-wino, stonowany granat
+    C=np.asarray(Image.open(KAT+'p-wino.png').convert('RGB'),float)/255; g=C.mean(-1,keepdims=True); zapisz('p-granat',rgb('#34415f')*(1+(g/g.mean()-1)*.9))
+L='pokoje_g mahon oliwka plecionka meble reszta plytki ceratka plakieta ryba szklo drzwi kapa_j warianty granat'.split()
 if __name__=='__main__':
     for n in sys.argv[1:] or L: globals()[n]()
