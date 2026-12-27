@@ -120,6 +120,27 @@ def pokoje_g():   # do pokoi gości: narzuta w szerokie pasy z lat 70. i trzy dy
     p=P(w,h,'#7c8562',84)
     for cx,cy,q in ((18,17,1),(37,30,0),(55,15,1),(4,36,0),(70,38,1)): d=np.hypot(p.X-cx,p.Y-cy); p.kl(np.clip(10.5-d,0,1),'#cfc6a6' if q else '#5d6646'); p.kl(np.clip(6-d,0,1),'#5d6646' if q else '#cfc6a6')
     p.ton(np.sign(p.szum(.8,.8))*.028); zapisz('p-dywanik-c',p.C)
-L='pokoje_g mahon oliwka plecionka meble reszta plytki ceratka plakieta ryba szklo drzwi kapa_j'.split()
+def warianty():   # łazienki w czterech barwach (płytki, lastryko, farba nad płytkami, ceratka, dywanik) i te same tapety w spokojnych barwach na cały pokój
+    odl=lambda C,k:np.sqrt(((C-rgb(k))**2).sum(-1))
+    otw=lambda n:np.asarray(Image.open(KAT+n+'.png').convert('RGB'),float)/255
+    for v,pl,fu,fu2,far,la in (('szalwia','#b9c6ae','#e4e8dc','#cdd6c4','#e6eadf','#b9bfae'),('blekit','#aebfd2','#e3e9ef','#c6d2df','#e4e9ee','#aab4bf'),('piasek','#dcc7a6','#f1e8d8','#e6d7be','#f1e8d8','#c4b196')):
+        p=P(128,128,pl,21); k=np.kron(p.r.normal(0,.012,(8,8)),np.ones((16,16))); p.ton(k); u,w=p.X%16,p.Y%16; p.ton(((u==1)|(w==1))*.04); p.kl(((u==0)|(w==0))*.85,fu); p.kl(((u==15)|(w==15))*.35,fu2); zapisz('s-plytki-'+v,p.C)
+        C=otw('s-lastryko-prl'); m=C.mean((0,1)); C=rgb(la)*(1+(C-m)/m*.8); zapisz('s-lastryko-'+v,C)
+        p=P(128,128,far,33); p.ton(p.szum(12,12)*.008); zapisz('s-farba-'+v,p.C)
+    for v,tlo,a,b,c in (('b','#efeae0','#7a2b30','#b8686a','#d9b9ae'),('s','#eceee4','#4f6448','#8fa583','#bccbb2'),('p','#f1e9da','#8f4a30','#c98d5c','#dfc3a0')):
+        C=otw('p-ceratka'); T='#e9ebe6 #33507a #6f9cc0 #a9c0cf'.split(); D=np.stack([1/(odl(C,k)+.004)**3 for k in T],-1); D/=D.sum(-1,keepdims=True); zapisz('p-ceratka-'+v,sum(D[...,[i]]*rgb(k) for i,k in enumerate((tlo,a,b,c))))
+    w,h=72,46; p=P(w,h,'#b98a5a',85); [p.kl(((np.minimum(p.Y,h-1-p.Y)>=a)&(np.minimum(p.Y,h-1-p.Y)<b))*1.,k) for a,b,k in ((4,7,'#8f4a30'),(9,11,'#ead9bb'),(15,20,'#ead9bb'),(20,26,'#8f4a30'))]; p.ton(np.sign(p.szum(.8,.8))*.028); zapisz('p-dywanik-p',p.C)
+    def tapeta(n,nowa,tlo,wz,sila=1.):   # rysunek zostaje, zmienia się tylko grunt i barwa wzoru
+        C=otw(n); g=C.sum(-1); a,b=np.percentile(g,3),np.percentile(g,62); A=np.clip((b-g)/(b-a),0,1)[...,None]*sila; F=1+(C.mean(-1,keepdims=True)-gf(C.mean(-1),6,mode='wrap')[...,None])*.12; zapisz(nowa,(rgb(tlo)*(1-A)+rgb(wz)*A)*F)
+    for v,tlo,wz in (('n','#e9e5da','#8794a8'),('w','#ebe2d2','#a8716a'),('z','#e8e6d8','#93a084')):
+        tapeta('s-tapeta-prl-galazki','s-tapeta-galazki-'+v,tlo,wz,.85); tapeta('s-tapeta-prl-paski','s-tapeta-paski-'+v,tlo,wz,.55)
+    def plyc(n,rama,pole,c,j,z):   # drzwi z ramiakiem i dwiema wpuszczonymi płycinami: słój ramiaka wzdłuż listew, pola spokojne
+        W,H=108,256; p=P(W,H,rama,z); p.ton(p.szum(50,5)*.045); v=1-p.Y/H; u=p.X/W
+        for a,b in ((.075,.40),(.48,.94)): m=((u>.17)&(u<.83)&(v>a)&(v<b)); q=P(W,H,pole,z+3); q.ton(q.szum(70,9)*.07); p.C=np.where(m[...,None],q.C,p.C)
+        for y in (.0375,.44,.97): m=(np.abs(v-y)<(.0375 if y<.1 else .04 if y<.9 else .03))&(u>.17)&(u<.83); q=P(W,H,rama,z+5); q.ton(q.szum(3,40)*.045); p.C=np.where(m[...,None],q.C,p.C)
+        for x in (.17,.83): p.kl((np.abs(p.X-round(x*W))<.6)*((np.abs(v-.0375)<.0375)|(np.abs(v-.44)<.04)|(np.abs(v-.97)<.03))*.5,c)
+        zapisz(n,p.C)
+    plyc('d-plycina','#7d4c2f','#8f5a39','#4c2817','#a8734c',91); plyc('d-plycina-j','#c4935a','#d3a56b','#a9743f','#e6c48e',92)
+L='pokoje_g mahon oliwka plecionka meble reszta plytki ceratka plakieta ryba szklo drzwi kapa_j warianty'.split()
 if __name__=='__main__':
     for n in sys.argv[1:] or L: globals()[n]()

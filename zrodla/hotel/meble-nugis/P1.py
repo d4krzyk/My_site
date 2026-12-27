@@ -228,6 +228,8 @@ def _regal(m):   # regał biblioteczny: pusty, sześć równych półek, cienkie
 def p_regal(): _regal(OR)
 @mebel
 def p_regal_j(): _regal(JE)
+@mebel
+def p_regal_m(): _regal(MA)
 # ---------- SPRZĘTY ----------
 def tv(m,nogi=True):   # drewniana skrzynka na cienkich, rozchylonych nogach: jasny front, wypukły kineskop w czarnej ramce, z prawej suwak i dwa klawisze
     y0,y1,hw,hd=.500,.925,.315,.190
@@ -305,25 +307,24 @@ def p_okno_loggia(): _okno(.98,.19,G=3.240)
 @mebel
 def p_okno_vip(): _okno(.80,.99,WI,3.262)
 # ---------- ŁAZIENKA ----------
-@wisi
-@mebel
-def p_zaslonka():   # zasłonka nad wanną: ceratka na kółkach, stalowy drążek od ściany do ściany, dół wpuszczony do wanny; początek układu jak w p_wanna
+# warianty łazienek: płytki, ceramika, posadzka, zasłonka, deska, pasy ręcznika (ciemny, jasny). Cała łazienka jest w jednym wariancie: b biały, s szałwiowy, n błękitny, p piaskowy
+LZ={'b':('s-plytki-prl',PO,'s-lastryko-prl','p-ceratka-b','bordo','bordo','piasek2'),'s':('s-plytki-szalwia',Q['szalwia2'],'s-lastryko-szalwia','p-ceratka-s','butelka','butelka','szalwia'),'n':('s-plytki-blekit',Q['blekit'],'s-lastryko-blekit','p-ceratka','granat','niebieski','blekit'),'p':('s-plytki-piasek',Q['krem'],'s-lastryko-piasek','p-ceratka-p','cegla','cegla','piasek2')}
+def _zaslonka(v):   # zasłonka nad wanną: ceratka na kółkach, stalowy drążek od ściany do ściany, dół wpuszczony do wanny; początek układu jak w p_wanna
     H,z,a,n=1.950,-.232,.020,6; X=np.linspace(-.600,-.010,n*4+1); f=lambda i,k:z+a*np.sin(i/4*2*pi)*k
-    R=[[(x,y,f(i,k)-.002) for i,x in enumerate(X)]+[(x,y,f(i,k)+.002) for i,x in list(enumerate(X))[::-1]] for y,k in ((.420,1.),(1.900,.8))]; loft3(R,'p-ceratka',None,70)
+    R=[[(x,y,f(i,k)-.002) for i,x in enumerate(X)]+[(x,y,f(i,k)+.002) for i,x in list(enumerate(X))[::-1]] for y,k in ((.420,1.),(1.900,.8))]; loft3(R,LZ[v][3],None,70)
     rurka([(-.812,H,z),(.812,H,z)],.0115,CR,None,6)
     for s in (-1,1): rurka([(s*.8145,H,z),(s*.800,H,z)],[.032,.026],CR,None,8)
     for i in range(n+1): x=float(X[min(i*4,len(X)-1)]); x+=.012 if i==0 else -.012 if i==n else 0; rurka([(x,H+.013,z-.014),(x,H-.014,z-.019),(x,H-.062,z),(x,H-.014,z+.019),(x,H+.013,z+.014),(x,H+.021,z)],.0045,CR,None,4)
-@mebel
-def p_wanna():   # wanna w obudowie z białych płytek, u dołu cofnięty czarny cokół; bateria i słuchawka na ścianie z tyłu
-    W,D,h=.805,.36,.555; PLT='s-plytki-prl'; U=1.2
+def _wanna(v):   # wanna w obudowie z białych płytek, u dołu cofnięty czarny cokół; bateria i słuchawka na ścianie z tyłu
+    W,D,h=.805,.36,.555; PLT=LZ[v][0]; U=1.2
     def plk(x0,x1,z0,z1): # płytki liczone od rogu obudowy
         y0,y1=.075,h-.030; V=[(x0,y0,z0),(x1,y0,z0),(x1,y1,z0),(x0,y1,z0),(x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)]; F=[[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[3,7,6,2],[0,1,5,4]]; uv=[]
         for f in F: p=np.array([V[i] for i in f]); k=int(np.argmax(np.abs(np.cross(p[1]-p[0],p[2]-p[0])))); uv.append([((q[0]+W if k!=0 else q[2]+D)/U,(q[1]-.075 if k!=1 else q[2]+D)/U) for q in p])
         dodaj(V,F,PLT,uv,30,None)
     plk(-W,W,-D,-D+.03); plk(-W+.03,W-.03,D-.03,D); plk(-W,-W+.03,-D+.03,D); plk(W-.03,W,-D+.03,D)
-    pl(-W+.02,W-.02,0,.08,-D+.03,D-.004,'s-lastryko-prl',.003)
+    pl(-W+.02,W-.02,0,.08,-D+.03,D-.004,LZ[v][2],.003)
     ob=lambda w,d,r,cx=0:[(x+cx,z) for x,z in obrys(w,d,r)]
-    loft([(h-.42,ob(W-.16,D-.12,.10)),(h-.20,ob(W-.08,D-.06,.10)),(h-.045,ob(W-.05,D-.035,.06)),(h-.040,ob(W+.012,D+.012,.03)),(h-.006,ob(W+.012,D+.012,.03)),(h,ob(W+.004,D+.004,.03)),(h+.001,ob(W-.075,D-.060,.10)),(h-.03,ob(W-.095,D-.078,.10)),(h-.26,ob(W-.135,D-.105,.11,-.012)),(h-.385,ob(W-.19,D-.145,.11,-.02))],KL,PO,50)
+    loft([(h-.42,ob(W-.16,D-.12,.10)),(h-.20,ob(W-.08,D-.06,.10)),(h-.045,ob(W-.05,D-.035,.06)),(h-.040,ob(W+.012,D+.012,.03)),(h-.006,ob(W+.012,D+.012,.03)),(h,ob(W+.004,D+.004,.03)),(h+.001,ob(W-.075,D-.060,.10)),(h-.03,ob(W-.095,D-.078,.10)),(h-.26,ob(W-.135,D-.105,.11,-.012)),(h-.385,ob(W-.19,D-.145,.11,-.02))],KL,LZ[v][1],50)
     toczone([(.028,0),(.028,.006),(0,.007)],CR,None,8,.50,0,h-.387)
     # na brzegu przy odpływie ten sam kran co na ścianie, na dwóch grubych słupkach
     X=W-.028; yk=h+.085; [rurka([(X,h-.004,s*.050),(X,yk,s*.050)],[.025,.020],CR,None,6) for s in (-1,1)]
@@ -342,12 +343,10 @@ def kran(wyl,sl=True,sk=0):   # jeden kran w całym hotelu: gruby korpus, dwa ka
 def p_bateria():   # bateria ścienna: dwa grube przyłącza ze ściany, dalej wspólny kran
     [rurka([(s*.055,0,0),(s*.055,0,-.060)],[.034,.022],CR,None,6) for s in (-1,1)]
     mocuj(lambda:kran([(0,-.004,-.010),(0,-.014,-.110),(0,-.050,-.140)]),przes(0,0,-.062))
-@wisi
-@mebel
-def p_umywalka():   # umywalka na ścianie, pod nią widoczny chromowany syfon; y=0 to podłoga
+def _umywalka(v):   # umywalka na ścianie, pod nią widoczny chromowany syfon; y=0 to podłoga
     y=.84; O=lambda w,a,b,r:[(w-r,a),(w,a+r),(w*1.0,b),(-w,b),(-w,a+r),(-w+r,a)]
-    loft([(y-.175,O(.17,-.21,-.004,.05)),(y-.115,O(.245,-.300,-.004,.08)),(y-.060,O(.285,-.360,-.004,.09)),(y-.008,O(.290,-.365,-.004,.09)),(y,O(.280,-.355,-.004,.088)),(y+.0005,O(.235,-.312,-.105,.075)),(y-.020,O(.222,-.298,-.115,.075)),(y-.105,O(.15,-.250,-.140,.05))],KL,PO,50)
-    pl(-.288,.288,y-.012,y+.075,-.040,-.008,KL,.010,PO); toczone([(.020,0),(.020,.004),(0,.005)],CR,None,8,0,-.195,y-.106)
+    loft([(y-.175,O(.17,-.21,-.004,.05)),(y-.115,O(.245,-.300,-.004,.08)),(y-.060,O(.285,-.360,-.004,.09)),(y-.008,O(.290,-.365,-.004,.09)),(y,O(.280,-.355,-.004,.088)),(y+.0005,O(.235,-.312,-.105,.075)),(y-.020,O(.222,-.298,-.115,.075)),(y-.105,O(.15,-.250,-.140,.05))],KL,LZ[v][1],50)
+    pl(-.288,.288,y-.012,y+.075,-.040,-.008,KL,.010,LZ[v][1]); toczone([(.020,0),(.020,.004),(0,.005)],CR,None,8,0,-.195,y-.106)
     rurka([(0,y-.17,-.170),(0,y-.30,-.170)],.016,CR,None,8); toczone([(.032,0),(.036,.02),(.036,.075),(.026,.09),(0,.09)],CR,None,8,0,-.170,y-.385); rurka([(0,y-.335,-.16),(0,y-.335,-.003)],.014,CR,None,8); toczone([(.036,-.002),(.036,.008),(0,.010)],CR,None,8,mac=lambda p:(p[0],y-.335+p[2],-p[1]))
     # ten sam kran na ścianie nad misą, bez słuchawki
     rurka([(0,y+.17,-.002),(0,y+.17,-.058)],[.036,.024],CR,None,6); mocuj(lambda:kran([(0,.006,-.008),(0,.028,-.100),(0,-.012,-.146)],False),przes(0,y+.17,-.060))
@@ -358,20 +357,17 @@ def p_lustro():   # trapezowe lustro w cienkiej chromowanej ramce i szklana pó�
     dodaj(V,[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]],'p-lustro',None,30,None)
     plan([(-.27,-.125),(.27,-.125),(.27,-.003),(-.27,-.003)],.004,.008,SY,None,.002); rurka([(-.27,.026,-.120),(.27,.026,-.120)],.004,CR,None,6)
     for s in (-1,1): pl(s*.23-.008,s*.23+.008,-.022,.001,-.09,-.001,CR); rurka([(s*.262,.004,-.120),(s*.262,.030,-.120)],.005,CR,None,6)
-@mebel
-def p_wc():   # kompakt: niska spłuczka, okrągła miska i czarna deska
+def _wc(v):   # kompakt: niska spłuczka, okrągła miska i czarna deska
     O=lambda w,a,b:[(w*cos(t),(a+b)/2+(b-a)/2*sin(t)*(1 if sin(t)<0 else .92)) for t in np.arange(12)*2*pi/12]
-    loft([(0,O(.115,-.13,.20)),(.03,O(.105,-.12,.19)),(.16,O(.085,-.10,.17)),(.29,O(.135,-.27,.17)),(.385,O(.178,-.345,.165)),(.400,O(.172,-.335,.160))],KL,PO,60); loft([(.398,O(.185,-.352,.115)),(.424,O(.188,-.356,.115)),(.440,O(.172,-.335,.105))],KL,CZa,50)
-    bryla(-.185,.185,.395,.755,.130,.325,KL,.03,.018,.03,kolor=PO,n=1); bryla(-.195,.195,.752,.785,.120,.330,KL,.03,.010,kolor=PO,n=1); pl(-.11,.11,.36,.42,.10,.30,KL,.01,PO); toczone([(.022,0),(.022,.010),(.016,.018),(0,.019)],CR,None,8,0,.225,.783)
+    loft([(0,O(.115,-.13,.20)),(.03,O(.105,-.12,.19)),(.16,O(.085,-.10,.17)),(.29,O(.135,-.27,.17)),(.385,O(.178,-.345,.165)),(.400,O(.172,-.335,.160))],KL,LZ[v][1],60); loft([(.398,O(.185,-.352,.115)),(.424,O(.188,-.356,.115)),(.440,O(.172,-.335,.105))],KL,Q[LZ[v][4]],50)
+    bryla(-.185,.185,.395,.755,.130,.325,KL,.03,.018,.03,kolor=LZ[v][1],n=1); bryla(-.195,.195,.752,.785,.120,.330,KL,.03,.010,kolor=LZ[v][1],n=1); pl(-.11,.11,.36,.42,.10,.30,KL,.01,LZ[v][1]); toczone([(.022,0),(.022,.010),(.016,.018),(0,.019)],CR,None,8,0,.225,.783)
 @wisi
 @mebel
 def p_plafonik(): bryla(-.09,.09,-.15,.15,-.095,-.012,SW,.032,.032,n=1); pl(-.10,.10,-.16,.16,-.020,0,KL,.012,PO)
-@wisi
-@mebel
-def p_recznik():   # drążek i przewieszony ręcznik w szerokie pasy
+def _recznik(v):   # drążek i przewieszony ręcznik w szerokie pasy
     for s in (-1,1): rurka([(s*.26,0,-.002),(s*.26,0,-.070)],.008,CR,None,6); toczone([(.022,-.002),(.022,.006),(0,.008)],CR,None,8,mac=lambda p,s=s:(s*.26+p[0],p[2],-p[1]))
     rurka([(-.28,0,-.068),(.28,0,-.068)],.009,CR,None,6)
-    for a,b,k in ((-.19,-.10,'niebieski'),(-.10,-.04,'krem'),(-.04,.08,'blekit'),(.08,.13,'krem'),(.13,.19,'niebieski')): bokd([(-.082,-.50),(-.094,-.50),(-.092,-.02),(-.080,.016),(-.056,.016),(-.044,-.02),(-.040,-.36),(-.052,-.36),(-.056,-.02),(-.0615,.0045),(-.0745,.0045),(-.080,-.02)],(a+b)/2,b-a+.0005,KL,Q[k],0)
+    for a,b,k in ((-.19,-.10,LZ[v][5]),(-.10,-.04,'krem'),(-.04,.08,LZ[v][6]),(.08,.13,'krem'),(.13,.19,LZ[v][5])): bokd([(-.082,-.50),(-.094,-.50),(-.092,-.02),(-.080,.016),(-.056,.016),(-.044,-.02),(-.040,-.36),(-.052,-.36),(-.056,-.02),(-.0615,.0045),(-.0745,.0045),(-.080,-.02)],(a+b)/2,b-a+.0005,KL,Q[k],0)
 # ---------- DROBIAZGI (osobne, układane w pokojach) ----------
 def ks(w,h,g,k):   # książka stojąca grzbietem do przodu: okładka z grzbietem to jedna bryła w kształcie U, w środku blok kartek
     G,Z,c=g/2,w/2,.0052; plan([(-G,-Z),(G,-Z),(G,Z),(G-c,Z),(G-c,-Z+.010),(-G+c,-Z+.010),(-G+c,Z),(-G,Z)],h/2,h,KL,Q[k],0); klocek(-G+.0030,G-.0030,.005,h-.006,-Z+.006,Z-.006,KL,Q['papier'])
@@ -1043,13 +1039,12 @@ def p_dywanik_a(): _dywanik('a')
 def p_dywanik_b(): _dywanik('b')
 @mebel
 def p_dywanik_c(): _dywanik('c')
-@mebel
-def p_prysznic():   # płaski brodzik w rogu; bateria na ścianie z tyłu, w dwóch pozostałych bokach zasłonka z tej samej ceraty co nad wanną; ściany kafelkuje pokój
-    w=.450; O=lambda o:[(-w+o,-w+o),(w-o,-w+o),(w-o,w-o),(-w+o,w-o)]; loft([(0,O(.010)),(.120,O(.010)),(.150,O(.002)),(.158,O(.010)),(.158,O(.050)),(.095,O(.075))],KL,PO,40); toczone([(.040,.090),(.040,.099),(.022,.101),(0,.098)],CR,None,8,.0,.05)
+def _prysznic(v):   # płaski brodzik w rogu; bateria na ścianie z tyłu, w dwóch pozostałych bokach zasłonka z tej samej ceraty co nad wanną; ściany kafelkuje pokój
+    w=.450; O=lambda o:[(-w+o,-w+o),(w-o,-w+o),(w-o,w-o),(-w+o,w-o)]; loft([(0,O(.010)),(.120,O(.010)),(.150,O(.002)),(.158,O(.010)),(.158,O(.050)),(.095,O(.075))],KL,LZ[v][1],40); toczone([(.040,.090),(.040,.099),(.022,.101),(0,.098)],CR,None,8,.0,.05)
     H=1.950; q=.425; rurka([(-w+.002,H,-q),(q-.060,H,-q),(q,H,-q+.060),(q,H,w-.002)],.0115,CR,None,6); toczone([(.030,-.002),(.030,.012),(.016,.014)],CR,None,8,mac=okrx(-w+.002,H,-q)); toczone([(.030,-.002),(.030,.012),(.016,.014)],CR,None,8,mac=lambda p:(q+p[0],H+p[2],w-.002-p[1]))
     def fala(P,n): # P: punkty prostej od–do (x,z), fałdy w poprzek
         A,B=np.array(P[0],float),np.array(P[1],float); d=(B-A)/np.linalg.norm(B-A); e=np.array([d[1],-d[0]]); m=n*4; f=lambda i,k:.020*np.sin(i/4*2*pi)*k; T_=[A+(B-A)*i/m for i in range(m+1)]
-        loft3([[(*(T_[i]+e*(f(i,k)-.002))[:1],y,(T_[i]+e*(f(i,k)-.002))[1]) for i in range(m+1)]+[(*(T_[i]+e*(f(i,k)+.002))[:1],y,(T_[i]+e*(f(i,k)+.002))[1]) for i in range(m,-1,-1)] for y,k in ((.175,1.),(1.900,.8))],'p-ceratka',None,70)
+        loft3([[(*(T_[i]+e*(f(i,k)-.002))[:1],y,(T_[i]+e*(f(i,k)-.002))[1]) for i in range(m+1)]+[(*(T_[i]+e*(f(i,k)+.002))[:1],y,(T_[i]+e*(f(i,k)+.002))[1]) for i in range(m,-1,-1)] for y,k in ((.175,1.),(1.900,.8))],LZ[v][3],None,70)
         for i in range(n+1): p=T_[min(i*4,m)]+d*(.014 if i==0 else -.014 if i==n else 0); rurka([(p[0],H+.013,p[1]),(p[0]+e[0]*.016,H-.004,p[1]+e[1]*.016),(p[0],H-.062,p[1]),(p[0]-e[0]*.016,H-.004,p[1]-e[1]*.016),(p[0],H+.013,p[1]),(p[0]+e[0]*.016,H-.004,p[1]+e[1]*.016)],.0045,CR,None,4,False)
     fala([(-.415,-q),(-.060,-q)],4); fala([(q,-.340),(q,.400)],7)
     [rurka([(s*.055,1.020,w-.002),(s*.055,1.020,w-.062)],[.034,.022],CR,None,6) for s in (-1,1)]; mocuj(lambda:kran([(0,.004,-.010),(0,-.010,-.075),(0,-.034,-.092)],False),przes(0,1.020,w-.064))
@@ -1160,3 +1155,11 @@ def p_gitara():   # gitara; stoi prosto, plecami w +x, żeby dało się ją napr
     pl(-.026,.026,.300,.780,-.060,-.036,OC); przod([(-.024,.765),(.024,.765),(.042,.800),(.036,.905),(-.036,.905),(-.042,.800)],-.048,.022,CY,None,.004); klocek(-.018,.018,.118,.790,-.064,-.0595,CR)
     for s in (-1,1): [klocek(*sorted((s*.034,s*.062)),y,y+.016,-.056,-.042,CR) for y in (.810,.840,.870)]
     CZ[n:]=[(np.array([(q[2],q[1],-q[0]) for q in np.asarray(c[0],float)]),*c[1:]) for c in CZ[n:]]
+for v_ in 'bsnp':   # ten sam model w czterech wariantach; bez dopisku: biały
+    for n_,f_,w_ in (('wanna',_wanna,0),('umywalka',_umywalka,1),('wc',_wc,0),('zaslonka',_zaslonka,1),('recznik',_recznik,1),('prysznic',_prysznic,0)):
+        def f(f_=f_,v_=v_): f_(v_)
+        f.__name__='p_'+n_+('' if v_=='b' else '_'+v_)
+        if w_: f.wisi=1
+        mebel(f)
+@mebel
+def p_dywanik_p(): _dywanik('p')

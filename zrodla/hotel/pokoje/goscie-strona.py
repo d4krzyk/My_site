@@ -14,7 +14,7 @@ L='go_%s'
 A=[
 ('zw','Zwykłe pokoje','Meble z mahoniu, jasnego jesionu albo białego lakieru z rurką. W jednym pokoju duże meble są zawsze z jednego kompletu.',[
  ('prl','Dwuosobowy','Próbka, którą już przyjąłeś. Stoi tu dla porównania.','prl_pokoj prl_lazienka'),
- ('jeden','Jednoosobowy','Jesion na granatowej wykładzinie. Boazeria tylko przy wejściu.','go_jeden go_jeden_lazienka'),
+ ('jeden','Jednoosobowy','Jesion na granatowej wykładzinie. Boazeria tylko przy wejściu, w pokoju jedna tapeta.','go_jeden go_jeden_lazienka'),
  ('jeden2','Jednoosobowy z dwoma oknami','Biały lakier z rurką i rude obicia.','go_jeden2 go_jeden2_lazienka'),
  ('lewy','Dwuosobowy z kącikiem','Zamiast wanny natrysk, bo łazienka jest wąska.','go_lewy go_lewy_lazienka'),
  ('trzy','Trzyosobowy z loggiami','Mahoń i podłoga w plecionkę.','go_trzy go_trzy_lazienka'),
@@ -22,14 +22,14 @@ A=[
  ('rodz_b','Trzyosobowy z frontu','Jesion, przy wejściu szafa i regał z książkami.','go_rodz_b go_rodz_bl'),
  ('cztery','Czteroosobowy','Łóżka stoją w dwóch rzędach naprzeciw siebie, jak w przyjętym rzucie, więc telewizor na końcu przejścia ogląda się bokiem.','go_cztery go_cztery_lazienka')]),
 ('ro','Większe pokoje','Pokoje dla rodzin i pokój narożny.',[
- ('front_a','Czteroosobowy z frontu, wąski','','go_front_a go_front_al'),
+ ('front_a','Czteroosobowy z frontu, wąski','Szafy odsunięte od ścianki łazienki, przejście jest szersze.','go_front_a go_front_al'),
  ('front_b','Czteroosobowy z frontu, dwa okna','','go_front_b go_front_bl'),
  ('rodz_a','Rodzinny z frontu','Dwie sypialnie i dwie łazienki.','go_rodz_a go_rodz_a2 go_rodz_al go_rodz_al2'),
  ('narozny','Narożny','','go_narozny go_narozny_lazienka')]),
 ('ap','Apartamenty','Mahoń z mosiężną listewką stoi tylko w apartamencie VIP.',[
  ('wykusz','Apartament z wykuszem','Cały wykusz to jeden salon.','go_wykusz go_wykusz_d go_wykusz_p go_wykusz_lazienka'),
- ('rw','Apartament rodzinny','W salonie jest kącik do zabawy.','go_rw go_rw_tv go_rw_s go_rw_d go_rw_h go_rw_lazienka'),
- ('vip','Apartament VIP','Fortepian i luneta w salonie, osobno gabinet i pokój z telewizorem.','go_vip go_vip_tv go_vip_s go_vip_g go_vip_h go_vip_lazienka')])]
+ ('rw','Apartament rodzinny','W przedpokoju drzwi z drewna, od strony pokoi pikowane. Fotel patrzy na telewizor.','go_rw go_rw_tv go_rw_s go_rw_d go_rw_h go_rw_lazienka'),
+ ('vip','Apartament VIP','Fortepian i luneta w salonie, osobno gabinet i pokój z telewizorem. Boazeria do metra i jedna tapeta na wszystkich ścianach.','go_vip go_vip_tv go_vip_s go_vip_g go_vip_h go_vip_lazienka')])]
 P=json.load(open(S+'pok/pokoje.json')); N={}
 def it(o):
     if isinstance(o,dict):
@@ -53,7 +53,7 @@ open(S+'gp/s/index.html','w').write('''<!DOCTYPE html><html lang="pl"><head><met
 <div id="k" hidden><span id="ile"></span><button id="kop">Kopiuj uwagi</button><textarea id="w" hidden readonly aria-label="Lista uwag"></textarea></div>
 <script>{
 const $=i=>document.getElementById(i),es=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let D,B={},akt=0,U={};const KL='pokoje-gosci-1';try{U=JSON.parse(localStorage.getItem(KL)||'{}')}catch(e){}
+let D,B={},akt=0,U={};const KL='pokoje-gosci-2';try{U=JSON.parse(localStorage.getItem(KL)||'{}')}catch(e){}
 const pas=()=>{const n=Object.keys(U).length;$('k').hidden=!n;$('ile').textContent='Twoje uwagi: '+n;$('w').hidden=true};
 const rys=()=>{$('op').textContent=D[akt].t;$('n').innerHTML=D.map((z,i)=>`<button data-z="${i}" aria-pressed="${i===akt}">${z.n} (${z.p.length})</button>`).join('');
 $('l').innerHTML=D[akt].p.map(x=>`<article><div class="t"><h2>${es(x.n)}</h2>${x.t?`<p style="margin:0">${es(x.t)}</p>`:''}</div><div class="ii">${x.w.map((w,j)=>`<figure class="${j?'':'g'}"><figcaption>${es(w.n)}</figcaption>${w.i.map((s,i)=>`<img src="${B[s]}" tabindex="0" alt="${es(x.n)}, ${es(w.n)}, widok ${i+1}">`).join('')}</figure>`).join('')}</div><div class="t"><input type="text" data-u="${x.id}" placeholder="Uwaga" aria-label="Uwaga: ${es(x.n)}" value="${es(U[x.id]||'')}"></div></article>`).join('')};
