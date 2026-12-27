@@ -18,7 +18,7 @@ def drewno(n,k,kd,kj,z,pasma=.055,ile=5,fala=1.5,S=128,fun=None):
     for i in range(ile):
         x0=(i+p.r.uniform(.15,.85))*S/ile; f=p.r.uniform(0,6.28); g=p.r.uniform(.4,1)*fala; kreska(p,lambda y:x0+g*np.sin(2*np.pi*y/S+f),kd,kj)
     zapisz(n,p.C)
-def mahon(): drewno('p-mahon','#601e17','#3f1310','#83342a',1,.075,4,1)
+def mahon(): drewno('p-mahon','#601e17','#4c1813','#83342a',1,.060,0)   # same szerokie, miękkie pasma: pojedyncze ciemne słoje wyglądały jak pęknięcia (uwaga autora)
 def oliwka():   # duży romb z jednym kwiatkiem; barwy blisko siebie, więc z daleka obicie jest prawie gładkie
     S=64; p=P(S,S,'#746430',15); p.ton(p.szum(9,14)*.035); m=32; x=np.minimum(p.X%m,m-p.X%m); y=np.minimum(p.Y%m,m-p.Y%m); p.kl((np.abs(x+y-m/2)<.6)*.55,'#565030')
     for a,b in ((0,0),(16,16)):
