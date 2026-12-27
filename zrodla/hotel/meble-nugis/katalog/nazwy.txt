@@ -1,3 +1,11 @@
+# Komplet Orzech|-
+b_lozko1_o=Łóżko pojedyncze;b_lozko2_o=Łóżko podwójne;b_nocny_o=Szafka nocna;b_szafa_o=Szafa;b_komoda_o=Komoda;b_biurko_o=Biurko;b_krzeslo_o=Krzesło;b_stol4_o=Stół na cztery osoby;b_stol_ok_o=Stół okrągły;b_stolik_m_o=Mały stolik;b_stolik_o=Stolik kawowy;b_fotel_o=Fotel;b_sofa2_o=Sofa dwuosobowa;b_sofa3_o=Sofa trzyosobowa;b_puf_o=Ławeczka z poduszkami;b_regal_o=Regał;b_szafka_tv_o=Szafka pod telewizor;b_tv_o=Telewizor;b_lampka_o=Lampka;b_lampa_o=Lampa stojąca;b_lustro_d_o=Duże lustro;b_lustro_o=Lustro;b_wieszak_o=Wieszak ścienny;b_zaslona_o=Zasłona;b_kwiat_o=Kwiat
+# Komplet Lakier i rurka|-
+b_lozko1_l=Łóżko pojedyncze;b_lozko2_l=Łóżko podwójne;b_nocny_l=Szafka nocna;b_szafa_l=Szafa;b_komoda_l=Komoda;b_biurko_l=Biurko;b_krzeslo_l=Krzesło;b_stol4_l=Stół na cztery osoby;b_stol_ok_l=Stół okrągły;b_stolik_m_l=Mały stolik;b_stolik_l=Stolik kawowy;b_fotel_l=Fotel;b_sofa2_l=Sofa dwuosobowa;b_sofa3_l=Sofa trzyosobowa;b_puf_l=Ławeczka z poduszkami;b_regal_l=Regał;b_szafka_tv_l=Szafka pod telewizor;b_tv_l=Telewizor;b_lampka_l=Lampka;b_lampa_l=Lampa stojąca;b_lustro_d_l=Duże lustro;b_lustro_l=Lustro;b_wieszak_l=Wieszak ścienny;b_zaslona_l=Zasłona;b_kwiat_l=Kwiat
+# Nowe rzeczy|-
+b_pietrowe=Łóżko piętrowe;n_lawa=Ława sauny w narożniku;n_balia=Balia;n_wiadro=Wiadro z chochlą;n_barierka=Barierka;n_dywan_a=Dywan w łuki;n_dywan_b=Dywan w fale;n_dywan_c=Dywan w kamyki
+# Drobiazgi gości|-
+g_walizka=Otwarta walizka;g_torba=Torba podróżna;g_kapelusz=Kapelusz;g_ksiazka=Książka i okulary;g_radio=Radio;g_aparat=Aparat;g_budzik=Budzik;g_termos=Termos i herbata;g_pocztowki=Pocztówki;g_klapki=Klapki;g_parasol=Parasol;g_mis=Miś;g_pilka=Piłka plażowa;g_gitara=Gitara
 # Recepcja i hol|a
 lada_front=Lada: front;lada_naroznik=Lada: narożnik;lada_bok=Lada: bok;lada_koniec=Lada: zakończenie;pulpit_recepcji=Pulpit recepcji;tablica_kluczy=Tablica na klucze;szafka_recepcji=Szafka recepcji;krzeslo_obrotowe=Krzesło obrotowe;lampka=Lampka;telefon=Telefon;ksiega=Księga gości;dzwonek=Dzwonek;kartoteka=Kartoteka;zegar=Zegar;wozek_bagazowy=Wózek bagażowy;walizka=Walizka;pulpit_portiera=Pulpit portiera;dywan_okragly=Dywan okrągły;wycieraczka=Wycieraczka;popielnica=Kosz mały;stojak_gazety=Stojak na gazety;lawka=Ławka;donica=Donica;tablica_pieter=Tablica pięter;kabina_tel=Kabina telefoniczna
 # Usługi na parterze|a

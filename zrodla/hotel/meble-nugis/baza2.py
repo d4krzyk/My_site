@@ -97,7 +97,7 @@ def material(m):
 
 # UKŁAD SŁOJÓW: drewno zawsze biegnie wzdłuż części (nogi, listwy, krawędzie blatu), a deski na dużych płaszczyznach leżą symetrycznie; żadnych szwów w poprzek wąskich krawędzi
 def slojeuv(P,F,mat):
-    if mat not in('drewno','listwa'): return None
+    if mat not in('drewno','listwa','orzech','jasny'): return None
     P=np.asarray(P,float); s=SK.get(mat,1.2); w=np.ptp(P,axis=0); o=np.argsort(-w); D=[np.eye(3)[k] for k in o]; c=(P.max(0)+P.min(0))/2
     if w[o[1]]<.45*w[o[0]] or len(P)<=24 and min(w[:2].max(),w[2])<.2*w[1]:
         q=P-P.mean(0); d=np.linalg.svd(q,full_matrices=False)[2][0]

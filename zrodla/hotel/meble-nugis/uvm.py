@@ -4,7 +4,7 @@
 import numpy as np, json, os, heapq
 KAT_=os.path.dirname(os.path.abspath(__file__))+'/'
 KAFEL=dict(emalia=1.0,ceramika=.9,plastik=.8,lakier=1.1,blacha=.8,tkanina=.55,plusz=.5,skora=.7,papier=.5,szklo=1.0,swiatlo=.7,lisc=1,drewno=1.2,listwa=1.0,obicie=.7,lastryko=1.0,beton=2.0,dywan=1)
-KAFEL['obicie-g']=.7
+KAFEL['obicie-g']=.7; KAFEL.update({'orzech':1.2,'jasny':1.2,'obicie-p':.5,'obicie-m':.45,'v2-krata':.9,'v2-dywan-a':1.3,'v2-dywan-b':1.5,'v2-dywan-c':1.35}); DRZEWA=('drewno','orzech','jasny')
 BARWIONE=('emalia','lakier','ceramika','plastik','blacha','tkanina','plusz','skora','papier','lisc')   # szara, malowana tekstura × barwa części
 WG_BARWY={40:'ceramika',46:'papier',41:'emalia'}   # domyślnie: porcelana → ceramika, papier → papier, reszta → emalia
 _T=None
@@ -113,9 +113,9 @@ def przygotuj(id,cz):   # czesci() -> czesci z właściwą techniką i gotowym U
         t,k=technika(id,i,mt,kol); P=np.asarray(P,float); F=[[int(v) for v in f] for f in F]
         if uv is not None and mt==t: O.append((P,F,t,uv,kat,k)); continue
         if t=='lisc': O.append((P,F,t,_lisc(P,F),kat,k)); continue
-        s=KAFEL.get(t,1); w=np.ptp(P,axis=0).max(); z=1 if t in('drewno','listwa','lastryko','beton','dywan') else 1. if w>.55 else .75 if w>.3 else .55 if w>.12 else .4; zi=np.abs(np.array([P.mean(0)@[3.7,9.1,5.3],P.mean(0)@[7.3,2.9,8.7]]))%1
-        def R(): return [((u-c_)/(s*z)+(.5 if t!='drewno' else 0)*0+zi).tolist() for u in U0]
-        if t=='drewno':
+        s=KAFEL.get(t,1); w=np.ptp(P,axis=0).max(); z=1 if t in(*DRZEWA,'listwa','lastryko','beton','dywan') else 1. if w>.55 else .75 if w>.3 else .55 if w>.12 else .4; zi=np.abs(np.array([P.mean(0)@[3.7,9.1,5.3],P.mean(0)@[7.3,2.9,8.7]]))%1
+        def R(): return [((u-c_)/(s*z)+0+zi).tolist() for u in U0]
+        if t in DRZEWA:
             U1=B.slojeuv(P,F,'drewno'); d1=rozjazd(P,F,U1,kat)
             if d1>.05:
                 U0=rozwin(P,F,kat,_os(P)); c_=np.concatenate(U0).mean(0); zi=np.array([.125+.25*(int(zi[0]*4)),zi[1]]); U2=R()

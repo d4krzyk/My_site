@@ -52,3 +52,12 @@ Gotowy mebel to **jedna zamknięta bryła**: `scal.py` sumuje wszystkie części
 - krawędzie części nie przecinają się pod ostrym, przypadkowym kątem; tekstura nie urywa się w połowie ścianki,
 - osobne bryły zostają tylko tam, gdzie rzecz tego wymaga: liście, wiszące ubrania, kule w stojaku, krzesła przy stole, zestaw kilku przedmiotów, rzecz zawieszona na ścianie obok drugiej.
 `sprawdz` pisze o tym sam (`NAKŁADAJĄ SIĘ`, `NIESZCZELNE CZĘŚCI`, `OSOBNYCH BRYŁ`), a bez renderu: `python nakladki.py A2 [id…]`, `python scal.py A2 [id…]`.
+
+## Komplety (2026-12-27)
+
+Wariant mebla to rzecz z innego kompletu: własna konstrukcja, a nie to samo pudło w innym kolorze. Wymiary jak w `wymiary.json`, żeby rzuty się zgadzały. Pliki: `V2.py`, technik `tech/V2.json`.
+- **Miód** (bez dopisku): miodowe drewno, skośne nogi, bordowe muszle, ceglane obicie, niebieska pościel, dywan w łuki (`n_dywan_a`).
+- **Orzech** (`_o`): gruba rama zacięta na skos (`ramaO`), płozy, długie jasne listwy zamiast uchwytów, piaskowy sztruks, ceglasta pościel i koc w kratę, dywan w fale (`n_dywan_b`).
+- **Lakier i rurka** (`_l`): białe skrzynki o ściętych narożach na giętej rurce, szałwiowe fronty z okrągłym otworem na palec, jasne blaty, musztardowe obicie, dywan w kamyki (`n_dywan_c`).
+
+Duże meble w pokoju są z jednego kompletu. `n_` to rzeczy brakujące w rzutach, `g_` drobiazgi gości (każdy do kliknięcia). Termos z kubkiem i klapki to celowo dwie osobne bryły.

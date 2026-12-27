@@ -9,3 +9,5 @@ Skrypty czekają na układ `/tmp/hotel/`: `meb2` = `../meble-nugis`, `tek` = ten
 3. `python eksport.py A2 -o kon`: jedna bryła, rozłożona jak karton (`uvm.py`), z malowaną cieniówką w złączach i na krawędziach (`cienuj.py`). Od razu wypisuje kontrolę (`tekstury.py`): rozciągnięcie, rozmazanie, gęstość, widoczne szwy, gołe kolory, nakładanie. Musi być `do poprawy: 0`.
 4. `../pokoje/`: `pokoje.py` wycina pokoje z planu hotelu i nadaje im powierzchnie, `kontrola_s.py` sprawdza kafle ścian i podłóg, `sprawdz_p.py` pokoje.
 5. `katalog/zbuduj.sh`: składa stronę katalogu.
+
+**Komplety (`V2`):** kafle maluje `mal_V2.py`; `bash v2.sh` eksportuje w czterech procesach (lista rzeczy w `v2ids.txt`), a `python zlacz.py` składa wynik w `kon/V2`.

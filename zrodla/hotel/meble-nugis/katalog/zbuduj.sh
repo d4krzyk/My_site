@@ -1,6 +1,6 @@
 # składa stronę katalogu: www-gotowe (tekstury webp, modele z pr-*, pokoje)
-cd /tmp/hotel/tek; rm -rf www-gotowe; mkdir -p www-gotowe/t www-gotowe/m; cp www/{index.html,katalog.js,mebel3d.js,pokoj3d.js,three.min.js,josefin.woff2,josefin-ext.woff2} ../kat/lista.json www-gotowe/; (cd ../pok; ../bl/v/bin/python pokoje.py | tail -1); cp ../pok/pokoje.json www-gotowe/
-for f in W:kon A2:kon B2:kon C1:kon C2:kon D2:kon; do for e in bin json; do [ -f ${f#*:}/${f%:*}.$e ] && cp ${f#*:}/${f%:*}.$e www-gotowe/m/ || echo "BRAK ${f%:*}.$e"; done; done
+cd /tmp/hotel/tek; rm -rf www-gotowe; mkdir -p www-gotowe/t www-gotowe/m; cp www/{index.html,katalog.js,mebel3d.js,pokoj3d.js,three.min.js,josefin.woff2,josefin-ext.woff2} ../kat/lista.json www-gotowe/; (cd ../pok; ../bl/v/bin/python pokoje.py | tail -1; ../bl/v/bin/python komplety.py | tail -1); cp ../pok/pokoje.json www-gotowe/
+for f in W:kon A2:kon B2:kon C1:kon C2:kon D2:kon V2:kon; do for e in bin json; do [ -f ${f#*:}/${f%:*}.$e ] && cp ${f#*:}/${f%:*}.$e www-gotowe/m/ || echo "BRAK ${f%:*}.$e"; done; done
 ../bl/v/bin/python - <<'P'
 import json,glob,os; from PIL import Image
 k={}; [k.update(json.load(open(f))) for f in sorted(glob.glob('../pok/kafle*.json'))]; json.dump(k,open('www-gotowe/kafle.json','w'))

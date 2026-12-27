@@ -1,5 +1,7 @@
 # Zasady projektowania pokoi hotelu (2026-12-26)
 
+Rzuty przyjęte przez autora 2026-12-27.
+
 Kolejność: kto tu mieszka i co robi, strefy, światło i ściany, dopiero potem meble. Na końcu przejść pokój jak gość: wchodzi, odkłada płaszcz, rozpakowuje się, myje, śpi, je, wychodzi.
 
 ## Wejście

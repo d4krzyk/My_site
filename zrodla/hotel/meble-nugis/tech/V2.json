@@ -1,0 +1,347 @@
+{
+"b_nocny_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_komoda_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_szafka_tv_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_szafa_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_biurko_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_krzeslo_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_puf_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_stol4_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_stolik_m_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_stolik_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_fotel_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_sofa2_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_sofa3_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_lozko1_o": {
+"*": "tkanina"
+},
+"b_lozko2_o": {
+"*": "tkanina"
+},
+"b_lampka_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_lampa_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_wieszak_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_lustro_d_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_zaslona_o": {
+"*": "tkanina"
+},
+"b_tv_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_regal_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_kwiat_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_nocny_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_komoda_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_szafka_tv_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_szafa_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_biurko_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_krzeslo_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_puf_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_stol4_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_stolik_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_stolik_m_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_fotel_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_sofa2_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_sofa3_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_lozko1_l": {
+"*": "tkanina"
+},
+"b_lozko2_l": {
+"*": "tkanina"
+},
+"b_lampka_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_lampa_l": {
+"*": "lakier"
+},
+"b_wieszak_l": {
+"*": "lakier"
+},
+"b_lustro_d_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_zaslona_l": {
+"szalwia": "tkanina",
+"biel": "lakier"
+},
+"b_tv_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_regal_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_kwiat_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"b_pietrowe": {
+"*": "tkanina"
+},
+"n_dywan_a": {
+"*": "plusz"
+},
+"n_dywan_b": {
+"*": "plusz"
+},
+"n_dywan_c": {
+"*": "plusz"
+},
+"g_walizka": {
+"cegla": "skora",
+"bordo": "skora",
+"*": "tkanina"
+},
+"g_torba": {
+"granat": "tkanina",
+"piasek": "skora"
+},
+"g_kapelusz": {
+"piasek2": "plusz",
+"granat": "tkanina"
+},
+"g_ksiazka": {
+"bordo": "emalia",
+"czern": "plastik"
+},
+"g_radio": {
+"*": "plastik"
+},
+"g_aparat": {
+"czern": "skora",
+"bordo": "skora"
+},
+"g_budzik": {
+"granat": "lakier",
+"czern": "plastik"
+},
+"g_termos": {
+"*": "lakier"
+},
+"g_pocztowki": {
+"*": "ceramika",
+"papier": "papier",
+"granat": "plastik"
+},
+"g_klapki": {
+"*": "plastik"
+},
+"g_parasol": {
+"*": "tkanina"
+},
+"g_mis": {
+"*": "plusz",
+"czern": "plastik"
+},
+"g_pilka": {
+"*": "lakier"
+},
+"g_gitara": {
+"czern": "plastik"
+},
+"b_stol_ok_o": {
+"czern": "plastik",
+"*": "emalia"
+},
+"b_stol_ok_l": {
+"biel": "lakier",
+"szalwia": "lakier",
+"krem": "lakier",
+"czern": "plastik",
+"*": "emalia"
+},
+"n_dywan_a1": {
+"*": "plusz"
+},
+"n_dywan_a2": {
+"*": "plusz"
+},
+"n_dywan_a3": {
+"*": "plusz"
+},
+"n_dywan_b1": {
+"*": "plusz"
+},
+"n_dywan_b2": {
+"*": "plusz"
+},
+"n_dywan_b3": {
+"*": "plusz"
+},
+"n_dywan_c1": {
+"*": "plusz"
+},
+"n_dywan_c2": {
+"*": "plusz"
+},
+"n_dywan_c3": {
+"*": "plusz"
+},
+"b_lustro_o": {
+"szklo": "szklo",
+"porcelana": "ceramika",
+"blekit": "ceramika",
+"*": "lakier"
+},
+"b_lustro_l": {
+"szklo": "szklo",
+"porcelana": "ceramika",
+"blekit": "ceramika",
+"*": "lakier"
+}
+}

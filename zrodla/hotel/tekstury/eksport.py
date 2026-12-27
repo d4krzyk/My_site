@@ -5,7 +5,7 @@ cz_=None
 if '-c' in A: i=A.index('-c'); cz_=tuple(map(int,A[i+1].split('/'))); del A[i:i+2]   # -c 0/3: co trzecia rzecz
 sys.argv=['x']; sys.path.insert(0,S+'meb2'); importlib.import_module(f); import numpy as np; from PIL import Image; from baza2 import MEBLE,czesci; from scal import scal; from uvm import przygotuj; from cienuj import cienuj
 import tekstury as Tk
-L=A or (f=='W' and [n for n in MEBLE if n[:2]=='w_']) or [x[0] for g in json.load(open(S+'kat/lista.json')) for x in g[1]]; p='w_' if f=='W' else {'A':'a_','B':'b_','C':'c_','D':'d_'}[f[0]]; O={}; B=bytearray(); L=[n for n in L if n in MEBLE and (A or n[:2]==p)]; zle=0
+L=A or (f=='W' and [n for n in MEBLE if n[:2]=='w_']) or [x[0] for g in json.load(open(S+'kat/lista.json')) for x in g[1]]; p='w_' if f=='W' else {'A':'a_','B':'b_','C':'c_','D':'d_','V':'b_'}[f[0]]; O={}; B=bytearray(); L=[n for n in L if n in MEBLE and (A or n[:2]==p)]; zle=0
 if cz_: L=L[cz_[0]::cz_[1]]
 def dop(b):
     while len(B)%4: B.append(0)
