@@ -14,7 +14,7 @@ def sprawdz(n,M,uv2,vm,tt,inf):
     for mt,kol,V,T in M:
         P=V[:,:3][T]; Q=V[:,6:8][T]; e1,e2=P[:,1]-P[:,0],P[:,2]-P[:,0]; nn=np.cross(e1,e2); ar=np.linalg.norm(nn,axis=1)/2; ok=ar>1e-7; pole+=ar.sum()
         if mt in('lisc','szklo','swiatlo','dywan') : continue
-        k=np.array({'p-narzuta':(1.5,1.),'p-kapa':(1.5,1.),'p-krata':(1.5,1.),'p-zygzak':(1.5,1.),'p-chodnik':(2.9,.906)}.get(mt,(KAFEL.get(mt,1),)*2)); l1=np.linalg.norm(e1,axis=1); x=e1/np.maximum(l1,1e-12)[:,None]; nu=nn/np.maximum(2*ar,1e-12)[:,None]; y=np.cross(nu,x); a11=l1; a21=(e2*x).sum(1); a22=(e2*y).sum(1); d1=(Q[:,1]-Q[:,0])*k; d2=(Q[:,2]-Q[:,0])*k
+        k=np.array({'p-narzuta':(1.5,1.),'p-kapa':(1.5,1.),'p-krata':(1.5,1.),'p-zygzak':(1.5,1.),'p-chodnik':(2.9,.906),'p-adamaszek':(.30,.45),'p-gobelin':(1.7,1.15)}.get(mt,(KAFEL.get(mt,1),)*2)); l1=np.linalg.norm(e1,axis=1); x=e1/np.maximum(l1,1e-12)[:,None]; nu=nn/np.maximum(2*ar,1e-12)[:,None]; y=np.cross(nu,x); a11=l1; a21=(e2*x).sum(1); a22=(e2*y).sum(1); d1=(Q[:,1]-Q[:,0])*k; d2=(Q[:,2]-Q[:,0])*k
         with np.errstate(all='ignore'):
             J1=d1/a11[:,None]; J2=(d2-J1*a21[:,None])/a22[:,None]; a=(J1**2).sum(1); c=(J2**2).sum(1); b=(J1*J2).sum(1); r=np.sqrt(((a-c)/2)**2+b*b); s1=np.sqrt((a+c)/2+r); s2=np.sqrt(np.maximum((a+c)/2-r,0))
         an=np.where(ok,s1/np.maximum(s2,1e-6),1); g=np.where(ok,np.sqrt(s1*s2),1); szer=np.minimum(l1,2*ar/np.maximum(l1,1e-9)); bad=(an>1.6)&ok&(ar>2e-5); roz+=ar[bad].sum(); zl=[(round(float(ar[i]*1e4)),mt,round(float(an[i]),1),tuple(P[i].mean(0).round(2).tolist())) for i in np.where(bad)[0]]; nroz+=zl; maz+=ar[(an>4)&ok].sum(); ges+=ar[ok&((g<.45)|(g>4.2))&(ar>2e-5)].sum(); mx=max(mx,float((an[ok&(ar>1e-4)]).max()) if (ok&(ar>1e-4)).any() else 1)

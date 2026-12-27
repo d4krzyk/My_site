@@ -5,7 +5,7 @@ for f in glob.glob(S+'test/d/b-*.pkl'): BR.update(pickle.load(open(f,'rb')))
 BL={}; [BL.update(json.load(open(f))) for f in glob.glob(S+'test/d/m-*.json')]
 P=[r for g in json.load(open(S+'pok/pokoje.json')) for r in g[1] if len(sys.argv)<3 or re.search(sys.argv[2],r['id'])][I_::N_]; W={}; MM={}
 if 'PROBA' in os.environ:   # przy tysiącu książek: tylko te z jednego regału, stojące prosto
-    for r in P: r['m']=[m for m in r['m'] if m[0][:4]!='p_ks' or (len(m)<6 or not m[5]) and (float(os.environ['PROBA'])-.5<m[1]<float(os.environ['PROBA'])+.5)]
+    for r in P: r['m']=[m for m in r['m'] if m[0][:4]!='p_ks' or m[4] not in(0,180) or (len(m)<6 or not m[5]) and (float(os.environ['PROBA'])-.5<m[1]<float(os.environ['PROBA'])+.5)]
 def model(n):
     if n not in MM: v,t,w,k=BR[n]; MM[n]=(m3.Manifold(m3.Mesh(vert_properties=v,tri_verts=t)),v.min(0),v.max(0),w,k)
     return MM[n]
@@ -19,7 +19,7 @@ for r in P:
     for i,m in enumerate(r['m']):
         n=m[0]
         if n not in BR: U.append(['U','brak modelu',n,None]); continue
-        M,lo,hi,w,k=model(n); R=obr(m[4]); T=np.array([m[1],m[2],m[3]],float); X=M.rotate([0,float(m[4]),0]).translate([float(q) for q in T]); a,b=pud(X); O.append(dict(i=i,n=n,M=X,a=a,b=b,R=R,T=T,wisi=w,lo=lo,hi=hi,k=[(q[0],) for q in k],p=R@np.array([0,0,-1.]),pl=bool(re.search(PLASKIE,n)),tk=bool(re.search(TKAN,n))))
+        M,lo,hi,w,k=model(n); R=obr(m[4]); T=np.array([m[1],m[2],m[3]],float); X=M.rotate([0,0,float(m[5]) if len(m)>5 else 0.]).rotate([0,float(m[4]),0]).translate([float(q) for q in T]); a,b=pud(X); O.append(dict(i=i,n=n,M=X,a=a,b=b,R=R,T=T,wisi=w,lo=lo,hi=hi,k=[(q[0],) for q in k],p=R@np.array([0,0,-1.]),pl=bool(re.search(PLASKIE,n)),tk=bool(re.search(TKAN,n))))
     # wnętrze: prostokąty podłogi (siatka 5 cm)
     bb=r['bb']; q=.05; X0,Z0=bb[0]-.3,bb[2]-.3; nx,nz=int((bb[1]-bb[0]+.6)/q)+1,int((bb[3]-bb[2]+.6)/q)+1; G=np.zeros((nz,nx),bool)
     for x0,x1,z0,z1 in r['F']: G[round((z0-Z0)/q):round((z1-Z0)/q),round((x0-X0)/q):round((x1-X0)/q)]=1
@@ -44,7 +44,8 @@ for r in P:
     sk=lambda v:[round(float(x),2) for x in v]
     for A in O:
         n=A['n']; c=(A['a']+A['b'])/2
-        if not any(wn(x,z) for x in np.linspace(A['a'][0]+.03,A['b'][0]-.03,4) for z in np.linspace(A['a'][2]+.03,A['b'][2]-.03,4)): U.append(['B','poza pokojem',n+' stoi za ścianą, w sąsiednim pomieszczeniu',sk(c)]); A['poza']=1; continue
+        zk=lambda i:np.linspace(min(A['a'][i]+.03,c[i]-.04),max(A['b'][i]-.03,c[i]+.04),4)   # płaska rzecz na ścianie: obrys podłogi bywa zaokrąglony do 2-3 cm
+        if not any(wn(x,z) for x in zk(0) for z in zk(2)): U.append(['B','poza pokojem',n+' stoi za ścianą, w sąsiednim pomieszczeniu',sk(c)]); A['poza']=1; continue
         # B ściany i otwory
         W_=A['M']
         for s,h,b in PRZ: W_=W_-b if A['tk'] else W_
@@ -82,6 +83,31 @@ for r in P:
             if not st and sc<=.05:   # wisi na ścianie: plecami do niej
                 pl=-A['p']; do=min(((abs((s['c']-(A['a'] if N[s['s']][0 if s['s'] in 'we' else 1]>0 else A['b'])[0 if s['s'] in 'we' else 2])),s) for s,_ in SC if min(s['b'],A['b'][0 if s['s'] in 'ns' else 2])-max(s['a'],A['a'][0 if s['s'] in 'ns' else 2])>.02),key=lambda v:v[0])[1]; ns=np.array([N[do['s']][0],0,N[do['s']][1]])
                 if A['p']@ns<.7 and re.search(NASCIENNE,n): U.append(['B','tyłem do pokoju',f'{n} wisi przodem do ściany albo bokiem',sk(c)])
+    # E2 listwa na ścianie (lamperia, pas nad płytkami, listwa boazerii) nie może przecinać rzeczy przy ścianie
+    o_=r['o']; BO=lambda t:bool(re.match('s-(boaz|panele)',t or ''))
+    for s,_ in SC:
+        gl=s.get('w') or (o_.get('a') or {}).get(s['s']) or o_.get('w'); la=s.get('l') or (not s.get('w') and not (o_.get('a') or {}).get(s['s']) and o_.get('l')); lh=s.get('lh') or o_.get('lh'); lt=(s.get('lt') or o_.get('c')) if s.get('l') else o_.get('lt'); L_=[]
+        if BO(gl): L_.append((H-.075,H-.004,.028))
+        if la and lt: L_+=[(lh-.050,lh+.022,.020),(lh-.004,lh+.022,.060)] if BO(la) else [(lh-.035,lh+.035,.030)]
+        for y0,y1,d in L_:
+            b=pas(s,s['a'],s['b'],.0,d,y0,y1)
+            for h in s['h']: b=b-pas(s,h[0]-.075,h[1]+.075,-.1,.2,h[2],h[3]+.075)
+            for A in O:
+                if A['tk'] or A.get('poza'): continue
+                X=A['M']^b
+                if not X.is_empty() and grubosc(X)>.004: U.append(['B','przecina listwę',f"{A['n']} wchodzi w listwę na ścianie {s['s']} (wysokość {y0:.2f}–{y1:.2f} m)",sk((A['a']+A['b'])/2)])
+    # E3 drobiazg na meblu musi stać na nim całą podstawą
+    for A in O:
+        if A.get('poza') or A['tk'] or not .2<A['a'][1]<2.2: continue
+        y=A['a'][1]; pod=box(A['a'][0],A['b'][0],y-.012,y+.006,A['a'][2],A['b'][2])
+        if not any(B_ is not A and not(pod^B_['M']).is_empty() for B_ in O if not B_.get('poza')): continue   # wisi na ścianie albo pod sufitem
+        D_=A['M'].trim_by_plane([0,-1,0],-(y+.012)).rotate([90,0,0]).project()
+        for B_ in O:
+            if B_ is A or B_.get('poza') or B_['a'][1]>y-.004 or np.any(B_['a'][[0,2]]>A['b'][[0,2]]) or np.any(A['a'][[0,2]]>B_['b'][[0,2]]): continue
+            T_=B_['M'].trim_by_plane([0,-1,0],-(y+.006)).trim_by_plane([0,1,0],y-.35)
+            if not T_.is_empty(): D_=D_-T_.rotate([90,0,0]).project()
+        p=D_.area()
+        if p>2e-4 and p>.04*A['M'].rotate([90,0,0]).project().area(): U.append(['B','wystaje poza blat',f"{A['n']}: {p*1e4:.0f} cm² podstawy wisi w powietrzu",sk((A['a']+A['b'])/2)])
     Z=[A for A in O if not A.get('poza')]
     # zajętość podłogi do 1,9 m
     ZA=np.zeros_like(G); IX={}

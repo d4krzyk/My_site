@@ -80,3 +80,12 @@ Autor chce mebli i pokoi jak w PRL/ZSRR lat 70. i 80., ale z estetyką naszej po
 - **Łazienka:** wanna w obudowie z białych płytek (bez nóżek), umywalka na ścianie z widocznym syfonem, czarny pas na płytkach, drobna mozaika.
 - Mebel jest pusty. Książki, radio, zegar i naczynia to osobne modele ustawiane w pokoju; pochylona książka jest tym samym modelem, obróconym i opartym o sąsiada.
 - **Komplety po zmianie:** „Orzech” ciemny na połysk, „Jesion” jasny i prosty zamiast „Miodu”, „Lakier i rurka” do barów i kawiarni. Warianty dopiero z przyjętych mebli.
+
+## Trzecia wersja próbek PRL (2026-12-27, czeka na ocenę autora)
+- **Tkanina:** wzór jest rozpisany na nitki albo węzły (`splot` w `tekstury/mal_P3.py`): piksel to jedna nitka, grubsza na dywanie, drobniejsza na obiciu. Tapety i PCV mają niską rozdzielczość, ale są wygładzone jak słaby druk.
+- **Układ wzoru na meblu:** `_pas` w `P1.py` kładzie wzór pionowo i na środku każdej części, nigdy po przekątnej.
+- **Połysk** daje światło sceny (`POL`, `ODB`). Na podłogach, szybach i lustrach nie maluje się odblasków.
+- **Klamki, gałki i pałąki** są pękate jak buty i łapki postaci. Klamka to osobny model `p_klamka`.
+- **Jedna rodzina wyposażenia:** ośmiokąt o ściętych rogach (`osm`), orzech, mosiądz i mleczne szkło: kinkiet, lampka, lampa sufitowa, zegar, wieszak. W łazience kinkiet ma białą deseczkę.
+- **Zwykły pokój hotelowy:** szafa za rogiem i jeden długi mebel `p_blat_h` (telewizor, biurko, walizka) zamiast meblościanki. Telewizor stoi na blacie i ma drewno mebli z pokoju.
+- **Szyby w drzwiach** są prawdziwą bryłą: listwy i cofnięte szkło (`SZ` w `pokoj3d.js`).

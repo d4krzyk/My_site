@@ -1,12 +1,12 @@
 # próbka PRL: pokój dwuosobowy z zatwierdzonego rzutu i jego łazienka -> pokoje.json (grupa „Próbka PRL”)
 import json
 A=json.load(open('pokoje.json')); W={r['id']:r for g in A for r in g[1]}; c=lambda x:json.loads(json.dumps(x))
-r=c(W['km_dwuosobowy']); r.update(id='prl_pokoj',n='Pokój dwuosobowy'); r['o']=dict(f='s-pcv-plecionka',w='s-tynk',a={'s':'s-tapeta-prl-paski'},c='p-orzech',cw=.07,h=3.34,zp=0,ob=-35,pw=.030,oram='p-orzech',drs={'w':'d-skaj','s':'d-lazienka'})
-r['m']=[['p_segment',21.34,0,12.095,180],['p_tv',22.55,0,12.125,180],['p_stol',23.80,0,12.40,0],['p_krzeslo',23.24,0,12.42,270],['p_krzeslo',24.34,0,12.42,90],
- ['p_lozko1',21.30,0,14.26,270],['p_nocna',20.36,0,13.50,180],['p_lozko1',23.70,0,14.26,90],['p_nocna',24.50,0,13.50,180],['p_lampka',20.33,.50,13.52,0],['p_lampka',24.53,.50,13.52,0],
- ['p_dywan_braz',22.45,0,13.02,0],['p_kaloryfer',24.68,0,12.98,90],['p_okno_zaslony',24.80,0,13.175,90],
- ['p_dzbanek',23.98,.75,12.30,150],['p_filizanka',23.66,.75,12.50,30],['p_wazon',20.95,.10,12.1,0],['p_radio',20.94,1.3365,12.10,180],['p_obraz',23.60,1.42,11.867,180]]
-r['m']=[m for m in r['m'] if m[0]!='p_wazon']+[['p_ks1',21.270,.6465,12.03,180],['p_ks2',21.238,.6465,12.03,180],['p_ks5',21.198,.6465,12.03,180],['p_zegar',20.860,.6465,12.05,180]]
+r=c(W['km_dwuosobowy']); r.update(id='prl_pokoj',n='Pokój dwuosobowy'); r['o']=dict(f='s-pcv-plecionka',w='s-tapeta-prl-bez',a={'s':'s-tapeta-prl-paski'},c='p-orzech',cw=.07,h=3.34,zp=0,ob=-35,pw=.030,oram='p-orzech',drs={'w':'d-skaj','s':'d-lazienka'})
+# od drzwi: wieszak z ławką, za rogiem szafa (między nią a rogiem łazienki 0,85 m), dalej jeden długi mebel: szuflady z telewizorem na wprost łóżek, biurko, przy oknie walizka
+r['m']=[['p_wieszak_h',19.50,1.55,11.868,180],['p_lawka_h',19.50,0,12.015,180],['p_szafa_h',21.20,0,12.170,180],['p_blat_h',23.10,0,12.115,180],['p_tv_s',22.237,.7485,12.125,180],['p_lustro_h',23.307,.98,11.868,180],['p_krzeslo',23.307,0,12.56,0],
+ ['p_lozko1',21.30,0,14.26,270],['p_nocna',20.36,0,13.50,180],['p_lozko1',23.70,0,14.26,90],['p_nocna',24.50,0,13.50,180],['p_kinkiet',20.85,1.36,14.735,0],['p_kinkiet',24.15,1.36,14.735,0],
+ ['p_telefon',20.37,.50,13.50,180],['p_glosnik',24.50,.50,13.50,180],['p_dywan_braz_m',22.05,0,13.10,0],['p_kaloryfer',24.68,0,12.98,90],['p_okno_zaslony',24.80,0,13.175,90],
+ ['p_ceramika',20.153,1.40,14.24,270],['p_dzbanek',22.98,.7485,12.05,150],['p_filizanka',22.96,.7485,12.23,30],['p_plafon',22.5,3.34,13.2,0],['p_plafon',19.3,3.34,12.44,0]]
 
 for q in r['S']:
     if q['s']=='w' and q['h'] and q['c']==17.9: q['h'][0][0]=11.955; q['h'][0][1]=12.925   # opaska drzwi nie wchodzi w ścianę obok
@@ -15,8 +15,8 @@ n=next(q for q in r['S'] if q['s']=='n'); n2=c(n); n2['a']=20.15; n['b']=20.15; 
 for q in r['S']:
     if q is not n2 and (q['s'] in 'ns' and q['b']<20.2 and q['c']<13.1 or q['s']=='w' and q['c']==17.9): q['w']='s-boazeria-sosna'
     if q['s']=='s' and q['c']>13.1: q['l']='s-boazeria-sosna'; q['lh']=1.15   # za łóżkami boazeria do połowy ściany: chroni tapetę przed głowami i pościelą
-l=c(W['lazienka']); l.update(id='prl_lazienka',n='Łazienka'); l['o']=dict(f='s-terakota',l='s-plytki-prl',lh=1.65,lt='s-czern',w='s-tynk',c='s-czern',cw=.08,h=3.34,zp=0,ob=-35,dr='d-lazienka')
-l['m']=[['p_wanna',18.27,0,13.94,270],['p_umywalka',19.62,0,14.755,0],['p_lustro',19.62,1.22,14.755,0],['p_plafonik',19.62,2.10,14.755,0],['p_wc',18.97,0,14.41,0],['p_recznik',19.15,1.25,13.12,180]]
+l=c(W['lazienka']); l.update(id='prl_lazienka',n='Łazienka'); l['o']=dict(f='s-lastryko-prl',l='s-plytki-prl',lh=1.20,w='s-olejna-prl',c='s-lastryko-prl',cw=.08,h=3.34,zp=0,ob=-35,dr='d-lazienka')
+l['m']=[['p_wanna',18.27,0,13.94,270],['p_umywalka',19.62,0,14.755,0],['p_lustro',19.62,1.30,14.755,0],['p_kinkiet_b',19.62,2.06,14.755,0],['p_wc',18.97,0,14.41,0],['p_recznik',19.15,1.25,13.12,180]]
 # --- biblioteka: puste regały, a książki ułożone osobno: w każdym regale inny rozkład, przerwy, kilka oparte naprawdę o sąsiada ---
 import random,math
 b=c(W['biblioteka']); b.update(id='prl_biblioteka',n='Biblioteka'); b['o']=dict(f='s-jodelka',w='s-tynk-szalwia',c='p-orzech',cw=.09,h=3.34,zp=0,ob=145,a={'w':'s-panele-mahon'},oram='p-orzech',dr='d-fornir')
@@ -43,10 +43,10 @@ m=[]
 for i,x in enumerate((18.45,19.46,20.47,21.48,22.49,23.50)): m+=[['p_regal',x,0,15.082,180]]+ksiazki(x,15.082,180,10+i)
 for i,x in enumerate((18.45,19.46,20.47,21.48)): m+=[['p_regal',x,0,20.768,0]]+ksiazki(x,20.768,0,30+i)
 for x in (20.75,23.15):
-    m+=[['p_stol_c',x,0,17.55,0],['p_lampka',x,.747,17.55,0]]
+    m+=[['p_stol_c',x,0,17.55,0],['p_lampka_h',x,.747,17.55,0]]
     for dx in (-.38,.38): m+=[['p_krzeslo_g',x+dx,0,16.95,180],['p_krzeslo_g',x+dx,0,18.15,0]]
 m+=[['p_stol',19.20,0,18.95,180],['p_krzeslo',19.20,0,19.50,0],['p_dywan_wino',23.35,0,19.85,0],['p_fotel_o',22.72,0,20.36,0],['p_fotel_o',23.98,0,20.36,0],['p_lampa',23.35,0,20.68,180],['p_lawa',23.35,0,19.42,0],['p_ks3',20.3,.748,17.42,0]]
-m.pop(); m+=[['p_ks1',18.90,.763,18.85,20,90],['p_ks6',18.905,.7895,18.85,28,90],['p_lampka',19.52,.747,18.80,0]]; b['m']=m; print('książek',sum(q[0][:4]=='p_ks' for q in m))
+m.pop(); m+=[['p_ks1',19.02,.763,18.93,20,90],['p_ks6',19.025,.7895,18.93,28,90],['p_lampka_h',19.47,.747,18.80,0]]; m+=[['p_gobelin',23.35,1.50,20.922,0]]; b['m']=m; print('książek',sum(q[0][:4]=='p_ks' for q in m))
 # --- klub: bilard, bar i kącik z fotelami; dwie ściany w ciemnej boazerii, dwie jasne ---
 k=c(W['klub']); k.update(id='prl_klub',n='Klub z bilardem'); k['o']=dict(f='s-wykladzina-sliwka',w='s-tynk',a={'n':'s-boazeria-skos','w':'s-boazeria-ciemna'},c='p-orzech',cw=.09,h=3.34,zp=0,ob=35,oram='p-orzech',dr='d-skaj')
 k['m']=[]
@@ -59,15 +59,24 @@ B=['zolta','bordo','granat','zolta','granat','bordo','bordo','zolta','bordo','gr
 for i in range(5):
     for j in range(i+1): k['m'].append(['p_bila_'+B[q],round(3.05+(j-i/2)*.0585,4),.7465,round(7.50+i*.0507,4),0]); q+=1
 k['m']+=[['p_bila_biala',3.05,.7465,6.30,0],['p_trojkat',3.35,.7465,2.55,20],['p_bila_biala',2.86,.7465,3.30,0],['p_bila_bordo',3.22,.7465,3.72,0],['p_bila_zolta',2.90,.7465,2.15,0]]
-k['m']+=[['p_stol_ok',5.95,0,3.0,0],['p_fotel3',5.95,0,2.06,180],['p_fotel3',5.95,0,3.94,0],['p_kredens',5.95,0,.51,180],['p_stol_ok',5.95,0,6.9,0],['p_fotel3',5.95,0,5.96,180],['p_fotel3',5.95,0,7.84,0]]
-for x in (1.02,2.22,3.42): k['m'].append(['p_lada',x,0,10.05,0])
+k['m']+=[['p_stol_ok',5.95,0,3.0,0],['p_fotel3',5.95,0,2.06,180],['p_fotel3',5.95,0,3.94,0],['p_radiola',5.95,0,.525,180],['p_stol_ok',5.95,0,6.9,0],['p_fotel3_r',5.95,0,5.96,180],['p_fotel3_r',5.95,0,7.84,0]]
+for x in (1.02,2.22,3.42): k['m'].append(['p_lada_o',x,0,10.05,0])
 for x in (1.02,1.92,2.82,3.72): k['m'].append(['p_hoker',x,0,9.43,0])
-k['m']+=[['p_stojak',.40,.50,5.0,270]]+[['p_kij',.445,.545,z,0] for z in (4.70,4.82,5.06,5.18)]+[['p_obraz',7.075,1.35,4.95,90],['p_obraz',7.075,1.35,9.2,90]]
-k['m']+=[['p_kredens',1.40,0,12.29,0],['p_kredens',2.80,0,12.29,0],['p_radio',3.55,1.091,10.12,0]]
+k['m']+=[['p_stojak',.40,.50,5.0,270]]+[['p_kij',.445,.545,z,0] for z in (4.70,4.82,5.06,5.18)]+[['p_ryby',7.072,1.42,6.9,90],['p_zegar_h',.428,1.75,8.35,270]]
+k['m']+=[['p_komoda',2.10,0,12.255,0],['p_barek_s',2.10,1.26,12.497,0]]
+rb=random.Random(5)
+for y in (1.3325,1.6675,2.0025):   # butelki stoją grupami, z przerwami, każda półka inna
+    x=1.20+rb.uniform(0,.15)
+    while x<2.98:
+        t=rb.choice(['p_but1','p_but2','p_but3','p_szkl','p_szkl'])
+        for _ in range(rb.choice([1,2,3])):
+            if x<3.02: k['m'].append([t,round(x,3),y,12.39,rb.randrange(0,360,15)]); x+=.098 if t!='p_szkl' else .082
+        x+=rb.uniform(.04,.22)
+k['m']+=[[t,x,1.091,z,0] for t,x,z in (('p_szkl',1.75,10.02),('p_szkl',1.86,10.09),('p_but2',3.62,10.12))]
 D=[]
 import os
 if 'DRZWI' in os.environ:   # sama ściana ze wszystkimi skrzydłami, tylko do zdjęcia
     H=[]; x=.45
-    for t,w in (('d-skaj',.97),('d-fornir',.97),('d-lazienka',.97),('d-fornir',1.6)): H.append([x,x+w,0,2.28,'d',0,t]); x+=w+.40
-    D=[dict(id='prl_drzwi',n='Drzwi',S=[dict(s='n',c=0,a=0,b=x-.05+.10,h=H,ot=0)],F=[[0,x+.05,0,1.0]],bb=[0,x+.05,0,1.0],m=[],o=dict(f='s-jodelka',w='s-boazeria-sosna',c='p-mahon',cw=.09,h=2.9,zp=0,ob=20,oram='p-mahon'))]
+    for t,w in (('d-skaj',.97),('d-pasy',.97),('d-lazienka',.97),('d-biale',.97),('d-jesion',.97),('d-sosna',.97),('d-fornir',1.6)): H.append([x,x+w,0,2.28,'d',0,t]); x+=w+.40
+    D=[dict(id='prl_drzwi',n='Drzwi',S=[dict(s='n',c=0,a=0,b=x-.05+.10,h=H,ot=0)],F=[[0,x+.05,0,1.0]],bb=[0,x+.05,0,1.0],m=[],o=dict(f='s-jodelka',w='s-tapeta-prl-bez',c='p-orzech',cw=.09,h=2.7,zp=0,ob=20,oram='p-orzech'))]
 G=[g for g in A if g[0]!='Próbka PRL']; json.dump([['Próbka PRL',[r,l,b,k]+D]]+G,open('pokoje.json','w'),ensure_ascii=False,separators=(',',':'))
