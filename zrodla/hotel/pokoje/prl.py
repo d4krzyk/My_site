@@ -21,7 +21,7 @@ for q in r['S']:
     if q['s']=='s' and q['c']<13.1: q['b']=20.15
     if q['s']=='w' and q['c']==20.15: q['a']=13.015
 l=c(W['lazienka']); l.update(id='prl_lazienka',n='Łazienka'); l['o']=dict(f='s-lastryko-prl',l='s-plytki-prl',lh=1.20,w='s-olejna-prl',c='s-lastryko-prl',cw=.08,h=3.34,zp=0,ob=-35,dr='d-lazienka')
-l['m']=[['p_wanna',18.27,0,13.94,270],['p_umywalka',19.62,0,14.755,0],['p_lustro',19.62,1.30,14.755,0],['p_kinkiet_b',19.62,2.06,14.755,0],['p_wc',18.97,0,14.41,0],['p_recznik',19.15,1.25,13.12,180]]
+l['m']=[['p_wanna',18.27,0,13.94,270],['p_zaslonka',18.27,0,13.94,270],['p_umywalka',19.62,0,14.755,0],['p_lustro',19.62,1.30,14.755,0],['p_kinkiet_b',19.62,2.06,14.755,0],['p_wc',18.97,0,14.41,0],['p_recznik',19.15,1.25,13.12,180]]
 # --- biblioteka: puste regały, a książki ułożone osobno: w każdym regale inny rozkład, przerwy, kilka oparte naprawdę o sąsiada ---
 import random,math
 b=c(W['biblioteka']); b.update(id='prl_biblioteka',n='Biblioteka'); b['o']=dict(f='s-jodelka',w='s-tynk-szalwia',c='p-orzech',cw=.09,h=3.34,zp=0,ob=145,a={'w':'s-panele-mahon'},oram='p-orzech',dr='d-fornir')

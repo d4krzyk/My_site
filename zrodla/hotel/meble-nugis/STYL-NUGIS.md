@@ -91,3 +91,13 @@ Autor chce mebli i pokoi jak w PRL/ZSRR lat 70. i 80., ale z estetyką naszej po
 - **Szyby w drzwiach** są prawdziwą bryłą: listwy i cofnięte szkło (`SZ` w `pokoj3d.js`).
 - **Uwagi autora do trzeciej wersji (2026-12-27):** ciemny brokat wypada. Tkaniny są matowe, bez wpisu w `POL`, a wzór adamaszku nie ma jasnych krawędzi, które udają połysk. Łóżko ma w nogach deskę, a kapa opada tylko po bokach, więc nie ma rogów do zaginania. Półka jest tylko w jednym łóżku, inne mają zagłówek ścięty, obity albo niski (`lozko(…, zag)`). Boazeria na narożniku kończy się jedną listwą, która obejmuje róg.
 - **Szczegółowość ma pasować do postaci:** bez modeli, które przy niej wyglądają na z innej gry.
+
+## Czwarta wersja próbek PRL: uproszczenie do stylu postaci (2026-12-27, czeka na ocenę autora)
+
+**Jak zrobiona jest postać (zmierzone i obejrzane):** 4017 trójkątów, jedna tekstura 256×256, czyli ok. 1 piksel na centymetr, rozmyta filtrem. Każda część to szerokie, miękkie przejście światła i cienia, ciemniejszy dół, jedna–dwie linie szwu i mały kontrast w obrębie materiału. Sylwetka jest kanciasta, cieniowanie miękkie, a błyszczy tylko metal. Meble miały tekstury 4–13 razy gęstsze i dlatego wyglądały jak z innej gry.
+
+- **Tekstury:** ok. 107 pikseli na metr. Domyślnie zmniejszamy istniejącą teksturę i ograniczamy paletę do 16–32 barw, jak w starych grach (prośba autora); od nowa malujemy tylko to, co po zmniejszeniu robi się plamą (mahoń, oliwkowe obicie, plecionka, płytki). Wszystko w `tekstury/mal_N.py`, z zachowanych dużych wersji.
+- **Światło:** każdy materiał ma własne parametry w tablicy `SW` (`katalog/mebel3d.js`): tkaniny matowe, lakierowane drewno z szerokim, słabym połyskiem, metal jak klamra postaci, chłodny cień wszędzie. Pokoje biorą to samo światło.
+- **Trójkąty:** zwykły mebel do ok. 1000, największy do ok. 2000. Płyty bez niewidocznych fazek, fazka dopiero od 5 mm. Wyjątki ogląda się pojedynczo, a decyzję podejmuje autor.
+- **Nic cieńszego niż ok. 1,5–2 cm** na froncie: jedna szeroka listewka zamiast żyłki, mniej i szersze szczebelki.
+- **Zasłonka nad wanną** (`p_zaslonka`, prośba autora): ceratka w koła na stalowym drążku od ściany do ściany, zsunięta na bok, dół wpuszczony do wanny. Nie może dotykać wanny; sprawdza to `testy/t_pokoj.py`, a po zmianie modelu trzeba najpierw uruchomić `t_model.py`, bo test pokoju czyta z niego bryły.
