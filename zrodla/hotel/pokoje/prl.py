@@ -78,10 +78,14 @@ for y in (1.3325,1.6675,2.0025):   # butelki stoją grupami, z przerwami, każda
             if x<3.02: k['m'].append([t,round(x,3),y,12.39,rb.randrange(0,360,15)]); x+=.098 if t!='p_szkl' else .082
         x+=rb.uniform(.04,.22)
 k['m']+=[[t,x,1.091,z,0] for t,x,z in (('p_szkl',1.75,10.02),('p_szkl',1.86,10.09),('p_but2',3.62,10.12))]
+# --- sypialnia w apartamencie VIP: cały komplet mahoniowy z mosiężną listewką, jasne ściany i jasna kapa (ustawienie na próbę, na wymiarach prawdziwej sypialni) ---
+v=c(W['vip_sypialnia']); v.update(id='prl_vip',n='Sypialnia VIP'); v['o']=dict(f='s-wykladzina-granat',w='s-tapeta-prl-bez',a={'n':'s-tapeta-prl-paski'},c='p-mahon',cw=.09,h=3.34,zp=0,ob=145,oram='p-mahon',dr='d-fornir')
+v['m']=[['p_vip_lozko',2.30,0,6.505,180],['p_vip_nocna',1.00,0,5.70,180],['p_vip_nocna',3.60,0,5.70,180],['p_lampka_h',1.00,.553,5.70,180],['p_lampka_h',3.60,.553,5.70,180],
+ ['p_vip_rtv',2.30,0,8.700,0],['p_tv_s',2.30,.629,8.655,0],['p_vip_sciana',4.72,0,8.700,0],['p_fotel2',4.75,0,5.98,180],['p_plafon',3.6,3.34,7.2,0]]
 D=[]
 import os
 if 'DRZWI' in os.environ:   # sama ściana ze wszystkimi skrzydłami, tylko do zdjęcia
     H=[]; x=.45
     for t,w in (('d-skaj',.97),('d-pasy',.97),('d-lazienka',.97),('d-biale',.97),('d-jesion',.97),('d-sosna',.97),('d-fornir',1.6)): H.append([x,x+w,0,2.28,'d',0,t]); x+=w+.40
     D=[dict(id='prl_drzwi',n='Drzwi',S=[dict(s='n',c=0,a=0,b=x-.05+.10,h=H,ot=0)],F=[[0,x+.05,0,1.0]],bb=[0,x+.05,0,1.0],m=[],o=dict(f='s-jodelka',w='s-tapeta-prl-bez',c='p-orzech',cw=.09,h=2.7,zp=0,ob=20,oram='p-orzech'))]
-G=[g for g in A if g[0]!='Próbka PRL']; json.dump([['Próbka PRL',[r,l,b,k]+D]]+G,open('pokoje.json','w'),ensure_ascii=False,separators=(',',':'))
+G=[g for g in A if g[0]!='Próbka PRL']; json.dump([['Próbka PRL',[r,l,b,k,v]+D]]+G,open('pokoje.json','w'),ensure_ascii=False,separators=(',',':'))

@@ -101,3 +101,12 @@ Autor chce mebli i pokoi jak w PRL/ZSRR lat 70. i 80., ale z estetyką naszej po
 - **Trójkąty:** zwykły mebel do ok. 1000, największy do ok. 2000. Płyty bez niewidocznych fazek, fazka dopiero od 5 mm. Wyjątki ogląda się pojedynczo, a decyzję podejmuje autor.
 - **Nic cieńszego niż ok. 1,5–2 cm** na froncie: jedna szeroka listewka zamiast żyłki, mniej i szersze szczebelki.
 - **Zasłonka nad wanną** (`p_zaslonka`, prośba autora): ceratka w koła na stalowym drążku od ściany do ściany, zsunięta na bok, dół wpuszczony do wanny. Nie może dotykać wanny; sprawdza to `testy/t_pokoj.py`, a po zmianie modelu trzeba najpierw uruchomić `t_model.py`, bo test pokoju czyta z niego bryły.
+
+## Piąta wersja próbek PRL: decyzje autora i komplet VIP (2026-12-27)
+
+- **Krany:** jedna rodzina w całym hotelu (`kran` w `P1.py`): gruby korpus, dwa sześciokątne kurki z bordowym i granatowym oczkiem, gruba wylewka. Przy wannie i na ścianie także słuchawka na grubym wężu, przy umywalce bez niej.
+- **Ozdoby na ścianie:** relief i drobne figury są na teksturze, a bryła to gruba sylwetka albo płyta (`p-ryba`, `p-plakieta`; malowane w `mal_N.py`, brzegi plam nierówne).
+- **Żyrandol:** grube ramiona, każdy klosz trochę innej wielkości i lekko przechylony. Przechył ma być mały i zamierzony; prawdziwe zniszczenia przyjdą później.
+- **Krzesło do czytelni:** cztery szerokie szczebelki, grube nogi, poprzeczki w kształcie H.
+- **Szkło w drzwiach:** tylko trzy rodzaje: bursztynowe w bąble (`s-szklo-luska`), żłobkowane (`s-szklo-prazki`), mleczne w grubą kratkę (`s-szklo-kratka`), każde 32 × 32 piksele. Bez ciemnych linii między bąblami, bo wtedy wygląda jak bruk. Skrzydła bez sęków i plam.
+- **Komplet VIP:** `p_kredens_m`, `p_stol_m`, `p_krzeslo_m`, `p_vip_sciana`, `p_vip_lozko`, `p_vip_nocna`, `p_vip_rtv`, `p_vip_lawa`. Mahoń, toczone nogi z mosiężną stopką, szeroka mosiężna listewka tylko na frontach; ściany i kapa jasne. Stoi tylko w pięciu apartamentach.
