@@ -48,8 +48,7 @@ def oliwka():
     try: A1.oliwka()
     except Stop: pass
     A1.runo=st; tkanina(0,'p-oliwka',112,112,'plotno',67,PAL=W['PAL'],M=W['M'])
-def brokat():   # gobelin w jesienne kwiaty na ciemnym, brązowym tle: rudości i ochry wychodzą z mroku, a drewno ramy przestaje się z nim zlewać
-    M,_=zlap(A2.brokat); tkanina(0,'p-brokat',128,128,'plotno',68,M=M,PAL=[['#43302a','#4b372f','#3a2924'],['#a58a48','#af9452','#98803f'],['#6a6a42','#686644','#535133'],['#b0683a','#bb7343','#a15c31'],['#d9a951','#e2b662','#cc9a43']])
+
 def adamaszek():   # wzór rozpisany od razu na nitki, 64 x 96: ostrołuki z liści, w każdym wysoki kwiat granatu na łodydze; na meblu mały (kafel 0,30 x 0,45 m)
     W,H=64,96; K=4; Y,X=np.mgrid[0:H*K,0:W*K]/K+.5/K; A=np.zeros(X.shape,bool); L=[A.copy() for _ in range(2)]
     def lisc(O,x,y,f,l,w,g=0):
@@ -67,7 +66,7 @@ def adamaszek():   # wzór rozpisany od razu na nitki, 64 x 96: ostrołuki z li�
         lisc(L[0],cx,cy+4,-pi/2,28,4.2); lisc(L[0],cx,cy+42,-pi/2,30,1.3)
         L[0]|=((X-cx)/7.5)**2+((Y-cy-7)/8.5)**2<1; L[1]|=((X-cx)/5.2)**2+((Y-cy-7)/6.2)**2<1
     ziar=((np.floor(X)+np.floor(Y))%4<1)&L[1]; P=L[0]&~(L[1]&~ziar); G=np.asarray(Image.fromarray(P.astype(np.float32)).resize((W,H),Image.BOX))>.45; Z=np.zeros((H,W),int); Z[G]=1; Z[G&~np.roll(G,1,0)]=2; Z[~G&np.roll(G,1,0)]=3
-    splot('p-adamaszek',Z,[['#4a131d','#52171f','#431119'],['#8a2836','#93303d','#7f2230'],['#ab4650','#b4505a'],['#350a11','#3b0d14']],'plotno',69,6)
+    splot('p-adamaszek',Z,[['#4a131d','#52171f','#431119'],['#8a2836','#93303d','#7f2230'],['#933642','#8c313c'],['#42111a','#47141d']],'plotno',69,6)
 def _gladka(n,B,z,g=112,styl='petla',c=4,pas=None):   # jednobarwna tkanina: tylko nitki w trzech odcieniach
     r=np.random.default_rng(z); G=np.zeros((g,g),int)
     if pas is not None: G=pas(g)

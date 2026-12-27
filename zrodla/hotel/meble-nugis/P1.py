@@ -1,7 +1,7 @@
 # PRL: nowy styl mebli (2026-12-27, zdjęcia od autora). Płaskie forniry na połysk, cienkie krawędzie, szczupłe nogi zwężane ku dołowi, cienkie poduchy.
 # Kanciasta sylwetka i miękkie cieniowanie zostają. Mebel jest PUSTY: naczynia, książki i serwetki to osobne rzeczy na końcu pliku.
 from B2 import *
-MA='p-mahon'; OR='p-orzech'; JE='p-jesion'; BR='p-brzoza'; CC='p-czeczota'; NB='p-obicie-siwe'; ZI='p-zielen'; SK='p-skaj'; OL='p-oliwka'; WI='p-wino'; NA='p-narzuta'; CR='metal'; CZa=Q['czern']; KR=Q['krem']; PO=Q['porcelana']; SW='swiatlo'; SY='p-szyba'; TE='p-tek'; CY='p-cytryna'; BK='p-brokat'; AD='p-adamaszek'; OS='p-ostroluk'; PC='p-plecionka'; RD='p-rdza'; OC='p-orzech-c'; MO=Q['musztarda2']
+MA='p-mahon'; OR='p-orzech'; JE='p-jesion'; BR='p-brzoza'; CC='p-czeczota'; NB='p-obicie-siwe'; ZI='p-zielen'; SK='p-skaj'; OL='p-oliwka'; WI='p-wino'; NA='p-narzuta'; CR='metal'; CZa=Q['czern']; KR=Q['krem']; PO=Q['porcelana']; SW='swiatlo'; SY='p-szyba'; TE='p-tek'; CY='p-cytryna'; AD='p-adamaszek'; OS='p-ostroluk'; PC='p-plecionka'; RD='p-rdza'; OC='p-orzech-c'; MO=Q['musztarda2']
 SKY={AD:1.5}   # adamaszek: kafel 0,30 m szerokości i 0,45 m wysokości
 def _pas(c):   # tkanina jak naprawdę skrojona: wzór rzutowany z sześciu stron w osiach poduszki, środek wzoru na środku każdej części
     P=np.array(c[0],float); q=P-P.mean(0); A=np.linalg.svd(q,full_matrices=False)[2]; ix=int(np.argmax(np.abs(A[:,0]))); X=np.array([1.,0,0]); w=np.ptp(P,axis=0)
@@ -14,7 +14,7 @@ def _pas(c):   # tkanina jak naprawdę skrojona: wzór rzutowany z sześciu stro
         a,b=((o,h) if k==0 else (X,o if (k==1)==(h is B[0]) else h)); m=-1 if k==0 and n[0]<0 else 1; U.append([(.5+m*float(v@a)/S,.5+float(v@b)/Sy) for v in p])
     return (c[0],c[1],c[2],U,*c[4:])
 def tkane(f):   # dekorator: wszystkie części z tkanin dostają prosty wzór
-    def g(): n=len(CZ); f(); CZ[n:]=[_pas(c) if c[2] in(OL,WI,NB,ZI,SK,BK,AD,OS,PC,RD,'p-zaslona') and c[3] is None else c for c in CZ[n:]]
+    def g(): n=len(CZ); f(); CZ[n:]=[_pas(c) if c[2] in(OL,WI,NB,ZI,SK,AD,OS,PC,RD,'p-zaslona') and c[3] is None else c for c in CZ[n:]]
     g.__name__=f.__name__; g.__module__='__main__'; MEBLE[f.__name__]=g; return g
 def pl(x0,x1,y0,y1,z0,z1,mat,f=.003,kolor=None): bryla(x0,x1,y0,y1,z0,z1,mat,f,f,kolor=kolor,kat=30,n=1)   # płyta meblowa: cienka, z ledwo ściętą krawędzią
 def drzwi(x0,x1,y0,y1,z,mat,galka=None,g=.020): # gładkie skrzydło; galka=(x,y)
@@ -90,9 +90,6 @@ def _fotel(ob):   # rama z boków: przednia noga prosta, tylna odchylona, płask
 def p_fotel(): _fotel(OL)
 @tkane
 @mebel
-def p_fotel_b(): _fotel(BK)
-@tkane
-@mebel
 def p_fotel_o(): _fotel(OS)
 def _fotel2(ob):   # kanciasty fotel klubowy: tapicerowana skrzynia, czarne lakierowane nakładki na podłokietnikach, krótkie skośne nóżki
     pl(-.315,.315,.170,.300,-.340,.330,ob,.012); 
@@ -126,9 +123,6 @@ def p_wersalka(): _wersalka(OL)
 @tkane
 @mebel
 def p_wersalka_a(): _wersalka(AD)
-@tkane
-@mebel
-def p_wersalka_b(): _wersalka(BK)
 @mebel
 def p_krzeslo_g():   # krzesło gięte: okrągławe siedzisko ze sklejki, tylne nogi przechodzą w oparcie, pięć szczebli i obręcz pod siedziskiem
     warstwy(obrys(.205,.200,.075,.180),[(.438,.008),(.446,0),(.462,0),(.468,.010)],JE,None,40)
@@ -157,33 +151,29 @@ def p_krzeslo():   # gięta sklejka w obiciu: siedzisko i osobne, wygięte oparc
     for y,w,q in ((.600,.170,0),(.612,.190,.008),(.700,.203,.014),(.805,.200,.012),(.822,.182,0)):
         zz=.200+(y-.60)*.20; R.append((y,[(x,zz-.020-q+.55*x*x) for x in np.linspace(w,-w,5)][::-1]+[(x,zz+.012+q*.5+.55*x*x) for x in np.linspace(w,-w,5)]))
     loft3([[(x,y,z) for x,z in P] for y,P in R],WI,None,60)
-def lozko(NX):   # tapczan hotelowy: niska skrzynia na nóżkach, materac pod narzutą, wałek i niski zagłówek z półeczką
-    pl(-.450,.450,.120,.290,-.985,.965,MA,.004); [nozka(sx*.400,sz*.900-.01,.130,0,0,.022,.016,KL,0,CZa) for sx in (-1,1) for sz in (-1,1)]
-    pl(-.462,.462,.115,.880,.965,.988,MA,.004); pl(-.458,.458,.700,.720,.845,.970,MA,.003)
-    # narzuta: jeden kawałek materiału, oś wzoru na osi łóżka; na bokach i w nogach wzór schodzi dalej bez przerwy
-    R=[]
-    for y,o in ((.185,.030),(.300,.024),(.430,.018),(.468,.002),(.482,-.030)): R.append((y,odsun(obrys(.450,.935,.05),-o)))
-    P=[[(x,y+(.012*np.sin(z*9+x*4) if k==0 else 0),z-.035) for x,z in ob] for k,(y,ob) in enumerate(R)]
-    n0=len(CZ); loft3(P,NX,None,60); V,F,m,_,*r=CZ[n0]; V=np.array(V,float); G=np.array([.420,.905]); sp=.482; U=[]
-    for f in F:
-        q=V[f]; c=q.mean(0); n=sum((np.cross(q[a]-q[0],q[(a+1)%len(f)]-q[0]) for a in range(len(f))),np.zeros(3)); n/=max(1e-9,np.linalg.norm(n)); u=[]
-        for v in q:
-            x,z=v[0],v[2]+.035; d=sp-v[1]
-            if abs(n[1])<.93:   # część opadająca: długość materiału liczona od górnej krawędzi
-                if abs(n[0])>=abs(n[2]): x=np.sign(c[0])*(G[0]+np.hypot(d,max(0,abs(x)-G[0])))
-                else: z=np.sign(n[2])*(G[1]+np.hypot(d,max(0,abs(z)-G[1])))
-            u.append((.5+float(x)/1.5,.35+float(z)))
-        U.append(u)
-    CZ[n0]=(CZ[n0][0],F,m,U,*r)
+def lozko(NX,zag='polka',m=MA):   # tapczan hotelowy: niska skrzynia na nóżkach, deska w nogach i zagłówek z półeczką; kapa opada tylko po bokach, więc nie ma rogów do zaginania (pomysł autora)
+    pl(-.450,.450,.120,.290,-.980,.970,m,.004); [nozka(sx*.400,sz*.900-.01,.130,0,0,.022,.016,KL,0,CZa) for sx in (-1,1) for sz in (-1,1)]
+    D=lambda h,z0,z1,c:przod([(-.490,.115),(.490,.115),(.490,h-c),(.490-c,h),(-.490+c,h),(-.490,h-c)],(z0+z1)/2,z1-z0,m,None,.005)   # deska ze ściętymi rogami
+    if zag=='polka': pl(-.490,.490,.115,.880,.962,.988,m,.005); pl(-.480,.480,.700,.720,.845,.970,m,.003); pl(-.490,.490,.115,.525,-1.000,-.974,m,.005)
+    if zag=='skos': D(.840,.962,.988,.070); D(.525,-1.000,-.974,.045)
+    if zag=='niski': pl(-.490,.490,.115,.700,.962,.988,m,.005); pl(-.490,.490,.115,.525,-1.000,-.974,m,.005)
+    if zag=='obity': pl(-.490,.490,.115,.850,.962,.988,m,.005); pl(-.490,.490,.115,.525,-1.000,-.974,m,.005); pod_(-.440,.440,.560,.810,.925,.968,ZI,.030,None,None,.008)
+    B=[(.480,.185),(.474,.300),(.468,.430),(.450,.470),(.415,.484)]; P=B+[(-x,y) for x,y in B[::-1]]; n=len(P)
+    L=[0]; [L.append(L[-1]+np.hypot(P[k+1][0]-P[k][0],P[k+1][1]-P[k][1])) for k in range(n-1)]; ZZ=(-.978,.966)   # długość materiału w poprzek łóżka: wzór schodzi z góry na boki bez przerwy
+    V=[(x,y,z) for z in ZZ for x,y in P]; F=[[k,n+k,n+k+1,k+1] for k in range(n-1)]+[[n-1,2*n-1,n,0],list(range(n)),list(range(n,2*n))[::-1]]
+    uv=lambda i:(.5+(L[-1]/2-L[i%n])/1.5,.35+ZZ[i//n]); W=np.array(V)
+    f=F[1]; q=W[f]; 
+    if np.cross(q[1]-q[0],q[2]-q[0])[0]<0: F=[g[::-1] for g in F]
+    CZ.append((W,F,NX,[[uv(i) for i in g] for g in F],60,None))
     pod_(-.330,.330,.470,.575,.560,.830,KL,.060,PO,None,.020)
 @mebel
 def p_lozko1(): lozko(NA)
 @mebel
-def p_lozko1_k(): lozko('p-kapa')
+def p_lozko1_k(): lozko('p-kapa','skos')
 @mebel
-def p_lozko1_r(): lozko('p-krata')
+def p_lozko1_r(): lozko('p-krata','obity')
 @mebel
-def p_lozko1_z(): lozko('p-zygzak')
+def p_lozko1_z(): lozko('p-zygzak','niski',JE)
 @mebel
 def p_nocna():   # skrzynka na szczupłych nogach: szuflada i otwarta wnęka
     hw,hd=.215,.175; m=MA
@@ -415,9 +405,9 @@ def p_krzeslo_m():   # krzesło do kompletu: gobelinowe siedzisko, w wygiętej r
     for s in (-1,1):
         nogat(s*.190,-.185,.430,MA,.021); bokd([(.165,0),(.192,0),(.222,.440),(.290,.900),(.262,.900),(.188,.440)],s*.205,.030,MA,None,.005); pl(s*.196-.011,s*.196+.011,.385,.432,-.190,.200,MA)
     for z in (-.200,.196): pl(-.200,.200,.384,.431,z-.011,z+.011,MA)
-    pod_(-.222,.222,.426,.488,-.225,.190,BK,.050,None,None,.012)
+    pod_(-.222,.222,.426,.488,-.225,.190,AD,.050,None,None,.012)
     t=lambda p:(p[0],p[1],p[2]+.205+(p[1]-.440)*.150)
-    bryla(-.200,.200,.846,.898,-.002,.022,MA,.005,.005,mac=t,kat=30,n=1); bryla(-.195,.195,.545,.580,0,.020,MA,.004,.004,mac=t,kat=30,n=1); pod_(-.186,.186,.574,.852,-.020,.024,BK,.026,None,t,.008)
+    bryla(-.200,.200,.846,.898,-.002,.022,MA,.005,.005,mac=t,kat=30,n=1); bryla(-.195,.195,.545,.580,0,.020,MA,.004,.004,mac=t,kat=30,n=1); pod_(-.186,.186,.574,.852,-.020,.024,AD,.026,None,t,.008)
 @mebel
 def p_meblosc_b():   # jasna meblościanka: fornir falisty na połysk, przesuwane drzwi i wąskie pole z ciemnego orzecha
     W=.90; z0,z1=-.21,.21; m=CY; xa=.26; H=1.56
