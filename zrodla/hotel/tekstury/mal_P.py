@@ -132,5 +132,82 @@ def czeczota():   # czeczota: miodowe obłoki i skupiska drobnych oczek; arkusze
         cx,cy=r.uniform(0,S,2); R=r.uniform(16,46)
         for _ in range(int(R*1.1)): f=r.uniform(0,2*pi); d=R*np.sqrt(r.random()); x,y=cx+np.cos(f)*d,cy+np.sin(f)*d*.8; q=r.uniform(2.2,5.2); p.kreska(x,y,f,q*1.4,q*1.2,p.odcien('#8a4a18',.06),kr=r.uniform(.45,.75),suche=0,docisk=(.7,1,.6)); p.kreska(x-.8,y-1,f,q*.7,q*.5,p.odcien('#e0a656'),kr=.45,suche=0)
     p.C=np.concatenate([p.C[:,:S//2],p.C[:,:S//2][:,::-1]],1); p.laserunek('#a85a20',70,.10); p.ogranicz(.4); p.faktura(.03); p.zapisz('p-czeczota')
+def _deski(n,B,C,J,rys,z,N=22,seki=0,S=1024,rozn=.05):   # boazeria: pionowe deski z wpustem; każda z innego kawałka drewna, sęki tylko w sośnie; kafel 2,2 m
+    p=Plotno(S,S,B[0],z); r=p.r; w=S/N; T=[B[i%len(B)] for i in range(N)]; r.shuffle(T)
+    for i in range(N):
+        x0=i*w; t=p.odcien(T[i],rozn,.012); M=p.plama([(x0+1.6,-20),(x0+w-1.6,-20),(x0+w-1.6,S+20),(x0+1.6,S+20)],None,1,.8,.5); M[:]=0; X=np.arange(S)+.5; M[:,(X>x0+1.8)&(X<x0+w-1.8)]=1
+        with p.w_masce(M):
+            for _ in range(16): p.kreska(x0+r.uniform(0,w),r.uniform(0,S),pi/2+r.normal(0,.012),r.uniform(240,520),r.uniform(18,34),t*.6+p.odcien(T[i],rozn)*.4,kr=.75,suche=.25,wlos=.8)
+            K=[(x0+w*r.uniform(.3,.7),r.uniform(0,S)) for _ in range(int(r.random()<seki)+int(r.random()<seki*.6))]
+            def tor(x,y):   # słój omija sęk
+                for kx,ky in K:
+                    dy=(y-ky+S/2)%S-S/2; d=x-kx; x+=np.sign(d or 1)*9*np.exp(-(dy/26)**2)*np.exp(-abs(d)/16)
+                return x
+            for _ in range(int(15*S/1024)):
+                x=x0+r.uniform(2,w-2); y=r.uniform(0,S); l=r.uniform(180,620); f=r.uniform(0,6); p.pociagnij([(tor(x+1.6*np.sin(f+t_*4),y+t_*l),y+t_*l) for t_ in np.linspace(0,1,12)],r.uniform(1.2,3.2),p.odcien(C if r.random()<.7 else J,.05),kr=r.uniform(.22,.5),suche=r.uniform(.2,.6),wlos=.3,docisk=(.2,1,.15))
+            for kx,ky in K: q=r.uniform(3.4,5.6); p.kreska(kx,ky,pi/2,q*2.1,q*1.7,p.odcien('#8a4c1f',.05),kr=.7,suche=0); p.kreska(kx,ky,pi/2,q*1.0,q*.9,p.odcien('#5a2d13',.05),kr=.8,suche=0)
+        for x,k,q,g in ((x0,rys,.95,3.4),(x0+3.4,J,.40,2.6),(x0+w-3.6,C,.45,2.6)): p.pociagnij([(x+r.normal(0,.25),y) for y in np.linspace(-10,S+10,9)],g,rgb(k),kr=q,suche=.05,wlos=.15,docisk=(1,1,1))
+    p.faktura(.025); p.zapisz(n)
+def boazeria(): _deski('s-boazeria-sosna',['#c58a4a','#bb7f40','#cf9655','#c08446'],'#94592a','#e0ae6c','#6d3d1b',91,seki=.75)
+def boazeriac(): _deski('s-boazeria-ciemna',['#6d4430','#774b33','#623b2a','#80543a'],'#442519','#9a6a49','#24130d',92,N=20,rozn=.075)
+def panele():   # ściana z arkuszy forniru: falisty rysunek w poprzek, arkusze składane parami, cienka fuga; kafel 2,2 m
+    S=1024; p=Plotno(S,S,'#7a3a22',93); r=p.r; h=S//2; p.podmalowka(['#7c3b23','#74351f','#84432a'],60,kat=pi/2,rozrzut=.05,kr=.6)
+    A=p.szum(60)
+    for _ in range(900): x=r.uniform(0,h); y=r.uniform(0,S); l=r.uniform(24,90); g=r.uniform(3,9); p.pociagnij([(x+t*l,y+5*np.sin((x+t*l)*.055+A[int(y)%S,int(x)%S]*5)) for t in np.linspace(0,1,7)],g,p.odcien('#4c1f12' if r.random()<.55 else '#a35a38',.05),kr=r.uniform(.14,.34),suche=.35,wlos=.6,docisk=(.1,1,.1))
+    p.C=np.concatenate([p.C[:,:h],p.C[:,:h][:,::-1]],1); p.laserunek('#5a2416',110,.14); p.ogranicz(.4)
+    for a in (0,h):
+        for v,k in ((0,'#2e120b'),(4,'#a8643f')): p.pociagnij([(a+v,y) for y in np.linspace(-9,S+9,8)],4.2 if v==0 else 2.2,rgb(k),kr=.9 if v==0 else .4,suche=.05,docisk=(1,1,1)); p.pociagnij([(x,a+v) for x in np.linspace(-9,S+9,8)],4.2 if v==0 else 2.2,rgb(k),kr=.9 if v==0 else .4,suche=.05,docisk=(1,1,1))
+    p.faktura(.02); p.zapisz('s-panele-mahon')
+def sliwka():   # spokojna wykładzina klubu: gęste runo w brązie wpadającym w śliwkę
+    S=512; p=Plotno(S,S,'#6f5850',94); r=p.r; p.podmalowka(['#6f5850','#675149','#776058'],46,kr=.5,rozrzut=pi)
+    for _ in range(6500): x,y=r.uniform(0,S,2); p.kreska(x,y,r.normal(.7,.5),r.uniform(5,9),3,p.odcien(['#866d62','#594640','#79625a'][r.integers(3)],.05),kr=.5,suche=.15)
+    p.ogranicz(.3); p.faktura(.03); p.zapisz('s-wykladzina-sliwka')
+def tapeta_kola():   # tapeta z lat 70.: pionowe łańcuchy kół, dwie stonowane barwy; każde koło malowane osobno
+    S=512; p=Plotno(S,S,'#e6dcc2',95); r=p.r; p.podmalowka(['#e6dcc2','#ded3b7','#ece4cd'],60,kr=.5,rozrzut=.6); w=S/4; h=S/4
+    kolo=lambda x,y,a,b,k,kr=.95: p.plama([(x+np.cos(t)*a*(1+r.normal(0,.012)),y+np.sin(t)*b*(1+r.normal(0,.012))) for t in np.arange(20)*2*pi/20],k,kr,1.1,1.2)
+    for i in range(4):
+        A,B=('#c79a3e','#ead9a4') if i%2==0 else ('#a7a390','#dcd8c6')
+        for j in range(4): x,y=(i+.5)*w,(j+.5+.5*(i%2))*h; kolo(x,y,w*.49,h*.52,p.odcien(A,.03)); kolo(x,y,w*.38,h*.40,p.odcien('#efe7d0',.015)); kolo(x,y,w*.29,h*.30,p.odcien(B,.03)); p.plama([(x+np.cos(t)*w*(.12+.10*np.cos(2*t)**2),y+np.sin(t)*h*(.12+.10*np.cos(2*t)**2)) for t in np.arange(24)*2*pi/24],p.odcien(A,.03),.95,1.1,1)
+    p.faktura(.03); p.zapisz('s-tapeta-prl-kola')
+def skaj():   # pikowany skaj na drzwi: skrzydło w całości, romby jak w siatce modelu (4 x 8 pól), guziki na skrzyżowaniach
+    W,H=432,1024; p=Plotno(W,H,'#6b3b25',96); r=p.r; p.podmalowka(['#6e3d26','#633421','#7a472d'],70,kr=.5,rozrzut=1.2); a,b=W/4,H/8
+    for i in range(5):
+        for j in range(9):
+            x,y=i*a,j*b
+            if (i+j)%2: [p.kreska(x-a*.14+r.normal(0,5),y-b*.18+r.normal(0,5),-.9+r.normal(0,.2),a*q,a*q*.7,p.odcien('#8f5a3a',.02),kr=.16,suche=.05,wlos=.12,brzeg=0) for q in (1.1,.9,.7,.45)]; [p.kreska(x+a*.2+r.normal(0,5),y+b*.26+r.normal(0,5),-.9+r.normal(0,.2),a*q,a*q*.6,p.odcien('#4f2919',.02),kr=.15,suche=.05,wlos=.12,brzeg=0) for q in (1,.8,.6)]
+    for i in range(-1,5):
+        for j in range(-1,9):
+            if (i+j)%2: continue
+            for s in (1,-1):
+                P=[((i+(s<0))*a+s*t*a+r.normal(0,.6),(j)*b+t*b) for t in np.linspace(0,1,6)] if s>0 else [((i)*a-t*a+r.normal(0,.6),j*b+t*b) for t in np.linspace(0,1,6)]
+                p.pociagnij([(x+3,y+3) for x,y in P],6,rgb('#a06b46'),kr=.35,suche=.3,docisk=(1,1,1)); p.pociagnij(P,6.5,rgb('#371a10'),kr=.75,suche=.1,docisk=(1,.8,1))
+    for i in range(1,4):
+        for j in range(1,8):
+            if (i+j)%2==0: x,y=i*a,j*b; [p.kreska(x+np.cos(t)*13,y+np.sin(t)*13,t,16,3,rgb('#42200f'),kr=.4,suche=.3) for t in np.arange(8)*pi/4+.4]; p.plama([(x+np.cos(t)*8,y+np.sin(t)*8) for t in np.arange(12)*pi/6],p.odcien('#7d4a2e',.02),1,1.2,.5); p.kreska(x-2,y-3,-.6,7,3.4,rgb('#b98058'),kr=.7,suche=0)
+    p.faktura(.03); p.zapisz('d-skaj')
+def _skrz(n,k0,z,rys):
+    W,H=432,1024; p=Plotno(W,H,k0,z); rys(p,p.r,W,H); p.faktura(.02); p.zapisz(n)
+def drzwi_fornir():   # gładkie skrzydło z ciemnego forniru
+    def f(p,r,W,H):
+        w=p.szum(110)[:,0]*9
+        p.podmalowka(['#6f4229','#653a24','#7a4a2f'],50,kat=pi/2,rozrzut=.03,kr=.6)
+        for _ in range(300): x=r.uniform(0,W); y=r.uniform(0,H); l=r.uniform(120,460); p.pociagnij([(x+w[int(y+t*l)%H]*np.sin(x*.012+1),y+t*l) for t in np.linspace(0,1,7)],r.uniform(1.4,6),p.odcien('#43241a' if r.random()<.65 else '#9a6644',.05),kr=r.uniform(.2,.45),suche=.4,wlos=.5,docisk=(.2,1,.1))
+        p.laserunek('#4a2616',90,.12)
+    _skrz('d-fornir','#6f4229',97,f)
+def drzwi_biale():   # białe skrzydło łazienki: szybka z mlecznego szkła u góry, kratka nawiewu u dołu
+    def f(p,r,W,H):
+        p.podmalowka(['#ece6d9','#e9e3d6','#eee9dd'],60,kat=pi/2,rozrzut=.02,kr=.35,brzeg=0,wlos=.2)
+        for _ in range(90): x,y=r.uniform(0,W),r.uniform(0,H); p.pociagnij([(x+r.normal(0,.4),y+t) for t in (0,140,280,420)],r.uniform(3,9),p.odcien('#f3eee3' if r.random()<.5 else '#e0d8c9',.01,.003),kr=.22,suche=.4,wlos=.5,docisk=(.3,1,.3))
+        P=lambda x0,y0,x1,y1:[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
+        M=p.plama(P(118,150,314,376),'#c9c0ae',1,1.2,1); M=p.plama(P(128,160,304,366),'#8fa3a3',1,1,1)
+        with p.w_masce(M):
+            for _ in range(420): x,y=r.uniform(128,304),r.uniform(160,366); p.kreska(x,y,r.uniform(0,pi),r.uniform(6,13),r.uniform(3,7),p.odcien('#b9c8c4' if r.random()<.55 else '#6f8586',.05),kr=.5,suche=.2)
+            p.kreska(180,240,-1.0,240,34,rgb('#dfe9e4'),kr=.35,suche=.4)
+        p.plama(P(128,898,304,962),'#d3cbba',1,1.2,1)
+        for i in range(5): y=908+i*11; p.pociagnij([(136,y),(216,y+r.normal(0,.6)),(296,y)],6,rgb('#4c4840'),kr=.9,suche=.05,docisk=(.9,1,.9)); p.pociagnij([(136,y+4.5),(296,y+4.5)],2,rgb('#f4f0e6'),kr=.7,suche=.1)
+    _skrz('d-lazienka','#ece6d9',98,f)
+def zielen(): wino_(['#7f8a3a','#8a9544','#737e33'],'#5b652a','p-zielen')
+def skajp():   # sam skaj, bez wzoru: miękkie plamy i drobne pory
+    S=256; p=Plotno(S,S,'#6b3b25',99); r=p.r; p.podmalowka(['#6e3d26','#633421','#7a472d'],50,kr=.45,rozrzut=1.5); p.laserunek('#96603d',30,.22); p.laserunek('#48241a',36,.22); p.faktura(.05); p.zapisz('p-skaj')
 if __name__=='__main__':
     for n in sys.argv[1:]: globals()[n]()

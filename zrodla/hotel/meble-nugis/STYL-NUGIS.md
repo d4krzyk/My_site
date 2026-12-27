@@ -68,6 +68,9 @@ Autor chce mebli i pokoi jak w PRL/ZSRR lat 70. i 80., ale z estetyką naszej po
 
 - **Meblościanka:** gładkie fornirowane moduły po 0,80 m, dół głębszy (0,44 m) niż góra (0,32 m), szafa na pełną głębokość, wnęki wyłożone jasną brzozą, barek z klapą, małe szuflady, przesuwane szyby, małe mosiężne gałki, cofnięty czarny cokół. Fornir mahoń, orzech albo czeczota, na połysk.
 - **Siedziska:** rama z bocznych drabinek i dwie cienkie poduchy; fotel klubowy z czarnymi nakładkami na podłokietnikach; wersalka; krzesło tapicerowane i gięte ze szczeblami.
+- **Ściany (wzory autora, 2026-12-27, „bardziej drewniane”):** boazeria z pionowych desek (sosnowa w przedpokojach pokoi, ciemna w klubie) i panele z forniru w salach; najwyżej jedna lub dwie ściany w sali, reszta jasna. Odcinek ściany z własnym materiałem ma w `S` pole `w`; `pokoj3d.js` sam dodaje listwę u góry i na styku.
+- **Drzwi:** `d-skaj` pikowane, z wypukłymi rombami (wejście do pokoju, klub), `d-fornir` gładkie (sale), `d-lazienka` białe z mleczną szybką i kratką. Wybór: `o.dr`, `o.drs` (według ściany) albo siódme pole otworu. Podgląd wszystkich: `DRZWI=1 python prl.py`.
+- **Klub:** bilard pusty, z prawdziwymi łuzami; bile, kije i trójkąt osobno; bar z pikowanym frontem.
 - **Łazienka:** wanna w obudowie z białych płytek (bez nóżek), umywalka na ścianie z widocznym syfonem, czarny pas na płytkach, drobna mozaika.
 - Mebel jest pusty. Książki, radio, zegar i naczynia to osobne modele ustawiane w pokoju; pochylona książka jest tym samym modelem, obróconym i opartym o sąsiada.
 - **Komplety po zmianie:** „Orzech” ciemny na połysk, „Jesion” jasny i prosty zamiast „Miodu”, „Lakier i rurka” do barów i kawiarni. Warianty dopiero z przyjętych mebli.

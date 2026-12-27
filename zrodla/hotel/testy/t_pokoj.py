@@ -12,7 +12,7 @@ def model(n):
 def obr(a): c,s=np.cos(np.radians(a)),np.sin(np.radians(a)); return np.array([[c,0,s],[0,1,0],[-s,0,c]])
 def box(x0,x1,y0,y1,z0,z1): return m3.Manifold.cube([float(x1-x0),float(y1-y0),float(z1-z0)]).translate([float(x0),float(y0),float(z0)])
 PLASKIE=r'dywan|chodnik|wycieraczka|parkiet|mata$|podest|tor$|estrada|scena|brodzik'; TKAN=r'zaslon[ay]|kotara'
-NASCIENNE=r'lustro$|plafonik|bateria|lustro_[ol]$|wieszak(_[ol])?$|recznik|kinkiet|tablica|gablota|ekran|hydrant|szafka_w|zegar|pisuar|stojak_kije|suszarka_zdjec|okap|kolo_rat|apteczka|zaslona|lampa_bilard|kanal|wydawka'
+NASCIENNE=r'lustro$|plafonik|stojak$|obraz|bateria|lustro_[ol]$|wieszak(_[ol])?$|recznik|kinkiet|tablica|gablota|ekran|hydrant|szafka_w|zegar|pisuar|stojak_kije|suszarka_zdjec|okap|kolo_rat|apteczka|zaslona|lampa_bilard|kanal|wydawka'
 BEZPRZODU=r'^._(stol|stolik|dywan|chodnik|kwiat|donica|lamp|puf|hoker|taboret|krzes|zegar|wieszak$|parkiet|podium|estrada|scena|plafon|kinkiet|zaslona|kotara|mata|kosz|popiel|bilard|pilkarz|ping|perkusja|fortepian|mikrofon|pulpit|reflektor|worek|zyrandol|walizka|dzwonek|ksiega|rury|kanal|pion|filar|podest|tor|okap|parawan|beczk|skrzynk|garnek|wozek|materace|lozko|prycza|wanna|basen|kabina|umywalk|recznik|lustro|tablica|wycier|n_|lezanka|kozetka|balia|wiadro|barierka|lawa|lawka|piony|rozdz|telefon|projektor|trzon|stojak_nart|drabinki|koziol|atlas|skrzynia|mebel|stos)'
 for r in P:
     U=[]; O=[]; rn=r['id']; H=r['o']['h']
