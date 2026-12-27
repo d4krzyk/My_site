@@ -23,3 +23,8 @@ LINIE={'b_barek':[(348,'szklanka',1)],'b_wozek_sn':[(437,'szklanka',1,'toczone')
  'd_tablica_narz':[(464,'młotek',2),(465,'klucz',1),(466,'śrubokręt',2),(467,'piła',3)]}
 # czego nie wolno w danym rodzaju pokoju (sens): wzorzec modelu -> pokoje, w których ma sens
 SENS=[(r'warsztat|tablica_narz|wiertarka|stol_warszt|stojak_pretow',{'warsztat'}),(r'^c_regal_metal|^a_regal_mag|^d_regal$',{'kuchnia_b','przygotowalnia','cukiernia','schron','warsztat','pralnia','dyzurka','wezel','szwalnia'}),(r'lodowka|chlodnia',{'kuchnia_b','przygotowalnia','cukiernia','bar_k','bar','stolowka','dyzurka','personel','vip_salon'}),(r'prysznic|natrysk|wanna|_wc$|sedes|pisuar',{'lazienka','vip_lazienka','laznia','szatnia_sport','toaleta','masaz','sauna'})]
+
+# meble, w których otwór naprawdę musi mieć wnętrze (reszcie wystarczy malowana kratka); decyzja po obejrzeniu, 2026-12-27
+GLEBIA=r'bilard|piec_cukierniczy|zsyp|suszarka$|klimatyzator|kanal|pion_went'
+# rzeczy, które same są przedmiotem (stoją w pokoju na czymś), więc nie szuka się w nich innych
+PRZEDM={'p_dzbanek','p_filizanka','p_patera','p_wazon','p_zegar','p_serweta','p_radio','p_lampka','p_lampa',*(f'p_ks{i}' for i in range(1,8))}

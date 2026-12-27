@@ -27,11 +27,32 @@ for n,o in D.items():
             d=grubosc(X)
             if d>(.003 if k[0] in('długopis','okulary','piła','młotek') else .0065) and X.volume()>3e-7: U.append(['B','przedmiot w meblu',f'{k[0]} wchodzi w część {i} ({cz[i]["m"]}) na {d*1000:.0f} mm',skrot(np.mean(pud(X),0))])
     # 2 ATRAPY: przedmioty wbudowane w mebel
-    if K and n[0] not in 'g' and n not in('b_recznik','a_walizka','a_garnek'):
+    if K and n[0] not in 'g' and n not in PRZEDM and n not in('b_recznik','a_walizka','a_garnek'):
         c=defaultdict(int); [c.__setitem__(k[0],c[k[0]]+1) for k in K]; U.append(['B','przedmioty wbudowane w mebel',', '.join(f'{a}×{b}' for a,b in c.items()),None])
         for k in K:   # pochylony przedmiot: żadna z długich krawędzi nie jest pionowa ani pozioma
             i=max(G[k].cz,key=lambda i:M[i].volume() if M[i] else 0); V=np.asarray(cz[i]['V']); q=V-V.mean(0); w,R=np.linalg.eigh(q.T@q); e=R[:,2]; kat_=np.degrees(np.arccos(min(1,np.abs(e).max())))
             if k[0]!='klucz' and 4<kat_<86 and abs(e[1])>.1 and w[2]>1.8*w[1]: U.append(['B','pochylona atrapa',f'{k[0]} pochylone o {np.degrees(np.arccos(min(1,abs(e[1])))):.0f}° wbudowane w mebel',skrot(V.mean(0))])
+    # 2b COŚ TYLKO STOI NA MEBLU: grupa małych części, która dotyka reszty wyłącznie spodem, to osobny przedmiot, choćby nikt go nie nazwał
+    if n[0] not in 'gp' or n[0]=='p' and n not in PRZEDM:
+        mebl=set(i for i in range(len(cz)) if M[i]); wym_=max(np.max([b[1] for b in bb],0)-np.min([b[0] for b in bb],0)); nz=lambda i:{t[0] for t in cz[i]['tag']}
+        duze={i for i in mebl if max(bb[i][1]-bb[i][0])>.42 or cz[i]['m'] in('szyba','p-szyba') or nz(i)&{'nozka','noga','noga2','galka','galka2','uchwyt','mosiadz','listewka','muszla','rama'} or gr[i] is not None}; ml=[i for i in mebl if i not in duze]
+        if ml and duze:
+            ro={i:i for i in ml}
+            def zn(i):
+                while ro[i]!=i: i=ro[i]
+                return i
+            for a_,i in enumerate(ml):
+                for j in ml[a_+1:]:
+                    if ok(i,j,.002) and (not np.all(bb[i][0]+.002<bb[j][1]) or not np.all(bb[j][0]+.002<bb[i][1]) or not (M[i]^M[j]).is_empty()): ro[zn(i)]=zn(j)
+            gg=defaultdict(list); [gg[zn(i)].append(i) for i in ml]; ZN=[]
+            for g_ in gg.values():
+                lo=np.min([bb[i][0] for i in g_],0); hi=np.max([bb[i][1] for i in g_],0); h_=hi[1]-lo[1]
+                if h_<.006 or lo[1]<.05 or max(hi-lo)<.03: continue
+                X=suma([M[i] for i in g_]).translate([0,-.004,0]); st=[X^M[j] for j in duze if np.all(lo-.006<=bb[j][1]) and np.all(bb[j][0]-.006<=hi)]; st=[pud(q) for q in st if not q.is_empty() and q.volume()>1e-8]
+                if not st: continue
+                yl=min(q[0][1] for q in st); yh=max(q[1][1] for q in st)
+                if yh<=lo[1]+max(.012,.16*h_): ZN.append((sorted({LIN[i] for i in g_}),[round(float(x)*100) for x in hi-lo],skrot((lo+hi)/2)))
+            if ZN: U.append(['U','coś stoi na stałe',f'{len(ZN)}: '+'; '.join(f"{d_[0]}×{d_[1]}×{d_[2]} cm (linia {l_[0]})" for l_,d_,_ in ZN[:8]),ZN[0][2]])
     # 3 PODPARCIE: przedmiot musi stać na czymś
     for k in K:
         if SK[k] is None: continue
@@ -68,7 +89,7 @@ for n,o in D.items():
         g=next((e for e in (.005,.01,.02,.03,.045,.06,.08,.12,.2,.3) if w(e)<4),.4); sz_[C[q],round(float(p@N if hasattr(p,'__matmul__') else p.dot(N)),2)]+=s_; gl[C[q],round(float(p.dot(N)),2)]=(g,p)
     for k,s_ in sz_.items():
         g,p=gl.get(k,(1,None))
-        if s_>.006 and g<.07: U.append(['B','brak głębi',f'ciemna płytka {s_*1e4:.0f} cm² tylko {g*100:.1f} cm w głąb (część {k[0]}, linia {LIN[k[0]]})',skrot(p)])
+        if s_>.006 and g<.07 and re.search(GLEBIA,n): U.append(['B','brak głębi',f'ciemna płytka {s_*1e4:.0f} cm² tylko {g*100:.1f} cm w głąb (część {k[0]}, linia {LIN[k[0]]})',skrot(p)])
     # 6 WYMIARY POSTACI
     kt=kat(n)
     if kt in WYM and n not in PO_SKOSIE:

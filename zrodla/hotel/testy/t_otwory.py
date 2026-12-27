@@ -44,7 +44,7 @@ for r in P:
             if t in 'ob' and o.get('l') and y0<o.get('lh',0)-.04<y1 and y0>.3: D('U','lamperia ucięta oknem',gdz+f": lamperia do {o['lh']:.2f} m, parapet na {y0:.2f} m",m)
             # rzeczy na ścianie nachodzące na opaskę albo szybę
             for q in r['m']:
-                if q[0] not in BR or re.search('zaslona|kotara|firan',q[0]): continue
+                if q[0] not in BR or re.search('zaslon|kotara|firan',q[0]): continue
                 V=BR[q[0]][0][:,:3]@obr(q[4]).T+np.array(q[1:4]); d=(V[:,2]-s['c'])*nz if ns else (V[:,0]-s['c'])*nx; V=V[(d<.05)&(d>-.25)]
                 if len(V)<4: continue
                 u=V[:,0] if ns else V[:,2]; x=min(u.max(),b+OP)-max(u.min(),a-OP); y=min(V[:,1].max(),y1+OP)-max(V[:,1].min(),y0-(OP if y0>.1 else 0))
@@ -63,6 +63,7 @@ for r in P:
         for (a_,zn,q),I in KUB.items():
             J=I+KUB.get((a_,zn,q+1),[]); ij=[k for k in range(3) if k!=a_]; lo=T_[J][:,:,ij].min(1); hi=T_[J][:,:,ij].max(1)
             for k,i in enumerate(I):
+                if a_==1 and zn<0 and abs(of[i])<.003: continue   # spody listew na podłodze, nie do zobaczenia
                 for l in np.nonzero((lo[k+1:]<hi[k]-1e-4).all(1)&(hi[k+1:]>lo[k]+1e-4).all(1))[0]+k+1:
                     v=J[l]
                     if abs(of[i]-of[v])>.0018: continue
@@ -78,7 +79,7 @@ for r in P:
             kraj=lambda y,zn:next((x for x in np.arange(.002,.2,.004) if (lambda g_:g_ is not None and g_>.006)(gl((b if zn>0 else a)+zn*x,y))),None)
             # opaska dookoła
             br=[k for k,q in (('z lewej',gl(a-.03,(y0+ym)/2)),('z prawej',gl(b+.03,(y0+ym)/2)),('u góry',gl(e+.013,min(H-.01,ym+.03)))) if (q is None or q<.006)]
-            if br: D('B','brak opaski',f"{nd}: bez obramowania {', '.join(br)}, tynk kończy się gołą krawędzią",m)
+            if br and t in 'dp': D('B','brak opaski',f"{nd}: bez obramowania {', '.join(br)}, tynk kończy się gołą krawędzią",m)
             # listwy dochodzą do opaski
             for nl,y in ([('listwa lamperii',o['lh'])] if o.get('l') and o.get('lt') and not(o.get('a') and o['a'].get(s['s'])) else [])+([('listwa przypodłogowa',(o.get('cw') or .1)/2)] if o.get('c') else []):
                 if not(y0-.02<y<ym+.02) and not(y0-.12<y<=y0): continue

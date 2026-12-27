@@ -11,3 +11,5 @@ Skrypty czekają na układ `/tmp/hotel/`: `meb2` = `../meble-nugis`, `tek` = ten
 5. `katalog/zbuduj.sh`: składa stronę katalogu.
 
 **Komplety (`V2`):** kafle maluje `mal_V2.py`; `bash v2.sh` eksportuje w czterech procesach (lista rzeczy w `v2ids.txt`), a `python zlacz.py` składa wynik w `kon/V2`.
+
+Materiały i meble PRL: `python mal_P.py [nazwa…]`, kontrola brył `pspr.py`, eksport `bash p.sh` (cztery procesy, kilka sekund).

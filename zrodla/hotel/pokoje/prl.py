@@ -1,0 +1,45 @@
+# próbka PRL: pokój dwuosobowy z zatwierdzonego rzutu i jego łazienka -> pokoje.json (grupa „Próbka PRL”)
+import json
+A=json.load(open('pokoje.json')); W={r['id']:r for g in A for r in g[1]}; c=lambda x:json.loads(json.dumps(x))
+r=c(W['km_dwuosobowy']); r.update(id='prl_pokoj',n='Pokój dwuosobowy'); r['o']=dict(f='s-linoleum',w='s-tynk',a={'s':'s-tapeta-prl-paski'},c='p-mahon',cw=.07,h=3.34,zp=0,ob=-35,pw=.030)
+r['m']=[['p_segment',21.34,0,12.095,180],['p_tv',22.55,0,12.125,180],['p_stol',23.80,0,12.40,0],['p_krzeslo',23.24,0,12.42,270],['p_krzeslo',24.34,0,12.42,90],
+ ['p_lozko1',21.30,0,14.26,270],['p_nocna',20.36,0,13.50,180],['p_lozko1',23.70,0,14.26,90],['p_nocna',24.50,0,13.50,180],['p_lampka',20.33,.50,13.52,0],['p_lampka',24.53,.50,13.52,0],
+ ['p_dywan',22.45,0,13.02,0],['p_kaloryfer',24.68,0,12.98,90],['p_okno_zaslony',24.80,0,13.175,90],
+ ['p_dzbanek',23.98,.75,12.30,150],['p_filizanka',23.66,.75,12.50,30],['p_wazon',20.95,.10,12.1,0],['p_radio',20.94,1.3365,12.10,180],['p_obraz',23.60,1.42,11.867,180]]
+r['m']=[m for m in r['m'] if m[0]!='p_wazon']+[['p_ks1',21.270,.6465,12.03,180],['p_ks2',21.238,.6465,12.03,180],['p_ks5',21.198,.6465,12.03,180],['p_zegar',20.860,.6465,12.05,180]]
+
+for q in r['S']:
+    if q['s']=='w' and q['h'] and q['c']==17.9: q['h'][0][0]=11.955; q['h'][0][1]=12.925   # opaska drzwi nie wchodzi w ścianę obok
+l=c(W['lazienka']); l.update(id='prl_lazienka',n='Łazienka'); l['o']=dict(f='s-mozaika-prl',l='s-plytki-prl',lh=1.65,lt='s-czern',w='s-tynk',c='s-czern',cw=.08,h=3.34,zp=0,ob=-35)
+l['m']=[['p_wanna',18.27,0,13.94,270],['p_bateria',17.905,.78,13.94,270],['p_umywalka',19.62,0,14.755,0],['p_lustro',19.62,1.22,14.755,0],['p_plafonik',19.62,2.10,14.755,0],['p_wc',18.97,0,14.41,0],['p_recznik',19.15,1.25,13.12,180]]
+# --- biblioteka: puste regały, a książki ułożone osobno: w każdym regale inny rozkład, przerwy, kilka oparte naprawdę o sąsiada ---
+import random,math
+b=c(W['biblioteka']); b.update(id='prl_biblioteka',n='Biblioteka'); b['o']=dict(f='s-jodelka',w='s-tynk-szalwia',c='p-orzech',cw=.09,h=3.34,zp=0,ob=145)
+KS={1:(.150,.215,.030),2:(.140,.200,.022),3:(.165,.240,.038),4:(.135,.195,.018),5:(.155,.225,.045),6:(.140,.205,.026),7:(.160,.230,.020)}
+PO=[.101,.431,.761,1.091,1.401,1.711]
+def ksiazki(X,Z,obr,z):   # X,Z: środek regału; obr 0: front w -z, 180: front w +z
+    r_=random.Random(z); M=[]; s=1 if obr==180 else -1
+    def dodaj(u,y,k,t=0): d=.150-KS[k][0]/2-.030-r_.uniform(0,.012); M.append([f'p_ks{k}',round(X-s*u,4),round(y+(KS[k][2]/2*math.sin(math.radians(abs(t))) if t else .0005),4),round(Z+s*d,4),obr,t])
+    for y in PO:
+        if r_.random()<.10: continue
+        u=-.470+(r_.choice([0,0,0,.08,.25])); kon=.470 if r_.random()<.45 else r_.uniform(-.05,.40)
+        while u<kon:
+            k=r_.choice([1,2,3,4,5,6,7]); n=r_.choice([1,1,2,3,5]); hp=0
+            for _ in range(n):
+                g=KS[k][2]
+                if u+g>kon: break
+                dodaj(u+g/2,y,k); u+=g+.0012; hp=KS[k][1]
+            if u+.05>kon: break
+        if kon<.38 and u>-.40 and hp and r_.random()<.75:   # ostatnia oparta: dolny brzeg odsunięty, górny dotyka poprzedniej
+            k=r_.choice([1,2,4,6]); w,h,g=KS[k]; t=r_.uniform(8,14); q=math.radians(t)
+            if h*math.cos(q)<=hp+.02: dodaj(u+h*math.sin(q)+g/2*math.cos(q)+.0005,y,k,t*1.0)
+    return M
+m=[]
+for i,x in enumerate((18.45,19.46,20.47,21.48,22.49,23.50)): m+=[['p_regal',x,0,15.082,180]]+ksiazki(x,15.082,180,10+i)
+for i,x in enumerate((18.45,19.46,20.47,21.48)): m+=[['p_regal',x,0,20.768,0]]+ksiazki(x,20.768,0,30+i)
+for x in (20.75,23.15):
+    m+=[['p_stol_c',x,0,17.55,0],['p_lampka',x,.747,17.55,0]]
+    for dx in (-.38,.38): m+=[['p_krzeslo_g',x+dx,0,16.95,180],['p_krzeslo_g',x+dx,0,18.15,0]]
+m+=[['p_stol',19.20,0,18.95,180],['p_krzeslo',19.20,0,19.50,0],['p_dywan',23.35,0,19.85,0],['p_fotel',22.72,0,20.36,0],['p_fotel',23.98,0,20.36,0],['p_lampa',23.35,0,20.68,180],['p_lawa',23.35,0,19.42,0],['p_ks3',20.3,.748,17.42,0]]
+m.pop(); m+=[['p_ks1',18.90,.763,18.85,20,90],['p_ks6',18.905,.7895,18.85,28,90],['p_lampka',19.52,.747,18.80,0]]; b['m']=m; print('książek',sum(q[0][:4]=='p_ks' for q in m))
+G=[g for g in A if g[0]!='Próbka PRL']; json.dump([['Próbka PRL',[r,l,b]]]+G,open('pokoje.json','w'),ensure_ascii=False,separators=(',',':'))

@@ -61,3 +61,13 @@ Wariant mebla to rzecz z innego kompletu: własna konstrukcja, a nie to samo pud
 - **Lakier i rurka** (`_l`): białe skrzynki o ściętych narożach na giętej rurce, szałwiowe fronty z okrągłym otworem na palec, jasne blaty, musztardowe obicie, dywan w kamyki (`n_dywan_c`).
 
 Duże meble w pokoju są z jednego kompletu. `n_` to rzeczy brakujące w rzutach, `g_` drobiazgi gości (każdy do kliknięcia). Termos z kubkiem i klapki to celowo dwie osobne bryły.
+
+## Styl PRL, próbki (2026-12-27, czekają na ocenę autora)
+
+Autor chce mebli i pokoi jak w PRL/ZSRR lat 70. i 80., ale z estetyką naszej postaci (kanciasta sylwetka, miękkie cieniowanie, malowane tekstury). Zdjęcia od autora są tylko wzorem i nie trafiają do repozytorium. Pierwsze modele: `P1.py` (przedrostek `p_`), materiały `../tekstury/mal_P.py`, pokoje na próbę `../pokoje/prl.py`.
+
+- **Meblościanka:** gładkie fornirowane moduły po 0,80 m, dół głębszy (0,44 m) niż góra (0,32 m), szafa na pełną głębokość, wnęki wyłożone jasną brzozą, barek z klapą, małe szuflady, przesuwane szyby, małe mosiężne gałki, cofnięty czarny cokół. Fornir mahoń, orzech albo czeczota, na połysk.
+- **Siedziska:** rama z bocznych drabinek i dwie cienkie poduchy; fotel klubowy z czarnymi nakładkami na podłokietnikach; wersalka; krzesło tapicerowane i gięte ze szczeblami.
+- **Łazienka:** wanna w obudowie z białych płytek (bez nóżek), umywalka na ścianie z widocznym syfonem, czarny pas na płytkach, drobna mozaika.
+- Mebel jest pusty. Książki, radio, zegar i naczynia to osobne modele ustawiane w pokoju; pochylona książka jest tym samym modelem, obróconym i opartym o sąsiada.
+- **Komplety po zmianie:** „Orzech” ciemny na połysk, „Jesion” jasny i prosty zamiast „Miodu”, „Lakier i rurka” do barów i kawiarni. Warianty dopiero z przyjętych mebli.

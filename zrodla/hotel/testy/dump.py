@@ -15,9 +15,10 @@ def main_(n): b.CZ.clear(); baza2.MEBLE[n](); return list(b.CZ)
 J=[x[0] for g in json.load(open(S+'kat/lista.json')) for x in g[1]]+['w_fotel','w_stolik','w_lampa']
 J=list(dict.fromkeys(J+[m[0] for g in json.load(open(S+'pok/pokoje.json')) for r in g[1] for m in r['m']]))
 import inspect
+if f=='P1': J=[n for n in baza2.MEBLE if n[:2]=='p_']
 for n in J:
     if n not in baza2.MEBLE or (I and n not in I): continue
-    p='W' if n[0]=='w' else 'V2' if n[0] in 'ng' or n[-2:] in('_o','_l') or n=='b_pietrowe' else {'a':'A2','b':'B2','d':'D2'}.get(n[0],'C')
+    p='P1' if n[0]=='p' else 'W' if n[0]=='w' else 'V2' if n[0] in 'ng' or n[-2:] in('_o','_l') or n=='b_pietrowe' else {'a':'A2','b':'B2','d':'D2'}.get(n[0],'C')
     if (p!='C' and p!=f) or (p=='C' and f not in('C1','C2')) : continue
     C=main_(n); P=[]
     for q in C:

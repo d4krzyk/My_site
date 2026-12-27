@@ -1,16 +1,18 @@
 # TESTY POKOJU: python t_pokoj.py i/n -> d/p-i.json ; geometria mebli z t_model (d/b-*.pkl), układ z pok/pokoje.json
-from wsp import *; from karty import *; import glob,time; from scipy.ndimage import binary_dilation,label
+from wsp import *; from karty import *; import glob,time,os; from scipy.ndimage import binary_dilation,label
 I_,N_=map(int,sys.argv[1].split('/')); t0=time.time(); BR={}
 for f in glob.glob(S+'test/d/b-*.pkl'): BR.update(pickle.load(open(f,'rb')))
 BL={}; [BL.update(json.load(open(f))) for f in glob.glob(S+'test/d/m-*.json')]
-P=[r for g in json.load(open(S+'pok/pokoje.json')) for r in g[1]][I_::N_]; W={}; MM={}
+P=[r for g in json.load(open(S+'pok/pokoje.json')) for r in g[1] if len(sys.argv)<3 or re.search(sys.argv[2],r['id'])][I_::N_]; W={}; MM={}
+if 'PROBA' in os.environ:   # przy tysiącu książek: tylko te z jednego regału, stojące prosto
+    for r in P: r['m']=[m for m in r['m'] if m[0][:4]!='p_ks' or (len(m)<6 or not m[5]) and (float(os.environ['PROBA'])-.5<m[1]<float(os.environ['PROBA'])+.5)]
 def model(n):
     if n not in MM: v,t,w,k=BR[n]; MM[n]=(m3.Manifold(m3.Mesh(vert_properties=v,tri_verts=t)),v.min(0),v.max(0),w,k)
     return MM[n]
 def obr(a): c,s=np.cos(np.radians(a)),np.sin(np.radians(a)); return np.array([[c,0,s],[0,1,0],[-s,0,c]])
 def box(x0,x1,y0,y1,z0,z1): return m3.Manifold.cube([float(x1-x0),float(y1-y0),float(z1-z0)]).translate([float(x0),float(y0),float(z0)])
-PLASKIE=r'dywan|chodnik|wycieraczka|parkiet|mata$|podest|tor$|estrada|scena|brodzik'; TKAN=r'zaslona|kotara'
-NASCIENNE=r'lustro$|lustro_[ol]$|wieszak(_[ol])?$|recznik|kinkiet|tablica|gablota|ekran|hydrant|szafka_w|zegar|pisuar|stojak_kije|suszarka_zdjec|okap|kolo_rat|apteczka|zaslona|lampa_bilard|kanal|wydawka'
+PLASKIE=r'dywan|chodnik|wycieraczka|parkiet|mata$|podest|tor$|estrada|scena|brodzik'; TKAN=r'zaslon[ay]|kotara'
+NASCIENNE=r'lustro$|plafonik|bateria|lustro_[ol]$|wieszak(_[ol])?$|recznik|kinkiet|tablica|gablota|ekran|hydrant|szafka_w|zegar|pisuar|stojak_kije|suszarka_zdjec|okap|kolo_rat|apteczka|zaslona|lampa_bilard|kanal|wydawka'
 BEZPRZODU=r'^._(stol|stolik|dywan|chodnik|kwiat|donica|lamp|puf|hoker|taboret|krzes|zegar|wieszak$|parkiet|podium|estrada|scena|plafon|kinkiet|zaslona|kotara|mata|kosz|popiel|bilard|pilkarz|ping|perkusja|fortepian|mikrofon|pulpit|reflektor|worek|zyrandol|walizka|dzwonek|ksiega|rury|kanal|pion|filar|podest|tor|okap|parawan|beczk|skrzynk|garnek|wozek|materace|lozko|prycza|wanna|basen|kabina|umywalk|recznik|lustro|tablica|wycier|n_|lezanka|kozetka|balia|wiadro|barierka|lawa|lawka|piony|rozdz|telefon|projektor|trzon|stojak_nart|drabinki|koziol|atlas|skrzynia|mebel|stos)'
 for r in P:
     U=[]; O=[]; rn=r['id']; H=r['o']['h']
@@ -66,11 +68,11 @@ for r in P:
                 if not X.is_empty():
                     a_,b_=pud(X); e=0 if s['s'] in 'ns' else 2; p=(b_-a_)[e]*(b_-a_)[1]/((h[1]-h[0])*(h[3]-h[2]))
                     if p>.04 and re.search(NASCIENNE+'|szafa|regal|kredens|witryna|lodowka',n): U.append(['B','zasłonięte okno',f'{n} zasłania {p*100:.0f}% okna',sk(c)])
-                X=A['M']^pas(s,h[0]-.06,h[1]+.06,-.12,.075,h[2]-.05,h[2]+.012)
+                X=A['M']^pas(s,h[0]-.06,h[1]+.06,-.12,r['o'].get('pw',.075),h[2]-.05,h[2]+.012)
                 if h[2]>.3 and not X.is_empty() and grubosc(X)>.006: U.append(['B','kolizja z parapetem',f'{n} wchodzi w parapet',sk(np.mean(pud(X),0))])
         elif A['tk']:
             for s,h in OK:
-                X=A['M']^pas(s,h[0]-.06,h[1]+.06,-.12,.075,h[2]-.045,h[2])
+                X=A['M']^pas(s,h[0]-.06,h[1]+.06,-.12,r['o'].get('pw',.075),h[2]-.045,h[2])
                 if h[2]>.3 and not X.is_empty() and grubosc(X)>.004: U.append(['B','kolizja z parapetem',f'{n} wchodzi w parapet',sk(np.mean(pud(X),0))])
         # E podparcie
         if .03<A['a'][1]<2.4 and not A['tk'] and not re.search('tablica_pieter|kanal|rury|lampa_bilard|okap',n):
@@ -110,6 +112,7 @@ for r in P:
             else:
                 if poz=='B' : U.append(['B','brak przejścia',f"nie da się wejść drzwiami {s['s']} {h[0]:.2f}–{h[1]:.2f}",None])
         if len(wej)>1 and poz=='B': U.append(['B','brak przejścia','między drzwiami nie ma przejścia szerokiego na 60 cm',None])
+        if len(sys.argv)>3: from PIL import Image; Image.fromarray(np.where(wolne,np.where(st,255,160),0).astype(np.uint8)).resize((nx*4,nz*4)).save(sys.argv[3]+f'-{r["id"]}-{poz}.png')
         dos=np.isin(L,list(wej)) if wej else np.zeros_like(st)
         for A in Z:
             if id(A) not in IX or not DR or A['pl'] or re.search(r'kwiat|donica|lampa|kosz|dywan|filar|rury|pion|kanal|parasol|walizka|torba|gitara|_mis|klapki|pilka',A['n']): continue
@@ -156,8 +159,8 @@ for r in P:
     c=defaultdict(list); [c[A['n']].append(A) for A in Z]
     for n,L_ in c.items():
         rz=[u for u in BL.get(n,[]) if u[1]=='przedmioty wbudowane w mebel']
-        if len(L_)>1 and rz: U.append(['B','identyczna zawartość',f'{n} ×{len(L_)}: {rz[0][2][:70]}',None])
-        elif len(L_)>1 and re.search(r'fliper|automat|bilard|fotele_kin|wieszak_|dywanik|maszyna_szycia|regal|szachowy|skrzynia|koziol|lozko_sch',n): U.append(['B','identyczna zawartość',f'{n} ×{len(L_)} bez żadnej różnicy',None])
+        if len(L_)>1 and rz and n[:2]!='p_': U.append(['B','identyczna zawartość',f'{n} ×{len(L_)}: {rz[0][2][:70]}',None])
+        elif len(L_)>1 and re.search(r'fliper|automat|bilard|fotele_kin|wieszak_|dywanik|maszyna_szycia|regal|szachowy|skrzynia|koziol|lozko_sch',n) and n[:2]!='p_': U.append(['B','identyczna zawartość',f'{n} ×{len(L_)} bez żadnej różnicy',None])
     # I sens
     for n in c:
         for w,gdz in SENS:
