@@ -40,7 +40,7 @@ b_sofa3_l|N|Tak samo jak fotel.
 b_puf_l|P|Dwie poduchy zostają, ale mniej pękate.
 b_regal_l|N|Wbudowane książki. Narysuję pusty regał z białych skrzynek.
 b_szafka_tv_l|P|Stolik na kółkach zostaje, książki wyjmę.
-b_tv_l|P|Mały plastikowy telewizor z uchwytem dobrze urozmaica. Uproszczę uchwyt i gałki.
+b_tv_l|P|Mały plastikowy telewizor z uchwytem dobrze urozmaica. Uproszczę uchwyt i gałki. [autor: I zrób go czarnego albo taki w kolorze jak wtedy były]
 b_lampka_l|W|Jedna rodzina lampek w całym hotelu.
 b_lampa_l|Z|Lampa z trzema kloszami jest wprost z lat 70.
 b_lustro_d_l|P|Ścięte rogi zostają, drewniany cokół wypada.
@@ -78,24 +78,24 @@ a_pulpit_recepcji|Z|Blat dla obsługi od środka lady, potrzebny.
 a_tablica_kluczy|P|Klucze i listy będą osobnymi rzeczami, naprawdę opartymi o przegródki.
 a_szafka_recepcji|P|Zmiana drewna, gałki jak w całym hotelu.
 a_krzeslo_obrotowe|Z|Pasuje do biur.
-a_lampka|W|Zastępuje ją hotelowa lampka z próbek.
-a_telefon|W|Zastępuje go nowy telefon.
+a_lampka|P|Zastępuje ją hotelowa lampka z próbek. [autor: popraw]
+a_telefon|Z|Zastępuje go nowy telefon. [autor: zostaje]
 a_ksiega|P|Długopis osobno, żeby nie wchodził w kartki.
 a_dzwonek|Z|Mały, ale od razu wiadomo, co to jest.
 a_kartoteka|P|Kartki uproszczę do jednego bloku.
 a_zegar|W|Zastępuje go hotelowy zegar.
 a_wozek_bagazowy|N|Wózek z kopułą kojarzy się z hotelem z filmu. Narysuję prosty wózek z rurki.
-a_walizka|P|Prostsza, bez pasków jak z filmów przygodowych.
+a_walizka|P|Prostsza, bez pasków jak z filmów przygodowych. [autor: I też w prl były bardzo kanciaste, popatrz w referencje]
 a_pulpit_portiera|W|Pofalowany front nie pasuje, a portier ma miejsce przy ladzie.
 a_dywan_okragly|Z|Dywan ze słońcem przyjęliśmy razem z holem.
 a_wycieraczka|Z|Prosta i potrzebna przy wejściu.
-a_popielnica|P|To kosz na śmieci, zmienię mu nazwę i uproszczę klapkę.
+a_popielnica|P|To kosz na śmieci, zmienię mu nazwę i uproszczę klapkę. [autor: Dopasuj do stylu prl bardziej]
 a_stojak_gazety|P|Stojak pusty, gazety osobno w różnych układach.
 a_lawka|Z|Trzy krzesła na jednej ramie, bardzo z epoki.
 a_donica|P|Fikus zostaje, liście grubsze i mniej jaskrawe.
 a_tablica_pieter|P|Zostaje jako tablica informacyjna, prostokątna i spokojniejsza.
 a_kabina_tel|P|Kabina pasuje. Prostsze boki i nowy telefon w środku.
-a_lada_okienka|P|Pusta, bez wbudowanych pudełek.
+a_lada_okienka|P|Pusta, bez wbudowanych pudełek. [autor: Bardziej kanciasta i inne też kanciaste tak jak w prlu to było z tego kompletu]
 a_hoker|W|Zastępuje go nowy stołek barowy.
 a_krzeslo|W|Zastępuje je krzesło do czytelni.
 a_wieszak_plaszcze|N|Pusty stojak i osobne płaszcze w kilku wariantach, tak jak pisałeś.
@@ -112,10 +112,10 @@ a_kredens_baru|W|Zastępuje go regał barowy z próbek.
 a_kanapa|N|Zaokrąglone oparcie jest zbyt miękkie. Kanapa do baru w rodzinie foteli klubowych.
 a_stolik_bar|P|Trzy wygięte nogi zamienię na prostą kolumnę.
 a_puf|W|Są dwa nowe pufy.
-a_kasa|P|Zostaje. Mniej klawiszy, reszta na teksturze.
+a_kasa|P|Zostaje. Mniej klawiszy, reszta na teksturze. [autor: Poszukaj w internecie wyglądu takich kas]
 a_ekspres|P|Zostaje. Filiżanki osobno.
 a_stolik_kaw|Z|Prosty stół kawiarniany, tylko nowe drewno.
-a_witryna|P|Pusta witryna, ciasta osobno.
+a_witryna|P|Pusta witryna, ciasta osobno. [autor: Witryna też jest z lat prl lepsza, szukaj w necie]
 a_stanowisko_fryz|N|Żarówki wokół lustra są z garderoby teatralnej. Narysuję prostą konsolę fryzjerską.
 a_fotel_fryz|Z|Dobry, od razu wiadomo, co to jest.
 a_myjka|P|Zostaje, z nowym kranem hotelowym.
@@ -125,7 +125,7 @@ a_biurko_szefa|P|Zostaje dla kierownika, nowe drewno i gałki.
 a_szafa_akt|P|Żaluzja jest świetna i bardzo biurowa. Segregatory osobno.
 a_sejf|Z|Dobry kształt i kolor.
 a_centrala|P|Centralka zostaje, kable grubsze i mniej gniazd.
-a_maszyna|P|Zostaje, klawisze na teksturze.
+a_maszyna|P|Zostaje, klawisze na teksturze. [autor: Zrób bardziej w stylu prl]
 a_lampa_biurkowa|Z|Prosta lampka biurowa.
 a_papiery|Z|Mały drobiazg do biur.
 a_kuchnia|Z|Prosta i czytelna.
@@ -133,7 +133,7 @@ a_okap|Z|Prosty i czytelny.
 a_garnek|Z|Prosty i czytelny.
 a_stol_rob|P|Pusty stół, deska i garnek osobno.
 a_zlew|P|Nowy, masywny kran.
-a_lodowka|P|Zostaje, mniej zaokrąglona.
+a_lodowka|P|Zostaje, mniej zaokrąglona. [autor: Patrz na referencje]
 a_chlodnia|P|Klamka gruba i prosta.
 a_regal_spiz|P|Pusty regał, słoiki i worki osobno.
 a_waga|Z|Dobra waga magazynowa.
@@ -156,7 +156,7 @@ a_regal_ksiazki|W|Zastępuje go pusty regał z osobnymi książkami.
 a_stol_czyt|W|Zastępuje go stół do czytelni.
 a_kozetka|Z|Prosta i czytelna.
 a_szafka_lek|P|Pusta szafka, buteleczki osobno.
-a_waga_lek|Z|Dobra waga lekarska.
+a_waga_lek|P|Dobra waga lekarska. [autor: Dopasuj ją do mojej postaci tak aby mogła ustać]
 a_stolik_zab|P|Pusty stolik, drobiazgi osobno.
 a_regal_posciel|P|Pusty regał, pościel osobno.
 a_stos_krzesel|N|Złożę go z naprawdę ustawionych krzeseł z próbek, bez kolizji i bez lewitowania.
@@ -193,7 +193,7 @@ b_zyrandol|W|Zastępuje go nowy żyrandol.
 b_sofa2|N|Zbyt miękka i obła. Sofa w rodzinie foteli klubowych, jedna dla całego hotelu.
 b_sofa3|N|Razem z dwuosobową.
 b_sofaL|N|Łukowa sofa pasuje do wykusza, ale prostsza: kilka prostych siedzisk na łuku.
-b_fotel_ob|Z|Fotel-jajo jest z epoki i świetnie urozmaica. Tylko jeden, w apartamencie albo holu.
+b_fotel_ob|W|Fotel-jajo jest z epoki i świetnie urozmaica. Tylko jeden, w apartamencie albo holu. [autor: wyrzuć]
 b_szezlong|W|Nie pasuje do hotelu i niczego nie dodaje.
 b_luneta|P|Luneta przy oknie ma sens. Mniej części, grubsze nogi.
 b_kwiat|P|Kwiat zostaje, liście grubsze i ciemniejsze.
@@ -287,8 +287,8 @@ c_kabina_tlumacza|P|Zwykłe okno zamiast dziwnie wyciętej szyby.
 c_regal_tasm|P|Pusty regał, taśmy i pudełka osobno.
 c_regal_plyt|P|Pusty regał, płyty osobno w różnych układach.
 c_drabinki|Z|Dobre, zostają jako jedyne w hotelu.
-c_mata|Z|Prosta.
-c_stos_mat|Z|Prosty i czytelny.
+c_mata|P|Prosta. [autor: Dopasuj je do mojej postaci lepiej]
+c_stos_mat|P|Prosty i czytelny. [autor: Także dopasuj do postaci]
 c_lawka_gimn|Z|Prosta.
 c_koziol|Z|Od razu wiadomo, co to jest.
 c_worek|Z|Dobry kształt.
@@ -362,13 +362,13 @@ c_szafa|W|Zastępuje ją nowa szafa.
 c_dywan|W|Zastępują go dywany z próbek.
 c_dywan_okr|W|Powtarza dywan z holu.
 c_witryna|W|Zostaje jedna witryna na ciasta, pusta.
-c_kominek|P|Miedziany kominek na środku sali jest świetny. Ogień wypada, drewno osobno i porządnie ułożone.
+c_kominek|W|Miedziany kominek na środku sali jest świetny. Ogień wypada, drewno osobno i porządnie ułożone. [autor: wyrzuć]
 c_telewizor|W|Są nowe telewizory.
 c_gablota|P|Gablota zostaje, plakaty tylko na teksturze i w kilku wersjach.
 c_tablica|Z|Prosta tablica, dobrze czytelna.
 c_balustrada|P|Mniej prętów, ale grubszych.
 c_toaletka|P|Tu żarówki pasują, bo to garderoba sceny. Równy rozstaw, mniejsza ich liczba i zamknięty tył lustra.
-c_stos_krzesel|W|Zostaje jeden stos, złożony z prawdziwych krzeseł.
+c_stos_krzesel|Z|Zostaje jeden stos, złożony z prawdziwych krzeseł. [autor: zostaje]
 c_stoly_zlozone|W|Zostaje jeden wózek ze stołami.
 c_wc|W|Zastępuje ją nowa toaleta.
 c_umywalka|W|Zastępuje ją nowa umywalka i lustro.
@@ -464,7 +464,7 @@ d_regal_ksiazki|W|Jest nowy regał z osobnymi książkami.
 d_krzesla_stos|W|Zostaje jeden stos, złożony z prawdziwych krzeseł.
 d_stoly_stos|W|Odwrócony stół ustawię w pokoju ze zwykłego modelu.
 d_materace|P|Dobry stos, mniej ścięć.
-d_mebel_plachta|Z|Świetne, zwłaszcza do późniejszej ruiny.
+d_mebel_plachta|P|Świetne, zwłaszcza do późniejszej ruiny. [autor: Uprość nieco teksturę i geometrię]
 d_regal_dywany|P|Pusty regał, rolki dywanów osobno.
 d_stojak_zaslon|P|Stojak pusty, zasłony osobno.
 d_beczki|P|Jedna beczka i paleta osobno, układane w pokoju.
@@ -476,7 +476,7 @@ d_dmuchawa|Z|Czytelna.
 d_zbiornik_wyr|P|Grubsza drabinka.
 d_dozownik|P|Zostaje, mniej drobnych części.
 d_oczomyjka|Z|Mała, ale prawdziwa rzecz przy chemii.
-d_filar|Z|Prosty słup.
+d_filar|P|Prosty słup. [autor: Nie za niski ten filar do miejsc?]
 d_przebieralnia|P|Drewno z próbek, zasłonka w paski zostaje.
 d_lezak|P|Leżak w paski jest ważny, bo postać się na nim kładzie. Mniej ścięć.
 d_stolik_lez|Z|Prosty, z lastryka.

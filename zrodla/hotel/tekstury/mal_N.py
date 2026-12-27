@@ -1,7 +1,7 @@
 # TEKSTURY W GĘSTOŚCI POSTACI (2026-12-27): postać ma teksturę 256 x 256, ok. 1 piksel na centymetr, szerokie miękkie cienie i jedną-dwie kreski na część.
 # Tak samo maluje się tu meble: od razu w docelowej, małej rozdzielczości, a nie przez zmniejszanie dużego obrazu. Wygładza je filtr liniowy karty, jak na Dreamcaście.
 import sys,json; import numpy as np; from PIL import Image; from scipy.ndimage import gaussian_filter as gf
-KAT='/tmp/hotel/tek/t/'; STARE=KAT.replace('/t/','/t0/'); GEST=107   # pikseli na metr
+KAT='/tmp/claude-0/s/111232509825/scratchpad/tek/t/'; STARE=KAT.replace('/t/','/t0/'); GEST=107   # pikseli na metr
 rgb=lambda h:np.array([int(h[i:i+2],16) for i in (1,3,5)])/255
 def zapisz(n,C): Image.fromarray((np.clip(C,0,1)*255+.5).astype('uint8')).save(KAT+n+'.png')
 class P:
@@ -109,6 +109,17 @@ def drzwi():   # skrzydła 108 x 256 px: jedna spokojna barwa, szerokie miękkie
     d('d-skaj','#75452f',67,skaj,.08)
 def kapa_j():   # jasna odmiana kapy w kwiaty do mahoniu: ten sam rysunek, kremowe tło i ceglaste kwiaty
     C=np.asarray(Image.open(KAT+'p-kapa.png').convert('RGB'),float)/255; j=C.mean(2); j=np.clip((j-np.percentile(j,5))/(np.percentile(j,97)-np.percentile(j,5)),0,1)[...,None]; zapisz('p-kapa-j',rgb('#e2d5ba')*(1-j)+rgb('#96513f')*j)
-L='mahon oliwka plecionka meble reszta plytki ceratka plakieta ryba szklo drzwi kapa_j'.split()
+def pokoje_g():   # do pokoi gości: narzuta w szerokie pasy z lat 70. i trzy dywaniki łazienkowe
+    p=P(150,100,'#e3d8c0',81); x0=0; W=[(14,'#e3d8c0'),(7,'#b08a3a'),(13,'#9a4a2c'),(5,'#e3d8c0'),(9,'#6d6f4a'),(5,'#e3d8c0'),(13,'#9a4a2c'),(7,'#b08a3a')]; m=sum(w for w,_ in W); x=(p.X-75+W[4][0]/2+W[0][0]+7+13+5)%m; a=0
+    for w,k in W: p.kl(((x>=a)&(x<a+w))*1.,k); a+=w
+    p.ton(((p.Y%3)==0)*-.030); p.ton(p.szum(6,6)*.018); zapisz('p-kratka-r',p.C)
+    w,h=72,46
+    p=P(w,h,'#3b4a68',82); e=lambda q:np.maximum(np.abs(p.X-w/2+.5)/(w/2-q),np.abs(p.Y-h/2+.5)/(h/2-q)); r=lambda q:np.maximum(np.maximum(np.abs(p.X-w/2+.5)-(w/2-q),np.abs(p.Y-h/2+.5)-(h/2-q)),(np.abs(p.X-w/2+.5)+np.abs(p.Y-h/2+.5)-(w/2+h/2-q*2.6))*.7)
+    p.kl((np.abs(r(8)+1.5)<1.6)*1.,'#d8cfba'); p.kl((np.abs(r(14)+1.2)<1.2)*1.,'#8fa3b8'); p.ton(np.sign(p.szum(.8,.8))*.028); zapisz('p-dywanik-a',p.C)
+    p=P(w,h,'#7a2f2c',83); [p.kl(((np.minimum(p.X,w-1-p.X)>=a)&(np.minimum(p.X,w-1-p.X)<b))*1.,k) for a,b,k in ((6,9,'#dccfb4'),(11,13,'#dccfb4'),(16,21,'#a9803a'))]; p.ton(np.sign(p.szum(.8,.8))*.028); zapisz('p-dywanik-b',p.C)
+    p=P(w,h,'#7c8562',84)
+    for cx,cy,q in ((18,17,1),(37,30,0),(55,15,1),(4,36,0),(70,38,1)): d=np.hypot(p.X-cx,p.Y-cy); p.kl(np.clip(10.5-d,0,1),'#cfc6a6' if q else '#5d6646'); p.kl(np.clip(6-d,0,1),'#5d6646' if q else '#cfc6a6')
+    p.ton(np.sign(p.szum(.8,.8))*.028); zapisz('p-dywanik-c',p.C)
+L='pokoje_g mahon oliwka plecionka meble reszta plytki ceratka plakieta ryba szklo drzwi kapa_j'.split()
 if __name__=='__main__':
     for n in sys.argv[1:] or L: globals()[n]()

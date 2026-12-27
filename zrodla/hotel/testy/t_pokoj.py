@@ -13,7 +13,7 @@ def obr(a): c,s=np.cos(np.radians(a)),np.sin(np.radians(a)); return np.array([[c
 def box(x0,x1,y0,y1,z0,z1): return m3.Manifold.cube([float(x1-x0),float(y1-y0),float(z1-z0)]).translate([float(x0),float(y0),float(z0)])
 PLASKIE=r'dywan|chodnik|wycieraczka|parkiet|mata$|podest|tor$|estrada|scena|brodzik'; TKAN=r'zaslon[ay]|kotara'
 NASCIENNE=r'lustro$|plafonik|stojak$|obraz|bateria|lustro_[ol]$|wieszak(_[ol])?$|recznik|kinkiet|tablica|gablota|ekran|hydrant|szafka_w|zegar|pisuar|stojak_kije|suszarka_zdjec|okap|kolo_rat|apteczka|zaslona|lampa_bilard|kanal|wydawka'
-BEZPRZODU=r'^._(stol|stolik|dywan|chodnik|kwiat|donica|lamp|puf|hoker|taboret|krzes|zegar|wieszak$|parkiet|podium|estrada|scena|plafon|kinkiet|zaslona|kotara|mata|kosz|popiel|bilard|pilkarz|ping|perkusja|fortepian|mikrofon|pulpit|reflektor|worek|zyrandol|walizka|dzwonek|ksiega|rury|kanal|pion|filar|podest|tor|okap|parawan|beczk|skrzynk|garnek|wozek|materace|lozko|prycza|wanna|basen|kabina|umywalk|recznik|lustro|tablica|wycier|n_|lezanka|kozetka|balia|wiadro|barierka|lawa|lawka|piony|rozdz|telefon|projektor|trzon|stojak_nart|drabinki|koziol|atlas|skrzynia|mebel|stos)'
+BEZPRZODU=r'^._(stol|stolik|dywan|chodnik|kwiat|donica|lamp|puf|hoker|taboret|krzes|zegar|wieszak$|parkiet|podium|estrada|scena|plafon|kinkiet|zaslona|kotara|mata|kosz|popiel|bilard|pilkarz|ping|perkusja|fortepian|luneta|mikrofon|pulpit|reflektor|worek|zyrandol|walizka|dzwonek|ksiega|rury|kanal|pion|filar|podest|tor|okap|parawan|beczk|skrzynk|garnek|wozek|materace|lozko|prycza|wanna|basen|kabina|umywalk|recznik|lustro|tablica|wycier|n_|lezanka|kozetka|balia|wiadro|barierka|lawa|lawka|piony|rozdz|telefon|projektor|trzon|stojak_nart|drabinki|koziol|atlas|skrzynia|mebel|stos)'
 for r in P:
     U=[]; O=[]; rn=r['id']; H=r['o']['h']
     for i,m in enumerate(r['m']):
@@ -79,6 +79,7 @@ for r in P:
         if .03<A['a'][1]<2.4 and not A['tk'] and not re.search('tablica_pieter|kanal|rury|lampa_bilard|okap',n):
             pod=box(A['a'][0],A['b'][0],A['a'][1]-.012,A['a'][1]+.006,A['a'][2],A['b'][2]); st=any(B_ is not A and not(pod^B_['M']).is_empty() for B_ in O if not B_.get('poza')) or abs(r['o'].get('h',99)-A['b'][1])<.02   # albo wisi u sufitu
             sc=min([abs((s['c']-(A['a'] if N[s['s']][0 if s['s'] in 'we' else 1]>0 else A['b'])[0 if s['s'] in 'we' else 2])) for s,_ in SC if min(s['b'],(A['b'] if s['s'] in 'ns' else A['b'])[0 if s['s'] in 'ns' else 2])-max(s['a'],A['a'][0 if s['s'] in 'ns' else 2])>.02] or [9])
+            if 'plaszcz' in A['n'] and any('wieszak' in B_['n'] and wsp(A,B_) for B_ in O): st=True
             if not st and sc>.05: U.append(['B','lewituje',f"{n} na wysokości {A['a'][1]:.2f} m: nic pod spodem"+(f', {sc*100:.0f} cm od ściany' if sc<1 else ''),sk(c)])
             if not st and sc<=.05:   # wisi na ścianie: plecami do niej
                 pl=-A['p']; do=min(((abs((s['c']-(A['a'] if N[s['s']][0 if s['s'] in 'we' else 1]>0 else A['b'])[0 if s['s'] in 'we' else 2])),s) for s,_ in SC if min(s['b'],A['b'][0 if s['s'] in 'ns' else 2])-max(s['a'],A['a'][0 if s['s'] in 'ns' else 2])>.02),key=lambda v:v[0])[1]; ns=np.array([N[do['s']][0],0,N[do['s']][1]])
@@ -98,7 +99,7 @@ for r in P:
                 if not X.is_empty() and grubosc(X)>.004: U.append(['B','przecina listwę',f"{A['n']} wchodzi w listwę na ścianie {s['s']} (wysokość {y0:.2f}–{y1:.2f} m)",sk((A['a']+A['b'])/2)])
     # E3 drobiazg na meblu musi stać na nim całą podstawą
     for A in O:
-        if A.get('poza') or A['tk'] or not .2<A['a'][1]<2.2: continue
+        if A.get('poza') or A['tk'] or not .2<A['a'][1]<2.2 or 'wieszak' in A['n']: continue
         y=A['a'][1]; pod=box(A['a'][0],A['b'][0],y-.012,y+.006,A['a'][2],A['b'][2])
         if not any(B_ is not A and not(pod^B_['M']).is_empty() for B_ in O if not B_.get('poza')): continue   # wisi na ścianie albo pod sufitem
         D_=A['M'].trim_by_plane([0,-1,0],-(y+.012)).rotate([90,0,0]).project()
@@ -143,9 +144,10 @@ for r in P:
         for A in Z:
             if id(A) not in IX or not DR or A['pl'] or re.search(r'kwiat|donica|lampa|kosz|dywan|filar|rury|pion|kanal|parasol|walizka|torba|gitara|_mis|klapki|pilka',A['n']): continue
             z_=binary_dilation(IX[id(A)],kr(R_+(.30 if R_<.3 else .34)))
+            if re.search('nocn',A['n']) and any('lozko' in B_['n'] and max(max(A['a'][0]-B_['b'][0],B_['a'][0]-A['b'][0]),max(A['a'][2]-B_['b'][2],B_['a'][2]-A['b'][2]))<.16 for B_ in O): continue   # do szafki nocnej sięga się z łóżka
             if not (z_&dos).any(): U.append([poz,'nie da się podejść',f"do {A['n']} nie ma dojścia"+('' if poz=='B' else ' bez przeciskania się bokiem'),sk((A['a']+A['b'])/2)])
     # F krzesła przodem do stołu, przód mebla wolny
-    ST=[A for A in Z if re.search(r'^._(stol(?!y)|biurko|bar$|lada|pulpit|pianino|fortepian|maszyna_szycia|konsola|stanowisko|magnetofony|toaletka|ping|hoker)',A['n'])]
+    ST=[A for A in Z if re.search(r'^._(stol(?!y)|biurko|bar$|lada|pulpit|pianino|fortepian|luneta|maszyna_szycia|konsola|stanowisko|magnetofony|toaletka|ping|hoker)',A['n'])]
     for A in Z:
         c=(A['a']+A['b'])/2
         if re.search(r'^._(krzeslo|krzeselko|fotel_biur|hoker|taboret)',A['n']) and ST and 'stos' not in A['n']:
@@ -190,7 +192,7 @@ for r in P:
     # I sens
     for n in c:
         for w,gdz in SENS:
-            if re.search(w,n) and rn.split('_',1)[-1] not in gdz and rn not in gdz and not re.match('k[mol]_',rn): U.append(['B','nie pasuje do pokoju',f'{n} w pomieszczeniu „{r["n"]}”',None]); break
+            if re.search(w,n) and not('lazienka' in gdz and re.search('łazienka|natrysk',r['n'])) and rn.split('_',1)[-1] not in gdz and rn not in gdz and not re.match('k[mol]_',rn): U.append(['B','nie pasuje do pokoju',f'{n} w pomieszczeniu „{r["n"]}”',None]); break
     # J chodnik w osi drzwi i w całości na podłodze
     for A in Z:
         if re.search('chodnik|dywan(?!ik)',A['n']) and not re.search('stos|regal',A['n']):

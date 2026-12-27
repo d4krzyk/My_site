@@ -1,7 +1,7 @@
 # TESTY DRZWI, OKIEN I OTWORÓW -> d/o.json {pokój:[[B|U,test,opis,miejsce]]}: układ na planie i gotowe ściany z pokoj3d.js (d/sciany.json)
 from wsp import *; from mathutils import Vector; from mathutils.bvhtree import BVHTree; from collections import Counter; import time; t0=time.time()
 P=[r for g in json.load(open(S+'pok/pokoje.json')) for r in g[1]]; SC=json.load(open(S+'test/d/sciany.json')); W={}
-N={'n':(0,1),'s':(0,-1),'w':(1,0),'e':(-1,0)}; OP=.075; NZ={'d':'drzwi','p':'przejście','o':'okno','b':'okno balkonowe'}; BR={}
+N={'n':(0,1),'s':(0,-1),'w':(1,0),'e':(-1,0)}; OP=.075; NZ={'k':'przejście do wykusza','d':'drzwi','p':'przejście','o':'okno','b':'okno balkonowe'}; BR={}
 import glob
 for f in glob.glob(S+'test/d/b-*.pkl'): BR.update(pickle.load(open(f,'rb')))
 def obr(a): c,s=np.cos(np.radians(a)),np.sin(np.radians(a)); return np.array([[c,0,s],[0,1,0],[-s,0,c]])
@@ -25,6 +25,7 @@ for r in P:
         # ---- UKŁAD
         HH=sorted(s['h'])
         for i,h in enumerate(HH):
+            if h[4]=='k': continue   # otwarte przejście do wykusza
             a,b,y0,y1,t=h[:5]; w=b-a; z=NZ[t]; e=(a+b)/2; m=[round(v,2) for v in (pt(e,0)[0],(y0+y1)/2,pt(e,0)[1])]; gdz=f"{z} {w:.2f}×{y1-y0:.2f} m ({s['s']})"
             if t=='d':
                 kab=w<.7
@@ -48,6 +49,7 @@ for r in P:
                 V=BR[q[0]][0][:,:3]@obr(q[4]).T+np.array(q[1:4]); d=(V[:,2]-s['c'])*nz if ns else (V[:,0]-s['c'])*nx; V=V[(d<.05)&(d>-.25)]
                 if len(V)<4: continue
                 u=V[:,0] if ns else V[:,2]; x=min(u.max(),b+OP)-max(u.min(),a-OP); y=min(V[:,1].max(),y1+OP)-max(V[:,1].min(),y0-(OP if y0>.1 else 0))
+                if q[0].startswith('p_okno_') and t in 'ob': continue   # firanka i zasłona wiszą przed swoim oknem
                 if x>.01 and y>.02: D('B','mebel nachodzi na otwór',f'{q[0]} zachodzi na {gdz} o {100*x:.0f} cm',m)
         # ---- GOTOWA ŚCIANA
         if not g or not s['h']: continue
@@ -74,6 +76,7 @@ for r in P:
         BV=BVHTree.FromPolygons([tuple(map(float,v)) for v in T_.reshape(-1,3)],[(3*i,3*i+1,3*i+2) for i in range(len(T_))]); kie=Vector((-nx,0,-nz))
         def gl(e,y,od=.5): x,z=pt(e,od); q=BV.ray_cast(Vector((x,y,z)),kie,3); return None if q[0] is None else od-q[3]   # odległość lica od ściany; None = pustka
         for h in HH:
+            if h[4]=='k': continue
             a,b,y0,y1,t=h[:5]; e=(a+b)/2; m=[round(v,2) for v in (pt(e,0)[0],(y0+y1)/2,pt(e,0)[1])]; nd=nadp(h)
             ym=min(y1,H-.05)
             kraj=lambda y,zn:next((x for x in np.arange(.002,.2,.004) if (lambda g_:g_ is not None and g_>.006)(gl((b if zn>0 else a)+zn*x,y))),None)
