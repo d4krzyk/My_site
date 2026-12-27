@@ -12,7 +12,6 @@ def fornir(n,B,C,J,z,S=512,fala=7,gest=1,plomien=0):   # jeden arkusz bez desek:
         for q in range(5):
             h=8+q*m*.32; t=q*r.uniform(22,30); P=[(cx-h*1.1,cy+70),(cx-h,cy-t*.2),(cx-h*.5,cy-t*.8-14),(cx+r.normal(0,2),cy-t-26),(cx+h*.55,cy-t*.8-12),(cx+h,cy-t*.1),(cx+h*1.1,cy+80)]; p.pociagnij(P,r.uniform(3,7),p.odcien(C if q%2 else J,.05),kr=.34,suche=.4,wlos=.5,docisk=(.1,1,.15))
     p.laserunek(J,60,.10,.1); p.ogranicz(.35); p.faktura(.025); p.zapisz(n)
-def mahon(): fornir('p-mahon',['#7c3f28','#743923','#854630'],'#4f2119','#a35f3f',61)
 def orzechp(): fornir('p-orzech',['#8a5a37','#815232','#94643f'],'#573220','#b58556',62,fala=10)
 def jesion(): fornir('p-jesion',['#cf9450','#c88b47','#d79f5c'],'#a4652f','#e9bd80',63,fala=9,gest=.8,plomien=5)
 def oliwka():   # obicie: splot, a na nim rzędy dużych, jasnych rozet w rombach
@@ -28,48 +27,8 @@ def wino():   # gładkie obicie pętelkowe w kolorze wina
     S=256; p=Plotno(S,S,'#5a2126',65); r=p.r
     for _ in range(3000): x,y=r.uniform(0,S,2); a=r.uniform(0,2*pi); q=r.uniform(3.4,5.6); p.pociagnij([(x+np.cos(t)*q*.6,y+np.sin(t)*q*.5) for t in np.linspace(a,a+pi*1.1,5)],q*.72,p.odcien(['#7f3436','#8b3d3d','#722c30'][r.integers(3)],.05,.015),kr=.75,suche=.1,wlos=.4,docisk=(.6,1,.6))
     p.laserunek('#7a4030',40,.12); p.ogranicz(.2); p.faktura(.05); p.zapisz('p-wino')
-def narzuta():   # hotelowa narzuta: szerokie pasy brązu i ecru, na jasnych rząd obłych listków; tkana, nie drukowana
-    S=512; p=Plotno(S,S,'#5a3626',66)
-    def F(X,Y):
-        x=X/S; O=np.zeros(X.shape,int); O[(x>.44)&(x<.94)]=1; O[((x>.395)&(x<.415))|((x>.965)&(x<.985))]=1; O[((x>.475)&(x<.495))|((x>.885)&(x<.905))]=2
-        y=(Y/S*4)%1-.5; k=np.floor(Y/S*4)%2; u=(x-.69)/.115
-        for s_ in (-1,1): t=(u*s_-.48); v=y*2.0-t*.9; O[((t/.50)**2+(v/.40)**2)<1]=2
-        O[(np.abs(u)<.045)]=2
-        q=(Y/S*8)%1-.5; O[(np.hypot((x-.19)/.030,q/.24*1.0)<1)]=3
-        return O
-    M=pole(p,F,2.4); runo(p,M,[['#5f3a29','#694432','#543224'],['#ddcaa6','#d3be98','#e6d7b8'],['#a5673c','#b0733f','#98592f'],['#c9a878','#bd9a69']],24000,(6,10),(3,4.8),kat=0,roz=.15,kr=.8); p.ogranicz(.6); p.faktura(.05); p.zapisz('p-narzuta')
 def ekran():   # zgaszony kineskop: ciemna, zielonkawa szarość, miękkie odbicie okna w rogu
     S=256; p=Plotno(S,S,'#46524e',79); p.podmalowka(['#46524e','#3d4845','#505d58'],70,kr=.4); Y,X=np.mgrid[0:S,0:S]/S; p.naloz(np.exp(-((X-.32)/.16)**2-((Y-.3)/.13)**2)*.42,rgb('#b9cbc2')); p.naloz(np.clip(np.hypot(X-.5,Y-.5)-.32,0,1)*.9,rgb('#232a2a')); p.faktura(.02); p.zapisz('p-ekran')
-def zygzak():   # szydełkowy koc: fale z grubych oczek
-    S=512; p=Plotno(S,S,'#e8dcc4',67); r=p.r; T=[('#e9dfca',.20),('#b5552f',.10),('#e9dfca',.07),('#8f3b25',.13)]
-    def F(X,Y):
-        t=(X/S*4)%1; y=(Y/S+.085*np.abs(t*2-1)*1.15)%.5; c=0; O=np.zeros(X.shape,int)
-        for i,(k,w) in enumerate(T): O[(y>=c)&(y<c+w)]=i; c+=w
-        return O
-    M=pole(p,F,2); runo(p,M,[[k] for k,_ in T],9000,(11,16),(7,10),kat=.5,roz=.25,kr=.85); p.ogranicz(.5); p.faktura(.06); p.zapisz('p-zygzak')
-def dywan():   # 2.4 x 1.6 m, cały dywan na jednym obrazie: szlak, dwa paski i pole z medalionem; kształty schodkowe jak w tkaniu
-    W,H=768,512; p=Plotno(W,H,'#6b2430',68)
-    q=4
-    def okt(x,y,a,b,s): return np.maximum(np.maximum(np.abs(x)/a,np.abs(y)/b),(np.abs(x)/a+np.abs(y)/b)/s)
-    def F(X,Y):
-        X=np.floor(X/q)*q+q/2; Y=np.floor(Y/q)*q+q/2; x=X-W/2; y=Y-H/2; d=np.minimum(W/2-np.abs(x),H/2-np.abs(y)); O=np.zeros(X.shape,int)
-        O[d<76]=1; O[d<14]=2; O[(d>=14)&(d<22)]=3; O[(d>=68)&(d<76)]=2; O[(d>=76)&(d<82)]=1
-        g=(d>=26)&(d<66)   # szlak: na przemian ośmiokąt i mały kwadrat
-        def szl(u,v,n,L): k=(u/L*n)%1-.5; j=np.floor(u/L*n)%2; e=okt(k*L/n,v,21,17,1.45); return np.where(j==0,np.where(e<.42,3,np.where(e<1,2,-1)),np.where(okt(k*L/n,v,9,9,1.2)<1,4,-1))
-        gora=(H/2-np.abs(y))<=(W/2-np.abs(x)); a=szl(X,(H/2-np.abs(y))-46,16,W); b=szl(Y,(W/2-np.abs(x))-46,10.667,H); c=np.where(gora,a,b); O=np.where(g&(c>=0),c,O)
-        P=d>=82; e=okt(x,y,188,122,1.38)
-        for g_,k in ((1,2),(.955,1),(.80,2),(.765,4),(.60,2),(.565,0),(.36,2),(.32,3),(.16,1)): O[P&(e<g_)]=k
-        for sx in (-1,1):   # rogi i mniejsze rozety po bokach
-            for sy in (-1,1): f=okt(x-sx*300,y-sy*172,104,92,1.30); O[P&(f<1)]=2; O[P&(f<.94)]=1; O[P&(f<.46)]=2; O[P&(f<.40)]=4
-            f=okt(x-sx*238,y,30,38,1.4); O[P&(f<1)]=2; O[P&(f<.78)]=3; O[P&(f<.36)]=0
-            for sy in (-1,1): f=okt(x-sx*96,y-sy*136,22,20,1.4); O[P&(f<1)]=2; O[P&(f<.6)]=4
-        return O
-    M=pole(p,F,1.6); runo(p,M,[['#7a3434','#702d2e','#843d3a'],['#3a3b4e','#333446','#434457'],['#d9c6a0','#cfba92','#e2d2b0'],['#b9813f','#ad7638','#c58f4e'],['#8f7a5a','#9a8462']],30000,(5,8),(3,4.4),roz=.3,kr=.85); p.laserunek('#6a4a40',80,.10); p.faktura(.05); p.zapisz('p-dywan')
-def tapeta_paski():   # jasna tapeta: grupy cienkich pasków ołówkowej szarości i starego złota
-    S=512; p=Plotno(S,S,'#ece3cf',69); r=p.r; p.podmalowka(['#ede4d1','#e9dfca'],70,kr=.25,kat=pi/2,rozrzut=.1); f=p.szum(80)[:,0]*1.2
-    for c,w,k,kr in ((40,30,'#dccfae',.55),(64,4,'#9aa7a8',.7),(76,3,'#b09455',.6),(128,12,'#c9d0c8',.6),(150,3,'#b09455',.5),(210,34,'#dccfae',.5),(236,4,'#9aa7a8',.7),(296,8,'#c9d0c8',.6),(310,3,'#9aa7a8',.6),(366,26,'#dccfae',.5),(390,3,'#b09455',.6),(402,4,'#9aa7a8',.7),(462,14,'#c9d0c8',.55),(482,3,'#b09455',.5)):
-        X=np.arange(S)[None]+.5; d=np.abs(X-c-f[:,None])-w/2*(1+.08*p.szum(30)[:,:1]); p.naloz((1-gladko(d,-.8,.8))*kr*(.82+.18*p.pap),p.odcien(k,.02))
-    p.ogranicz(.5); p.faktura(.025); p.zapisz('s-tapeta-prl-paski')
 def tapeta_kwiat():   # wzór ton w ton: pulchne, wielopłatkowe rozety w ochrze, na mijankę
     S=512; p=Plotno(S,S,'#c9a263',70); r=p.r; p.podmalowka(['#caa364','#c69f5f'],80,kr=.25); m=256
     for cx,cy in ((128,128),(384,384)):
@@ -95,11 +54,6 @@ def plytki():   # białe płytki 15 cm, każda trochę inna, szkliwo zebrane prz
             M=_pl(p,i*s,j*s,s,p.odcien('#f3f0e8',.018,.006),1.5)
             with p.w_masce(M): p.kreska(i*s+s*.35,j*s+s*.3,-.6+r.normal(0,.2),s*.8,s*.35,'#fdfcf8' and rgb('#fdfcf8'),kr=.35,suche=.5); p.kreska(i*s+s*.55,j*s+s-5,r.normal(0,.03),s*.8,5,rgb('#dcd8d0'),kr=.35,suche=.3); p.kreska(i*s+s-5,j*s+s*.5,pi/2,s*.8,4,rgb('#dfdbd3'),kr=.3,suche=.3)
     p.faktura(.012); p.zapisz('s-plytki-prl')
-def mozaika():   # podłoga łazienki: kostka 5 cm, kremowa, z rzadkimi czarnymi w szachownicę
-    S=512; p=Plotno(S,S,'#a49c90',73); r=p.r; n=16; s=S/n
-    for i in range(n):
-        for j in range(n): a,b=i%4,j%4; c=(a,b) in((0,0),(1,1),(1,0),(0,1)) and (a+b)%2==0 or (a,b)==(2,2) and 0; _pl(p,i*s,j*s,s,p.odcien('#3a3338' if c else ['#e2d6c2','#d9cbb5','#e8dfce'][r.integers(3)],.04),1.2)
-    p.laserunek('#8a6a5a',60,.06); p.faktura(.02); p.zapisz('s-mozaika-prl')
 def czern():   # czarna listwa ceramiczna
     S=256; p=Plotno(S,S,'#2a2529',74); p.podmalowka(['#2b262a','#241f24','#352f34'],40,kr=.5); p.suchym('#57505a',10,14,0,.05,.3,6); p.faktura(.02); p.zapisz('s-czern')
 def drzwi():   # gładkie skrzydło, biała farba olejna, włosie wzdłuż
@@ -125,13 +79,6 @@ def wino_(K,T,n):
     S=256; p=Plotno(S,S,T,82); r=p.r
     for _ in range(3000): x,y=r.uniform(0,S,2); a=r.uniform(0,2*pi); q=r.uniform(3.4,5.6); p.pociagnij([(x+np.cos(t)*q*.6,y+np.sin(t)*q*.5) for t in np.linspace(a,a+pi*1.1,5)],q*.72,p.odcien(K[r.integers(3)],.05,.015),kr=.75,suche=.1,wlos=.4,docisk=(.6,1,.6))
     p.ogranicz(.2); p.faktura(.05); p.zapisz(n)
-def czeczota():   # czeczota: miodowe obłoki i skupiska drobnych oczek; arkusze składane parami jak w książce
-    S=512; p=Plotno(S,S,'#c9832f',83); r=p.r; p.podmalowka(['#c98431','#bd7728','#d5933f'],50,kr=.5,rozrzut=pi)
-    for _ in range(150): x,y=r.uniform(0,S,2); a=r.uniform(0,2*pi); q=r.uniform(14,44); p.pociagnij([(x+np.cos(t)*q,y+np.sin(t)*q*.7) for t in np.linspace(a,a+r.uniform(1,3.6),6)],r.uniform(4,12),p.odcien(['#e3ab55','#a45f20','#dd9c45'][r.integers(3)],.05),kr=r.uniform(.2,.45),suche=.4,wlos=.6,docisk=(.3,1,.3))
-    for _ in range(26):
-        cx,cy=r.uniform(0,S,2); R=r.uniform(16,46)
-        for _ in range(int(R*1.1)): f=r.uniform(0,2*pi); d=R*np.sqrt(r.random()); x,y=cx+np.cos(f)*d,cy+np.sin(f)*d*.8; q=r.uniform(2.2,5.2); p.kreska(x,y,f,q*1.4,q*1.2,p.odcien('#8a4a18',.06),kr=r.uniform(.45,.75),suche=0,docisk=(.7,1,.6)); p.kreska(x-.8,y-1,f,q*.7,q*.5,p.odcien('#e0a656'),kr=.45,suche=0)
-    p.C=np.concatenate([p.C[:,:S//2],p.C[:,:S//2][:,::-1]],1); p.laserunek('#a85a20',70,.10); p.ogranicz(.4); p.faktura(.03); p.zapisz('p-czeczota')
 def _deski(n,B,C,J,rys,z,N=22,seki=0,S=1024,rozn=.05):   # boazeria: pionowe deski z wpustem; każda z innego kawałka drewna, sęki tylko w sośnie; kafel 2,2 m
     p=Plotno(S,S,B[0],z); r=p.r; w=S/N; T=[B[i%len(B)] for i in range(N)]; r.shuffle(T)
     for i in range(N):
@@ -148,12 +95,12 @@ def _deski(n,B,C,J,rys,z,N=22,seki=0,S=1024,rozn=.05):   # boazeria: pionowe des
             for kx,ky in K: q=r.uniform(3.4,5.6); p.kreska(kx,ky,pi/2,q*2.1,q*1.7,p.odcien('#8a4c1f',.05),kr=.7,suche=0); p.kreska(kx,ky,pi/2,q*1.0,q*.9,p.odcien('#5a2d13',.05),kr=.8,suche=0)
         for x,k,q,g in ((x0,rys,.95,3.4),(x0+3.4,J,.40,2.6),(x0+w-3.6,C,.45,2.6)): p.pociagnij([(x+r.normal(0,.25),y) for y in np.linspace(-10,S+10,9)],g,rgb(k),kr=q,suche=.05,wlos=.15,docisk=(1,1,1))
     p.faktura(.025); p.zapisz(n)
-def boazeria(): _deski('s-boazeria-sosna',['#c58a4a','#bb7f40','#cf9655','#c08446'],'#94592a','#e0ae6c','#6d3d1b',91,seki=.75)
+def boazeria(): _deski('s-boazeria-sosna',['#bf7f38','#b47430','#c98b42','#ba7a35'],'#8a4d1f','#dda458','#6d3d1b',91,seki=.75)
 def boazeriac(): _deski('s-boazeria-ciemna',['#6d4430','#774b33','#623b2a','#80543a'],'#442519','#9a6a49','#24130d',92,N=20,rozn=.075)
 def panele():   # ściana z arkuszy forniru: falisty rysunek w poprzek, arkusze składane parami, cienka fuga; kafel 2,2 m
-    S=1024; p=Plotno(S,S,'#7a3a22',93); r=p.r; h=S//2; p.podmalowka(['#7c3b23','#74351f','#84432a'],60,kat=pi/2,rozrzut=.05,kr=.6)
+    S=1024; p=Plotno(S,S,'#6b2a1a',93); r=p.r; h=S//2; p.podmalowka(['#6d2b1b','#652617','#753221'],60,kat=pi/2,rozrzut=.05,kr=.6)
     A=p.szum(60)
-    for _ in range(900): x=r.uniform(0,h); y=r.uniform(0,S); l=r.uniform(24,90); g=r.uniform(3,9); p.pociagnij([(x+t*l,y+5*np.sin((x+t*l)*.055+A[int(y)%S,int(x)%S]*5)) for t in np.linspace(0,1,7)],g,p.odcien('#4c1f12' if r.random()<.55 else '#a35a38',.05),kr=r.uniform(.14,.34),suche=.35,wlos=.6,docisk=(.1,1,.1))
+    for _ in range(900): x=r.uniform(0,h); y=r.uniform(0,S); l=r.uniform(24,90); g=r.uniform(3,9); p.pociagnij([(x+t*l,y+5*np.sin((x+t*l)*.055+A[int(y)%S,int(x)%S]*5)) for t in np.linspace(0,1,7)],g,p.odcien('#3c150d' if r.random()<.55 else '#96472c',.05),kr=r.uniform(.14,.34),suche=.35,wlos=.6,docisk=(.1,1,.1))
     p.C=np.concatenate([p.C[:,:h],p.C[:,:h][:,::-1]],1); p.laserunek('#5a2416',110,.14); p.ogranicz(.4)
     for a in (0,h):
         for v,k in ((0,'#2e120b'),(4,'#a8643f')): p.pociagnij([(a+v,y) for y in np.linspace(-9,S+9,8)],4.2 if v==0 else 2.2,rgb(k),kr=.9 if v==0 else .4,suche=.05,docisk=(1,1,1)); p.pociagnij([(x,a+v) for x in np.linspace(-9,S+9,8)],4.2 if v==0 else 2.2,rgb(k),kr=.9 if v==0 else .4,suche=.05,docisk=(1,1,1))

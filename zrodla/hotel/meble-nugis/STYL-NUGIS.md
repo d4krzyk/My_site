@@ -64,11 +64,17 @@ Duże meble w pokoju są z jednego kompletu. `n_` to rzeczy brakujące w rzutach
 
 ## Styl PRL, próbki (2026-12-27, czekają na ocenę autora)
 
-Autor chce mebli i pokoi jak w PRL/ZSRR lat 70. i 80., ale z estetyką naszej postaci (kanciasta sylwetka, miękkie cieniowanie, malowane tekstury). Zdjęcia od autora są tylko wzorem i nie trafiają do repozytorium. Pierwsze modele: `P1.py` (przedrostek `p_`), materiały `../tekstury/mal_P.py`, pokoje na próbę `../pokoje/prl.py`.
+Autor chce mebli i pokoi jak w PRL/ZSRR lat 70. i 80., ale z estetyką naszej postaci (kanciasta sylwetka, miękkie cieniowanie, malowane tekstury). Zdjęcia od autora są tylko wzorem i nie trafiają do repozytorium. Pierwsze modele: `P1.py` (przedrostek `p_`), materiały `../tekstury/mal_P.py` i `mal_P2.py`, pokoje na próbę `../pokoje/prl.py`.
 
 - **Meblościanka:** gładkie fornirowane moduły po 0,80 m, dół głębszy (0,44 m) niż góra (0,32 m), szafa na pełną głębokość, wnęki wyłożone jasną brzozą, barek z klapą, małe szuflady, przesuwane szyby, małe mosiężne gałki, cofnięty czarny cokół. Fornir mahoń, orzech albo czeczota, na połysk.
 - **Siedziska:** rama z bocznych drabinek i dwie cienkie poduchy; fotel klubowy z czarnymi nakładkami na podłokietnikach; wersalka; krzesło tapicerowane i gięte ze szczeblami.
 - **Ściany (wzory autora, 2026-12-27, „bardziej drewniane”):** boazeria z pionowych desek (sosnowa w przedpokojach pokoi, ciemna w klubie) i panele z forniru w salach; najwyżej jedna lub dwie ściany w sali, reszta jasna. Odcinek ściany z własnym materiałem ma w `S` pole `w`; `pokoj3d.js` sam dodaje listwę u góry i na styku.
+- **Boazeria, trzy układy (notatki autora, 2026-12-27):** lamperia do 1–1,2 m z listwą, która jest zarazem wąską półką (korytarze, za sofą, łóżkiem i biurkiem); do samego sufitu w przedpokojach i na jednej reprezentacyjnej ścianie; jodełka (`s-boazeria-skos`) najwyżej na jednej ścianie w sali. Deski sosnowe pod lakierem, który zżółkł do bursztynu, w narożnikach ćwierćwałki. W `o` pola `l`, `lh`, a dla odcinka ściany `S.l`, `S.lh`.
+- **Drewno:** mahoń jest ciemny i wyraźnie czerwony, na lepszych meblach z cienką mosiężną żyłką i toczonymi nogami; czeczota ma zawijasy odbite lustrzanie na sąsiednich drzwiach; do tego orzech, tek w listwy, żółta brzoza z czarnym szkłem i jesion. Słój na frontach zawsze pionowo.
+- **Tkaniny:** oprócz gładkich obić są wzorzyste: brokat, bordowy adamaszek, kwiaty, plecionka. Narzuta to jeden obraz na całą szerokość łóżka, który przechodzi na boki bez przerwy.
+- **Dywany (zdjęcia autora):** „perskie” z fabryki, każdy to jeden symetryczny obraz (`Pers` w `mal_P2.py`: ćwiartka odbita w dwóch osiach): kremowy z granatem, w brązach, bordowy, wiśniowy, schodkowy; obok kilim i wzory z lat 70. Pole gęsto wypełnione drobnymi kwiatami, szlak z motywem w każdym narożniku. Najwyżej jeden taki dywan w pokoju.
+- **Podłogi:** łazienka to ośmiokątne płytki z ciemnymi kwadracikami, pokój PCV w plecionkę. Drobna mozaika odrzucona. Tapety ze wstążek i gałązek, nigdy same równe paski.
+- **Kontrola:** rzecz wisząca musi sięgać sufitu z dokładnością do 2 cm (`t_pokoj.py`).
 - **Drzwi:** `d-skaj` pikowane, z wypukłymi rombami (wejście do pokoju, klub), `d-fornir` gładkie (sale), `d-lazienka` białe z mleczną szybką i kratką. Wybór: `o.dr`, `o.drs` (według ściany) albo siódme pole otworu. Podgląd wszystkich: `DRZWI=1 python prl.py`.
 - **Klub:** bilard pusty, z prawdziwymi łuzami; bile, kije i trójkąt osobno; bar z pikowanym frontem.
 - **Łazienka:** wanna w obudowie z białych płytek (bez nóżek), umywalka na ścianie z widocznym syfonem, czarny pas na płytkach, drobna mozaika.

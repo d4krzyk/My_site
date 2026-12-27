@@ -76,7 +76,7 @@ for r in P:
                 if h[2]>.3 and not X.is_empty() and grubosc(X)>.004: U.append(['B','kolizja z parapetem',f'{n} wchodzi w parapet',sk(np.mean(pud(X),0))])
         # E podparcie
         if .03<A['a'][1]<2.4 and not A['tk'] and not re.search('tablica_pieter|kanal|rury|lampa_bilard|okap',n):
-            pod=box(A['a'][0],A['b'][0],A['a'][1]-.012,A['a'][1]+.006,A['a'][2],A['b'][2]); st=any(B_ is not A and not(pod^B_['M']).is_empty() for B_ in O if not B_.get('poza'))
+            pod=box(A['a'][0],A['b'][0],A['a'][1]-.012,A['a'][1]+.006,A['a'][2],A['b'][2]); st=any(B_ is not A and not(pod^B_['M']).is_empty() for B_ in O if not B_.get('poza')) or abs(r['o'].get('h',99)-A['b'][1])<.02   # albo wisi u sufitu
             sc=min([abs((s['c']-(A['a'] if N[s['s']][0 if s['s'] in 'we' else 1]>0 else A['b'])[0 if s['s'] in 'we' else 2])) for s,_ in SC if min(s['b'],(A['b'] if s['s'] in 'ns' else A['b'])[0 if s['s'] in 'ns' else 2])-max(s['a'],A['a'][0 if s['s'] in 'ns' else 2])>.02] or [9])
             if not st and sc>.05: U.append(['B','lewituje',f"{n} na wysokości {A['a'][1]:.2f} m: nic pod spodem"+(f', {sc*100:.0f} cm od ściany' if sc<1 else ''),sk(c)])
             if not st and sc<=.05:   # wisi na ścianie: plecami do niej
