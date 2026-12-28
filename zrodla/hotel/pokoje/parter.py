@@ -10,7 +10,9 @@ OUT=[]
 class A:
     def __init__(s,id,n,x,z,o): r=pokoj('0',x,z,{}); r['S']=[w for w in r['S'] if w['b']-w['a']>.06]; r['m']=[]; r['id']=id; r['n']=n; r['o']={**dict(f='s-lastryko-plyty',w='s-tynk',c='p-orzech',cw=.10,h=3.34,zp=0,ob=-35,pw=.030,oram='p-orzech',dr='p-orzech'),**o}; s.r=r; b=r['bb']; s.x0,s.x1,s.z0,s.z1=b; OUT.append(r)
     def lic(s,k): return {q['s']:q['c'] for q in s.r['S']}[k]
-    def d(s,id,x,z,r=0,y=0,t=0): s.r['m'].append([id,q_(x),round(float(y),4),q_(z),int(round(r))%360]+([round(t,2)] if t else [])); return len(s.r['m'])-1
+    def d(s,id,x,z,r=0,y=0,t=0):
+        if id.startswith('p_gazeta_') and not t: t=-90; y+=.0085; a_=math.radians(r); x-=.15*math.cos(a_); z+=.15*math.sin(a_)   # gazeta położona na meblu leży na płasko, a nie stoi na brzegu
+        s.r['m'].append([id,q_(x),round(float(y),4),q_(z),int(round(r))%360]+([round(t,2)] if t else [])); return len(s.r['m'])-1
     def sc(s,id,k,t,y=0,luz=None):   # plecami do ściany k; t: środek wzdłuż ściany
         luz=(.066 if s.r['o'].get('l') and s.r['o'].get('lt') else .028) if luz is None else luz; b=WY[id][5]+luz; c=s.lic(k)
         x,z,r={'n':(t,c+b,180),'s':(t,c-b,0),'e':(c-b,t,90),'w':(c+b,t,270)}[k]; return s.d(id,x,z,r,y)

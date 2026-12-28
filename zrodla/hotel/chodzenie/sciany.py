@@ -4,11 +4,11 @@ import json,math,numpy as np
 W='www/'; R=json.load(open(W+'pokoje.json')); MI=json.load(open(W+'miejsca.json')); K=.025; KAT=40
 HOL=[[7.35,14.30,.30,22.7],[14.30,17.65,.30,22.51],[.40,10.70,22.7,29.70],[10.68,14.30,22.7,26.775]]
 FILARY=[[7.35,7.96,12.11,12.74],[17.04,17.65,12.11,12.74],[10.71,10.89,3.01,3.39],[14.11,14.29,3.01,3.39]]
-PIETRA={'0':[],'1':[]}; F={'hol':HOL}
+PIETRA={k:[] for k in '01234567'}; F={'hol':HOL}
 for m in MI:
     if m['k'] in PIETRA and not m['id'].startswith('winda'): PIETRA[m['k']].append(m['id']); F.setdefault(m['id'],R[m['id']]['F'] if m['id'] in R else None)
 PIETRA['D']=[m['id'] for m in MI if m['k']=='D' and m['id'] in R and m['id']!='d_dach']; F.update({i:R[i]['F'] for i in PIETRA['D']})   # wnętrza na dachu: zwykłe, zamknięte pokoje; sam dach jest pod gołym niebem
-for q in ('schody','p_schody_1','d_schody'): F[q]=[[10.9,14.3,27.0,33.3]]
+for q in ('schody','p_schody_1','d_schody',*[f'f{i}_schody' for i in range(2,8)]): F[q]=[[10.9,14.3,27.0,33.3]]
 X0,Z0,NX,NZ=-.6,-.6,int(26.4/K),int(35.4/K)
 def rast(L):
     G=np.zeros((NZ,NX),bool)
@@ -35,7 +35,8 @@ OUT={}
 for k,L in PIETRA.items():
     RA={i:rast(F[i]) for i in L}; ALL=np.zeros((NZ,NX),bool)
     for g in RA.values(): ALL|=g
-    r=int(.30/K+.01); WS=rozsz(rozsz(ALL,r,0),r,1)&~ALL
+    r=int((.30 if k in '0D' else .20)/K+.01);   # na piętrach mur ma wszędzie tę samą grubość, bez uskoków przy szybach
+    WS=rozsz(rozsz(ALL,r,0),r,1)&~ALL
     for i in L:
         T=RA[i]; h=2.60 if i=='hol' else R[i]['o']['h']; n=int(h/math.tan(math.radians(KAT))/K); obok=rozsz(T,int((.31 if i=='hol' else .21)/K),1)
         niska=WS&rozsz(T,n,0,1)&~obok; pelna=WS&~niska

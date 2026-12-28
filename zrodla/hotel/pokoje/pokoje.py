@@ -58,6 +58,29 @@ R=[
   ('dyzurka','Kuchenka piętrowa',7,4,32,GL('szalwia',1.5))]),
 ]
 ZAM={'fotel':'w_fotel','stolik':'w_stolik','lampa_stojaca':'w_lampa'}
+def prosto(O,F,mx=.16):   # narożnik z drobnym uskokiem (styk ścian różnej grubości) staje się zwykłym, prostym narożnikiem
+    kon=lambda A,t:(A[t],A['c']) if A['s'] in 'ns' else (A['c'],A[t]); bl=lambda p,r:abs(p[0]-r[0])+abs(p[1]-r[1])<.03
+    while True:
+        KR=[A for A in O if A['b']-A['a']<=mx and not A['h'] and not A['ot']]; zm=0
+        for A in KR:
+            for B in KR:
+                if (A['s'] in 'ns')==(B['s'] in 'ns') or A['s'] not in 'ns' or zm: continue
+                for ta in 'ab':
+                    for tb in 'ab':
+                        if zm or not bl(kon(A,ta),kon(B,tb)): continue
+                        ya,yb='ab'[ta=='a'],'ab'[tb=='a']; dl=lambda X,p,po:[(C,t) for C in O if C is not A and C is not B and (C['s'] in 'ns')==po and C['b']-C['a']>mx for t in 'ab' if bl(kon(C,t),p)]
+                        V=dl(A,kon(A,ya),False); H=dl(B,kon(B,yb),True)   # długa pionowa przy końcu A, długa pozioma przy końcu B
+                        if not V or not H: continue
+                        (v,tv),(h,th)=V[0],H[0]; x0,x1=sorted((A['a'],A['b'])); z0,z1=sorted((B['a'],B['b'])); v[tv]=h['c']; h[th]=v['c']; O=[C for C in O if C is not A and C is not B]; zm=1
+                        cx,cz=(x0+x1)/2,(z0+z1)/2
+                        if any(f[0]<cx<f[1] and f[2]<cz<f[3] for f in F):   # uskok był wcięciem w murze: podłoga też się tam kończy
+                            N=[]
+                            for a,b,c,d in F:
+                                if b<=x0 or a>=x1 or d<=z0 or c>=z1: N.append([a,b,c,d]); continue
+                                N+=[r for r in ([a,b,c,max(c,z0)],[a,b,min(d,z1),d],[a,max(a,x0),max(c,z0),min(d,z1)],[min(b,x1),b,max(c,z0),min(d,z1)]) if r[1]-r[0]>.001 and r[3]-r[2]>.001]
+                            F=[[round(q_,3) for q_ in r] for r in N]
+                        else: F=F+[[round(q_,3) for q_ in (x0,x1,z0,z1)]]
+        if not zm: return O,F
 def pokoj(k,x,z,o):
     k=str(k); g=siatka(k); 
     if 'kadr' in o: x0,x1,z0,z1=o['kadr']; m=np.zeros_like(g); m[round(z0/q):round(z1/q),round(x0/q):round(x1/q)]=1; g=g&m
@@ -100,6 +123,7 @@ def pokoj(k,x,z,o):
         if 0<=b<Z and 0<=a<X and M[max(0,b-5):b+6,max(0,a-5):a+6].any():
             if 'kadr' in o and not M[min(Z-1,b),min(X-1,a)] and not M[max(0,b-3):b+4,max(0,a-3):a+4].any(): continue
             me.append([ZAM.get(f['id'],f['id']),round(f['x'],3),round(f.get('y',0),3),round(f['z'],3),f.get('obr',0)])
+    O,F=prosto(O,F)
     return dict(S=O,F=F,bb=[round(v,3) for v in bb],m=me)
 KAT=json.load(open('kat.json'))
 def widok(d,kadr): # narożnik, z którego meble i okna widać najlepiej: przy bliskich ścianach ma stać jak najmniej wysokich rzeczy

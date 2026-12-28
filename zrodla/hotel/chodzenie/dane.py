@@ -4,18 +4,27 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt as edt
 from PIL import Image
 S='/tmp/claude-0/s/111232509825/scratchpad/'; W=S+'chodh/www/'; Q=.10
-A=json.load(open(S+'pok/pokoje.json')); PI={'0':'Parter','1':'Pierwsze piętro','D':'Dach'}
+A=json.load(open(S+'pok/pokoje.json')); PI={'0':'Parter','1':'Pierwsze piętro','2':'Drugie piętro','3':'Trzecie piętro','4':'Czwarte piętro','5':'Piąte piętro','6':'Szóste piętro','7':'Siódme piętro','D':'Dach'}; HOLE=['p_hol',*[f'f{i}_hol' for i in range(2,8)]]
 R={}; 
 for k,n in PI.items():
     for r in [g for g in A if g[0]==n][0][1]:
         if r['id']!='hol': R[r['id']]=(k,r)
 # okna: zasłony na środku swojego okna, tak szerokie jak okno (o ile mieszczą się między ścianami i nie wchodzą na sąsiednie), przy samej ścianie; listwa boazerii kończy się przed nimi
 HW={'p_okno_zaslony':.75,'p_okno_waskie':.38,'p_okno_boczne':.80,'p_okno_loggia':.98}
+WYM=json.load(open(S+'pok/wym.json')); HW2=re.compile(r'p_okno_\w+_[rzsme]$')   # zasłony pięter 2–7: szerokość z modelu
+# kino leży na drugim i trzecim piętrze: górne drzwi wychodzą na foyer
+[s['h'].append([11.2,13.0,3.6,5.88,'d',0]) for s in R['f2_kino'][1]['S'] if s['s']=='s']
+WY_K=[[11.0,12.03,3.5,4.1,0,.6],*[q for i in range(6) for q in ([11.0,12.03,4.10+1.15*i,4.65+1.15*i,.6+.5*i,.6+.5*i],[11.0,12.03,4.65+1.15*i,5.25+1.15*i,.6+.5*i,1.1+.5*i])],*[[7.3,15.7,4.1+1.15*i,5.25+1.15*i,.6+.5*i,.6+.5*i] for i in range(6)],[7.3,15.7,11.0,13.1,3.6,3.6]]
+WYS={'f2_kino':WY_K}   # wysokość podłogi: [x0,x1,z0,z1,na początku,na końcu], pierwszy pasujący prostokąt
+def pozF(id,x,z):
+    for a,b,c,d,h0,h1 in WYS.get(id,[]):
+        if a<=x<=b and c<=z<=d: return h0+(h1-h0)*(z-c)/(d-c)
+    return 0.
 R['p_brydz'][1]['m'].append(['p_okno_loggia',.4,0,13.35,270])
 for id,(k,r) in R.items():
     r['o']['plyt']=1; O=[(s,h) for s in r['S'] for h in s['h'] if h[4] not in 'dkpq']
     for m in r['m']:
-        if m[0] not in HW: continue
+        if m[0] not in HW and not HW2.match(m[0]): continue
         if m[0]=='p_okno_waskie': m[0]='p_okno_loggia'
         q=lambda s,h:(m[1]-(h[0]+h[1])/2,m[3]-s['c']) if s['s'] in 'ns' else (m[1]-s['c'],m[3]-(h[0]+h[1])/2)
         s,h=min(O,key=lambda t:math.hypot(*q(*t))); c=(h[0]+h[1])/2; w=(h[1]-h[0])/2; L=[c-s['a'],s['b']-c]
@@ -24,10 +33,10 @@ for id,(k,r) in R.items():
         # ściany prostopadłe
         for t in r['S']:
             if (t['s'] in 'ns')!=(s['s'] in 'ns') and abs(t['c']-c)>.3 and min(abs(t['a']-s['c']),abs(t['b']-s['c']))<.3: L.append(abs(t['c']-c))
-        K=HW[m[0]]+.35; sx=min(max(1,(w+.33)/K) if w>.7 else (w+.28)/K,(min(L)-.012)/K); m[1],m[3]=(c,s['c']) if s['s'] in 'ns' else (s['c'],c); m[5:]=[0,round(sx,3)]; h+=[0]*(7-len(h)); h.append(round(K*sx+.012,3)); print('okno',id,m,'okno pół',round(w,2),'zasłona pół',round(K*sx,2))
+        K=HW[m[0]]+.35 if m[0] in HW else WYM[m[0]][3]; wz=.33 if m[0][-1] in 're' or m[0] in HW else .05; sx=min(max(1,(w+wz)/K) if w>.7 else (w+min(wz,.28))/K,(min(L)-.012)/K); m[1],m[3]=(c,s['c']) if s['s'] in 'ns' else (s['c'],c); m[5:]=[0,round(sx,3)]; h+=[0]*(7-len(h)); h.append(round(K*sx+.012,3)); print('okno',id,m,'okno pół',round(w,2),'zasłona pół',round(K*sx,2))
 B={**pickle.load(open(S+'test/d/b-V2.pkl','rb')),**pickle.load(open(S+'test/d/b-P1.pkl','rb'))}
-PL=re.compile(r'dywan|chodnik|wycieraczka|mata$|plafon|woda_b|dach_|zyrandol|brodzik|^p_schody|kratka')
-NAZ={'szatnia':'Szatnia','schody':'Schody','p_schody_1':'Schody','d_schody':'Schody','winda_1':'Winda','winda_2':'Winda','d_dach':'Dach','p_hol':'Hol piętra','hol':'Hol'}
+PL=re.compile(r'dywan|chodnik|wycieraczka|mata$|plafon|woda_b|dach_|zyrandol|brodzik|^p_schody|kratka|p_stopien|p_podest_k|p_schodki_k|p_mata_g|p_parkiet_t|p_scena$')
+NAZ={'szatnia':'Szatnia','schody':'Schody','p_schody_1':'Schody','d_schody':'Schody','winda_1':'Winda','winda_2':'Winda','d_dach':'Dach','p_hol':'Hol piętra','hol':'Hol',**{f'f{i}_hol':'Hol piętra' for i in range(2,8)},**{f'f{i}_schody':'Schody' for i in range(2,8)}}
 def raster(T,G,x0,z0):   # trójkąty (n,3,2) na siatkę: próbkowanie gęste
     nz,nx=G.shape; e=np.max([np.linalg.norm(T[:,a]-T[:,b],axis=1) for a,b in((0,1),(1,2),(0,2))],0); m=e<Q*.8   # drobne trójkąty: wystarczą wierzchołki
     p=T[m].reshape(-1,2); i=((p[:,0]-x0)/Q).astype(int); j=((p[:,1]-z0)/Q).astype(int); k=(i>=0)&(j>=0)&(i<nx)&(j<nz); G[j[k],i[k]]=True; T=T[~m]
@@ -45,12 +54,13 @@ DR=[]   # wszystkie przejścia pomieszczeń: (miejsce, piętro, środek, normaln
 for id,(k,r) in R.items():
     for w in r['S']:
         for h in w['h']:
-            if h[4] in 'dkpq' and h[2]<.2:
-                m=(h[0]+h[1])/2; n=N_[w['s']]; p=(m,w['c']) if w['s'] in 'ns' else (w['c'],m); DR.append(dict(m=id,k=k,p=p,n=n,sz=h[1]-h[0],r=h[4],wy=h[3]))
+            if h[4] in 'dkpq' and (h[2]<.2 or id in WYS):
+                m=(h[0]+h[1])/2; n=N_[w['s']]; p=(m,w['c']) if w['s'] in 'ns' else (w['c'],m); DR.append(dict(m=id,k=k if h[2]<.2 else '3',p=p,n=n,sz=h[1]-h[0],r=h[4],wy=h[3],y0=h[2]))
 WYJ={id:[] for id in [*R,'hol']}
 def para(a,b): return a['k']==b['k'] and abs(a['n'][0]+b['n'][0])+abs(a['n'][1]+b['n'][1])<.1 and math.hypot(a['p'][0]-b['p'][0],a['p'][1]-b['p'][1])<.75
 uz=set()
-def wy(a,do,cel,**o): WYJ[a['m']].append(dict(p=[round(v,3) for v in a['p']],n=list(a['n']),sz=round(a['sz'],3),do=do,d2=cel,**o))
+def wy(a,do,cel,**o): WYJ[a['m']].append(dict(p=[round(v,3) for v in a['p']],n=list(a['n']),sz=round(a['sz'],3),do=do,d2=cel,**({'y':a['y0']} if a.get('y0',0)>.2 else {}),**o))
+ZAM={}
 ZEW={('bagaz','s'),('dostawy','s'),('p_hol','s16'),('d_dach','s16')}
 for i,a in enumerate(DR):
     b=[q for q in DR if q is not a and para(a,q)]
@@ -62,11 +72,17 @@ for i,a in enumerate(DR):
         # drugie skrzydło leży w holu
         d=dict(a,m='hol',p=(x+a['n'][0]*.30,z+a['n'][1]*.25),n=(-a['n'][0],-a['n'][1])); wy(a,'hol',[round(v,3) for v in d['p']]); wy(d,a['m'],[round(v,3) for v in a['p']],r=a['r'],wy=a['wy']); continue
     if x<.6 and a['m']=='d_dach' and z<26: continue   # pierwsza winda staje na piętrach 0-17
-    if x<.6 and a['m'] in('p_hol','d_dach'): wy(a,'winda_1' if z<26 else 'winda_2',None); continue
+    if x<.6 and a['m'] in HOLE+['d_dach']:
+        if z<26 or a['m'] in('p_hol','d_dach'): wy(a,'winda_1' if z<26 else 'winda_2',None)   # druga winda staje na 0, 1 i od 19 po dach
+        continue
+    if a['m'] in HOLE and a['m']!='p_hol':   # drzwi, za którymi jeszcze nic nie ma, mówią, co tam będzie
+        t='Pion instalacji' if x>11 and x<12 and z>19 else 'Pościel i wózki' if x>11 and x<12 else 'Magazyn podręczny' if z>29 and x<6 else 'Pokojowe i zsyp' if z>29 and x<11 else 'Schody służbowe' if z>31 else 'Pokój na dyżurze'
+        ZAM.setdefault(a['m'],[]).append([round(x,3),round(z,3),t]); continue
+    if a['m'].startswith('f7_'): ZAM.setdefault(a['m'],[]).append([round(x,3),round(z,3),'Schowek']); continue
     print('bez przejścia:',a['m'],[round(v,2) for v in a['p']],s)
 for z,w in((24.25,'winda_1'),(28.15,'winda_2')): WYJ['hol'].append(dict(p=[.35,z],n=[-1,0],sz=1.3,do=w,d2=None))
 # schody: klatki jedna nad drugą, od najniższej; na półpiętrze przechodzi się do następnej. Nowe piętro wystarczy dopisać tutaj
-SCHODY=['schody','p_schody_1','d_schody']
+SCHODY=['schody','p_schody_1',*[f'f{i}_schody' for i in range(2,8)],'d_schody']
 for a,b in zip(SCHODY,SCHODY[1:]): WYJ[a].append(dict(p=[12.6,32.2],n=[1,0],sz=2.1,do=b,d2='dol',id='gora',y=1.8)); WYJ[b].append(dict(p=[12.6,32.2],n=[-1,0],sz=2.1,do=a,d2='gora',id='dol',y=-1.8))
 OUT=[]
 SCHF={i:[[10.93,14.27,27.03,28.4],[10.93,12.5,28.4,33.25],[12.7,14.27,28.4,31.1 if i==SCHODY[0] else 33.25]] for i in SCHODY}
@@ -77,17 +93,21 @@ for id,(k,r) in R.items():
     for a,b,c,d in (SCHF[id] if id in SCHODY else r['F']): G[np.ix_((zc>=c)&(zc<=d),(xc>=a)&(xc<=b))]=False
     # połączone prostokąty podłogi: szczelina do 5 cm nie dzieli pokoju
     for m in r['m']:
-        if PL.search(m[0]) or m[2]>1.75: continue
+        if PL.search(m[0]) or m[2]-(pozF(id,m[1],m[3]) if id in WYS else 0)>1.75: continue
         if m[2]>.25 and m[4]%360==180 and any(w['s']=='n' and abs(m[3]-w['c'])<.14 and w['a']<m[1]<w['b'] for w in r['S']): continue   # rzeczy na niewidocznej bliższej ścianie nie mogą zatrzymywać: nie widać, co blokuje
         KW=m[0].startswith('p_kwiat')   # kwiat zajmuje tyle co donica: liście się uginają
         V,F=B[m[0]][:2]; V=np.array(V,float)
         if len(m)>5 and m[5]: t=math.radians(m[5]); c,s=math.cos(t),math.sin(t); V=V@np.array([[c,s,0],[-s,c,0],[0,0,1]])
-        h=math.radians(m[4]); c,s=math.cos(h),math.sin(h); U=np.stack([m[1]+V[:,0]*c+V[:,2]*s,m[2]+V[:,1],m[3]-V[:,0]*s+V[:,2]*c],1); T=tnij(U,np.array(F),.16,.42 if KW else 1.75)
+        hp=pozF(id,m[1],m[3]) if id in WYS else 0
+        if hp and m[0]!='p_ekran_k': hp=max(hp,0)
+        h=math.radians(m[4]); c,s=math.cos(h),math.sin(h); U=np.stack([m[1]+V[:,0]*c+V[:,2]*s,m[2]+V[:,1],m[3]-V[:,0]*s+V[:,2]*c],1); T=tnij(U,np.array(F),hp+.16,hp+(.42 if KW else 1.75))
         if len(T): raster(T[:,:,[0,2]],G,X0,Z0)
     for e in WYJ[id]:   # próg drzwi: pas podłogi w głąb ściany
         if e.get('id'): continue
         (px,pz),(nx,nz),w=e['p'],e['n'],e['sz']/2; a,b=(px-w,px+w) if nz else sorted((px-nx*.05,px+nx*.45)); c,d=(pz-w,pz+w) if nx else sorted((pz-nz*.05,pz+nz*.45)); G[np.ix_((zc>=c)&(zc<=d),(xc>=a)&(xc<=b))]=False
-    OUT.append(dict(id=id,k=k,n=r['n'],bb=r['bb'],w=WYJ[id],s=zapisz(G,X0,Z0)))
+    if id in WYS:   # krawędzie stopni widowni: wejść można tylko schodkami w przejściu
+        HF=np.array([[pozF(id,x,z) for x in xc] for z in zc]); D=np.zeros_like(G); d0=np.abs(np.diff(HF,axis=0))>.22; d1=np.abs(np.diff(HF,axis=1))>.22; D[1:]|=d0; D[:-1]|=d0; D[:,1:]|=d1; D[:,:-1]|=d1; G|=D&~G
+    OUT.append(dict(id=id,k=k,n=NAZ.get(id,r['n']),bb=r['bb'],w=WYJ[id],s=zapisz(G,X0,Z0),**({'wy':WYS[id]} if id in WYS else {}),**({'zam':ZAM[id]} if id in ZAM else {})))
 # hol: mapa z gotowej bryły
 j=json.load(open(W+'h/hol.json')); b=open(W+'h/hol.bin','rb').read(); n=j['n']; P=np.frombuffer(b,np.int16,n*4).reshape(-1,4)[:,:3]/1000.; I=np.frombuffer(b,np.uint32,j['i'],n*24).reshape(-1,3)
 P=np.stack([P[:,0]+12.5,P[:,1],-P[:,2]],1); LI=np.concatenate([np.full(g['c']//3,g['m']=='lisc') for g in j['gr']]); T=tnij(P,I[~LI],.16,1.75); X0,Z0=-.4,-.3; G=np.ones((308,184),bool); xc=X0+(np.arange(184)+.5)*Q; zc=Z0+(np.arange(308)+.5)*Q
@@ -126,9 +146,10 @@ def paczka(f,nn):
         for m,k,vo,nv,io,ni,us in QQ: TEX.add(m); q2.append([m,k,dod(vo,nv*20),nv,dod(io,ni*(2 if nv<65536 else 4)),ni,us])
         O[n]=[sk,bb,tr,q2,[dod(ci[0],ci[1]),ci[1]]]
     json.dump(O,open(W+f'm/{f}.json','w'),separators=(',',':')); open(W+f'm/{f}.bin','wb').write(bin_); print(f,len(O),len(bin_)//1024,'KB')
-M0={m[0] for i,(k,r) in R.items() if k=='0' for m in r['m']}|{'p_klamka'}; M1={m[0] for i,(k,r) in R.items() if k=='1' for m in r['m']}-M0; M2={m[0] for i,(k,r) in R.items() if k=='D' for m in r['m']}-M0-M1
+MK={}; byly=set()
+for k in ('0','1','D','2','3','4','5','6','7'): MK[k]={m[0] for i,(q,r) in R.items() if q==k for m in r['m']}-byly; k=='0' and MK[k].add('p_klamka'); byly|=MK[k]
 if 'bez' not in sys.argv:
-    paczka('A',M0); paczka('B',M1); paczka('D',M2)
+    [paczka({'0':'A','1':'B'}.get(k,k if k=='D' else 'P'+k),v) for k,v in MK.items()]
     for i,(k,r) in R.items():
         for v in re.findall(r'"([spd]-[a-z0-9-]+)"',json.dumps([r['o'],r['S'],r.get('lk')])): TEX.add(v)
     for v in list(TEX):

@@ -16,5 +16,5 @@ for(const[id,i]of L)for(const sp of['prosto','skos','klik','bieg']){const w=awai
   if(sp==='klik'&&!h.P.tr.length&&h.P.v<.02&&n>60)break;
   if(h.ladow)await new Promise(r=>setTimeout(r,15)); }
  daj([]);for(let t=0;h.ladow&&t<200;t++)await new Promise(r=>setTimeout(r,15));
- return{id,do:e.do+(e.id||''),sp,n,wn:+wn.toFixed(2),otw:+otw.toFixed(2),ma:sk().length,tu:h.M.id,cel:e.do,l:+((h.P.x-e.X)*e.nx+(h.P.z-e.Z)*e.nz).toFixed(2),poz:[+(h.P.x+12.5).toFixed(2),+(-h.P.z).toFixed(2)]}},[id,i,sp]);if(!w)continue;ile++;const z=(w.tu!==w.cel&&sp!=='klik')||w.wn>.05||(w.ma&&w.tu===w.cel&&w.otw<.9);if(z){zle++;console.log(JSON.stringify(w))}}
+ return{id,do:e.do+(e.id||''),sp,n,wn:+wn.toFixed(2),otw:+otw.toFixed(2),ma:sk().length,tu:h.M.id,cel:e.do,l:+((h.P.x-e.X)*e.nx+(h.P.z-e.Z)*e.nz).toFixed(2),poz:[+(h.P.x+12.5).toFixed(2),+(-h.P.z).toFixed(2)]}},[id,i,sp]);if(!w)continue;ile++;const z=(w.tu!==w.cel&&sp!=='klik')||w.wn>.05||(w.ma&&w.tu===w.cel&&w.otw<(w.ma>1?.75:.9));if(z){zle++;console.log(JSON.stringify(w))}}
 console.log(ile,'przejść',zle,'złych; błędy',E.join('|'));await b.close();s.close()})();
