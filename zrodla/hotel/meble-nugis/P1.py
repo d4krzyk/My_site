@@ -2457,9 +2457,9 @@ def p_schody_u(): _sch_gora(True)
 @mebel
 def p_schody_uo(): _sch_gora(False)
 @mebel
-def p_schody_g():   # drugi bieg, z półpiętra dalej w górę: dwa pierwsze stopnie, dalej przecięty równo jak ściany
-    LS,h,g,E,bieg,por,st,N=_sch_n(); q=E+.050; bokd([(2.708,1.788),(2.700,1.800),(2.700,1.980),(2.400,1.980),(2.400,2.160),(2.100,2.160),(2.100,1.940),(2.708,1.590)],(E+1.672)/2,1.672-E,LS,None,0); por(q,1.835,2.650,2.195,2.110,[(2.580,1.980),(2.190,2.160)])
-    _bz([(4.876,1.803),(4.876,2.80),(2.85,2.80),(2.10,3.272),(2.10,2.163),(2.72,1.803)],1); _bl([(4.897,2.798),(2.85,2.798),(2.10,3.270)],1)
+def p_schody_g():   # drugi bieg, z półpiętra dalej w górę: cały, a w spacerze wyżej rozpływa się ditherem (mebel3d.js)
+    LS,h,g,E,bieg,por,st,N=_sch_n(); bieg(E,1.659,1.800,-1,2.708); por(E+.050,1.920,2.650,3.540,-.050,[(2.7-z,st(1.8,z)) for z in N])
+    _bz([(4.876,1.803),(4.876,2.80),(2.75,2.80),(.05,4.60),(.05,3.603),(2.70,1.803)],1); _bl([(4.897,2.798),(2.75,2.798),(.05,4.598)],1)
 @mebel
 def p_schody_d():   # bieg w dół po prawej i niższe półpiętro w szybie z betonu
     LS,h,g,E,bieg,por,st,N=_sch_n(); L,R=-1.668,1.672; bieg(E,R-.013,-1.800,-1,2.708); pl(L,R-.013,-2.000,-1.800,2.712,4.855,LS)

@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>Tablica windy: warianty</title><meta name="claude:search" content="Trzy warianty animacji tablicy z piętrami w windzie hotelu, w stylu starych gier: wyrasta z kasety na ścianie, włącza się jak stary ekran albo przerzuca klapki jak tablica na dworcu. Każdy można otworzyć i schować przyciskiem, także w zwolnionym tempie."><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Jos;src:url(josefin-ext.woff2) format('woff2');font-weight:100 700;unicode-range:U+0100-02FF,U+1E00-1EFF}@font-face{font-family:Jos;src:url(josefin.woff2) format('woff2');font-weight:100 700;unicode-range:U+0000-00FF,U+2000-206F}
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}body{margin:0;background:#5a1c26;color:#fbf0dc;font:17px/1.5 Jos,sans-serif;overflow-x:clip}
+header{padding:28px max(5vw,16px) 20px;max-width:1240px;margin:auto}h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 8px;font-weight:600}h2{font-size:26px;margin:0;font-weight:600;line-height:1.15}p{margin:0;max-width:62ch}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:36px;padding:0 max(5vw,16px) 48px;max-width:1240px;margin:auto}
+.sc{position:relative;aspect-ratio:1;overflow:hidden;background:#15100c;cursor:pointer;margin-bottom:14px}.sc>img{width:100%;height:100%;object-fit:cover;object-position:70% 50%;display:block}
+.rz{display:grid;grid-template-columns:1fr;gap:10px 28px;align-items:start}.gz{display:flex;gap:10px;flex-wrap:wrap}
+.gz button{font:600 17px/1 Jos,sans-serif;min-height:46px;padding:4px 20px 0;border:2px solid #fbf0dc;background:none;color:#fbf0dc;cursor:pointer}.gz .gl{background:#fbf0dc;color:#5a1c26}.gz button:focus-visible{outline:3px solid #ffc460;outline-offset:2px}
+.owin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}.owin canvas{display:block;image-rendering:pixelated}.owin button{position:absolute;background:none;border:0;padding:0;cursor:pointer}.owin button:disabled{cursor:default}.owin.gra button{outline:0}
+</style></head><body><header><h1>Tablica windy: warianty</h1><p>Ta sama tablica co w spacerze po hotelu, 12 klatek na sekundę. Dotknij obrazka albo przycisku, żeby ją pokazać i schować. W spacerze jest teraz wariant A.</p></header><main id="m"></main>
+<script src="okno-windy.js"></script><script>{
+const V=[['A','Z kasety na ścianie','Kaseta z guzikami rośnie do całej tablicy, a tabliczki zapalają się parami od dołu. Przy zamykaniu wraca na swoje miejsce na ścianie.'],['B','Stary ekran','Kropka, kreska i obraz, jak w telewizorze kineskopowym. Przy zamykaniu gaśnie do kropki.'],['C','Klapki','Tabliczki przerzucają się jedna po drugiej, jak na tablicy odjazdów na dworcu. Trwa najdłużej, trochę ponad sekundę.']];
+const st=window.setTimeout.bind(window); let wolno=1; window.setTimeout=(f,t)=>st(f,t===83?83*wolno:t);
+const K={x:453.8,y:123.6,w:14.6,h:62}, S=[];
+document.getElementById('m').innerHTML=V.map(([k,n,o])=>`<section><div class="sc" id="s${k}"><img src="kabina.png" alt="Postać w windzie hotelu"></div><div class="rz"><div><h2>${k}. ${n}</h2><p>${o}</p></div><div class="gz"><button type="button" class="gl" id="p${k}">Pokaż</button><button type="button" id="w${k}">Pokaż wolno</button></div></div></section>`).join('');
+V.forEach(([k],i)=>{ const sc=document.getElementById('s'+k), gl=document.getElementById('p'+k);
+ const okno=OknoWindy(sc,{wariant:k,wybor:()=>zam(),zamknij:()=>zam()}), nap=()=>{ gl.textContent=okno.otw?'Schowaj':'Pokaż'; }, zam=()=>{ okno.ukryj(); nap(); }, otw=w=>{ wolno=w; const y=scrollY, a=document.activeElement; okno.pokaz('winda_2','0'); a&&a!==document.body?a.focus({preventScroll:true}):document.activeElement.blur(); scrollTo(0,y); nap(); };
+ okno.skad=()=>{ const w=sc.clientWidth, h=sc.clientHeight, s=Math.max(w/720,h/520), dx=(w-720*s)*.7, dy=(h-520*s)/2; return {x:K.x*s+dx,y:K.y*s+dy,w:K.w*s,h:K.h*s}; };
+ sc.addEventListener('click',e=>{ if(e.target.closest('.owin button')) return; wolno=1; okno.otw?zam():otw(1); });
+ gl.onclick=()=>{ if(okno.otw){ wolno=1; zam(); } else otw(1); };
+ document.getElementById('w'+k).onclick=()=>{ if(okno.otw){ wolno=1; zam(); st(()=>otw(4),700); } else otw(4); };
+ S.push(otw); });
+st(()=>S[0](1),500);
+}</script></body></html>
