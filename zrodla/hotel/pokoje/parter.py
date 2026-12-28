@@ -225,7 +225,7 @@ s=A('schody','Schody',12.6,27.7,{**dict(l=None,lt=None,c=None,w='s-tynk',f='s-la
 for id,n,z0,pan in (('winda_1','Winda pierwsza: piętra 0–17',23.30,'a'),('winda_2','Winda druga: 0, 1 i od 19 po dach',27.20,'b')):
     s=A.__new__(A); x0,x1,z1=-1.82,-.10,z0+1.90; S_=[dict(s=k,c=c,a=a,b=b,h=[[z0+.25,z0+1.65,0,2.29,'k',0]] if k=='e' else [],ot=0) for k,c,a,b in (('n',z0,x0,x1),('s',z1,x0,x1),('w',x0,z0,z1),('e',x1,z0,z1))]
     s.r=dict(S=S_,F=[[x0,x1,z0,z1]],bb=[x0,x1,z0,z1],m=[],id=id,n=n,o=dict(f='s-linoleum-r',w='p-winda',c='blacha',cw=.06,su='p-winda',h=2.36,zp=0,ob=60 if pan=='a' else 100,pw=.03,oram='p-orzech',dr='p-orzech')); s.x0,s.x1,s.z0,s.z1=x0,x1,z0,z1; OUT.append(s.r); zs=z0+.95
-    s.wisi('p_winda_d','e',zs,0); s.wisi('p_lustro_w','w',zs,1.22); k='s' if pan=='a' else 'n'; s.wisi('p_panel_'+pan,k,-.62,.98); s.wisi('p_instrukcja',k,-.90,1.42); s.d('p_lampa_w',(x0+x1)/2,zs,0,2.36)
+    s.wisi('p_winda_d','e',zs,0); s.wisi('p_lustro_w','w',zs,1.22); k='s'; s.wisi('p_panel_'+pan,k,-.62,.98); s.wisi('p_instrukcja',k,-.90,1.42); s.d('p_lampa_w',(x0+x1)/2,zs,0,2.36)
     for x,z,r in ((x1,z1,0),(x1,z0,90),(x0,z0,180),(x0,z1,270)): s.d('p_winda_n',x,z,r)
 JS=json.load(open('pokoje.json')); G=[g for g in JS if g[0]=='Parter'][0]
 def po(): 
