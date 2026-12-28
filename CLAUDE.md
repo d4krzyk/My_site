@@ -368,6 +368,7 @@ Autor sprawdził stronę na Androidzie, iPhonie i laptopie. Działa: wejście do
 
 ### Sposób pracy
 
+- **Hotel (decyzja autora 2026-12-28):** cała praca nad hotelem i łąką Nugis leży w jednym szkicu PR (gałąź robocza) i nie jest scalana. Publikacja dopiero, gdy hotel będzie skończony w całości, w obu wersjach (nowy i po 50 latach). Szkic PR nie uruchamia budowy ani testów; ruszają po oznaczeniu go jako gotowego i zawsze przed publikacją.
 - **Jedna rzecz to jeden mały PR** z opisem, co ma działać (kryteria akceptacji). Testy w CI; podglądu PR-ów nie ma (Netlify nie działa), więc autor sprawdza na telefonie na GitHub Pages zaraz po publikacji, a gdy coś jest źle, zmiana jest cofana albo poprawiana kolejnym PR-em.
 - **Nowe sekcje najpierw jako wizualizacja** w artefakcie (2–3 warianty), dopiero potem kod (sprawdziło się przy muzyce i personach).
 - **Lista kontrolna przed publikacją:** telefon i komputer, PL i EN, ograniczone animacje, dźwięk wł./wył.
