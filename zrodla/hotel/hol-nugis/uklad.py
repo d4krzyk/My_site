@@ -55,7 +55,7 @@ for i in range(4):   # gazeta stoi na półce za listwą i opiera się o półk�
         if (i,j)==(2,1): continue   # jedną ktoś już wziął
         X,Y,Z=L(x,y,z); d('p_gazeta_'+'abc'[(i+2*j)%3],X,Z,180,Y); M[-1].append(-round(math.degrees(f),2))
 d('p_tablica_h',XL+.002,11.28,270,1.15)
-d('p_drazki',XL+.002,22.55,270,1.08); L=lok(XL+.002,1.08,22.55,270)   # gazety na drążkach przy kanapie; jeden drążek jest wolny
+d('p_drazki',7.40,29.698,0,1.08); L=lok(7.40,1.08,29.698,0)   # gazety na drążkach na tylnej ścianie, między bagażownią a sprzątaniem; jeden drążek jest wolny
 for i,g in ((0,'a'),(1,'b'),(3,'a')): X,Y,Z=L(0,.800-i*.180+.0140,-.077-i*.055); d('p_drazek_'+g,X,Z,270,Y)
 d('p_panorama',XP-.002,KZ,90,2.425)   # nad tablicą kluczy
 d('p_polka_t',XL,1.65,270); d('p_polka_t',XL,6.10,270)   # na torby, pod okienkami szatni i kiosku

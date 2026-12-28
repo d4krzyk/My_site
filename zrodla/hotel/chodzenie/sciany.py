@@ -1,0 +1,78 @@
+# Ściany wokół każdego miejsca: jedna gruba bryła z równą górą, a za nią ciemne zarysy sąsiednich pokoi.
+# python3 sciany.py -> www/sciany.json: miejsce -> [góry ścian [x0,x1,z0,z1,h], ściany [oś,wsp,a,b,h,rodzaj], podłogi [x0,x1,z0,z1]] w cm (układ planu)
+import json,math,numpy as np
+W='www/'; R=json.load(open(W+'pokoje.json')); MI=json.load(open(W+'miejsca.json')); K=.025; KAT=40
+HOL=[[7.35,14.30,.30,22.7],[14.30,17.65,.30,22.51],[.40,10.70,22.7,29.70],[10.68,14.30,22.7,26.775]]
+FILARY=[[7.35,7.96,12.11,12.74],[17.04,17.65,12.11,12.74],[10.71,10.89,3.01,3.39],[14.11,14.29,3.01,3.39]]
+PIETRA={'0':[],'1':[]}; F={'hol':HOL}
+for m in MI:
+    if m['k'] in PIETRA and not m['id'].startswith('winda'): PIETRA[m['k']].append(m['id']); F.setdefault(m['id'],R[m['id']]['F'] if m['id'] in R else None)
+for q in ('schody','p_schody_1'): F[q]=[[10.9,14.3,27.0,33.3]]
+X0,Z0,NX,NZ=-.6,-.6,int(26.4/K),int(35.4/K)
+def rast(L):
+    G=np.zeros((NZ,NX),bool)
+    for a,b,c,d in L: G[round((c-Z0)/K):round((d-Z0)/K),round((a-X0)/K):round((b-X0)/K)]=True
+    return G
+def rozsz(G,n,os,kier=0):   # czy w n komórkach w daną stronę (0: obie) jest coś
+    C=np.cumsum(G,axis=os); C=np.insert(C,0,0,axis=os); N=G.shape[os]; i=np.arange(N); lo=np.clip(i-(n if kier<=0 else 0),0,N); hi=np.clip(i+1+(n if kier>=0 else 0),0,N)
+    return np.take(C,hi,axis=os)-np.take(C,lo,axis=os)>0
+def zwin(A):   # siatka nierówna: łączy jednakowe wiersze i kolumny
+    r=[0]+[i for i in range(1,A.shape[0]) if (A[i]!=A[i-1]).any()]+[A.shape[0]]; B=A[r[:-1]]; c=[0]+[i for i in range(1,A.shape[1]) if (B[:,i]!=B[:,i-1]).any()]+[A.shape[1]]; return B[:,c[:-1]],c,r
+def prost(B,c,r,w):   # prostokąty z komórek o wartości w
+    M=B==w; O=[]; M=M.copy()
+    for j in range(M.shape[0]):
+        for i in range(M.shape[1]):
+            if not M[j,i]: continue
+            e=i
+            while e<M.shape[1] and M[j,e]: e+=1
+            f=j+1
+            while f<M.shape[0] and M[f,i:e].all(): f+=1
+            M[j:f,i:e]=False; O.append([c[i],c[e],r[j],r[f]])
+    return O
+cm=lambda v,o:round((o+v*K)*100,1)
+OUT={}
+for k,L in PIETRA.items():
+    RA={i:rast(F[i]) for i in L}; ALL=np.zeros((NZ,NX),bool)
+    for g in RA.values(): ALL|=g
+    r=int(.30/K+.01); WS=rozsz(rozsz(ALL,r,0),r,1)&~ALL
+    for i in L:
+        T=RA[i]; h=2.60 if i=='hol' else R[i]['o']['h']; n=int(h/math.tan(math.radians(KAT))/K); obok=rozsz(T,int((.31 if i=='hol' else .21)/K),1)
+        niska=WS&rozsz(T,n,0,1)&~obok; pelna=WS&~niska
+        for os_ in (0,1):   # bez wąskich uskoków na końcach ścian
+            e=~rozsz(~pelna,2,os_); o2=rozsz(e,2,os_)&pelna; niska|=pelna&~o2; pelna=o2
+        A=np.zeros((NZ,NX),np.int8); A[ALL]=3; A[T]=4; A[niska]=1; A[pelna]=2   # 0 nic, 1 niska, 2 pełna, 3 sąsiad, 4 tu jesteśmy
+        B,c,q=zwin(A); G=[[cm(a,X0),cm(b,X0),cm(e,Z0),cm(f,Z0),w] for w in (1,2) for a,b,e,f in prost(B,c,q,w)]; P=[[cm(a,X0),cm(b,X0),cm(e,Z0),cm(f,Z0)] for a,b,e,f in prost(B,c,q,3)]; S=[]
+        if i=='hol': G+=[[a*100,b*100,e*100,f*100,2] for a,b,e,f in FILARY]
+        J,I=B.shape
+        def dod(os,w,a,b,kier,rod):
+            if S and S[-1][0]==os and S[-1][1]==w and S[-1][3]==a and S[-1][4]==kier and S[-1][5]==rod: S[-1][3]=b
+            else: S.append([os,w,a,b,kier,rod])
+        for j in range(1,J):
+            for x in range(I):
+                if B[j,x]==2 and B[j-1,x]!=2 and B[j-1,x]!=4: dod(0,cm(q[j],Z0),cm(c[x],X0),cm(c[x+1],X0),-1,int(B[j-1,x]==3))
+        for x in range(I):
+            for j in range(J):
+                for s in (-1,1):
+                    y=x+s
+                    if B[j,x]==2 and 0<=y<I and B[j,y]!=2 and B[j,y]!=4: S.append([1,cm(c[x+(s>0)],X0),cm(q[j],Z0),cm(q[j+1],Z0),s,int(B[j,y]==3)])
+        S2=[]
+        for s in sorted(S,key=lambda s:(s[0],s[1],s[4],s[5],s[2])):
+            if S2 and S2[-1][:2]==s[:2] and S2[-1][4:]==s[4:] and S2[-1][3]==s[2]: S2[-1][3]=s[3]
+            else: S2.append(list(s))
+        if i=='hol':   # podkład tuż za licem ścian holu: zasłania włosowate szczeliny między trójkątami; nad otworami zaczyna się wyżej
+            OT=[(0 if q['s'] in 'ns' else 1,q['c'],h_[0],h_[1]) for r_ in L if r_ in R for q in R[r_]['S'] for h_ in q['h']]+[(0 if abs(e['n'][1])>.5 else 1,e['p'][1] if abs(e['n'][1])>.5 else e['p'][0],(e['p'][0] if abs(e['n'][1])>.5 else e['p'][1])-e['sz']/2-.1,(e['p'][0] if abs(e['n'][1])>.5 else e['p'][1])+e['sz']/2+.1) for m in MI if m['id']=='hol' for e in m['w']]
+            def pod(os,w,a,b,kier):
+                C=[(a,b)]; w0=w/100
+                for o,c_,x0,x1 in OT:
+                    if o==os and abs(c_-w0)<.45: C=[t for p,r1 in C for t in ([(p,r1)] if x1*100<=p or x0*100>=r1 else [(p,x0*100),(x1*100,r1)]) if t[1]-t[0]>1]
+                g=C[:]; S2.append([os,w-kier*2.5,a,b,kier,3]); S2.extend([os,w-kier*2.5,round(p,1),round(r1,1),kier,2] for p,r1 in g)
+            for j in range(1,J):
+                for x in range(I):
+                    if B[j,x]==2 and B[j-1,x]==4: pod(0,cm(q[j],Z0),cm(c[x],X0),cm(c[x+1],X0),-1)
+            for x in range(1,I-1):
+                for j in range(J):
+                    for s_ in (-1,1):
+                        if B[j,x]==2 and B[j,x+s_]==4: pod(1,cm(c[x+(s_>0)],X0),cm(q[j],Z0),cm(q[j+1],Z0),s_)
+        if i=='hol': S2.append([0,2272,1430,1766,-1,2])
+        OUT[i]=[round(h*100),G,S2,P]
+json.dump(OUT,open(W+'sciany.json','w'),separators=(',',':')); print({k:(len(v[1]),len(v[2]),len(v[3])) for k,v in OUT.items()}); import os; print(os.path.getsize(W+'sciany.json')//1024,'KB')
