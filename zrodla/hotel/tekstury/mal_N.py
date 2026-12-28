@@ -187,6 +187,31 @@ def h_beton():   # gładki beton belek pod białą farbą: chłodniejszy od tynk
 def h_listwa():   # bordowa farba olejna na drewnie: pociągnięcia wzdłuż listwy, spod farby lekko widać słój
     S=128; p=P(S,S,'#5f262b',206); p.ton(p.szum(24,9)*.055); p.ton(p.szum(22,1.1)*.032); p.kl(np.clip(p.szum(34,2.2)-1.1,0,1)*.30,'#7a3a3c'); p.kl(np.clip(p.szum(30,1.6)-1.3,0,1)*.35,'#46191f'); _hol('listwa',p)
 def hol(): h_deski(); h_piask(); h_boazeria(); h_tynk(); h_beton(); h_listwa()
+def pietro():   # szklane sople i cztery plakaty (góry, jezioro, jeleń, gruszka): grube plamy, dwie-trzy barwy
+    p=P(24,48,'#ead9ae',311); p.ton(np.sin(p.X*2*np.pi/8)*.10+p.szum(3,10)*.06); p.kl((p.X%8<2)*.6,'#fff6da'); p.kl(np.clip(p.szum(5,9)-1,0,1)*.4,'#c9ab6c'); zapisz('p-sople',p.C)
+    w,h=240,88
+    def F(d,g,r):
+        q=lambda P,c,m=.35:d.polygon(g([tuple(map(float,p)) for p in P],m),fill=c); K=lambda x,y,a,b,c,n=22:q([(x+np.cos(t)*a,y+np.sin(t)*b) for t in np.linspace(0,2*np.pi,n,endpoint=False)],c)
+        for i,c in enumerate(('#e9e1cc','#d9c48f','#e4dcc8','#c9d0bd')): d.rectangle((i*60*8,0,(i+1)*60*8,h*8),fill=c)
+        K(14,20,9,9,'#8f3f2b'); q([(0,74),(16,34),(24,46),(36,22),(60,66),(60,76),(0,76)],'#2c2b2e'); q([(36,22),(29.5,33.5),(35,31),(39,36),(43,34.6)],'#efe8d6',.2); q([(16,34),(12,44),(16,42),(20,46),(20.6,41)],'#efe8d6',.2); [q([(6,y),(54,y),(54,y+1.6),(6,y+1.6)],'#2c2b2e',.15) for y in (79,82.5)]
+        x=60; K(x+42,18,8,8,'#a8452f'); q([(x+27,20),(x+27,55),(x+9,55)],'#f3ead2',.2); q([(x+30,14),(x+30,55),(x+46,55)],'#2f4a63',.2); q([(x+8,58),(x+50,58),(x+43,65),(x+14,65)],'#3a2c24',.2)
+        for k,y in enumerate((66,71,76)): q([(x+t,y+1.6*np.sin(t*.45+k*2)) for t in np.linspace(0,60,40)]+[(x+60,y+4),(x,y+4)],('#2f4a63','#48708c','#2f4a63')[k],.1)
+        x=120; q([(x+20,88),(x+25,66),(x+35,66),(x+40,88)],'#4a3527',.2); q([(x+21,44),(x+25,41),(x+35,41),(x+39,44),(x+37.5,54),(x+34.5,66),(x+32,69),(x+28,69),(x+25.5,66),(x+22.5,54)],'#2a2826',.2); q([(x+27,48),(x+33,48),(x+32,62),(x+28,62)],'#7a5438',.2); q([(x+27.4,64),(x+32.6,64),(x+31,67.6),(x+29,67.6)],'#0f0e0e',.1)
+        for s_ in (-1,1): q([(x+30+s_*8,45),(x+30+s_*19,42),(x+30+s_*16,48),(x+30+s_*9,50)],'#2a2826',.2); K(x+30+s_*5.2,51.5,1.1,1.1,'#e9dcba',8)
+        for s in (-1,1):
+            for A in (((5,42),(9,30),(15,20),(14,8)),((9,30),(20,27),(24,18)),((12,24),(8,14)),((15,19),(23,12))):
+                for (a,b),(c,e) in zip(A,A[1:]): n=np.hypot(c-a,e-b); u,v=-(e-b)/n*1.1,(c-a)/n*1.1; q([(x+30+s*(a+u),b+v),(x+30+s*(c+u*.7),e+v*.7),(x+30+s*(c-u*.7),e-v*.7),(x+30+s*(a-u),b-v)],'#2a2826',.15)
+        x=180; q([(x+30,22),(x+37,30),(x+39,42),(x+47,54),(x+45,68),(x+35,75),(x+24,75),(x+14,68),(x+13,54),(x+21,42),(x+23,30)],'#5f7a43'); q([(x+30,22),(x+24,32),(x+22,44),(x+15,56),(x+17,66),(x+22,60),(x+25,44),(x+27,32)],'#87a05c',.3); q([(x+29,23),(x+28,12),(x+31.6,11),(x+31.6,23)],'#3a2c24',.2); q([(x+31,15),(x+40,8),(x+50,11),(x+42,18)],'#33432c',.3); K(x+36,58,1.7,2.1,'#2a2826',9); K(x+27,64,1.5,1.9,'#2a2826',9)
+    p=P(w,h,'#ffffff',75); p.C=plama(w,h,'#ffffff',F,75); p.ton(p.szum(2,3)*.020); zapisz('p-plakaty',p.C)
+def zaplecze():   # juta, karton i ryflowana guma
+    p=P(64,64,'#a98f63',301); I=(p.X//2+p.Y//2)%2; p.ton((I-.5)*.085); p.ton(p.szum(9,1.2)*.022+p.szum(1.2,9)*.022+p.szum(10,10)*.030); p.kl((p.szum(1.3,1.3)>2.3)*.35,'#7d6540'); zapisz('p-juta',p.C)
+    p=P(64,64,'#ab8457',302); p.ton(np.sin(p.Y*2*np.pi/4)*.012+p.szum(12,14)*.030+p.szum(1,5)*.012); p.kl(np.clip(p.szum(7,9)-1.6,0,1)*.25,'#8a6640'); zapisz('p-karton',p.C)
+    p=P(128,128,'#c07f3c',304); v=p.szum(60,3)*.5+p.szum(90,9)*.6; p.ton(v*.050+p.szum(16,1.2)*.018); p.kl(np.clip(p.szum(40,2)-1.3,0,1)*.32,'#9a5c26'); p.kl(np.clip(p.szum(60,26)-.6,0,1)*.25,'#d2944c'); zapisz('p-winda',p.C)   # miodowa okleina kabiny
+    p=P(32,32,'#343132',303); p.ton(np.where(p.X%8<3,.20,0)+np.where(p.X%8==3,-.22,0)+p.szum(6,6)*.05); zapisz('p-guma',p.C)
+def dach():   # woda w basenie i betonowe płyty tarasu
+    p=P(128,128,'#5b9fb8',401); p.ton(p.szum(14,14)*.035); a=p.szum(5,6.5); b=p.szum(6,5); p.kl(np.clip(1-np.abs(a)*5.5,0,1)*.34,'#a9d6de'); p.kl(np.clip(1-np.abs(b)*6.5,0,1)*.24,'#c4e4e6'); zapisz('p-woda',p.C)
+    S=208; p=P(S,S,'#b9ae9c',402); m=52; I=(p.X//m).astype(int); J=(p.Y//m).astype(int); t=p.r.uniform(-.055,.055,(4,4)); p.ton(t[J,I]); p.kl(np.clip(p.szum(16,16)-.5,0,1)*.16,'#96897a'); p.kl((p.szum(.8,.8)>1.7)*.30,'#8f8474'); p.kl((p.szum(.8,.8)>1.8)*.34,'#d8cfbd')
+    d=np.round(p.r.normal(0,.6,(4,4,2))); x=p.X-I*m+d[J,I,0]*.5; y=p.Y-J*m+d[J,I,1]*.5; p.kl(((x<1)|(y<1))*.55,'#7f7465'); p.kl((((x>=1)&(x<2))|((y>=1)&(y<2)))*.22,'#d9cfbc'); zapisz('s-plyty-taras',p.C)
 def plakieta():   # trzy płyty obok siebie na 0,90 x 0,545 m: słońce nad polem, gałąź, fale; barwy jak w hotelu, brzeg każdej plamy nierówny
     w,h=96,58; m=w/.90
     def F(d,g,r):

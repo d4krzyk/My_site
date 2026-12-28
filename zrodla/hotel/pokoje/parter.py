@@ -172,6 +172,57 @@ s.na(t,'p_waga',-.45,.05,0,.8755); s.na(t,'p_deska',.25,.02,0,.8755); s.na(u,'p_
 s.na(u,'p_talerze',-.02,.08,0,.8755); s.na(u,'p_talerze',-.45,.0,0,.2405); s.na(c,'p_talerze',.08,.12,0,.2405); s.na(c,'p_miska',-.35,.0,0,.2405); s.na(t,'p_miska',-.40,.0,0,.2405); s.na(c,'p_deska',-.40,.0,12,.8755); s.na(c,'p_ciasto_b',.42,.02,0,.8755)
 k=s.d('p_skrzynka',18.40,27.55,0); s.d('p_ziemniaki',18.40,27.55,0,.0265); s.d('p_skrzynka',19.02,27.52,6); s.d('p_skrzynka',19.02,27.52,6,.2805)
 m=s.wisi('p_listwa_k','s',21.95,1.62); [s.na(m,k,u,-.036-WY['p_listwa_k'][5]*0,0,-.0155) for u,k in ((-.35,'p_chochla'),(-.21,'p_lopatka'),(-.07,'p_chochla'),(.07,'p_widelec'),(.35,'p_lopatka'))]; s.wisi('p_zegar_h','w',26.4,2.2); s.d('p_plafon',21.2,25.3,0,3.34); s.okn(zas=None) if 0 else None
+# ================= ZAPLECZE I PRZEJŚCIA: przedsionek toalet, bagażownia, sprzątanie, korytarz i przyjęcie dostaw, spiżarnia, schody, windy =================
+OL_=lambda k,h=1.5:dict(l='s-olejna-'+k,lh=h,lt=None,c='listwa',w='s-tynk',f='s-lastryko-prl',dr='s-olejna-biala',oram='s-olejna-biala')
+def ladunek(s,i,L):   # rzeczy na półkach regału: (rzecz, w prawo, do tyłu, obrót, wysokość półki)
+    for k,u,v,r,y in L: s.na(i,k,u,v,r,y)
+# ---------- przedsionek toalet: stolik osoby pilnującej, znaki nad drzwiami, duże lustro ----------
+s=A('wc_p','Przedsionek toalet',6.3,10,dict(l='s-plytki-szalwia',lh=1.32,lt=None,c=None,f='s-lastryko-szalwia',w='s-farba-szalwia',dr='s-olejna-biala',oram='s-olejna-biala',ob=60))
+t=s.d('p_stolik_m',6.74,7.82,270); s.d('p_krzeslo_l',6.12,7.82,270); s.na(t,'p_drobne',.10,-.04,0); s.na(t,'p_rolka',-.12,.04); s.na(t,'p_rolka',-.12,.04,20,WY['p_stolik_m'][4]+.097); s.wisi('p_kalendarz','n',6.10,1.45)
+s.wisi('p_znak_m','w',8.65,2.42); s.wisi('p_znak_k','w',11.35,2.42); s.wisi('p_lustro_d','s',6.30,.30); s.sc('p_kwiat','s',6.80) if 0 else s.sc('p_kwiat','e',12.10); s.d('p_plafon',6.3,8.6,0,3.34); s.d('p_plafon',6.3,11.4,0,3.34)
+# ---------- bagażownia ----------
+s=A('bagaz','Bagażownia',3,31.6,{**OL_('piasek'),'ob':-35}); a=s.sc('p_regal_b','s',4.02,luz=.012); b=s.sc('p_regal_b','s',6.42,luz=.012); c=s.sc('p_regal_b','w',30.98,luz=.012)
+ladunek(s,a,[('p_walizka',-.52,.02,8,.1405),('p_walizka_g',.30,.0,-4,.1405),('p_walizka_m',-.60,.04,0,.7605),('g_torba',-.02,-.02,4,.7605),('p_walizka_m',.57,.0,-8,.7605),('p_karton_b',-.55,.0,6,1.3805),('p_walizka_m',.35,.02,3,1.3805)])
+ladunek(s,b,[('p_walizka_g',-.45,.0,3,.1405),('g_torba',.42,.0,-12,.1405),('p_walizka',.10,.02,-3,.7605),('p_walizka_m',-.55,.0,5,.7605),('g_torba',-.50,.02,14,1.3805)])
+ladunek(s,c,[('p_kufer',-.38,.0,0,.1405) if 0 else ('p_walizka_m',-.45,.0,-6,.1405),('p_walizka',.38,.0,4,.1405),('p_karton_a',-.42,.0,-5,.7605),('p_walizka_g',.35,.02,0,.7605),('p_karton_b',.48,.0,8,1.3805)])
+t=s.sc('p_biurko_s','e',31.02,luz=.03); s.d('p_krzeslo',6.32,31.02,262); s.na(t,'p_ksiega',-.02,-.10,0); s.na(t,'p_telefon',.56,.05,10); s.na(t,'p_lampa_b',-.60,.12,0); s.na(t,'p_pudelko_c',.52,-.24,4) if 0 else None; s.wisi('p_tablica_n','e',31.02,1.30)
+s.d('p_kufer',3.10,30.28,180); s.d('p_wozek_b',1.42,32.55,0) if 0 else s.d('p_wozek_b',.95,32.62,4); s.d('p_wozek_b',3.05,31.62,90); s.d('p_walizka',3.05-.02,31.62,3,.2305); s.d('p_mata',2.20,32.97,0); s.wisi('p_zegar_h','n',3.10,2.10); s.wisi('p_wieszak_h','n',6.70,1.55); [s.d('p_plafon',x,31.6,0,3.34) for x in (2.2,5.6)]
+# ---------- sprzątanie i zsyp ----------
+s=A('sprzatanie','Sprzątanie i zsyp na pościel',9.3,31.6,{**OL_('niebieska'),'ob':-35}); a=s.sc('p_regal_po','w',31.00,luz=.012)
+ladunek(s,a,[('p_karton_a',-.42,.0,-2,.1405),('p_karton_b',.02,.0,4,.1405),('p_karton_b',.45,.0,-6,.1405),('p_posciel_c',-.42,.0,0,.5005),('p_posciel_c',.08,.0,3,.5005),('p_reczniki',.50,.0,0,.5005),('p_posciel_a',-.42,.0,2,.8605),('p_posciel_b',.06,.0,-2,.8605),('p_posciel_a',.50,.0,1,.8605),('p_posciel_b',-.40,.0,3,1.2205),('p_reczniki',.02,.0,-3,1.2205),('p_reczniki',.34,.0,2,1.2205),('p_rolka',-.52,-.04,0,1.5805),('p_rolka',-.38,.05,0,1.5805),('p_rolka',-.22,-.03,0,1.5805),('p_karton_b',.30,.0,5,1.5805)])
+z=s.sc('p_zlew_g','w',32.72,luz=.002); s.d('p_wiadro',8.13,32.18,70); s.sc('p_zsyp','e',32.88,luz=.0); s.d('p_kosz_b',10.35,31.86,90); s.d('p_bielizna',10.35,31.86,90,.1905)
+l=s.wisi('p_listwa_s','e',30.60,1.80); [s.na(l,k,u,-.044,0,.056) for k,u in (('p_szczotka',-.42),('p_mop',-.14),('p_szczotka',.42)) ]
+w=s.d('p_wozek_s',9.20,32.98,0); s.na(w,'p_wiadro',-.24,.0,60,.1505); s.na(w,'p_reczniki',-.24,.0,90,.6105); s.na(w,'p_rolka',.02,-.10,0,.6105); s.na(w,'p_rolka',.03,.10,0,.6105); s.d('p_odkurzacz',10.28,30.62,90); s.d('p_plafon',9.3,31.6,0,3.34)
+# ---------- korytarz dostaw ----------
+s=A('dostawy','Korytarz dostaw',16,28,{**OL_('szalwia'),'ob':-28,'f':'s-gres-ceglasty'}); c=s.d('p_wozek_t',14.95,31.05,0); s.na(c,'p_karton_a',-.05,-.28,3,.2405); s.na(c,'p_karton_a',.02,.10,-5,.2405); s.na(c,'p_karton_b',-.02,-.27,8,.5410)
+s.d('p_wozek_r',17.40,30.10,90); s.d('p_mata',16.10,32.90,0); s.wisi('p_tablica_o','w',29.45,1.25); s.wisi('p_zegar_k','w',32.60,1.20); s.wisi('p_karty','w',33.02,1.08); s.wisi('p_gasnica','e',25.72,.95); s.wisi('p_hydrant','e',26.80,.95); s.wisi('p_zegar_h','n',16.10,2.45)
+k=s.d('p_skrzynka',17.45,27.62,90); s.d('p_skrzynka',17.45,27.62,90,.2805); s.d('p_skrzynka',17.43,28.02,86) if 0 else None; [s.d('p_plafon',16.1,z,0,3.34) for z in (24.4,28.0,31.6)]
+# ---------- spiżarnia i chłodnia ----------
+s=A('spizarnia','Spiżarnia i chłodnia',20,29.4,dict(l='s-glazura-biala',lh=2.1,lt=None,c=None,f='s-gres-ceglasty',w='s-tynk',dr='s-olejna-biala',oram='s-olejna-biala',ob=-35)); s.d('p_chlodnia',24.8-.03-1.12,29.35,90)
+a=s.sc('p_regal_t','s',18.80,luz=.012); b=s.sc('p_regal_t','s',20.42,luz=.012); R=random.Random(12)
+for q,(i,ys) in enumerate(((a,(1.0605,1.5205)),(b,(.6005,1.5205)))):   # weki i przetwory: grupy po kilka, z przerwami
+    for y in ys:
+        u=-.66+R.uniform(0,.05); g=R.choice('ab')
+        while u<.66:
+            if R.random()<.16: u+=.16; g='ab'[g=='a']; continue
+            s.na(i,'p_sloik_d' if (y>1.4)==(q==0) else 'p_sloik_'+g,u,R.uniform(-.05,.04),R.uniform(-30,30),y); u+=.215 if (y>1.4)==(q==0) else .125
+ladunek(s,a,[('p_skrzynka',-.44,.0,0,.1405),('p_ziemniaki',-.44,.0,0,.1670),('p_skrzynka',.30,.0,3,.1405),('p_karton_b',-.50,.0,4,.6005),('p_karton_b',-.08,.0,-3,.6005),('p_garnek_b',.45,.0,0,.6005)])
+ladunek(s,b,[('p_worek_l',-.36,.0,0,.1405),('p_worek_l',.40,.0,180,.1405),('p_karton_b',.50,.0,6,1.0605),('p_pudelko_b',-.60,.0,8,1.0605),('p_pudelko_b',-.42,.02,-6,1.0605),('p_pudelko_a',-.10,.0,3,1.0605)])
+for x,z,r in ((19.32,28.32,175),(19.84,28.30,8)): s.d('p_worek',x,z,r)
+s.d('p_beczka',20.45,28.42,20); s.d('p_beczka',21.08,28.40,75); s.d('p_kanka',21.58,28.32,0); s.wisi('p_kalendarz','w',29.95,1.50); s.d('p_plafon',20.2,29.4,0,3.34)
+# ---------- przyjęcie dostaw ----------
+s=A('przyjecie','Przyjęcie dostaw',21,32,{**OL_('szalwia'),'ob':-35,'f':'s-gres-ceglasty'}); t=s.sc('p_biurko_s','n',22.90,luz=.03); s.d('p_krzeslo',22.90,31.78,4); s.na(t,'p_ksiega',.10,-.08,0); s.na(t,'p_telefon',-.58,.06,-8); s.na(t,'p_lampa_b',.66,.17,0); s.na(t,'p_papiery',-.33,-.14,9); s.na(t,'p_liczydlo',.60,-.22,-3)
+s.d('p_waga_m',21.15,32.60,0); k=s.sc('p_stol_r','s',18.98,luz=.012); s.na(k,'p_skrzynka',-.42,.0,4,.8755); s.na(k,'p_ziemniaki',-.42,.0,4,.9020); s.na(k,'p_waga',.38,.04,0,.8755); s.na(k,'p_karton_b',-.40,.0,0,.2405); s.na(k,'p_garnek_b',.35,.0,0,.2405)
+a=s.sc('p_regal_t','n',20.15,luz=.012); ladunek(s,a,[('p_worek_l',-.36,.0,0,.1405),('p_skrzynka',.42,.0,-3,.1405),('p_karton_a',-.45,.0,4,.6005),('p_karton_b',.10,.0,0,.6005),('p_karton_b',.52,.0,-7,.6005),('p_pudelko_c',-.40,.0,6,1.0605),('p_sloik_d',.10,.0,0,1.0605),('p_sloik_d',.32,.02,30,1.0605),('p_karton_b',-.35,.0,-4,1.5205)])
+s.d('p_kanka',24.52,32.98,20); s.d('p_kanka',24.05,33.02,-30) if 0 else None; s.d('p_karton_a',24.44,32.40,86) if 0 else None; s.wisi('p_zegar_h','w',33.00,2.10) if 0 else s.wisi('p_zegar_h','n',18.75,2.20); [s.d('p_plafon',x,32.0,0,3.34) for x in (19.6,23.0)]
+# ---------- schody ----------
+s=A('schody','Schody',12.6,27.7,{**dict(l='s-boazeria-sosna',lh=1.40,lt=None,c='p-jesion',w='s-tynk',f='s-lastryko-prl',dr='p-orzech',oram='p-orzech'),'ob':-25,'h':4.6}); s.r['F']=[[10.9,14.3,27.0,28.4],[10.9,12.5,28.4,31.1],[10.9,12.5,31.1,33.3]]; s.d('p_schody',12.6,28.4,0); s.wisi('p_hydrant','w',27.72,.95); s.wisi('p_gasnica','n',11.32,.95); s.d('p_plafon',12.6,27.7,0,3.34)
+# ---------- windy dla gości: kabiny ----------
+for id,n,z0,pan in (('winda_1','Winda pierwsza: piętra 0–17',23.30,'a'),('winda_2','Winda druga: 0, 1 i od 19 po dach',27.20,'b')):
+    s=A.__new__(A); x0,x1,z1=-1.82,-.10,z0+1.90; S_=[dict(s=k,c=c,a=a,b=b,h=[[z0+.25,z0+1.65,0,2.29,'k',0]] if k=='e' else [],ot=0) for k,c,a,b in (('n',z0,x0,x1),('s',z1,x0,x1),('w',x0,z0,z1),('e',x1,z0,z1))]
+    s.r=dict(S=S_,F=[[x0,x1,z0,z1]],bb=[x0,x1,z0,z1],m=[],id=id,n=n,o=dict(f='s-linoleum-r',w='p-winda',c='blacha',cw=.06,su='p-winda',h=2.36,zp=0,ob=60 if pan=='a' else 100,pw=.03,oram='p-orzech',dr='p-orzech')); s.x0,s.x1,s.z0,s.z1=x0,x1,z0,z1; OUT.append(s.r); zs=z0+.95
+    s.wisi('p_winda_d','e',zs,0); s.wisi('p_lustro_w','w',zs,1.22); k='s' if pan=='a' else 'n'; s.wisi('p_panel_'+pan,k,-.62,.98); s.wisi('p_instrukcja',k,-.90,1.42); s.d('p_lampa_w',(x0+x1)/2,zs,0,2.36)
+    for x,z,r in ((x1,z1,0),(x1,z0,90),(x0,z0,180),(x0,z1,270)): s.d('p_winda_n',x,z,r)
 JS=json.load(open('pokoje.json')); G=[g for g in JS if g[0]=='Parter'][0]
 def po(): 
     G[1]=[r for r in G[1] if r['id']=='hol']+OUT; json.dump(JS,open('pokoje.json','w'),ensure_ascii=False,separators=(',',':')); print(len(OUT),'pokoi',{r['id']:len(r['m']) for r in OUT})

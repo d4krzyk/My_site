@@ -18,6 +18,7 @@ def nakl(A,B):   # wspólne pole dwóch trójkątów 2D (przycinanie)
         if len(P)<3: return 0.
     return abs(sum(P[i][0]*P[(i+1)%len(P)][1]-P[(i+1)%len(P)][0]*P[i][1] for i in range(len(P))))/2
 for r in P:
+    if r['o'].get('bezs'): continue   # taras: ściany są modelami, nie płaszczyznami pokoju
     U=[]; D=lambda b,t,o,m=None:U.append([b,t,o,m]); H=r['o']['h']; o=r['o']
     wn=lambda x,z:any(a<=x<=b and c<=z<=d for a,b,c,d in r['F']); GE=iter(SC[r['id']]); SK=[]
     for s in r['S']:

@@ -1,5 +1,5 @@
 # bash p.sh [id…]: eksport P1 w czterech procesach -> kon/P1
-cd /tmp/hotel/tek; export OMP_NUM_THREADS=1; mkdir -p pr-P1; ids="${@:-$(grep IDS z/pspr.txt | cut -d' ' -f2-)}"; for i in 0 1 2 3; do ../bl/v/bin/python eksport.py P1 -o pr-P1 -c $i/4 $ids > z/p1-$i.txt 2>&1 & done; wait; grep -h '!!!\|Error' z/p1-?.txt | cut -c1-400
+cd /tmp/claude-0/s/111232509825/scratchpad/tek; export OMP_NUM_THREADS=1; mkdir -p pr-P1; ids="${@:-$(grep IDS z/pspr.txt | cut -d' ' -f2-)}"; for i in ${CZ:-0 1 2 3}; do (for p in 1 2 3; do timeout 150 ../bl/v/bin/python eksport.py P1 -o pr-P1 -c $i/4 $ids > z/p1-$i.txt 2>&1 && break; done) & done; wait; grep -h '!!!\|Error' z/p1-?.txt | cut -c1-400
 python3 - <<'P'
 import json
 B=bytearray(); J={}

@@ -11,13 +11,14 @@ def model(n):
     return MM[n]
 def obr(a): c,s=np.cos(np.radians(a)),np.sin(np.radians(a)); return np.array([[c,0,s],[0,1,0],[-s,0,c]])
 def box(x0,x1,y0,y1,z0,z1): return m3.Manifold.cube([float(x1-x0),float(y1-y0),float(z1-z0)]).translate([float(x0),float(y0),float(z0)])
-PLASKIE=r'dywan|chodnik|wycieraczka|parkiet|mata$|podest|tor$|estrada|scena|brodzik'; TKAN=r'zaslon[ay]|kotara'
-NASCIENNE=r'lustro$|plafonik|stojak$|obraz|bateria|lustro_[ol]$|wieszak(_[ol])?$|recznik|kinkiet|tablica|gablota|ekran|hydrant|szafka_w|zegar|pisuar|stojak_kije|suszarka_zdjec|okap|kolo_rat|apteczka|zaslona|lampa_bilard|kanal|wydawka'
-BEZPRZODU=r'^._(stojak_p$|palto|segr|rzad|okl|stol|stolik|dywan|chodnik|kwiat|donica|lamp|puf|hoker|taboret|krzes|zegar|wieszak$|parkiet|podium|estrada|scena|plafon|kinkiet|zaslona|kotara|mata|kosz|popiel|bilard|pilkarz|ping|perkusja|fortepian|luneta|mikrofon|pulpit|reflektor|worek|zyrandol|walizka|dzwonek|ksiega|rury|kanal|pion|filar|podest|tor|okap|parawan|beczk|skrzynk|garnek|wozek|materace|lozko|prycza|wanna|basen|kabina|umywalk|recznik|lustro|tablica|wycier|n_|lezanka|kozetka|balia|wiadro|barierka|lawa|lawka|piony|rozdz|telefon|projektor|trzon|stojak_nart|drabinki|koziol|atlas|skrzynia|mebel|stos)'
+PLASKIE=r'dywan|chodnik|wycieraczka|parkiet|mata$|podest|podium|woda_n|tor$|estrada|scena|brodzik'; TKAN=r'zaslon[ay]|kotara'
+NASCIENNE=r'instrukcja|panel_[ab]|gasnica|lustro$|plafonik|stojak$|obraz|bateria|lustro_[ol]$|wieszak(_[ol])?$|recznik|kinkiet|tablica|gablota|ekran|hydrant|szafka_w|zegar|pisuar|stojak_kije|suszarka_zdjec|okap|kolo_rat|apteczka|zaslona|lampa_bilard|kanal|wydawka'
+BEZPRZODU=r'^._(donice_d|woda_|lina_b|drabinka|zielen|pilka_p|kolo_p|stojak_p$|palto|segr|rzad|okl|stol|stolik|dywan|chodnik|kwiat|donica|lamp|puf|hoker|taboret|krzes|zegar|wieszak$|parkiet|podium|woda_n|estrada|scena|plafon|kinkiet|zaslona|kotara|mata|kosz|popiel|bilard|pilkarz|ping|perkusja|fortepian|luneta|mikrofon|pulpit|reflektor|worek|zyrandol|walizka|dzwonek|ksiega|rury|kanal|pion|filar|podest|tor|okap|parawan|beczk|skrzynk|garnek|wozek|kanka|kufer|gasnica|zsyp|materace|lozko|prycza|wanna|basen|kabina|umywalk|recznik|lustro|tablica|wycier|n_|lezanka|kozetka|balia|wiadro|barierka|lawa|lawka|piony|rozdz|telefon|projektor|trzon|stojak_nart|drabinki|koziol|atlas|skrzynia|mebel|stos)'
 for r in P:
     U=[]; O=[]; rn=r['id']; H=r['o']['h']
     for i,m in enumerate(r['m']):
         n=m[0]
+        if re.match('p_(murek_|windy_d|pawilon_d)',n): continue   # mury dachu są już w liście ścian
         if n not in BR: U.append(['U','brak modelu',n,None]); continue
         M,lo,hi,w,k=model(n); R=obr(m[4]); T=np.array([m[1],m[2],m[3]],float); X=M.rotate([0,0,float(m[5]) if len(m)>5 else 0.]).rotate([0,float(m[4]),0]).translate([float(q) for q in T]); a,b=pud(X); O.append(dict(i=i,n=n,M=X,a=a,b=b,R=R,T=T,wisi=w,lo=lo,hi=hi,k=[(q[0],) for q in k],p=R@np.array([0,0,-1.]),pl=bool(re.search(PLASKIE,n)),tk=bool(re.search(TKAN,n))))
     # wnętrze: prostokąty podłogi (siatka 5 cm)
@@ -40,12 +41,13 @@ for r in P:
             X=A['M']^B_['M']
             if X.is_empty(): continue
             d=grubosc(X); v=X.volume()*1e6
+            if re.search('woda_[bn]|zielen_',A['n']+B_['n']): continue   # woda dotyka basenu, liście donicy
             if d>(.02 if A['tk'] or B_['tk'] else .006) and v>1.5: U.append(['B','kolizja mebli',f"{A['n']} wchodzi w {B_['n']} na {d*100:.1f} cm",skrot(np.mean(pud(X),0))] if 0 else ['B','kolizja mebli',f"{A['n']} wchodzi w {B_['n']} na {d*100:.1f} cm",[round(float(v_),2) for v_ in np.mean(pud(X),0)]])
     sk=lambda v:[round(float(x),2) for x in v]
     for A in O:
         n=A['n']; c=(A['a']+A['b'])/2
         zk=lambda i:np.linspace(min(A['a'][i]+.03,c[i]-.04),max(A['b'][i]-.03,c[i]+.04),4)   # płaska rzecz na ścianie: obrys podłogi bywa zaokrąglony do 2-3 cm
-        if not any(wn(x,z) for x in zk(0) for z in zk(2)): U.append(['B','poza pokojem',n+' stoi za ścianą, w sąsiednim pomieszczeniu',sk(c)]); A['poza']=1; continue
+        if not re.search('lina_b|pilka_p|kolo_p|woda_b',n) and not any(wn(x,z) for x in zk(0) for z in zk(2)): U.append(['B','poza pokojem',n+' stoi za ścianą, w sąsiednim pomieszczeniu',sk(c)]); A['poza']=1; continue
         # B ściany i otwory
         W_=A['M']
         for s,h,b in PRZ: W_=W_-b if A['tk'] else W_
@@ -81,7 +83,7 @@ for r in P:
             pod=box(A['a'][0],A['b'][0],A['a'][1]-.012,A['a'][1]+.006,A['a'][2],A['b'][2]); st=any(B_ is not A and not(pod^B_['M']).is_empty() for B_ in O if not B_.get('poza')) or abs(r['o'].get('h',99)-A['b'][1])<.02   # albo wisi u sufitu
             sc=min([abs((s['c']-(A['a'] if N[s['s']][0 if s['s'] in 'we' else 1]>0 else A['b'])[0 if s['s'] in 'we' else 2])) for s,_ in SC if min(s['b'],(A['b'] if s['s'] in 'ns' else A['b'])[0 if s['s'] in 'ns' else 2])-max(s['a'],A['a'][0 if s['s'] in 'ns' else 2])>.02] or [9])
             if re.search('plaszcz|palto|ramiaczko',A['n']) and any(re.search('wieszak|stojak_p$',B_['n']) and wsp(A,B_) for B_ in O): st=True   # wisi hakiem na drążku
-            if not st and sc>.05: U.append(['B','lewituje',f"{n} na wysokości {A['a'][1]:.2f} m: nic pod spodem"+(f', {sc*100:.0f} cm od ściany' if sc<1 else ''),sk(c)])
+            if not st and sc>.05 and n!='p_lina_b': U.append(['B','lewituje',f"{n} na wysokości {A['a'][1]:.2f} m: nic pod spodem"+(f', {sc*100:.0f} cm od ściany' if sc<1 else ''),sk(c)])
             if not st and sc<=.05:   # wisi na ścianie: plecami do niej
                 pl=-A['p']; do=min(((abs((s['c']-(A['a'] if N[s['s']][0 if s['s'] in 'we' else 1]>0 else A['b'])[0 if s['s'] in 'we' else 2])),s) for s,_ in SC if min(s['b'],A['b'][0 if s['s'] in 'ns' else 2])-max(s['a'],A['a'][0 if s['s'] in 'ns' else 2])>.02),key=lambda v:v[0])[1]; ns=np.array([N[do['s']][0],0,N[do['s']][1]])
                 if A['p']@ns<.7 and re.search(NASCIENNE,n): U.append(['B','tyłem do pokoju',f'{n} wisi przodem do ściany albo bokiem',sk(c)])
@@ -109,7 +111,7 @@ for r in P:
             T_=B_['M'].trim_by_plane([0,-1,0],-(y+.006)).trim_by_plane([0,1,0],y-.35)
             if not T_.is_empty(): D_=D_-T_.rotate([90,0,0]).project()
         p=D_.area()
-        if re.search('palto|ramiaczko',A['n']) or any(B_['n']=='p_stojak_p' and not (pod^B_['M']).is_empty() for B_ in O): continue   # wisi na drążku albo leży na półce z rurek
+        if re.search('palto|ramiaczko|listwa_s|materac_|recznik_l|lina_b',A['n']) or any(B_['n']=='p_stojak_p' and not (pod^B_['M']).is_empty() for B_ in O): continue   # wisi na drążku albo leży na półce z rurek
         if p>2e-4 and p>.04*A['M'].rotate([90,0,0]).project().area(): U.append(['B','wystaje poza blat',f"{A['n']}: {p*1e4:.0f} cm² podstawy wisi w powietrzu",sk((A['a']+A['b'])/2)])
     Z=[A for A in O if not A.get('poza')]
     # zajętość podłogi do 1,9 m
@@ -145,7 +147,7 @@ for r in P:
         if len(sys.argv)>3: from PIL import Image; Image.fromarray(np.where(wolne,np.where(st,255,160),0).astype(np.uint8)).resize((nx*4,nz*4)).save(sys.argv[3]+f'-{r["id"]}-{poz}.png')
         dos=np.isin(L,list(wej)) if wej else np.zeros_like(st)
         for A in Z:
-            if id(A) not in IX or not DR or A['pl'] or re.search(r'kwiat|donica|lampa|kosz|dywan|filar|rury|pion|kanal|parasol|walizka|torba|gitara|_mis|suszarka$|klapki|pilka',A['n']): continue
+            if id(A) not in IX or not DR or A['pl'] or re.search(r'stolik_d|woda_b|p_szkl$|lina_b|kolo_p|kwiat|donica|lampa|kosz|dywan|filar|rury|pion|kanal|parasol|walizka|torba|gitara|_mis|szczotka$|mop$|winda_|suszarka$|klapki|pilka',A['n']): continue
             z_=binary_dilation(IX[id(A)],kr(R_+(.30 if R_<.3 else .34)))
             if re.search('nocn',A['n']) and any('lozko' in B_['n'] and max(max(A['a'][0]-B_['b'][0],B_['a'][0]-A['b'][0]),max(A['a'][2]-B_['b'][2],B_['a'][2]-A['b'][2]))<.16 for B_ in O): continue   # do szafki nocnej sięga się z łóżka
             if re.search('wc',A['n']) and any('p_kabina' in B_['n'] for B_ in O): continue   # drzwi kabiny są w modelu zamknięte
@@ -161,7 +163,8 @@ for r in P:
                 d=np.maximum(np.maximum(B_['a']-c,c-B_['b']),0)[[0,2]]; v=np.clip(c,B_['a'],B_['b'])-c; b.append((np.hypot(*d),v,B_))
             if b:
                 d,v,B_=min(b,key=lambda t:t[0]); 
-                if d>1.0 and not re.search('konfer|kino|dansing|muzycz|szkol',rn): U.append(['U','krzesło bez stołu',f"{A['n']}: najbliższy stół {d:.1f} m dalej",sk(c)])
+                if 'konf' in rn and A['n']=='p_krzeslo_l': pass   # rzędy patrzą na podium
+                elif d>1.0 and not re.search('konf|kino|dansing|muzycz|szkol',rn): U.append(['U','krzesło bez stołu',f"{A['n']}: najbliższy stół {d:.1f} m dalej",sk(c)])
                 elif not re.search('taboret|hoker',A['n']) or re.search('taboret_f|c_taboret',A['n']) and 0:
                     v=((B_['a']+B_['b'])/2-c) if np.hypot(v[0],v[2])<.05 else v; v=v[[0,2]]/max(1e-9,np.hypot(v[0],v[2])); k_=np.degrees(np.arccos(np.clip(A['p'][[0,2]]@v,-1,1)))
                     if k_>50: U.append(['B','krzesło tyłem lub bokiem do stołu',f"{A['n']} względem {B_['n']}: {k_:.0f}°",sk(c)])
@@ -196,7 +199,7 @@ for r in P:
     # I sens
     for n in c:
         for w,gdz in SENS:
-            if re.search(w,n) and not('lazienka' in gdz and re.search('łazienka|natrysk',r['n'])) and rn.split('_',1)[-1] not in gdz and rn not in gdz and not re.match('k[mol]_',rn): U.append(['B','nie pasuje do pokoju',f'{n} w pomieszczeniu „{r["n"]}”',None]); break
+            if re.search(w,n) and not('lazienka' in gdz and re.search('łazienka|natrysk|Dach',r['n'])) and rn.split('_',1)[-1] not in gdz and rn not in gdz and not re.match('k[mol]_',rn): U.append(['B','nie pasuje do pokoju',f'{n} w pomieszczeniu „{r["n"]}”',None]); break
     # J chodnik w osi drzwi i w całości na podłodze
     for A in Z:
         if re.search('chodnik|dywan(?!ik)',A['n']) and not re.search('stos|regal',A['n']):

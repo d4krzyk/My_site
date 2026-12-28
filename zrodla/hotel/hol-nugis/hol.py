@@ -38,7 +38,7 @@ def pud(x0,x1,y0,y1,z0,z1,mat,b=.012,seg=1,kolor=None,mac=None,bez=()):
         for v in bm.verts: v.co=mac(v.co)
     sciany(bm); z_bm(bm,mat,50,kolor)
 # płyta z otworami: siatka po liniach cięcia, jedna zamknięta bryła; os: 'x' ściana wzdłuż x (stałe z), 'z' wzdłuż z (stałe x)
-def sciana(os,c,a,b,y0,y1,g,otw,mat,faza=.018,bez_g=True,ostre=(),plan=None,tnij=(),uvf=None):
+def sciana(os,c,a,b,y0,y1,g,otw,mat,faza=.018,bez_g=True,ostre=(),plan=None,tnij=(),uvf=None,usun=None):
     y0=y0-.06 if y0==0 else y0; otw=[(o[0],o[1],y0 if o[2]==0 else o[2],o[3]) for o in otw]
     U=sorted({a,b,*[u for o in otw for u in o[:2]]}); V=sorted({y0,y1,*[v for o in otw for v in o[2:4]]}); pel=lambda i,j: 0<=i<len(U)-1 and 0<=j<len(V)-1 and not any(o[0]<=(U[i]+U[i+1])/2<=o[1] and o[2]<=(V[j]+V[j+1])/2<=o[3] for o in otw)
     P=(lambda u,v,w:(u,v,c+w)) if os=='x' else (lambda u,v,w:(c+w,v,u)); bm=bmesh.new(); W={}
@@ -54,7 +54,8 @@ def sciana(os,c,a,b,y0,y1,g,otw,mat,faza=.018,bez_g=True,ostre=(),plan=None,tnij
     sciany(bm); bmesh.ops.dissolve_limit(bm,angle_limit=.01,verts=bm.verts,edges=bm.edges); i=0 if os=='x' else 2
     e=[e for e in bm.edges if len(e.link_faces)==2 and e.calc_face_angle(0)>.7 and not any(all(abs(v.co[i]-q)<1e-5 for v in e.verts) for q in ostre)]
     if faza>0: bmesh.ops.bevel(bm,geom=e,offset=faza,segments=1,profile=.5,affect='EDGES',clamp_overlap=True)
-    for o,q in tnij: potnij(bm,o,q)
+    for o,q,*zm in tnij: potnij(bm,o,q,[f for f in bm.faces if f.calc_center_bounds().z>zm[0]] if zm else None)
+    if usun: bmesh.ops.delete(bm,geom=[f for f in bm.faces if usun(f.calc_center_bounds())],context='FACES')   # to, co siedzi w innej bryle: jego czerń przeciekała na widoczny brzeg
     if plan: z_uv(bm,mat,plan(bm))
     elif uvf: bm.normal_update(); z_uv(bm,mat,[[uvf(f,v.co) for v in f.verts] for f in bm.faces])
     else: z_bm(bm,mat)
@@ -216,9 +217,9 @@ def uk(a,b,o,pil=(),nar=(),ys=YD,q=''): return uklad_kamieni(a,b,ys,1.2,ob(o,pil
 def dwa(W1,W2): return [(a[0],a[1],a[2]+b[2],a[3]+[0]+b[3]) for a,b in zip(W1,W2)] # dwa układy na jednej ścianie: przed portalem i za nim
 WL=dwa(uk(.3,12.1,okL,PZ,q='L'),uk(12.75,22.725+6.95,paL,(17.9,),(22.725,),q='l'))
 WP=dwa(uk(.3,12.1,okP,PZ[:1],q='P'),uk(12.75,22.5,paP,(17.9,),q='p'))
-KTN=[(2,.285),(2,12.115),(2,12.735),(1,3.343)]
-sciana('z',7.2,.3,22.725,0,3.384,.3,okL+paL,'piask',plan=strefy('z',XL),tnij=KTN); sciana('z',17.8,.3,22.6,0,3.384,.3,okP+paP,'piask',plan=strefy('z',XP),tnij=KTN+[(2,22.515)])
-for c,l,p,q in ((7.2,XL,PZ,'gl'),(17.8,XP,PZ[:1],'gp')): sciana('z',c,.3,12.75,3.42,7.3,.3,[],'piask',plan=strefy('z',l,True),tnij=[(2,.285),(2,12.465),(1,3.6),(1,6.615)])
+KTN=[(2,.285),(2,12.115),(2,12.735),(1,3.343,12.73),(1,3.383)]; UB=lambda c:c.y>(3.383 if c.z<12.735 else 3.343)   # cięcie pod stropem tylko w pasażu; w holu robiło czarną kreskę pod gzymsem
+sciana('z',7.2,.3,22.725,0,3.46,.3,okL+paL,'piask',plan=strefy('z',XL),tnij=KTN,usun=UB); sciana('z',17.8,.3,22.6,0,3.46,.3,okP+paP,'piask',plan=strefy('z',XP),tnij=KTN+[(2,22.515)],usun=UB)
+for c,l,p,q in ((7.2,XL,PZ,'gl'),(17.8,XP,PZ[:1],'gp')): sciana('z',c,.3,12.75,3.42,7.3,.3,[],'piask',plan=strefy('z',l,True),tnij=[(2,.285),(2,12.453),(1,3.6),(1,6.615)],usun=lambda c:c.z>12.453 or c.y<3.6)
 # gzyms między piętrami na bocznych ścianach
 for x0,x1,O in ((XL-.02,XL+.10,[.28,*PZ,12.47]),(XP-.10,XP+.02,[.28,PZ[0],12.47])):
     for a,b in zip(O,O[1:]): pud(x0,x1,3.38,3.62,a+(.225 if a in PZ else 0),b-(.225 if b in PZ else 0),'beton',.03,2)
@@ -229,9 +230,9 @@ for x0,x1 in ((XL-.02,XL+.08),(XP-.08,XP+.02)):          # w pasażu ten sam gzy
 def dsk(f,p): 
     n=f.normal; return ((p.z if abs(n.x)>.6 else p.x-DX)/2.4,(p.z if abs(n.y)>.6 else p.y)/2.4)
 # front: portal od środka
-sciana('x',.15,7.05,17.95,0,7.3,.3,[(10.9,14.1,0,3.15)],'deski',uvf=dsk,tnij=[(0,XL-.015),(0,XP+.015),(1,6.405)])
+sciana('x',.15,7.05,17.95,0,7.3,.3,[(10.9,14.1,0,3.15)],'deski',uvf=dsk,tnij=[(0,XL-.003),(0,XP+.003),(1,6.405)])
 # ściana nad przejściem (mozaika) i przejście
-sciana('x',12.6,7.05,17.95,3.34,7.3,.3,[],'deski',uvf=dsk,tnij=[(0,XL-.015),(0,XP+.015),(1,6.405),(1,3.6)]); 
+sciana('x',12.6,7.05,17.95,3.34,7.3,.3,[],'deski',uvf=dsk,tnij=[(0,XL-.003),(0,XP+.003),(1,6.405),(1,3.6)],usun=lambda c:not XL-.003<c.x<XP+.003 or c.y<3.6); 
 MX0,MX1,MY0,MY1=9.0,16.0,3.95,6.14; zM=12.44
 dodaj([(MX0,MY0,zM),(MX1,MY0,zM),(MX1,MY1,zM),(MX0,MY1,zM)],[[0,1,2,3]],'mozaika',[[(0,0),(1,0),(1,1),(0,1)]])
 for a,b,c,d in ((MX0-.12,MX1+.12,MY0-.12,MY0),(MX0-.12,MX1+.12,MY1,MY1+.12),(MX0-.12,MX0,MY0,MY1),(MX1,MX1+.12,MY0,MY1)): pud(a,b,c,d,12.36,12.5,'listwa',.02,2)
@@ -395,7 +396,7 @@ def okienko(x,s,a,b,wn,za=None,zb=None):
     x0,x1=sorted((x-s*.36,x+s*.30)); pud(x0,x1,.95,1.01,a-.12,b+.12,'listwa',.015,2)
     G=x-s*wn[0]; x0,x1=sorted((G,x-s*.15)); V=[(x0,0,za),(x1,0,za),(x1,0,zb),(x0,0,zb),(x0,3.34,za),(x1,3.34,za),(x1,3.34,zb),(x0,3.34,zb)]   # pudło prawdziwego pokoju za ścianą; meble i rzeczy są z pokoje.json (dokłada je uklad.py)
     m=wn[1]; dodaj(V,[[0,1,2,3]],'beton',None,20); dodaj(V,[[4,7,6,5]],'tynk',None,20); dodaj(V,[[0,4,5,1],[3,2,6,7],([0,3,7,4] if s>0 else [1,5,6,2])],m,None,20)
-okienko(7.2,1,1.0,2.3,(4.9,'tynk'),.30,4.325); okienko(7.2,1,5.35,6.85,(4.5,'s-boazeria-ciemna'),4.475,7.325); okienko(17.8,-1,1.2,3,(3.7,'tynk'),.30,5.625)
+okienko(7.2,1,1.0,2.3,(6.8,'tynk'),.30,4.325); okienko(7.2,1,5.35,6.85,(4.5,'s-boazeria-ciemna'),4.475,7.325); okienko(17.8,-1,1.2,3,(3.7,'tynk'),.30,5.625)
 # wejścia do baru i kawiarni: uskok i ciepły mrok za nim
 # kinkiety na pilastrach: mleczny kielich w stalowej obręczy, świeci w górę i w dół
 def kinkiet(x,z,s,y=2.12):

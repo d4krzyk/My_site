@@ -69,7 +69,7 @@ sc('p_sofa2_g','e',20.95); sc('p_sofa2_g','w',21.30)
 WLASNE=len(M)
 for g in json.load(open(S+'pok/pokoje.json')):
     for r in g[1]:
-        w={'szatnia':lambda x:x>2.36,'kiosk':lambda x:x>2.80,'wymiana':lambda x:True}.get(r['id'])
+        w={'szatnia':lambda x:True,'kiosk':lambda x:x>2.80,'wymiana':lambda x:True}.get(r['id'])
         if w: M+=[q for q in r['m'] if w(q[1]-(.95 if q[0]=='p_stojak_p' else .62 if q[0]=='p_polka_k' else 0))]
 json.dump(M,open(S+'hol3/uklad.json','w'))
 if __name__=='__main__':

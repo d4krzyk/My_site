@@ -26,7 +26,18 @@ A=[
  ('biuro','Biuro recepcji','Dwa biurka, szafy na akta i ściana w słomianą matę.','biuro'),
  ('kierownik','Gabinet kierownika','','kierownik'),
  ('wc_m','Toaleta męska','Kabiny to teraz osobny mebel, ten sam w obu toaletach.','wc_m'),
- ('wc_k','Toaleta damska','','wc_k')])]
+ ('wc_k','Toaleta damska','','wc_k'),
+ ('wc_p','Przedsionek toalet','Stolik osoby pilnującej, duże lustro, znaki nad drzwiami.','wc_p')]),
+('zp','Zaplecze','Nowe: pomieszczenia za barem i przy rampie dostaw.',[
+ ('bagaz','Bagażownia','Regały na walizki, każda inna, waga i wózek.','bagaz'),
+ ('sprzatanie','Sprzątanie i zsyp','Gospodarczy zlew, regał z zapasami i zsyp na pościel.','sprzatanie'),
+ ('dostawy','Korytarz dostaw','','dostawy'),
+ ('spizarnia','Spiżarnia i chłodnia','Beczki, słoje, worki i dwie białe chłodnie.','spizarnia'),
+ ('przyjecie','Przyjęcie dostaw','Biurko, waga i towar czekający na rozwiezienie.','przyjecie')]),
+('sw','Schody i windy','Nowe: według Twoich zdjęć.',[
+ ('schody','Klatka schodowa','Lastryko, boazeria z listew i czarna balustrada, w której co czwarty pręt jest falisty.','schody'),
+ ('winda_1','Winda pierwsza','Miodowa okleina, stalowe narożniki, panel z okrągłymi przyciskami, małe lustro.','winda_1'),
+ ('winda_2','Winda druga','Ta sama kabina, panel po drugiej stronie.','winda_2')])]
 P=json.load(open(S+'pok/pokoje.json')); N={}
 def it(o):
     if isinstance(o,dict):
