@@ -2,10 +2,10 @@ import bpy, bmesh, math, numpy as np, sys, json, os as _os, time
 from math import pi, sin, cos, tan
 KAT='/tmp/claude-0/s/111232509825/scratchpad/hol3/'; T0=time.time()
 bpy.ops.wm.read_factory_settings(use_empty=True)
-MAT=['piask','posadzka','deski','beton','drewno','obicie','dywan','listwa','lastryko','kolory','zegar','mozaika','metal','swiatlo','lisc','szklo','tapeta','boazeria','tynk','p-orzech','p-orzech-c','p-granat','p-skaj','p-szyba','p-jesion','s-boazeria-ciemna','s-lastryko-prl','p-jesion','s-boazeria-ciemna']
+MAT=['piask','posadzka','deski','beton','drewno','obicie','dywan','listwa','lastryko','kolory','zegar','mozaika','metal','swiatlo','lisc','szklo','tapeta','boazeria','tynk','p-orzech','p-orzech-c','p-granat','p-skaj','p-szyba','p-jesion','s-boazeria-ciemna','s-lastryko-prl','p-jesion','s-boazeria-ciemna','p-panorama','p-ubrania']
 SK={'piask':2.4,'posadzka':2.4,'deski':2.4,'beton':2.4,'drewno':1.2,'obicie':.8,'listwa':1.2,'lastryko':.8,'metal':1,'swiatlo':1,'szklo':1,'tapeta':1.2,'boazeria':1.2,'tynk':2.4,**{k:1.2 for k in ('p-orzech','p-orzech-c','p-granat','p-skaj','p-szyba','s-lastryko-prl')}}
 sys.path.insert(0,KAT); from powierzchnie import uklad_kamieni,uv_kamienia,szukaj
-_cw=_os.getcwd(); _a=sys.argv; sys.argv=['x']; sys.path.insert(0,'/tmp/claude-0/s/111232509825/scratchpad/meb2'); _os.chdir('/tmp/claude-0/s/111232509825/scratchpad/meb2'); import P1, A2 as MA2, baza2 as _bz; from uvm import przygotuj as _prz; _os.chdir(_cw); sys.argv=_a; bpy.ops.wm.read_factory_settings(use_empty=True)
+_cw=_os.getcwd(); _a=sys.argv; sys.argv=['x']; sys.path.insert(0,'/tmp/claude-0/s/111232509825/scratchpad/meb2'); _os.chdir('/tmp/claude-0/s/111232509825/scratchpad/meb2'); import V2, P1, A2 as MA2, baza2 as _bz; from uvm import przygotuj as _prz; _os.chdir(_cw); sys.argv=_a; bpy.ops.wm.read_factory_settings(use_empty=True)
 _PM={}
 def wstaw(id,x,y,z,obr=0,prz=0,lustro=False):   # gotowy mebel w układzie z uklad.json; prz: przechylenie wokół osi z mebla, lustro: odbicie lewo-prawo
     if id not in _PM: _PM[id]=_prz(id,_bz.czesci(_bz.MEBLE[id]))

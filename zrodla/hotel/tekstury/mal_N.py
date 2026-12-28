@@ -61,6 +61,132 @@ def plama(w,h,tlo,F,z,s=8,drg=.6):   # malowane szkliwo i blacha: figury z ręki
         for a,b in zip(P,P[1:]+P[:1]): n=max(1,int(np.hypot(b[0]-a[0],b[1]-a[1])/3)); O+=[(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n) for k in range(n)]
         J=gf(r.normal(0,1,(len(O),2)),(1.2,0),mode='wrap')*m*1.6; return [tuple((np.array(p)+j)*s) for p,j in zip(O,J)]
     F(d,g,r); return np.asarray(i.resize((w,h),Image.BOX),float)/255
+def panorama():   # podłużny widok nad tablicą kluczy (2,2 x 0,42 m): zmyślona okolica jak stara, podbarwiona rycina: jezioro, wieś, las, hotel i elektrownia w oddali
+    w,h=224,44
+    def F(d,g,r):
+        q=lambda P,c,m=.35:d.polygon(g([tuple(map(float,p)) for p in P],m),fill=c); xs=np.linspace(-3,w+3,60)
+        d.rectangle((0,0,w*8,h*8),fill='#e3d6b6')
+        for x,y,l in ((20,8,34),(66,5,26),(120,9,30),(176,6,38)): q([(x,y),(x+l*.3,y-2.2),(x+l*.7,y-1.6),(x+l,y+.6),(x+l*.5,y+1.8)],'#efe6cd')
+        for y0,a,f,k,c in ((21,4.2,.040,.6,'#b9bda6'),(25,3.4,.062,2.2,'#98a18a')): q([(x,y0-a*(np.sin(x*f+k)+.35*np.sin(x*f*2.7+k*2))) for x in xs]+[(w+3,h),(-3,h)],c)
+        for x,s in ((186,1.),(199,.92)):   # chłodnie kominowe, małe i blade
+            q([(x-5*s,28),(x-3.1*s,20),(x-3.5*s,13.5),(x+3.5*s,13.5),(x+3.1*s,20),(x+5*s,28)],'#cdbf9d'); q([(x+.8*s,28),(x+.8*s,14),(x+3.5*s,13.5),(x+3.1*s,20),(x+5*s,28)],'#ab9c7c'); q([(x-2.6,13),(x-4,9.6),(x+1,7),(x+7,4.8),(x+8.5,7.4),(x+3,10.6),(x+2.4,13)],'#f1ead6')
+        q([(207,28),(207,17),(209,17),(209,28)],'#8d5a45',.1); q([(171,28),(171,23.4),(181,23.4),(181,28)],'#a9987a',.15)
+        for x in np.arange(-2,w+4,3.1):   # las: nierówny grzbiet świerków
+            if 96<x<128 or 30<x<70: continue
+            t=r.uniform(3.6,7.4); q([(x-2.3,30.5),(x+r.uniform(-.3,.3),30-t),(x+2.4,30.5)],('#66745a','#5a6850','#74806a')[int(r.integers(3))],.25)
+        q([(-3,29.4),(60,28.6),(120,29.3),(w+3,28.8),(w+3,h),(-3,h)],'#8f9668')
+        x=112; q([(x-6.5,29.6),(x-6.5,8.5),(x-.8,8.5),(x-.8,29.6)],'#efe5cb',.1); q([(x+.8,29.6),(x+.8,5.2),(x+7,5.2),(x+7,29.6)],'#f4ecd6',.1); q([(x-.8,29.6),(x-.8,10),(x+.8,10),(x+.8,29.6)],'#7d3a3a',.05); q([(x+7,12.4),(x+7,6.6),(x+16,6.6),(x+16,8.6)],'#d9ccac',.1); q([(x+7,29.6),(x+7,13),(x+10,13),(x+10,29.6)],'#c9bb9a',.1)   # hotel
+        for a in (x-5.2,x-3.2,x+2.4,x+4.8): d.rectangle((a*8,(11 if a<x else 8)*8,(a+1)*8,27*8),fill='#8b8f8c')
+        for x,s,c in ((33,1.05,'#8d5240'),(40,.9,'#a0644c'),(47,1.15,'#8d5240'),(55,.95,'#9a5a45'),(62,.85,'#a0644c')):   # wieś
+            q([(x-3*s,31),(x-3*s,27.4),(x+3*s,27.4),(x+3*s,31)],'#e6d9b9',.12); q([(x-3.7*s,27.7),(x-2.3*s,24.6),(x+2.3*s,24.6),(x+3.7*s,27.7)],c,.12); d.rectangle(((x-.6)*8,28.4*8,(x+.7)*8,30*8),fill='#6f6250')
+        q([(14,33.4),(50,31.8),(104,32.6),(150,32),(196,33.6),(232,33.2),(232,39.6),(170,40.8),(110,39.4),(52,41),(6,38.6)],'#8fa6ab',.5); q([(30,34.6),(90,33.8),(150,34.4),(120,35.2),(60,35.4)],'#b4c3c0',.3); q([(120,37.4),(170,36.6),(205,37.4),(160,38.4)],'#7d959b',.3)
+        for x,y in ((78,36.4),(146,35.4)): q([(x-3.4,y),(x+3.6,y),(x+2.4,y+1.5),(x-2.4,y+1.5)],'#6d4a38',.12); q([(x-.2,y-.4),(x-.2,y-6),(x+3,y-1)],'#efe5cb',.12); q([(x-.7,y-.5),(x-.7,y-5),(x-2.8,y-.9)],'#d8c9a5',.12)
+        q([(-3,h+1),(-3,38.4),(30,40.4),(74,42),(130,40.8),(180,42),(w+3,39),(w+3,h+1)],'#6e7649')
+        for x in (9,16,213,219): q([(x-.35,43),(x-.35,31),(x+.4,31),(x+.4,43)],'#5b4b3a',.05); q([(x-3.2,33.5),(x-2.6,27.5),(x,24.8),(x+2.8,27.4),(x+3.3,33),(x,35)],'#59663f' if x%2 else '#6b784c',.5)
+    p=P(w,h,'#ffffff',61); p.C=plama(w,h,'#ffffff',F,62); m=p.C.mean(-1,keepdims=True); p.C=m*np.array([1.04,1.0,.90])*.28+p.C*.72; p.ton(p.szum(3,4)*.022); zapisz('p-panorama',p.C)
+def ubrania():   # piętnaście ubrań do szatni, po 160×128 px: przód, tył, rękaw i kołnierz; prosto, barwy przygaszone, szwy i guziki jak na kurtce postaci
+    U=dict(a=('#7b7872','jod','klapy',1,'#33302f'),b=('#38425a','','klapy',2,'#b08d45'),c=('#6f2f39','','klapy',1,'#2a2224'),d=('#4d5f4d','szt','klapy',1,'#2f2a26'),e=('#a9946f','kra','klapy',1,'#4a372a'),f=('#93703f','','futro',1,'#4a3323'),
+        g=('#b7a27c','','klapy',2,'#5b4430'),h=('#9c8468','fut','futro',0,'#5a4031'),i=('#303a50','','klapy',2,'#b08d45'),j=('#7b8769','','okr',1,'#e6dcc2'),k=('#b8923f','','kapt',1,'#33405c'),l=('#8d4f3b','','okr',1,'#e6dcc2'),
+        m=('#5c4437','','klapy',1,'#a8894e'),n=('#a45740','','kapt',1,'#33405c'),o=('#58433a','','futro',1,'#b39a72'))
+    DL=dict(a=1.08,b=1.04,c=1.06,d=.78,e=.80,f=.84,g=1.12,h=.98,i=.76,j=1.02,k=.90,l=.98,m=.70,n=.84,o=.92); mn=lambda c,q:tuple(int(max(0,min(255,v*255*q))) for v in rgb(c))
+    def F(d,g,r):
+        for i,(lit,(k,wz,kr,rz,gz)) in enumerate(U.items()):
+            ox,oy=i%3*160,i//3*128; dl=DL[lit]; X=lambda x,y,b=0:(ox+(96+x*106 if b else 32-x*106),oy+4-y*105); q=lambda P,c,m=.25,b=0:d.polygon(g([X(x,y,b) for x,y in P],m),fill=c); li=lambda P,c,w=.8,b=0:d.line([tuple(np.array(X(x,y,b))*8) for x,y in P],fill=c,width=int(w*8))
+            d.rectangle((ox*8,oy*8,(ox+160)*8,(oy+128)*8),fill=mn(k,1)); c1,c2,c3=mn(k,.88),mn(k,.76),mn(k,1.12)
+            if wz=='jod':
+                for x in range(0,160,4):
+                    for y in range(0,128,4): z=(x//4)%2; d.line([((ox+x+(4 if z else 0))*8,(oy+y)*8),((ox+x+(0 if z else 4))*8,(oy+y+4)*8)],fill=mn(k,1.13),width=10)
+            if wz=='szt': [d.line([((ox+x)*8,oy*8),((ox+x)*8,(oy+128)*8)],fill=mn(k,.88),width=10) for x in range(1,160,3)]
+            if wz=='kra':
+                for v in range(4,160,11): d.rectangle(((ox+v)*8,oy*8,(ox+v+3)*8,(oy+128)*8),fill=mn(k,.86))
+                for v in range(3,128,11): d.rectangle((ox*8,(oy+v)*8,(ox+160)*8,(oy+v+2)*8),fill=mn(k,.80)); d.line([(ox*8,(oy+v+5.5)*8),((ox+160)*8,(oy+v+5.5)*8)],fill=mn('#7a4434',1),width=6)
+            if wz=='fut':
+                for _ in range(520): x,y=r.uniform(2,158),r.uniform(0,126); d.line([((ox+x)*8,(oy+y)*8),((ox+x+r.uniform(-1,1))*8,(oy+y+r.uniform(2.5,4.5))*8)],fill=mn(k,r.uniform(.80,1.16)),width=11)
+            for b in (0,1):   # fałdy od bioder w dół: kliny o jeden odcień ciemniejsze, tam gdzie bryła ma dolinę
+                for x in (-.082,.082): t=-.50-r.uniform(0,.10); q([(x-.004,t),(x+.004,t),(x*1.35+.020,-dl),(x*1.35-.020,-dl)],c1,.3,b)
+                li([(-.27,-dl+.028),(.27,-dl+.028)],c1,.7,b)
+            li([(0,-.09),(0,-dl)],c1,.8,1)
+            if lit in 'abcgij': q([(-.004,-dl+.30),(.004,-dl+.30),(.006,-dl),(-.006,-dl)],c2,.1,1)
+            if lit in 'acl': q([(-.085,-.440),(.085,-.440),(.085,-.480),(-.085,-.480)],c3,.15,1); li([(-.085,-.482),(.085,-.482)],c2,.7,1); [d.ellipse([v*8 for v in (X(x,-.46,1)[0]-1,X(x,-.46,1)[1]-1,X(x,-.46,1)[0]+1,X(x,-.46,1)[1]+1)],fill=mn(gz,1)) for x in (-.066,.066)]
+            if lit in 'gdkm': li([(-.19,-.215),(0,-.235),(.19,-.215)],c2,.8,1)
+            br=.050 if rz==2 else .012; li([(-br,-.32),(-br,-dl)],c2,.9)   # brzeg zapięcia
+            if kr=='klapy':
+                kl=mn('#2b2426',1) if lit=='c' else c3 if wz!='kra' else mn(k,1.06); q([(-.040,-.05),(.040,-.05),(0,-.300)],mn('#2e2a2c',1),.1)
+                for s in (-1,1): q([(s*.036,-.06),(s*.080,-.150),(s*.066,-.176),(s*.098,-.190),(s*.004,-.345),(s*.002,-.290)],kl,.15); li([(s*.080,-.150),(s*.066,-.176),(s*.098,-.190),(s*.004,-.345)],c2 if lit!='c' else mn('#4b1f28',1),.8)
+            for y in ((-.40,-.54,-.68) if rz and lit not in 'dim' else (-.39,-.50,-.61) if rz else ()):
+                if lit=='g' and y==-.54: y=-.62
+                for x in ((-.045,.045) if rz==2 else (0,)): a,e=X(x,y); z=1.35; d.ellipse(((a-z)*8,(e-z+.5)*8,(a+z)*8,(e+z+.5)*8),fill=c2); d.ellipse(((a-z)*8,(e-z)*8,(a+z)*8,(e+z)*8),fill=mn(gz,1))
+            yk=-.60 if dl>.85 else -.54
+            for s in (-1,1):   # kieszenie
+                if lit in 'abcehi': q([(s*.070,yk),(s*.150,yk+.006),(s*.150,yk-.036),(s*.070,yk-.042)],c3 if wz!='fut' else c1,.15); li([(s*.070,yk-.044),(s*.150,yk-.038)],c2,.9)
+                elif lit in 'dmkn': q([(s*.066,yk),(s*.156,yk),(s*.156,yk-.105),(s*.066,yk-.105)],c1,.15); q([(s*.062,yk+.004),(s*.160,yk+.004),(s*.160,yk-.034),(s*.111,yk-.046),(s*.062,yk-.034)],c3,.15)
+                elif lit in 'fgojl': li([(s*.090,yk+.03),(s*.125,yk-.095)],c2,1.4)
+            if lit=='g':
+                for b in (0,1): q([(-.29,-.425),(.29,-.425),(.29,-.468),(-.29,-.468)],mn('#6b5138',1),.1,b)
+                a,e=X(-.02,-.4465); d.rectangle(((a-2.6)*8,(e-2.8)*8,(a+2.6)*8,(e+2.8)*8),outline=mn('#b89a55',1),width=8)
+            RK=lambda a,b,c:d.rectangle(((ox+128)*8,(oy+a)*8,(ox+160)*8,(oy+b)*8),fill=c); re=4+.60*105
+            FU='#e2d5b8' if lit=='f' else '#b9a179' if lit=='o' else '#5d4435'
+            if kr=='futro':
+                def fu(a,b,x0,x1):
+                    d.rectangle(((ox+x0)*8,(oy+a)*8,(ox+x1)*8,(oy+b)*8),fill=mn(FU,1))
+                    for _ in range(int((x1-x0)*(b-a)*.22)): x,y=r.uniform(x0+1,x1-1),r.uniform(a,b-1); d.line([((ox+x)*8,(oy+y)*8),((ox+x+r.uniform(-1,1))*8,(oy+y+2)*8)],fill=mn(FU,r.uniform(.84,1.10)),width=10)
+                fu(76,128,128,160)
+                if lit!='h': fu(4+(dl-.055)*105,4+dl*105+3,0,128); fu(re-7,re+3,128,160); fu(8,4+dl*105,30.6,33.4)
+            else:
+                RK(re-6,re-5,c2); RK(76,128,mn('#2b2426',1) if lit=='c' else mn(gz,1) if kr=='okr' else c3)
+                if kr=='okr': [q([(s*.004,-.10),(s*.086,-.12),(s*.080,-.185),(s*.040,-.205),(s*.006,-.165)],mn(gz,1),.2) for s in (-1,1)]
+            d.rectangle(((ox+136)*8,(oy+75)*8,(ox+144)*8,(oy+80)*8),fill=mn('#2e2a2c',1))
+    w,h=480,640; p=P(w,h,'#ffffff',71); p.C=plama(w,h,'#ffffff',F,72)
+    u=np.where(p.X%160<128,np.abs((p.X%160)%64-32)/32,np.abs(p.X%160-144)/16*.6); p.ton(-.10*np.clip(u-.45,0,1)); p.ton(p.szum(5,6)*.030+p.szum(1,1)*.016); zapisz('p-ubrania',p.C)
+# HOL (2026-12-28): ściany w gęstości postaci. Układ fug i desek zostaje z poprzednich tekstur (HOLP), bo UV ścian jest do niego dopasowane; malowane od nowa jest wszystko w środku.
+HOLP=KAT+'../../hol3/t-przed/'; HOLT=KAT+'../../hol3/t/'
+def _hol(n,p): Image.fromarray((np.clip(p.C,0,1)*255+.5).astype('uint8')).save(HOLT+n+'.png')
+def _stary(n,s): return np.asarray(Image.open(HOLP+n+'.png').convert('RGB').resize((s,s),Image.BOX),float)/255
+def _wzdluz(p,z,a,b,ile,amp):   # miękkie, długie pociągnięcia pędzla w bok, każde z zanikającymi końcami
+    for _ in range(ile):
+        x,y,l=z.uniform(0,p.w),z.uniform(0,p.h),z.uniform(a,b); dx=(p.X-x+p.w/2)%p.w-p.w/2; dy=(p.Y-y-z.uniform(-1,1)*dx*.02+p.h/2)%p.h-p.h/2; p.ton(z.choice([-1,.8])*amp*np.exp(-(dx/l)**4-(dy/z.uniform(.6,1.5))**2))
+def h_deski():   # beton odciśnięty w szorstkich deskach i pomalowany na biało: szew to wąski, wystający grzebyk, słoje są miękkie
+    S=256; p=P(S,S,'#ddd6c9',201); O=np.asarray(Image.open(HOLP+'deski.png').convert('RGB'),float).mean(2)/255; r=p.r; p.ton(p.szum(18,26)*.018)
+    for i in range(16):
+        y=(p.Y-i*16)%S; W=y<16; L=O[i*32+8:i*32+26].mean(0); jj=[j for j in range(512) if L[j]<np.median(L)-.09]; J=sorted({round(j/2)%S for j in jj}); J=[j for k,j in enumerate(J) if k==0 or j-J[k-1]>3] or [0]
+        T=np.zeros((S,S))
+        for k,j in enumerate(J): T+=((p.X>=j)&(p.X<(J+[S+J[0]])[k+1]))*r.uniform(-.040,.032)
+        if J[0]>0: T+=(p.X<J[0])*r.uniform(-.040,.032)
+        p.ton(T*W); f=r.uniform(0,6.28); g=r.uniform(5,11)   # słoje: szerokie pasma płynące wzdłuż deski, w jednym miejscu wokół sęka
+        sx,sy=r.uniform(0,S),r.uniform(5,11); dx=(p.X-sx+S/2)%S-S/2; w=y+2.6*np.exp(-(dx/9)**2)*np.sign(y-sy)*np.exp(-abs(y-sy)/5)+.9*np.sin(2*np.pi*p.X/S*r.integers(1,3)+f)
+        p.ton(W*np.sin(w*2*np.pi/g*1.6+f)*.020*(.5+.5*np.sin(2*np.pi*p.X/S*r.integers(1,4)+f*2)))
+        p.ton(W*((y<1)*.055-(y>=15)*.135-((y>=14)&(y<15))*.045))
+        for j in J: p.ton(W*((p.X==j)*-.085+(p.X==(j+1)%S)*.03)*((y>=1)&(y<15)))
+    for _ in range(26): x,y=r.integers(0,S),r.integers(0,S); p.C[y,x]*=.80; p.C[(y+1)%S,x]*=1.03   # pory po bąblach powietrza
+    _hol('deski',p)
+def h_piask():   # ciosany piaskowiec: warstwy osadu idą łagodną falą, krawędzie są lekko obite, fuga jest cofnięta
+    from scipy.ndimage import label,distance_transform_edt as dt
+    S=256; O=np.asarray(Image.open(HOLP+'piask.png').convert('RGB'),float)/255; F=(np.abs(O-rgb('#b39c8f')).max(2)<.075); from scipy.ndimage import binary_opening as bo; F=bo(F,np.ones((3,3)))|(np.roll(F,1,0)&np.roll(F,-1,0)&F); F=np.asarray(Image.fromarray((F*255).astype('uint8')).resize((S,S),Image.BOX))>110
+    N,_=label(~np.tile(F,(3,3))); D=np.minimum(dt(~np.tile(F,(3,3)))[S:2*S,S:2*S],9); N=N[S:2*S,S:2*S].copy(); [N.__setitem__(N==N[y,-1],N[y,0]) for y in range(S) if N[y,0] and N[y,-1]]; [N.__setitem__(N==N[-1,x],N[0,x]) for x in range(S) if N[0,x] and N[-1,x]]; p=P(S,S,'#d9cbb4',202); r=p.r; fala=p.szum(20,30)*5; osad=p.szum(1.6,16)
+    for i in np.unique(N[~F]):
+        W=(N==i)&~F
+        if W.sum()<60: continue
+        p.C[W]=rgb(('#ddd2c0','#d8cab6','#e1d8c9','#d6c8b8','#dccfbf')[int(r.integers(5))]); g=r.uniform(17,27); f=r.uniform(0,6.28); w=p.Y+fala*r.uniform(.5,1.2)
+        p.ton(W*(np.sin(w*2*np.pi/g+f)*.014+osad*r.uniform(.014,.022)))
+    ob=p.szum(3,3); p.ton(p.szum(2,3)*.010*~F); p.ton(((D<=1.5)*(ob>-.2)*.045+(D<=1)*(ob<-.9)*-.10)*~F); up=np.roll(F,1,0)&~F; dn=np.roll(F,-1,0)&~F; p.ton(up*.06-dn*.09); p.C[F]=rgb('#a08c7b'); p.ton(F*p.szum(3,5)*.03)
+    print('fuga %.3f kamieni %d'%(F.mean(),len(np.unique(N[~F])))); _hol('piask',p)
+def h_boazeria():   # olejna biel na deskach: pędzel szedł wzdłuż, w rowkach zebrał się ciepły cień, a na krawędziach farba jest grubsza
+    S=128; p=P(S,S,'#ebe4d6',203); r=p.r; x=p.X%16
+    for i in range(8): p.ton((p.X//16==i)*r.uniform(-.022,.016))
+    p.ton(p.szum(30,.9)*.012+p.szum(16,8)*.012); O=_stary('boazeria',S).mean(2).mean(0); c=int(np.argmin([O[k::16].mean() for k in range(16)])); d=(p.X-c)%16
+    p.ton((d==0)*-.24+(d==1)*.045+(d==15)*-.075+(d==14)*-.025); _hol('boazeria',p)
+def h_tynk():   # gładź: duże, ledwo widoczne łaty od pacy, bez fioletowych plam
+    S=256; p=P(S,S,'#efe7d8',204); p.ton(p.szum(26,34)*.012); 
+    for _ in range(26):
+        x,y,a=p.r.uniform(0,S),p.r.uniform(0,S),p.r.uniform(0,3.14); X=(p.X-x+S/2)%S-S/2; Y=(p.Y-y+S/2)%S-S/2; u,v=X*np.cos(a)+Y*np.sin(a),Y*np.cos(a)-X*np.sin(a); e=np.exp(-(u/30)**4-(v/11)**4); p.ton(e*p.r.uniform(-.014,.012)); p.ton(np.exp(-(u/26)**4-((v-11)/.8)**2)*.012)
+    _hol('tynk',p)
+def h_beton():   # gładki beton belek pod białą farbą: chłodniejszy od tynku, ze słabym śladem sklejki i kilkoma porami
+    S=256; p=P(S,S,'#dcd5c9',205); p.ton(p.szum(22,22)*.018+p.szum(3,5)*.008); _wzdluz(p,p.r,14,46,20,.012)
+    for _ in range(34): x,y=p.r.integers(0,S),p.r.integers(0,S); p.C[y,x]*=.82; p.C[(y+1)%S,x]*=1.03
+    _hol('beton',p)
+def h_listwa():   # bordowa farba olejna na drewnie: pociągnięcia wzdłuż listwy, spod farby lekko widać słój
+    S=128; p=P(S,S,'#5f262b',206); p.ton(p.szum(24,9)*.055); p.ton(p.szum(22,1.1)*.032); p.kl(np.clip(p.szum(34,2.2)-1.1,0,1)*.30,'#7a3a3c'); p.kl(np.clip(p.szum(30,1.6)-1.3,0,1)*.35,'#46191f'); _hol('listwa',p)
+def hol(): h_deski(); h_piask(); h_boazeria(); h_tynk(); h_beton(); h_listwa()
 def plakieta():   # trzy płyty obok siebie na 0,90 x 0,545 m: słońce nad polem, gałąź, fale; barwy jak w hotelu, brzeg każdej plamy nierówny
     w,h=96,58; m=w/.90
     def F(d,g,r):
@@ -151,6 +277,6 @@ def mata():   # mata ze słomki na ścianę biura: poziome źdźbła różnej d�
 def linolea():   # to samo linoleum w rdzy (fryzjer) i w szarej zieleni (biura parteru)
     C=np.asarray(Image.open(KAT+'s-linoleum.png').convert('RGB'),float)/255; g=C.mean(-1,keepdims=True); g=g/g.mean()
     for n,k in (('r','#94604a'),('s','#8d9580')): zapisz('s-linoleum-'+n,rgb(k)*(1+(g-1)*.8))
-L='pokoje_g mahon oliwka plecionka meble reszta plytki ceratka plakieta ryba szklo drzwi kapa_j warianty granat mata linolea'.split()
+L='pokoje_g mahon oliwka plecionka meble reszta plytki ceratka plakieta ryba szklo drzwi kapa_j warianty granat mata linolea panorama ubrania'.split()
 if __name__=='__main__':
     for n in sys.argv[1:] or L: globals()[n]()

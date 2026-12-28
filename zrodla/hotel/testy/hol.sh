@@ -6,4 +6,4 @@ python3 - <<'P'   # druga próba: bramka w ladzie otwarta
 import json
 p='/tmp/claude-0/s/111232509825/scratchpad/pok/pokoje.json'; J=json.load(open(p)); h=[r for g in J if g[0]=='Parter' for r in g[1] if r['id']=='hol'][0]; h['m']=[m for m in h['m'] if m[0]!='p_lada_b']; json.dump(J,open(p.replace('.json','-br.json'),'w'))
 P
-echo "bramka otwarta:"; timeout 100 ../bl/v/bin/python t_br.py 0/1 '^hol$' | tail -1
+sed 's#pok/pokoje.json#pok/pokoje-br.json#; s#test/d/p-#test/d/br-#' t_pokoj.py > t_br.py; echo "bramka otwarta:"; timeout 100 ../bl/v/bin/python t_br.py 0/1 '^hol$' | tail -1

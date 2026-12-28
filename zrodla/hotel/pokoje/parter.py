@@ -45,13 +45,19 @@ LAT=dict(l='s-boazeria-ciemna',lh=.96,lt='p-orzech')
 # ---------- szatnia ----------
 s=A('szatnia','Szatnia',3,2,dict(LAT,ob=145)); i=s.sc('p_lada_s','e',1.65,luz=.012); R=random.Random(4)
 s.na(i,'p_walizka_g',-.33,.0,90,.4945) if WY['p_walizka_g'][4]<.36 else None
-rz=[(1.42,.70,9),(3.28,.70,5),(1.42,2.22,11),(3.28,2.22,7),(1.42,3.90,4),(3.28,3.90,8)]
-for x,z,n in rz:
-    k=s.d('p_stojak_p',x,z,0); u=-.80; g=[R.choice('aabbccde') for _ in range(n)]; f=0
-    for c in g:
-        u+=R.uniform(.128,.150) if R.random()<.8 else R.uniform(.22,.36)
-        if u>.80: break
-        s.na(k,'p_palto_'+c,u,0,90 if R.random()<.8 else 270,1.660)
+# każdy stojak zapełniony inaczej: własny dobór ubrań, luki, puste ramiączka i kierunek; obok siebie nigdy nie ma dwóch takich samych; „-” to luka, „_” puste ramiączko
+rz=[(1.42,.70,'gafck_hd-ij',1),(3.28,.70,'n-n_i--e_m',-1),(1.42,2.22,'h-obgelda-k_',1),(3.28,2.22,'_j_c--fbm-g',-1),(1.42,3.90,'--k_a-i',1),(3.28,3.90,'l-dgho_ejac',-1)]
+POL=[(('g_kapelusz',-.55,12),('p_uszanka',-.18,-20),('p_szalik',.52,8)),(('p_szalik',-.30,-14),('p_beret',-.02,0)),(('p_beret',.62,30),),(('g_kapelusz',.10,-35),('g_kapelusz',.56,20),('p_beret',-.58,0)),(),(('p_uszanka',-.62,15),('p_szalik',.05,95))]
+GR={'h':.170,'i':.142,'m':.142,'n':.150,'j':.160,'l':.160,'f':.158,'o':.158,'_':.075,'k':.172}
+for (x,z,ub,kier),pol in zip(rz,POL):
+    k=s.d('p_stojak_p',x,z,0); u=-.82; ob=R.uniform(-5,5); pop=0
+    for c in ub:
+        if c=='-': u+=R.uniform(.10,.20); pop=0; continue
+        g=GR.get(c,.136); u+=(g+pop)/2+R.uniform(.004,.022) if pop else g/2; pop=g
+        if u>.79: break
+        ob=max(-13,min(13,ob*.55+R.uniform(-7,7))); s.na(k,'p_ramiaczko' if c=='_' else 'p_palto_'+c,u,0,90*(kier if R.random()<.78 else -kier)+ob,1.660)
+    for id,a,o in pol: s.na(k,id,a,0,o,1.8725)
+s.d('g_torba',4.55,.62,8)
 s.wisi('p_tablica_n','n',5.95,1.30); s.sc('p_krzeslo','n',5.10); s.wisi('p_kalendarz','s',5.10,1.45); s.d('p_plafon',2.4,1.45,0,3.34); s.d('p_plafon',5.7,2.4,0,3.34)
 # ---------- kiosk ----------
 s=A('kiosk','Kiosk',3,6,dict(LAT,w='s-boazeria-ciemna',l=None,lt=None,ob=145)); i=s.sc('p_lada_s','e',6.10,luz=.012); s.na(i,'p_liczydlo',-.30,.02,90); s.na(i,'p_stos_g',.38,.03,90)
@@ -125,13 +131,15 @@ s=A('kawiarnia','Kawiarnia',21,17,dict(JES,w='s-tynk',f='s-lastryko-plyty',ob=-1
 def stol(x,z,ile):
     t=s.d('p_stol4_l',x,z)
     for k,(a,b,r) in enumerate(((0,-.70,180),(.70,0,90),(0,.70,0),(-.70,0,270))):
-        if k in ile: g=R.uniform(-.03,.07); s.d('p_krzeslo_l',x+a*(1+g),z+b*(1+g),r+R.uniform(-7,7))
+        if k in ile: g=R.uniform(-.03,.07); s.d('p_krzeslo_lg' if (k+int(x*7+z))%2 else 'p_krzeslo_l',x+a*(1+g),z+b*(1+g),r+R.uniform(-7,7))
     return t
 T=[stol(23.45,13.76,(0,1,2,3)),stol(23.45,16.28,(0,2,3)),stol(23.45,18.82,(0,1,2,3)),stol(20.85,13.80,(0,1,2,3)),stol(20.85,16.00,(1,2,3)),stol(20.85,18.12,(0,1,2,3))]
 s.na(T[0],'p_filizanka',.22,.0); s.na(T[0],'p_filizanka',-.05,-.24,40); s.na(T[1],'p_wazon',.0,.0); s.na(T[2],'p_filizanka',.0,.25,80); s.na(T[2],'p_gazeta_b',.24,-.10,20,None,90) if 0 else None; s.na(T[3],'p_wazon',.05,.05); s.na(T[4],'p_filizanka',-.22,.02,10); s.na(T[4],'p_filizanka',.24,.05,70); s.na(T[5],'p_wazon',-.04,.02)
 L=[s.d('p_lada_j',x,20.60) for x in (18.75,19.95)]; w=s.d('p_witryna',21.17,20.60)
 s.na(w,'p_ciasto_a',-.36,-.03,0,.7605); s.na(w,'p_ciasto_b',.02,-.03,40,.7605); s.na(w,'p_ciasto_c',.36,.02,0,.7605); s.na(w,'p_paczki',-.30,.05,0,1.0505); s.na(w,'p_ciasto_a',.08,.04,120,1.0505)
-s.na(L[1],'p_kasa',.22,-.012,180); s.na(L[0],'p_patera',-.10,.0); s.na(L[0],'p_filizanka',.28,-.05,30)
+s.na(L[1],'p_kasa',.22,-.012,180); s.na(L[0],'p_filizanka',.44,-.05,30); g=s.na(L[0],'p_gablotka',-.02,.03)
+for y,(u,k) in ((.0345,(-.14,'p_paczki')),(.0345,(.14,'p_kubek')),(.2155,(-.16,'p_sloik_a')),(.2155,(-.02,'p_sloik_b')),(.2155,(.13,'p_sloik_a')),(.3955,(-.12,'p_pudelko_a'))) if 0 else ((.0345,(-.10,'p_paczki')),(.0345,(.15,'p_sloik_b')),(.2155,(-.16,'p_sloik_a')),(.2155,(-.02,'p_sloik_b')),(.2155,(.13,'p_sloik_a')),(.3955,(-.17,'p_kubek')),(.3955,(-.03,'p_kubek')),(.3955,(.13,'p_kubek'))): s.na(g,k,u,.0,0,y)
+s.wisi('p_cennik','s',19.10,1.62)
 b=s.sc('p_szafka_j','s',19.10); c=s.sc('p_szafka_j','s',20.99); s.na(b,'p_ekspres',.35,.018); s.na(b,'p_filizanka',-.30,-.05); s.na(b,'p_filizanka',-.44,-.04,60); s.na(b,'p_filizanka',-.37,.06,20); s.na(b,'p_waga',-.74,.0) if 0 else None; s.na(c,'p_dzbanek',-.60,.0); s.na(c,'p_radio',.50,.02) 
 m=s.wisi('p_barek_j','s',20.99,1.28); 
 for y,u0,n_,k in ((.0725,-.92,9,'p_filizanka'),(.4075,-.90,5,'p_sloik_a'),(.7425,-.90,4,'p_kubek'),(.4075,.10,4,'p_sloik_b'),(.7425,.0,6,'p_szkl')):
@@ -163,7 +171,7 @@ t=s.sc('p_stol_r','s',20.35,luz=.012); u=s.sc('p_stol_r','s',21.95,luz=.012); c=
 s.na(t,'p_waga',-.45,.05,0,.8755); s.na(t,'p_deska',.25,.02,0,.8755); s.na(u,'p_garnek_b',.35,.05,200,.8755); s.na(u,'p_dzbanek',-.40,.08,0,.8755); s.na(u,'p_garnek',.10,.0,30,.2405); s.na(t,'p_pudelko_c',.40,.0,5,.2405)
 s.na(u,'p_talerze',-.02,.08,0,.8755); s.na(u,'p_talerze',-.45,.0,0,.2405); s.na(c,'p_talerze',.08,.12,0,.2405); s.na(c,'p_miska',-.35,.0,0,.2405); s.na(t,'p_miska',-.40,.0,0,.2405); s.na(c,'p_deska',-.40,.0,12,.8755); s.na(c,'p_ciasto_b',.42,.02,0,.8755)
 k=s.d('p_skrzynka',18.40,27.55,0); s.d('p_ziemniaki',18.40,27.55,0,.0265); s.d('p_skrzynka',19.02,27.52,6); s.d('p_skrzynka',19.02,27.52,6,.2805)
-s.wisi('p_zegar_h','w',26.4,2.2); s.d('p_plafon',21.2,25.3,0,3.34); s.okn(zas=None) if 0 else None
+m=s.wisi('p_listwa_k','s',21.95,1.62); [s.na(m,k,u,-.036-WY['p_listwa_k'][5]*0,0,-.0155) for u,k in ((-.35,'p_chochla'),(-.21,'p_lopatka'),(-.07,'p_chochla'),(.07,'p_widelec'),(.35,'p_lopatka'))]; s.wisi('p_zegar_h','w',26.4,2.2); s.d('p_plafon',21.2,25.3,0,3.34); s.okn(zas=None) if 0 else None
 JS=json.load(open('pokoje.json')); G=[g for g in JS if g[0]=='Parter'][0]
 def po(): 
     G[1]=[r for r in G[1] if r['id']=='hol']+OUT; json.dump(JS,open('pokoje.json','w'),ensure_ascii=False,separators=(',',':')); print(len(OUT),'pokoi',{r['id']:len(r['m']) for r in OUT})

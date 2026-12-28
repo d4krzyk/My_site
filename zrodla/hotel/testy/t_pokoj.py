@@ -80,7 +80,7 @@ for r in P:
         if .03<A['a'][1]<2.4 and not A['tk'] and not re.search('tablica_pieter|kanal|rury|lampa_bilard|okap',n):
             pod=box(A['a'][0],A['b'][0],A['a'][1]-.012,A['a'][1]+.006,A['a'][2],A['b'][2]); st=any(B_ is not A and not(pod^B_['M']).is_empty() for B_ in O if not B_.get('poza')) or abs(r['o'].get('h',99)-A['b'][1])<.02   # albo wisi u sufitu
             sc=min([abs((s['c']-(A['a'] if N[s['s']][0 if s['s'] in 'we' else 1]>0 else A['b'])[0 if s['s'] in 'we' else 2])) for s,_ in SC if min(s['b'],(A['b'] if s['s'] in 'ns' else A['b'])[0 if s['s'] in 'ns' else 2])-max(s['a'],A['a'][0 if s['s'] in 'ns' else 2])>.02] or [9])
-            if re.search('plaszcz|palto',A['n']) and any(re.search('wieszak|stojak_p$',B_['n']) and wsp(A,B_) for B_ in O): st=True   # wisi hakiem na drążku
+            if re.search('plaszcz|palto|ramiaczko',A['n']) and any(re.search('wieszak|stojak_p$',B_['n']) and wsp(A,B_) for B_ in O): st=True   # wisi hakiem na drążku
             if not st and sc>.05: U.append(['B','lewituje',f"{n} na wysokości {A['a'][1]:.2f} m: nic pod spodem"+(f', {sc*100:.0f} cm od ściany' if sc<1 else ''),sk(c)])
             if not st and sc<=.05:   # wisi na ścianie: plecami do niej
                 pl=-A['p']; do=min(((abs((s['c']-(A['a'] if N[s['s']][0 if s['s'] in 'we' else 1]>0 else A['b'])[0 if s['s'] in 'we' else 2])),s) for s,_ in SC if min(s['b'],A['b'][0 if s['s'] in 'ns' else 2])-max(s['a'],A['a'][0 if s['s'] in 'ns' else 2])>.02),key=lambda v:v[0])[1]; ns=np.array([N[do['s']][0],0,N[do['s']][1]])
@@ -109,6 +109,7 @@ for r in P:
             T_=B_['M'].trim_by_plane([0,-1,0],-(y+.006)).trim_by_plane([0,1,0],y-.35)
             if not T_.is_empty(): D_=D_-T_.rotate([90,0,0]).project()
         p=D_.area()
+        if re.search('palto|ramiaczko',A['n']) or any(B_['n']=='p_stojak_p' and not (pod^B_['M']).is_empty() for B_ in O): continue   # wisi na drążku albo leży na półce z rurek
         if p>2e-4 and p>.04*A['M'].rotate([90,0,0]).project().area(): U.append(['B','wystaje poza blat',f"{A['n']}: {p*1e4:.0f} cm² podstawy wisi w powietrzu",sk((A['a']+A['b'])/2)])
     Z=[A for A in O if not A.get('poza')]
     # zajętość podłogi do 1,9 m
