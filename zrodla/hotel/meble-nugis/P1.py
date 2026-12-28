@@ -2461,9 +2461,9 @@ def p_schody_g():   # drugi bieg, z półpiętra dalej w górę: cały, a w spac
     LS,h,g,E,bieg,por,st,N=_sch_n(); bieg(E,1.659,1.800,-1,2.708); por(E+.050,1.920,2.650,3.540,-.050,[(2.7-z,st(1.8,z)) for z in N])
     _bz([(4.876,1.803),(4.876,2.80),(2.75,2.80),(.05,4.60),(.05,3.603),(2.70,1.803)],1); _bl([(4.897,2.798),(2.75,2.798),(.05,4.598)],1)
 @mebel
-def p_schody_d():   # bieg w dół po prawej i niższe półpiętro w szybie z betonu
+def p_schody_d():   # bieg w dół po prawej i niższe półpiętro w szybie z betonu; między biegami jest mur, bo bez niego widać było czarną szczelinę
     LS,h,g,E,bieg,por,st,N=_sch_n(); L,R=-1.668,1.672; bieg(E,R-.013,-1.800,-1,2.708); pl(L,R-.013,-2.000,-1.800,2.712,4.855,LS)
-    klocek(-E-.030,R+.004,-1.990,-.002,4.845,4.893,'beton'); klocek(R+.004,R+.030,-1.990,-.002,.020,4.865,'beton'); klocek(-E-.030,-E,-1.990,-.002,.020,2.720,'beton'); klocek(L-.004,L+.030,-1.990,-.020,2.730,4.840,'beton')
+    klocek(-E-.030,R+.004,-1.990,-.002,4.845,4.893,'beton'); klocek(R+.004,R+.030,-1.990,-.002,.020,4.865,'beton'); klocek(-E-.030,E+.004,-1.990,-.004,-.004,2.720,LS); klocek(L-.004,L+.030,-1.990,-.020,2.730,4.840,'beton')
     por(E+.050,-1.680,2.650,-.060,-.050,[(2.7-z,st(-1.8,z)) for z in N])
     _bz([(SZ0,0),(SZ0,1.0),(.05,1.0),(2.75,-.80),(4.826,-.80),(4.826,-1.797),(2.70,-1.797),(0,0)],1); _bl([(SZ0,.998),(.05,.998),(2.75,-.802),(4.845,-.802)],1); _pion(lambda:klocek(-E+.004,SX-.019,-1.797,-.80,4.827,4.846,SB)); klocek(-E+.004,SX-.060,-.802,-.776,4.787,4.846,JE)   # boazeria idzie na ukos razem z biegiem aż do niższego półpiętra i tam się prostuje; _bn(SZ0+.012,-.004,1)
 @mebel

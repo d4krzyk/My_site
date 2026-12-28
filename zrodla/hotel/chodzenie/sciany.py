@@ -43,7 +43,7 @@ for k,L in PIETRA.items():
             e=~rozsz(~pelna,2,os_); o2=rozsz(e,2,os_)&pelna; niska|=pelna&~o2; pelna=o2
         A=np.zeros((NZ,NX),np.int8); A[ALL]=3; A[T]=4; A[niska]=1; A[pelna]=2   # 0 nic, 1 niska, 2 pełna, 3 sąsiad, 4 tu jesteśmy
         B,c,q=zwin(A); G=[[cm(a,X0),cm(b,X0),cm(e,Z0),cm(f,Z0),w] for w in (1,2) for a,b,e,f in prost(B,c,q,w)]; P=[[cm(a,X0),cm(b,X0),cm(e,Z0),cm(f,Z0)] for a,b,e,f in prost(B,c,q,3)]; S=[]
-        if i=='hol': G+=[[a*100,b*100,e*100,f*100,2] for a,b,e,f in FILARY]
+        if i=='hol': G+=[[a*100,b*100,e*100,f*100,2] for a,b,e,f in FILARY]+[[735,740,30,2250,2],[1760,1765,30,2250,2]]+[[*x,*z_,2] for x,Z_ in (((735,748),((425,487),(855,917),(1759,1821))),((1752,1765),((425,487),(1759,1821)))) for z_ in Z_]   # góra ściany przykrywa też bordowe ramy przejść i pilastry, inaczej ich ucięte brzegi wystawały ząbkami
         J,I=B.shape
         def dod(os,w,a,b,kier,rod):
             if S and S[-1][0]==os and S[-1][1]==w and S[-1][3]==a and S[-1][4]==kier and S[-1][5]==rod: S[-1][3]=b
@@ -68,7 +68,13 @@ for k,L in PIETRA.items():
                     o=0 if abs(e['n'][1])>.5 else 1; c_,q_=(e['p'][1],e['p'][0]) if o==0 else (e['p'][0],e['p'][1])
                     if e.get('id') or o!=s[0] or abs(c_*100-s[1])>45: continue
                     p0,p1=round(q_*100-e['sz']*50,1),round(q_*100+e['sz']*50,1); C=[t for a_,b_ in C for t in ([(a_,b_)] if p1<=a_ or p0>=b_ else [(a_,p0),(p1,b_)]) if t[1]-t[0]>1]
-            return [[s[0],s[1],a_,b_,s[4],s[5]] for a_,b_ in C]
+            r_=[[s[0],s[1],a_,b_,s[4],s[5]] for a_,b_ in C]
+            if s[0]==1:   # od zewnątrz ściana jest cała: otwór zasłania łata widoczna tylko z tej strony, inaczej widać tył drzwi i dywan za nimi
+                x_=s[2]
+                for a_,b_ in C+[(s[3],s[3])]:
+                    if a_-x_>1: r_.append([1,s[1],x_,a_,s[4],4])
+                    x_=b_
+            return r_
         S2=[t for s in S2 for t in otw(s)]
         if i=='hol':   # podkład tuż za licem ścian holu: zasłania włosowate szczeliny między trójkątami; nad otworami zaczyna się wyżej
             OT=[(0 if q['s'] in 'ns' else 1,q['c'],h_[0],h_[1]) for r_ in L if r_ in R for q in R[r_]['S'] for h_ in q['h']]+[(0 if abs(e['n'][1])>.5 else 1,e['p'][1] if abs(e['n'][1])>.5 else e['p'][0],(e['p'][0] if abs(e['n'][1])>.5 else e['p'][1])-e['sz']/2-.1,(e['p'][0] if abs(e['n'][1])>.5 else e['p'][1])+e['sz']/2+.1) for m in MI if m['id']=='hol' for e in m['w']]

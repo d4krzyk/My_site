@@ -374,8 +374,8 @@ def drzwi(os,c,a,b,h,strona,grub=.3,okno=False):
     if len(S)>1: p(m-.012,m+.012,.006,h,w1-.03,w1+.008,'drewno',.004)            # listwa przymykowa zamiast ciemnej szczeliny
     for k,(u0,u1) in enumerate(S):
         # drzwi z kompletu recepcji: gładkie skrzydło, na nim tafle forniru z ciemną fugą jak na ladzie i mosiężny pas na dole
-        p(u0,u1,.004,h+.002,w1-.030,w1-.012,'p-orzech-c',0); um=(u1-.27 if k==0 else u0+.27) if u1-u0>.8 else None   # jedna fuga bliżej klamki; pośrodku drzwi wyglądałyby na dwuskrzydłowe
-        for q0,q1 in ([(u0,um-.007),(um+.007,u1)] if um else [(u0,u1)]): p(q0,q1,.004,h+.002,w1-.014,w1,'drewno',.006)
+        p(u0,u1,.004,h+.002,w1-.030,w1-.012,'p-orzech-c',0)
+        p(u0,u1,.004,h+.002,w1-.014,w1,'drewno',.006)   # jedna gładka tafla: pionowa fuga przy klamce wyglądała jak błąd tekstury
         p(u0+.05,u1-.05,.05,.21,w1-.004,w1+.006,'metal',.004,P1.Q['musztarda2'])
         kl=u1-.062 if k==0 else u0+.062; dk=-1 if k==0 else 1; ku=(1 if strona>0 else -1) if os=='z' else (-1 if strona>0 else 1); X_,Y_,Z_=P(kl,1.04,w1); wstaw('p_klamka',X_,Y_,Z_,(270 if strona>0 else 90) if os=='z' else (180 if strona>0 else 0),0,ku*dk<0)
 for a,b in DL+DS: drzwi('z',7.2,a,b,HD,1)
@@ -384,9 +384,9 @@ drzwi('x',26.9,*D2[0],HD,-1,.25)
 for a,b in DT: drzwi('x',29.8,a,b,HD,-1,.2)
 drzwi('z',14.4,*DB[0],HD,-1,.2)
 for s in (-1,1): drzwi('x',4.4,5.7,6.65,2.1,s,.15)          # kiosk: wejście obsługi z szatni, widoczne tylko przez okienka
-for a,b in ((23.6,24.9),(27.5,28.8)): # windy: stal w trzech uskokach
+for a,b in ((23.6,24.9),(27.5,28.8)): # windy: aluminium w trzech uskokach; skrzydła są w spacerze takie same jak na innych piętrach
     for i,g in enumerate((.20,.13,.06)):
-        q=.13*(i+1); pud(.4,.4+g,0,2.2+q,a-q,a-q+.14,'metal',.012,1,12); pud(.4,.4+g,0,2.2+q,b+q-.14,b+q,'metal',.012,1,12); pud(.4,.4+g,2.2+q-.14,2.2+q,a-q+.14,b+q-.14,'metal',.012,1,12)
+        q=.13*(i+1); pud(.4,.4+g,0,2.2+q,a-q,a-q+.14,'metal',.012,1,38); pud(.4,.4+g,0,2.2+q,b+q-.14,b+q,'metal',.012,1,38); pud(.4,.4+g,2.2+q-.14,2.2+q,a-q+.14,b+q-.14,'metal',.012,1,38)
     m=(a+b)/2; pud(.24,.30,0,2.2,a,m-.004,'metal',.006,1,6); pud(.24,.30,0,2.2,m+.004,b,'metal',.006,1,6)
 # okienka szatni, kiosku i wymiany walut: drewniana rama, blat, ciemne wnętrze z półkami
 def okienko(x,s,a,b,wn,za=None,zb=None):

@@ -60,3 +60,26 @@ for sciana,s in ((7.35,1),(17.65,-1)):
         S=gaussian_filter(S,(2.5,0)); C=gaussian_filter(C.astype(float),2.5); M=S/np.maximum(C,1e-6)[:,None]
         G=C[by]>1e-3; im[iv[G],iu[G],:3]=M[by[G]]; ile+=G.sum()
 Image.fromarray(im.clip(0,255).astype('uint8')).save('www/h/lm.png',optimize=True); print('światło słupów:',ile,'pikseli')
+
+# drzwi holu: bez pionowej fugi przy klamce (wyglądała jak błąd tekstury), skrzydło to jedna gładka tafla; portale wind w kolorze aluminium, jak ościeżnice wind na innych piętrach
+Uv=np.frombuffer(b,'<f4',n*2,n*12).reshape(n,2); Vm={g['m']:np.unique(I[g['s']//3:(g['s']+g['c'])//3]) for g in j['gr']}; ile=0
+for os_,c,s,L_ in (('z',7.2,1,[(3.065,4.015),(9.55,10.5),(18.85,19.8)]),('z',17.8,-1,[(6.565,7.515),(10.085,11.035)]),('x',26.9,-1,[(11.95,13.25)]),('x',29.8,-1,[(4.4,5.7),(9,9.95)]),('z',14.4,-1,[(24.6,25.55)])):
+    V=Vm['drewno']; u_=(z if os_=='z' else x)[V]; w_=(((x if os_=='z' else z)[V])-c)*s
+    for a_,b_ in L_:
+        m_=(a_+b_)/2; U_=[b_-.268] if b_-a_<1.2 else [m_-.272]+([m_+.272] if m_-.002-a_>.8 else [])
+        if b_-a_>=1.2 and m_-.002-a_+.002<=.8: U_=[]
+        for um in U_:
+            q=V[(abs(u_-um)<.0165)&(w_>.038)&(w_<.0565)&(y[V]<2.26)]; ile+=len(q)
+            for v in q:
+                P[v,2 if os_=='z' else 0]=round(-um*1000) if os_=='z' else round((um-12.5)*1000)
+                if abs(((x if os_=='z' else z)[v]-c)*s-.055)<.009:
+                    P[v,0 if os_=='z' else 2]=round((c+s*.055-12.5)*1000) if os_=='z' else round(-(c+s*.055)*1000); N[v,:3]=(s*127,0,0) if os_=='z' else (0,0,-s*127)
+V=Vm['metal']; q=V[(x[V]>.39)&(x[V]<.65)&(((z[V]>23.1)&(z[V]<25.4))|((z[V]>27)&(z[V]<29.3)))&(abs(Uv[V,0]-.5625)<.01)&(abs(Uv[V,1]-.8125)<.01)]; Uv[q]=(.1875,.3125)
+# uskoki bordowych ram przejść: wąskie ścianki między deskami miały wypalone czarne światło i wyglądały jak szpary; biorą światło z lica tej samej ramy
+Lw=np.frombuffer(b,'<u2',n*2,n*20).reshape(n,2); lm_=np.array(Image.open('www/h/lm.png').convert('RGB')).astype(float); T=I[[g for g in j['gr'] if g['m']=='listwa'][0]['s']//3:][:[g for g in j['gr'] if g['m']=='listwa'][0]['c']//3]
+jas=lambda t:np.mean([lm_[min(H-1,int((1-q[1]/65535)*H)),min(W-1,int(q[0]/65535*W))].mean() for q in [Lw[t].astype(float).mean(0),*(Lw[t].astype(float)*.7+Lw[t].astype(float).mean(0)*.3)]]); cz=0
+for x0,x1 in ((7.32,7.43),(17.57,17.68)):
+    for z0,z1 in ((13.7,14.1),(16.7,17.1)):
+        K=[t for t in T if (x[t]>x0).all() and (x[t]<x1).all() and (z[t]>z0).all() and (z[t]<z1).all()]; J_=np.array([jas(t) for t in K]); med=np.percentile(J_,60); ciem={int(v) for t,q in zip(K,J_) if q<med*.5 for v in t}; cel=Lw[K[int(np.argmin(abs(J_-med)))]].astype(float).mean(0).astype(int)
+        wsp={int(v) for t,q in zip(K,J_) if q>=med*.5 for v in t}; V_=np.array(sorted(ciem-wsp),int); Lw[V_]=cel; cz+=len(V_); print('rama',round(med),len(K),(J_<med*.5).sum(),len(V_))
+print('fugi drzwi:',ile,'portale:',len(q)); open(F,'wb').write(b)
