@@ -78,6 +78,9 @@ for k,z in enumerate((30.86,32.27)):
         for u in (-.40,.0,.40):
             if R.random()<.78: s.na(i,'p_reczniki' if R.random()<.8 or y>1.5 else 'p_rolka',u+R.uniform(-.03,.03),0,R.randrange(-5,6),y)
 b=s.sc('p_biurko_j','w',31.35,luz=.02); s.d('p_krzeslo',8.72,31.35,90); s.na(b,'p_radio',-.30,.05); s.na(b,'p_kubek',.10,-.05); s.wisi('p_zegar_h','w',31.35,1.75); s.d('p_kosz_b',8.25,32.75,0); s.wisi('p_kolo_r','w',32.55,1.15); s.d('p_plafon',9.2,31.7,0,2.40)
+# ---------- najwyższa klatka schodowa: wyjście na dach, zejście, bez schodów w górę ----------
+s=reczny('d_schody','Schody',[('n',27.025,10.925,14.275,[]),('s',33.3,10.925,14.275,[]),('w',10.925,27.025,33.3,[otwd(27.55,28.56)]),('e',14.275,27.025,33.3,[])],[[10.9,14.3,27.0,28.4],[10.9,12.5,28.4,33.3]],dict(f='s-lastryko-prl',w='s-tynk',c=None,h=3.0,oram='p-orzech',dr='p-orzech'))
+[s.d(k,12.6,28.4,0) for k in ('p_schody_s','p_schody_d')]; s.r['S'][0].update(l='s-boazeria-sosna',lh=1.0,lt='p-jesion'); s.wisi('p_gasnica','n',11.32,1.06); s.d('p_kwiat',11.42,32.70,0); s.d('p_plafon',12.6,27.7,0,2.98)
 for r in OUT: r['o'].setdefault('oram','s-olejna-biala')
 JS=json.load(open('pokoje.json')); G=[g for g in JS if g[0]=='Dach']
 if not G: JS.insert([g[0] for g in JS].index('Pierwsze piętro')+1,['Dach',[]]); G=[g for g in JS if g[0]=='Dach']

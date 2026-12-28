@@ -128,7 +128,7 @@ L_['w']=14.53; a=s.sc('p_fotel2_g','w',29.70); b=s.sc('p_fotel2_g','w',31.60); t
 L_['w']=15.9; s.wisi('p_plakat_c','w',17.80,1.30); s.wisi('p_hydrant','e',23.70,1.0); s.wisi('p_plakat_a','e',20.35,1.30); s.wisi('p_plakat_b','e',27.40,1.30); L_['n']=12.72; s.sc('p_kwiat','n',7.60)
 swiatla(s,'p_plafon',((3.0,26.2),(7.0,26.2),(11.0,24.8),(16.8,24.8),(16.8,28.6),(16.8,32.0),(16.8,20.4),(16.8,16.0),(7.0,20.0),(7.0,15.5)))
 # ---------- schody ----------
-s=A('p_schody_1','Schody',12.6,27.7,{**dict(l=None,lt=None,c=None,w='s-tynk',f='s-lastryko-prl',dr='p-orzech',oram='p-orzech'),'ob':-25,'h':4.6}); s.r['F']=[[10.9,14.3,27.0,28.4],[10.9,12.5,28.4,31.1],[10.9,12.5,31.1,33.3]]; s.d('p_schody',12.6,28.4,0); s.d('p_boaz_sch1',12.6,28.4,0); [w.update(l='s-boazeria-sosna',lh=1.0,lt='p-jesion') for w in s.r['S'] if w['s']=='n']; s.wisi('p_numer_1','w',27.75,1.70); s.wisi('p_gasnica','n',11.32,1.06); s.d('p_plafon',12.6,27.7,0,3.34)
+s=A('p_schody_1','Schody',12.6,27.7,{**dict(l=None,lt=None,c=None,w='s-tynk',f='s-lastryko-prl',dr='p-orzech',oram='p-orzech'),'ob':-25,'h':4.6}); s.r['F']=[[10.9,14.3,27.0,28.4],[10.9,12.5,28.4,31.1],[10.9,12.5,31.1,33.3]]; [s.d(k,12.6,28.4,0) for k in ('p_schody_uo','p_schody_g','p_schody_d')]; s.r['F']=[[10.9,14.3,27.0,28.4],[10.9,12.5,28.4,31.1]]; [w.update(l='s-boazeria-sosna',lh=1.0,lt='p-jesion') for w in s.r['S'] if w['s']=='n']; s.wisi('p_numer_1','s',11.42,3.12); s.wisi('p_gasnica','n',11.32,1.06); s.d('p_plafon',12.6,27.7,0,3.34)
 for r in OUT:   # dwoje drzwi plan pokazywał tylko z jednej strony ściany; drzwi klubu węższe i pośrodku między narożnikami
     for w in r['S']:
         if r['id']=='p_klub' and w['s']=='s': w['h'][0][:2]=[6.05,7.0]

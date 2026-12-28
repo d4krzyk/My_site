@@ -2001,7 +2001,7 @@ def p_schody():   # klatka schodowa: z parteru w górę (dwa biegi po 10 stopni)
         bokd(P,(x0+x1)/2,x1-x0,LS,None,0)
     E=.100; L=-1.668; R=1.672; bieg(L,-E,0,1,0); bieg(E,R,1.800,-1,2.708); bieg(E,R-.040,-1.800,-1,2.708)
     pl(L-.006,R+.006,1.600,1.800,2.712,4.890,LS); pl(L,R-.040,-2.000,-1.800,2.712,4.855,LS)
-    klocek(-E-.030,R-.012,-1.990,-.002,4.845,4.893,'beton'); klocek(R-.030,R+.002,-1.990,-.002,.020,4.865,'beton'); klocek(-E-.030,-E,-1.990,-.002,.020,2.720,'beton')
+    klocek(-E-.030,R+.004,-1.990,-.002,4.845,4.893,'beton'); klocek(R-.030,R+.002,-1.990,-.002,.020,4.865,'beton'); klocek(-E-.030,-E,-1.990,-.002,.020,2.720,'beton')
     klocek(L-.004,L+.030,-1.990,-.020,2.730,4.840,'beton')   # ściana piwnicy przy dolnym spoczniku
     def por(x,y0,z0,y1,z1,sl):   # balustrada: jesionowa poręcz, czarne pręty co stopień, co drugi falisty; sl: słupki sięgające stopni (z, y stopnia)
         Y=lambda z:y0+(y1-y0)*(z-z0)/(z1-z0); B=(KL,CZa); rurka([(x,y0+.920,z0),(x,y1+.920,z1)],.031,JE,None,6); [rurka([(x,y0+q,z0),(x,y1+q,z1)],.0165,*B,4) for q in (.860,.130)]
@@ -2421,6 +2421,59 @@ def _boaz_sch(dw):   # boazeria i jej listwa biegną na ukos równo ze stopniami
 def p_boaz_sch(): _boaz_sch(True)
 @mebel
 def p_boaz_sch1(): _boaz_sch(False)   # pierwsze piętro: w prawej ścianie nie ma drzwi
+# ================= KLATKA SCHODOWA DO CHODZENIA (2026-12-28): osobne części, z których składa się najniższa, środkowa i najwyższa klatka; układ jak w p_schody =================
+def _sch_n():   # narzędzia: bieg po 10 stopni i balustrada
+    LS='s-lastryko-prl'; h,g=.180,.300; G=.165; E=.100
+    def bieg(x0,x1,y0,kier,z0):
+        P=[(z0,y0)]; z,y=z0,y0
+        for i in range(10):
+            y+=h; P.append((z,y))
+            if i<9: z+=kier*g; P.append((z,y))
+        P+=[(z+.030,y-.012),(z+.030,y-h-G),(z0+.120,y0-.004)] if y0==0 else [(z-.012,y),(z-.012,y-h-G),(z0,y0-G),(z0+.040,y0-.100),(z0+.040,y0-.012),(z0,y0-.012)]; P=P if y0==0 else P[1:]
+        bokd(P,(x0+x1)/2,x1-x0,LS,None,0)
+    def por(x,y0,z0,y1,z1,sl):
+        Y=lambda z:y0+(y1-y0)*(z-z0)/(z1-z0); B=(KL,CZa); rurka([(x,y0+.920,z0),(x,y1+.920,z1)],.031,JE,None,6); [rurka([(x,y0+q,z0),(x,y1+q,z1)],.0165,*B,4) for q in (.860,.130)]
+        n=int(round(abs(z1-z0)/.150))
+        for i in range(1,n):
+            z=z0+(z1-z0)*i/n; a,b=Y(z)+.125,Y(z)+.865
+            if i%4==2: rurka([(x,a+(b-a)*t,z+.030*w) for t,w in ((0,0),(.2,1),(.4,-1),(.6,1),(.8,-1),(1,0))],.0105,*B,4)
+            else: klocek(x-.0075,x+.0075,a,b,z-.007,z+.007,*B)
+        for z,y in sl: klocek(x-.014,x+.014,y-.012,Y(z)+.900,z-.016,z+.016,*B)
+    return LS,h,g,E,bieg,por,lambda y0,z:y0+h*(int(z/g)+1),(.120,1.335,2.580)
+SB='s-boazeria-sosna'; SX=1.6745; SZ0=-1.3745; SZD=-.112
+def _pion(f):   # deski boazerii zawsze stoją pionowo
+    n=len(CZ); f()
+    for k in range(n,len(CZ)):
+        P,F,m,_,*r=CZ[k]; V=np.array(P,float); CZ[k]=(P,F,m,[(lambda a:[((v[2] if a!=2 else v[0]+.9)/2.2,(v[1] if a!=1 else v[0])/2.2) for v in V[f]])(int(np.argmin(np.ptp(V[f],axis=0)))) for f in F],*r)
+def _bz(P,s): _pion(lambda:bokd(P,s*(SX-.009),.018,SB,None,0))
+def _bl(P,s): bokd([*P,*[(z,y+.026) for z,y in P[::-1]]],s*(SX-.030),.060,JE,None,0)
+def _bn(z0,z1,s): klocek(*sorted((s*(SX-.032),s*(SX-.0175))),.002,.10,z0,z1,JE)
+def _sch_gora(tyl):   # bieg w górę po lewej i półpiętro na całą szerokość; tyl: boazeria także na tylnej ścianie (gdy nie ma w niej okna)
+    LS,h,g,E,bieg,por,st,N=_sch_n(); L,R=-1.668,1.672; bieg(L,-E,0,1,0); pl(L-.006,R+.006,1.600,1.800,2.712,4.890,LS); por(-(E+.050),.120,.060,1.750,2.780,[(z,st(0,z)) for z in N])
+    _bz([(SZ0,0),(SZ0,1.0),(-.10,1.0),(2.75,2.80),(4.876,2.80),(4.876,1.803),(2.70,1.803),(0,0)],-1); _bl([(SZ0,.998),(-.10,.998),(2.75,2.798),(4.897,2.798)],-1); _bn(SZ0+.012,-.004,-1)
+    if tyl: _pion(lambda:klocek(-SX+.019,SX-.019,1.803,2.80,4.878,4.897,SB)); klocek(-SX+.060,SX-.060,2.798,2.824,4.838,4.897,JE)
+@mebel
+def p_schody_u(): _sch_gora(True)
+@mebel
+def p_schody_uo(): _sch_gora(False)
+@mebel
+def p_schody_g():   # drugi bieg, z półpiętra dalej w górę: dwa pierwsze stopnie, dalej przecięty równo jak ściany
+    LS,h,g,E,bieg,por,st,N=_sch_n(); q=E+.050; bokd([(2.708,1.788),(2.700,1.800),(2.700,1.980),(2.400,1.980),(2.400,2.160),(2.100,2.160),(2.100,1.940),(2.708,1.590)],(E+1.672)/2,1.672-E,LS,None,0); por(q,1.835,2.650,2.195,2.110,[(2.580,1.980),(2.190,2.160)])
+    _bz([(4.876,1.803),(4.876,2.80),(2.85,2.80),(2.10,3.272),(2.10,2.163),(2.72,1.803)],1); _bl([(4.897,2.798),(2.85,2.798),(2.10,3.270)],1)
+@mebel
+def p_schody_d():   # bieg w dół po prawej i niższe półpiętro w szybie z betonu
+    LS,h,g,E,bieg,por,st,N=_sch_n(); L,R=-1.668,1.672; bieg(E,R-.013,-1.800,-1,2.708); pl(L,R-.013,-2.000,-1.800,2.712,4.855,LS)
+    klocek(-E-.030,R+.004,-1.990,-.002,4.845,4.893,'beton'); klocek(R+.004,R+.030,-1.990,-.002,.020,4.865,'beton'); klocek(-E-.030,-E,-1.990,-.002,.020,2.720,'beton'); klocek(L-.004,L+.030,-1.990,-.020,2.730,4.840,'beton')
+    por(E+.050,-1.680,2.650,-.060,-.050,[(2.7-z,st(-1.8,z)) for z in N])
+    _bz([(SZ0,0),(SZ0,1.0),(.05,1.0),(2.75,-.80),(4.826,-.80),(4.826,-1.797),(2.70,-1.797),(0,0)],1); _bl([(SZ0,.998),(.05,.998),(2.75,-.802),(4.845,-.802)],1); _pion(lambda:klocek(-E+.004,SX-.019,-1.797,-.80,4.827,4.846,SB)); klocek(-E+.004,SX-.060,-.802,-.776,4.787,4.846,JE)   # boazeria idzie na ukos razem z biegiem aż do niższego półpiętra i tam się prostuje; _bn(SZ0+.012,-.004,1)
+@mebel
+def p_schody_p():   # najniższa klatka: nie ma zejścia, pod półpiętrem zwykła ściana, bok biegu zamknięty tynkiem
+    E=.100; klocek(-E-.030,1.660,-.004,1.602,2.742,2.790,'s-tynk'); bokd([(.150,0),(2.760,0),(2.760,1.600),(2.700,1.470)],-E-.020,.036,'s-tynk',None,0)
+    _bz([(SZD,0),(SZD,1.0),(2.740,1.0),(2.740,0)],1); _bl([(SZD,.998),(2.740,.998)],1); _pion(lambda:klocek(-E+.004,SX-.019,0,1.0,2.724,2.744,SB)); klocek(-E+.004,SX-.060,.998,1.024,2.684,2.744,JE); _bn(SZD+.004,2.722,1); klocek(-E+.004,SX-.034,.002,.10,2.710,2.7245,JE)
+@mebel
+def p_schody_s():   # najwyższa klatka: nie ma wejścia, po lewej podłoga do tylnej ściany i balustrada nad szybem; w lewej ścianie drzwi na dach
+    LS,h,g,E,bieg,por,st,N=_sch_n(); q=E+.050; pl(-1.668,-E,-.200,-.004,-.004,4.890,LS); por(-q,0,.060,0,4.860,[(z,0) for z in (.090,1.260,2.440,3.640,4.830)])
+    _bz([(.250,0),(.250,1.0),(4.876,1.0),(4.876,0)],-1); _bl([(.250,.998),(4.897,.998)],-1); _bn(.250,4.870,-1); _pion(lambda:klocek(-SX+.019,-E,0,1.0,4.878,4.897,SB)); klocek(-SX+.060,-E,.998,1.024,4.838,4.897,JE)
 # ================= RESTAURACJA I BARY (2026-12-28) =================
 EC='p-ecru'; MU_='p-musz'; OB='p-obrus'; KA='p-kafle'; zK=lambda n:(KL,Q[n])
 def tkane2(f):   # jak tkane, także dla nowych obić

@@ -9,9 +9,25 @@ R={};
 for k,n in PI.items():
     for r in [g for g in A if g[0]==n][0][1]:
         if r['id']!='hol': R[r['id']]=(k,r)
+# okna: zasłony na środku swojego okna, tak szerokie jak okno (o ile mieszczą się między ścianami i nie wchodzą na sąsiednie), przy samej ścianie; listwa boazerii kończy się przed nimi
+HW={'p_okno_zaslony':.75,'p_okno_waskie':.38,'p_okno_boczne':.80,'p_okno_loggia':.98}
+R['p_brydz'][1]['m'].append(['p_okno_loggia',.4,0,13.35,270])
+for id,(k,r) in R.items():
+    r['o']['plyt']=1; O=[(s,h) for s in r['S'] for h in s['h'] if h[4] not in 'dkpq']
+    for m in r['m']:
+        if m[0] not in HW: continue
+        if m[0]=='p_okno_waskie': m[0]='p_okno_loggia'
+        q=lambda s,h:(m[1]-(h[0]+h[1])/2,m[3]-s['c']) if s['s'] in 'ns' else (m[1]-s['c'],m[3]-(h[0]+h[1])/2)
+        s,h=min(O,key=lambda t:math.hypot(*q(*t))); c=(h[0]+h[1])/2; w=(h[1]-h[0])/2; L=[c-s['a'],s['b']-c]
+        for s2,h2 in O:
+            if s2['s']==s['s'] and h2 is not h: L.append(abs((h2[0]+h2[1])/2-c)/2)
+        # ściany prostopadłe
+        for t in r['S']:
+            if (t['s'] in 'ns')!=(s['s'] in 'ns') and abs(t['c']-c)>.3 and min(abs(t['a']-s['c']),abs(t['b']-s['c']))<.3: L.append(abs(t['c']-c))
+        K=HW[m[0]]+.35; sx=min(max(1,(w+.33)/K) if w>.7 else (w+.28)/K,(min(L)-.012)/K); m[1],m[3]=(c,s['c']) if s['s'] in 'ns' else (s['c'],c); m[5:]=[0,round(sx,3)]; h+=[0]*(7-len(h)); h.append(round(K*sx+.012,3)); print('okno',id,m,'okno pół',round(w,2),'zasłona pół',round(K*sx,2))
 B={**pickle.load(open(S+'test/d/b-V2.pkl','rb')),**pickle.load(open(S+'test/d/b-P1.pkl','rb'))}
-PL=re.compile(r'dywan|chodnik|wycieraczka|mata$|plafon|woda_b|dach_|zyrandol|brodzik|boaz_sch|^p_schody$|kratka')
-NAZ={'szatnia':'Szatnia','schody':'Schody','p_schody_1':'Schody','winda_1':'Winda','winda_2':'Winda','d_dach':'Dach','p_hol':'Hol piętra','hol':'Hol'}
+PL=re.compile(r'dywan|chodnik|wycieraczka|mata$|plafon|woda_b|dach_|zyrandol|brodzik|^p_schody|kratka')
+NAZ={'szatnia':'Szatnia','schody':'Schody','p_schody_1':'Schody','d_schody':'Schody','winda_1':'Winda','winda_2':'Winda','d_dach':'Dach','p_hol':'Hol piętra','hol':'Hol'}
 def raster(T,G,x0,z0):   # trójkąty (n,3,2) na siatkę: próbkowanie gęste
     nz,nx=G.shape; e=np.max([np.linalg.norm(T[:,a]-T[:,b],axis=1) for a,b in((0,1),(1,2),(0,2))],0); m=e<Q*.8   # drobne trójkąty: wystarczą wierzchołki
     p=T[m].reshape(-1,2); i=((p[:,0]-x0)/Q).astype(int); j=((p[:,1]-z0)/Q).astype(int); k=(i>=0)&(j>=0)&(i<nx)&(j<nz); G[j[k],i[k]]=True; T=T[~m]
@@ -47,31 +63,34 @@ for i,a in enumerate(DR):
         d=dict(a,m='hol',p=(x+a['n'][0]*.30,z+a['n'][1]*.25),n=(-a['n'][0],-a['n'][1])); wy(a,'hol',[round(v,3) for v in d['p']]); wy(d,a['m'],[round(v,3) for v in a['p']],r=a['r'],wy=a['wy']); continue
     if x<.6 and a['m']=='d_dach' and z<26: continue   # pierwsza winda staje na piętrach 0-17
     if x<.6 and a['m'] in('p_hol','d_dach'): wy(a,'winda_1' if z<26 else 'winda_2',None); continue
-    if a['m']=='d_dach' and x<11: wy(a,'p_schody_1','gora'); continue
     print('bez przejścia:',a['m'],[round(v,2) for v in a['p']],s)
 for z,w in((24.25,'winda_1'),(28.15,'winda_2')): WYJ['hol'].append(dict(p=[.35,z],n=[-1,0],sz=1.3,do=w,d2=None))
-WYJ['schody'].append(dict(p=[13.45,28.42],n=[0,-1],sz=1.3,do='p_schody_1',d2='dol',id='gora',y=3.6)); WYJ['p_schody_1']+= [dict(p=[13.45,28.42],n=[0,1],sz=1.3,do='schody',d2='gora',id='dol'),dict(p=[13.45,28.42],n=[0,-1],sz=1.3,do='d_dach',d2=[10.68,28.05],id='gora',y=3.6)]
+# schody: klatki jedna nad drugą, od najniższej; na półpiętrze przechodzi się do następnej. Nowe piętro wystarczy dopisać tutaj
+SCHODY=['schody','p_schody_1','d_schody']
+for a,b in zip(SCHODY,SCHODY[1:]): WYJ[a].append(dict(p=[12.6,32.2],n=[1,0],sz=2.1,do=b,d2='dol',id='gora',y=1.8)); WYJ[b].append(dict(p=[12.6,32.2],n=[-1,0],sz=2.1,do=a,d2='gora',id='dol',y=-1.8))
 OUT=[]
+SCHF={i:[[10.93,14.27,27.03,28.4],[10.93,12.5,28.4,33.25],[12.7,14.27,28.4,31.1 if i==SCHODY[0] else 33.25]] for i in SCHODY}
 for id,(k,r) in R.items():
     x0,x1,z0,z1=r['bb'];
     if id.startswith('winda'): pass
     X0,Z0=x0-.6,z0-.6; G=np.ones((int(round((z1-z0+1.2)/Q)),int(round((x1-x0+1.2)/Q))),bool); xc=X0+(np.arange(G.shape[1])+.5)*Q; zc=Z0+(np.arange(G.shape[0])+.5)*Q
-    for a,b,c,d in ([[10.93,14.27,27.03,28.4],[10.93,12.5,28.4,31.1],[10.93,14.27,31.1,33.25],[12.7,14.27,28.4,31.1]] if 'schody' in id else r['F']): G[np.ix_((zc>=c)&(zc<=d),(xc>=a)&(xc<=b))]=False
+    for a,b,c,d in (SCHF[id] if id in SCHODY else r['F']): G[np.ix_((zc>=c)&(zc<=d),(xc>=a)&(xc<=b))]=False
     # połączone prostokąty podłogi: szczelina do 5 cm nie dzieli pokoju
     for m in r['m']:
         if PL.search(m[0]) or m[2]>1.75: continue
+        if m[2]>.25 and m[4]%360==180 and any(w['s']=='n' and abs(m[3]-w['c'])<.14 and w['a']<m[1]<w['b'] for w in r['S']): continue   # rzeczy na niewidocznej bliższej ścianie nie mogą zatrzymywać: nie widać, co blokuje
+        KW=m[0].startswith('p_kwiat')   # kwiat zajmuje tyle co donica: liście się uginają
         V,F=B[m[0]][:2]; V=np.array(V,float)
         if len(m)>5 and m[5]: t=math.radians(m[5]); c,s=math.cos(t),math.sin(t); V=V@np.array([[c,s,0],[-s,c,0],[0,0,1]])
-        h=math.radians(m[4]); c,s=math.cos(h),math.sin(h); U=np.stack([m[1]+V[:,0]*c+V[:,2]*s,m[2]+V[:,1],m[3]-V[:,0]*s+V[:,2]*c],1); T=tnij(U,np.array(F),.16,1.75)
+        h=math.radians(m[4]); c,s=math.cos(h),math.sin(h); U=np.stack([m[1]+V[:,0]*c+V[:,2]*s,m[2]+V[:,1],m[3]-V[:,0]*s+V[:,2]*c],1); T=tnij(U,np.array(F),.16,.42 if KW else 1.75)
         if len(T): raster(T[:,:,[0,2]],G,X0,Z0)
-    if 'schody' in id: G[np.ix_((zc>28.4)&(zc<31.1),(xc>12.45)&(xc<12.75))]=True; G[np.ix_((zc>28.35)&(zc<28.45),(xc>12.6))]=True
     for e in WYJ[id]:   # próg drzwi: pas podłogi w głąb ściany
         if e.get('id'): continue
         (px,pz),(nx,nz),w=e['p'],e['n'],e['sz']/2; a,b=(px-w,px+w) if nz else sorted((px-nx*.05,px+nx*.45)); c,d=(pz-w,pz+w) if nx else sorted((pz-nz*.05,pz+nz*.45)); G[np.ix_((zc>=c)&(zc<=d),(xc>=a)&(xc<=b))]=False
     OUT.append(dict(id=id,k=k,n=r['n'],bb=r['bb'],w=WYJ[id],s=zapisz(G,X0,Z0)))
 # hol: mapa z gotowej bryły
-j=json.load(open(S+'hol3/www/hol.json')); b=open(S+'hol3/www/hol.bin','rb').read(); n=j['n']; P=np.frombuffer(b,np.int16,n*4).reshape(-1,4)[:,:3]/1000.; I=np.frombuffer(b,np.uint32,j['i'],n*24).reshape(-1,3)
-P=np.stack([P[:,0]+12.5,P[:,1],-P[:,2]],1); T=tnij(P,I,.16,1.75); X0,Z0=-.4,-.3; G=np.ones((308,184),bool); xc=X0+(np.arange(184)+.5)*Q; zc=Z0+(np.arange(308)+.5)*Q
+j=json.load(open(W+'h/hol.json')); b=open(W+'h/hol.bin','rb').read(); n=j['n']; P=np.frombuffer(b,np.int16,n*4).reshape(-1,4)[:,:3]/1000.; I=np.frombuffer(b,np.uint32,j['i'],n*24).reshape(-1,3)
+P=np.stack([P[:,0]+12.5,P[:,1],-P[:,2]],1); LI=np.concatenate([np.full(g['c']//3,g['m']=='lisc') for g in j['gr']]); T=tnij(P,I[~LI],.16,1.75); X0,Z0=-.4,-.3; G=np.ones((308,184),bool); xc=X0+(np.arange(184)+.5)*Q; zc=Z0+(np.arange(308)+.5)*Q
 for a,b_,c,d in ((7.36,17.65,.35,22.7),(7.36,14.3,22.6,23.1),(.35,14.3,22.75,26.8),(.35,10.7,26.7,29.85),(9.0,16.0,0,.4)): G[np.ix_((zc>=c)&(zc<=d),(xc>=a)&(xc<=b_))]=False
 br=[m for m in json.load(open(S+'hol3/uklad.json')) if m[0]=='p_lada_b'][0]; V=np.array(B['p_lada_b'][0]); print('bramka',br,V.min(0),V.max(0))
 c_=T.mean(1); w0,w1=V[:,0].min(),V[:,0].max(); bx=sorted((br[1]-w0,br[1]-w1)); bz=(br[3]-V[:,2].max(),br[3]-V[:,2].min()); g=(T[:,:,0].min(1)>bx[0]-.01)&(T[:,:,0].max(1)<bx[1]+.01)&(T[:,:,2].min(1)>bz[0]-.03)&(T[:,:,2].max(1)<bz[1]+.03); print('trójkątów bramki',g.sum(),bx,bz)

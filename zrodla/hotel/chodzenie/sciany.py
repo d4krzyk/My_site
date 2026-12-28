@@ -7,7 +7,8 @@ FILARY=[[7.35,7.96,12.11,12.74],[17.04,17.65,12.11,12.74],[10.71,10.89,3.01,3.39
 PIETRA={'0':[],'1':[]}; F={'hol':HOL}
 for m in MI:
     if m['k'] in PIETRA and not m['id'].startswith('winda'): PIETRA[m['k']].append(m['id']); F.setdefault(m['id'],R[m['id']]['F'] if m['id'] in R else None)
-for q in ('schody','p_schody_1'): F[q]=[[10.9,14.3,27.0,33.3]]
+PIETRA['D']=[m['id'] for m in MI if m['k']=='D' and m['id'] in R and m['id']!='d_dach']; F.update({i:R[i]['F'] for i in PIETRA['D']})   # wnętrza na dachu: zwykłe, zamknięte pokoje; sam dach jest pod gołym niebem
+for q in ('schody','p_schody_1','d_schody'): F[q]=[[10.9,14.3,27.0,33.3]]
 X0,Z0,NX,NZ=-.6,-.6,int(26.4/K),int(35.4/K)
 def rast(L):
     G=np.zeros((NZ,NX),bool)
