@@ -2,7 +2,7 @@ import bpy, bmesh, math, numpy as np, sys, json, os as _os, time
 from math import pi, sin, cos, tan
 KAT='/tmp/claude-0/s/111232509825/scratchpad/hol3/'; T0=time.time()
 bpy.ops.wm.read_factory_settings(use_empty=True)
-MAT=['piask','posadzka','deski','beton','drewno','obicie','dywan','listwa','lastryko','kolory','zegar','mozaika','metal','swiatlo','lisc','szklo','tapeta','boazeria','tynk','p-orzech','p-orzech-c','p-granat','p-skaj','p-szyba','s-lastryko-prl']
+MAT=['piask','posadzka','deski','beton','drewno','obicie','dywan','listwa','lastryko','kolory','zegar','mozaika','metal','swiatlo','lisc','szklo','tapeta','boazeria','tynk','p-orzech','p-orzech-c','p-granat','p-skaj','p-szyba','p-jesion','s-boazeria-ciemna','s-lastryko-prl','p-jesion','s-boazeria-ciemna']
 SK={'piask':2.4,'posadzka':2.4,'deski':2.4,'beton':2.4,'drewno':1.2,'obicie':.8,'listwa':1.2,'lastryko':.8,'metal':1,'swiatlo':1,'szklo':1,'tapeta':1.2,'boazeria':1.2,'tynk':2.4,**{k:1.2 for k in ('p-orzech','p-orzech-c','p-granat','p-skaj','p-szyba','s-lastryko-prl')}}
 sys.path.insert(0,KAT); from powierzchnie import uklad_kamieni,uv_kamienia,szukaj
 _cw=_os.getcwd(); _a=sys.argv; sys.argv=['x']; sys.path.insert(0,'/tmp/claude-0/s/111232509825/scratchpad/meb2'); _os.chdir('/tmp/claude-0/s/111232509825/scratchpad/meb2'); import P1, A2 as MA2, baza2 as _bz; from uvm import przygotuj as _prz; _os.chdir(_cw); sys.argv=_a; bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -372,7 +372,10 @@ def drzwi(os,c,a,b,h,strona,grub=.3,okno=False):
     m=(a+b)/2; S=[(a-.002,b+.002)] if b-a<1.2 else [(a-.002,m-.002),(m+.002,b+.002)]; w1=min(.055,g-.02)
     if len(S)>1: p(m-.012,m+.012,.006,h,w1-.03,w1+.008,'drewno',.004)            # listwa przymykowa zamiast ciemnej szczeliny
     for k,(u0,u1) in enumerate(S):
-        skrzydlo(P,u0,u1,.004,h+.002,w1,k+int(a*7)%4)
+        # drzwi z kompletu recepcji: gładkie skrzydło, na nim tafle forniru z ciemną fugą jak na ladzie i mosiężny pas na dole
+        p(u0,u1,.004,h+.002,w1-.030,w1-.012,'p-orzech-c',0); um=(u1-.27 if k==0 else u0+.27) if u1-u0>.8 else None   # jedna fuga bliżej klamki; pośrodku drzwi wyglądałyby na dwuskrzydłowe
+        for q0,q1 in ([(u0,um-.007),(um+.007,u1)] if um else [(u0,u1)]): p(q0,q1,.004,h+.002,w1-.014,w1,'drewno',.006)
+        p(u0+.05,u1-.05,.05,.21,w1-.004,w1+.006,'metal',.004,P1.Q['musztarda2'])
         kl=u1-.062 if k==0 else u0+.062; dk=-1 if k==0 else 1; ku=(1 if strona>0 else -1) if os=='z' else (-1 if strona>0 else 1); X_,Y_,Z_=P(kl,1.04,w1); wstaw('p_klamka',X_,Y_,Z_,(270 if strona>0 else 90) if os=='z' else (180 if strona>0 else 0),0,ku*dk<0)
 for a,b in DL+DS: drzwi('z',7.2,a,b,HD,1)
 for a,b in DP: drzwi('z',17.8,a,b,HD,-1)
@@ -390,22 +393,9 @@ def okienko(x,s,a,b,wn,za=None,zb=None):
     for z0,z1,y0,y1 in ((a-.002,a+.02,1.0,2.38),(b-.02,b+.002,1.0,2.38),(a-.002,b+.002,2.38,2.402)): x0,x1=sorted((x-s*.155,x+s*.14)); pud(x0,x1,y0,y1,z0,z1,'drewno',0)
     for z0,z1,y0,y1 in ((a-.09,a+.02,.96,2.49),(b-.02,b+.09,.96,2.49),(a+.02,b-.02,2.38,2.49)): x0,x1=sorted((x+s*.13,x+s*.185)); pud(x0,x1,y0,y1,z0,z1,'drewno',.012,2)
     x0,x1=sorted((x-s*.36,x+s*.30)); pud(x0,x1,.95,1.01,a-.12,b+.12,'listwa',.015,2)
-    G=x-s*2.2; x0,x1=sorted((G,x-s*.15)); V=[(x0,0,za),(x1,0,za),(x1,0,zb),(x0,0,zb),(x0,3,za),(x1,3,za),(x1,3,zb),(x0,3,zb)]; dodaj(V,[[0,1,2,3],[4,7,6,5],[0,4,5,1],[3,2,6,7],([0,3,7,4] if s>0 else [1,5,6,2])],'beton',None,20)
-    if wn=='wieszaki':
-        for zz in (a-.4,b+.4): rura([(x-s*1.5,0,zz),(x-s*1.5,1.75,zz)],.02,6,'metal')
-        rura([(x-s*1.5,1.72,a-.45),(x-s*1.5,1.72,b+.45)],.02,6,'metal')
-        for i in range(9):
-            z=a-.3+i*(b-a+.6)/8; k=[2,4,5,22,1,4,6,8,2][i]; 
-            if i in (3,): continue
-            V=[(x-s*1.5+dx,y,z+dz) for y,wx,wz in ((1.60,.05,.03),(1.52,.22,.05),(1.0,.24,.07),(.62,.27,.08)) for dx,dz in ((-wx,-wz),(wx,-wz),(wx,wz),(-wx,wz))]; dodaj(V,[[r*4+q,r*4+(q+1)%4,(r+1)*4+(q+1)%4,(r+1)*4+q] for r in range(3) for q in range(4)],'kolory',None,80,k)
-    else:
-        for y in (1.15,1.5,1.85,2.2): x0,x1=sorted((G,G+s*.32)); pud(x0,x1,y,y+.03,max(a-.6,za+.05),min(b+.6,zb-.05),'drewno',.004)
-        r=np.random.default_rng(int(a*10))
-        for y in (1.18,1.53,1.88):
-            z=max(a-.5,za+.1)
-            while z<min(b+.5,zb-.25):
-                w=r.uniform(.07,.2); h_=r.uniform(.12,.28); x0,x1=sorted((G+s*.05,G+s*.27)); pud(x0,x1,y,y+h_,z,z+w*.94,'kolory',.004,1,int(r.choice([0,1,4,5,6,7,8,11,13,19,20]))); z+=w+r.uniform(0,.05)
-okienko(7.2,1,1.0,2.3,'wieszaki',.35,4.37); okienko(7.2,1,5.35,6.85,'polki',4.43,7.3); okienko(17.8,-1,1.2,3,'polki')
+    G=x-s*wn[0]; x0,x1=sorted((G,x-s*.15)); V=[(x0,0,za),(x1,0,za),(x1,0,zb),(x0,0,zb),(x0,3.34,za),(x1,3.34,za),(x1,3.34,zb),(x0,3.34,zb)]   # pudło prawdziwego pokoju za ścianą; meble i rzeczy są z pokoje.json (dokłada je uklad.py)
+    m=wn[1]; dodaj(V,[[0,1,2,3]],'beton',None,20); dodaj(V,[[4,7,6,5]],'tynk',None,20); dodaj(V,[[0,4,5,1],[3,2,6,7],([0,3,7,4] if s>0 else [1,5,6,2])],m,None,20)
+okienko(7.2,1,1.0,2.3,(4.9,'tynk'),.30,4.325); okienko(7.2,1,5.35,6.85,(4.5,'s-boazeria-ciemna'),4.475,7.325); okienko(17.8,-1,1.2,3,(3.7,'tynk'),.30,5.625)
 # wejścia do baru i kawiarni: uskok i ciepły mrok za nim
 # kinkiety na pilastrach: mleczny kielich w stalowej obręczy, świeci w górę i w dół
 def kinkiet(x,z,s,y=2.12):
@@ -444,6 +434,7 @@ for q in json.load(open(KAT+'uklad.json')):
     wstaw(q[0],q[1],q[2],q[3],q[4],q[5] if len(q)>5 else 0)
     if q[0]=='p_lampka_h': LAMPY.append((q[1],q[2]+.235,q[3],.06,.8))
     if q[0]=='p_lampa_p': LAMPY.append((q[1],q[2]+1.42,q[3],.08,1.1))
+    if q[0]=='p_plafon': LAMPY.append((q[1],q[2]-.42,q[3],.21,2.8 if 3<q[1]<4 else 1.7))   # lampy w pokojach za okienkami
     if q[0]=='p_budka': LAMPY.append((q[1],2.0,q[3],.08,.30))
 # ================= SIATKA =================
 print('części',len(CZ),NM,round(time.time()-T0,1))

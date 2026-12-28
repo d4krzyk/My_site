@@ -77,7 +77,7 @@ a_lada_koniec|P|Razem z ladą.
 a_pulpit_recepcji|Z|Blat dla obsługi od środka lady, potrzebny.
 a_tablica_kluczy|P|Klucze i listy będą osobnymi rzeczami, naprawdę opartymi o przegródki.
 a_szafka_recepcji|P|Zmiana drewna, gałki jak w całym hotelu.
-a_krzeslo_obrotowe|Z|Pasuje do biur.
+a_krzeslo_obrotowe|Z|Pasuje do biur. [zrobione: parter, P1.py]
 a_lampka|P|Zastępuje ją hotelowa lampka z próbek. [autor: popraw]
 a_telefon|Z|Zastępuje go nowy telefon. [autor: zostaje]
 a_ksiega|P|Długopis osobno, żeby nie wchodził w kartki.
@@ -95,48 +95,48 @@ a_lawka|Z|Trzy krzesła na jednej ramie, bardzo z epoki.
 a_donica|P|Fikus zostaje, liście grubsze i mniej jaskrawe.
 a_tablica_pieter|P|Zostaje jako tablica informacyjna, prostokątna i spokojniejsza.
 a_kabina_tel|P|Kabina pasuje. Prostsze boki i nowy telefon w środku.
-a_lada_okienka|P|Pusta, bez wbudowanych pudełek. [autor: Bardziej kanciasta i inne też kanciaste tak jak w prlu to było z tego kompletu]
+a_lada_okienka|P|Pusta, bez wbudowanych pudełek. [autor: Bardziej kanciasta i inne też kanciaste tak jak w prlu to było z tego kompletu] [zrobione: parter, P1.py]
 a_hoker|W|Zastępuje go nowy stołek barowy.
 a_krzeslo|W|Zastępuje je krzesło do czytelni.
-a_wieszak_plaszcze|N|Pusty stojak i osobne płaszcze w kilku wariantach, tak jak pisałeś.
+a_wieszak_plaszcze|N|Pusty stojak i osobne płaszcze w kilku wariantach, tak jak pisałeś. [zrobione: parter, P1.py]
 a_wieszak_stojacy|P|Zostaje, tylko grubsze ramiona.
-a_regal_kiosk|P|Pusty regał, a pocztówki i słoiki osobno.
+a_regal_kiosk|P|Pusty regał, a pocztówki i słoiki osobno. [zrobione: parter, P1.py]
 a_regal_mag|P|Pusty metalowy regał, a walizki osobno.
 a_sedes|W|Zastępuje go nowa toaleta.
 a_umywalka|W|Zastępuje ją nowa umywalka na ścianie.
 a_lustro|W|Zastępuje je nowe lustro.
-a_pisuar|Z|Prosty i czytelny.
+a_pisuar|Z|Prosty i czytelny. [zrobione: parter, P1.py]
 a_kosz|Z|Prosty kosz, przyda się w wielu miejscach.
 a_lada_baru|W|Zastępuje ją bar z próbek.
 a_kredens_baru|W|Zastępuje go regał barowy z próbek.
-a_kanapa|N|Zaokrąglone oparcie jest zbyt miękkie. Kanapa do baru w rodzinie foteli klubowych.
-a_stolik_bar|P|Trzy wygięte nogi zamienię na prostą kolumnę.
+a_kanapa|N|Zaokrąglone oparcie jest zbyt miękkie. Kanapa do baru w rodzinie foteli klubowych. [zrobione: parter, P1.py]
+a_stolik_bar|P|Trzy wygięte nogi zamienię na prostą kolumnę. [zrobione: parter, P1.py]
 a_puf|W|Są dwa nowe pufy.
-a_kasa|P|Zostaje. Mniej klawiszy, reszta na teksturze. [autor: Poszukaj w internecie wyglądu takich kas]
-a_ekspres|P|Zostaje. Filiżanki osobno.
+a_kasa|P|Zostaje. Mniej klawiszy, reszta na teksturze. [autor: Poszukaj w internecie wyglądu takich kas] [zrobione: parter, P1.py]
+a_ekspres|P|Zostaje. Filiżanki osobno. [zrobione: parter, P1.py]
 a_stolik_kaw|Z|Prosty stół kawiarniany, tylko nowe drewno.
-a_witryna|P|Pusta witryna, ciasta osobno. [autor: Witryna też jest z lat prl lepsza, szukaj w necie]
-a_stanowisko_fryz|N|Żarówki wokół lustra są z garderoby teatralnej. Narysuję prostą konsolę fryzjerską.
-a_fotel_fryz|Z|Dobry, od razu wiadomo, co to jest.
-a_myjka|P|Zostaje, z nowym kranem hotelowym.
-a_suszarka|P|Suszarka stoi na nodze, a fotel będzie z próbek.
-a_biurko|P|Zostaje jako biurko do biur, nowe drewno i gałki.
-a_biurko_szefa|P|Zostaje dla kierownika, nowe drewno i gałki.
-a_szafa_akt|P|Żaluzja jest świetna i bardzo biurowa. Segregatory osobno.
-a_sejf|Z|Dobry kształt i kolor.
+a_witryna|P|Pusta witryna, ciasta osobno. [autor: Witryna też jest z lat prl lepsza, szukaj w necie] [zrobione: parter, P1.py]
+a_stanowisko_fryz|N|Żarówki wokół lustra są z garderoby teatralnej. Narysuję prostą konsolę fryzjerską. [zrobione: parter, P1.py]
+a_fotel_fryz|Z|Dobry, od razu wiadomo, co to jest. [zrobione: parter, P1.py]
+a_myjka|P|Zostaje, z nowym kranem hotelowym. [zrobione: parter, P1.py]
+a_suszarka|P|Suszarka stoi na nodze, a fotel będzie z próbek. [zrobione: parter, P1.py]
+a_biurko|P|Zostaje jako biurko do biur, nowe drewno i gałki. [zrobione: parter, P1.py]
+a_biurko_szefa|P|Zostaje dla kierownika, nowe drewno i gałki. [zrobione: parter, P1.py]
+a_szafa_akt|P|Żaluzja jest świetna i bardzo biurowa. Segregatory osobno. [zrobione: parter, P1.py]
+a_sejf|Z|Dobry kształt i kolor. [zrobione: parter, P1.py]
 a_centrala|P|Centralka zostaje, kable grubsze i mniej gniazd.
-a_maszyna|P|Zostaje, klawisze na teksturze. [autor: Zrób bardziej w stylu prl]
-a_lampa_biurkowa|Z|Prosta lampka biurowa.
-a_papiery|Z|Mały drobiazg do biur.
-a_kuchnia|Z|Prosta i czytelna.
-a_okap|Z|Prosty i czytelny.
-a_garnek|Z|Prosty i czytelny.
-a_stol_rob|P|Pusty stół, deska i garnek osobno.
-a_zlew|P|Nowy, masywny kran.
-a_lodowka|P|Zostaje, mniej zaokrąglona. [autor: Patrz na referencje]
+a_maszyna|P|Zostaje, klawisze na teksturze. [autor: Zrób bardziej w stylu prl] [zrobione: parter, P1.py]
+a_lampa_biurkowa|Z|Prosta lampka biurowa. [zrobione: parter, P1.py]
+a_papiery|Z|Mały drobiazg do biur. [zrobione: parter, P1.py]
+a_kuchnia|Z|Prosta i czytelna. [zrobione: parter, P1.py]
+a_okap|Z|Prosty i czytelny. [zrobione: parter, P1.py]
+a_garnek|Z|Prosty i czytelny. [zrobione: parter, P1.py]
+a_stol_rob|P|Pusty stół, deska i garnek osobno. [zrobione: parter, P1.py]
+a_zlew|P|Nowy, masywny kran. [zrobione: parter, P1.py]
+a_lodowka|P|Zostaje, mniej zaokrąglona. [autor: Patrz na referencje] [zrobione: parter, P1.py]
 a_chlodnia|P|Klamka gruba i prosta.
 a_regal_spiz|P|Pusty regał, słoiki i worki osobno.
-a_waga|Z|Dobra waga magazynowa.
+a_waga|Z|Dobra waga magazynowa. [zrobione: parter, P1.py]
 a_skrzynki|P|Skrzynka pusta, warzywa osobno.
 a_wozek_plat|P|Pusty wózek, pudła osobno.
 a_zsyp|W|W hotelu jest jeden zsyp, więc zostaje jeden model klapy.

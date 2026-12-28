@@ -15,12 +15,28 @@ d('p_lada_n',LX+.275,LZ[0]+.275,0); d('p_lada_n',LX+.275,LZ[1]-.275,90); d('p_la
 for z in (7.86,9.76): d('p_pulpit_r',LX+.71,z,90)
 d('p_fotel_b',16.24,7.95,86); d('p_fotel_b',16.23,9.62,93)
 sc('p_szafka_r','e',8.80); KX,KY,KZ=XP-.002,1.12,8.80; d('p_tablica_k',KX,KZ,90,KY)
-n,m,a,b=10,5,.216,.236; L=lok(KX,KY,KZ,90); R=random.Random(11)
+n,m,a,b=10,5,.216,.236; L=lok(KX,KY,KZ,90); R=random.Random(11); WL,TY=a/2-.009,-.028   # WL: od środka przegródki do ścianki, TY: plecy
+LI={'a':(.010,.115,.132),'b':(.012,.090,.124),'c':(.012,.165,.132)}   # listy: grubość, wysokość, długość
+def list_(k,x,y,z,r,kat): X,Y,Z=L(x,y,z); d('p_list_'+k,X,Z,90+r,Y+.0004); M[-1].append(round(kat,2))
+def oparty(k,x,y,z,s,kat,r=0):   # dolna krawędź na półce, górna dotyka ścianki po stronie s (-1 lewa, 1 prawa)
+    f=math.radians(kat); list_(k,x+s*(WL-LI[k][1]*math.sin(f)-.0006),y,z,0 if s<0 else 180,kat)
+def na_nim(k,k0,x,y,z,s,kat0,kat):   # drugi list opiera się o górną krawędź pierwszego, więc stoi bardziej pochylony
+    t,h,_=LI[k0]; f,g=math.radians(kat0),math.radians(kat); px=t*math.cos(f)-h*math.sin(f); py=t*math.sin(f)+h*math.cos(f); o0=WL-h*math.sin(f)-.0006
+    list_(k,x+s*(o0-px-py*math.tan(g)-.0008),y,z,0 if s<0 else 180,kat)
+def o_plecy(k,x,y,kat,skos=0): list_(k,x+skos,y,TY-LI[k][1]*math.sin(math.radians(kat))-.001,90,kat)   # przodem do nas, oparty o plecy
+def plasko(k,x,y,z,r): h=LI[k][1]/2; q=math.radians(r); list_(k,x+h*math.cos(q),y,z-h*math.sin(q),r,90)   # leży na półce, trochę wysunięty
+# każda przegródka z listem ułożona osobno: kolumna, rząd od dołu, czy wisi klucz
+LS={(8,4):(0,lambda x,y:oparty('a',x,y,-.103,1,17)),(9,4):(1,lambda x,y:oparty('b',x,y,-.100,-1,19)),
+    (3,4):(0,lambda x,y:plasko('a',x,y,-.104,76)),(1,3):(0,lambda x,y:(oparty('b',x,y,-.104,-1,11),na_nim('a','b',x,y,-.102,-1,11,28))),
+    (2,3):(1,lambda x,y:oparty('c',x,y,-.100,1,13)),(6,3):(0,lambda x,y:o_plecy('c',x,y,14,.018)),
+    (4,2):(0,lambda x,y:(plasko('b',x,y,-.104,14),)),(8,2):(1,lambda x,y:plasko('b',x,y,-.106,-70)),
+    (0,1):(0,lambda x,y:oparty('c',x,y,-.103,-1,27)),(5,1):(0,lambda x,y:(o_plecy('a',x,y,21,-.016),)),
+    (7,0):(0,lambda x,y:oparty('b',x,y,-.092,1,38)),(3,0):(1,lambda x,y:oparty('a',x,y,-.100,-1,15))}
 for j in range(m):
     for i in range(n):
-        x,y=-n*a/2+(i+.5)*a,.030+j*b+(.0095 if j else .0365-.030); q=R.random()
-        if q<.62: X,Y,Z=L(x,y,-.028); d('p_klucz',X,Z,90,Y)
-        if q>.50 and R.random()<.45: X,Y,Z=L(x-.060,y+.0005,-.100); d('p_listy',X,Z,90,Y)
+        x,y=-n*a/2+(i+.5)*a,.030+j*b+(.0095 if j else .0065); q=R.random(); l=LS.get((i,j))
+        if (l[0] if l else q<.66): X,Y,Z=L(x,y,-.028); d('p_klucz',X,Z,90,Y)
+        if l: l[1](x,y)
 d('p_zegar_d',KX,KZ,90,4.35)
 for z in (6.15,10.85): d('p_lampka_h',LX+.21,z,90,HL)
 d('p_ksiega',LX+.20,8.00,90,HL); d('p_dlugopis',LX+.17,8.40,75,HL); d('p_dzwonek_r',LX+.14,8.95,90,HL); d('p_telefon',LX+.66,10.45,325,.758); d('p_telefon',LX+.66,7.15,215,.758); d('p_kubek',LX+.70,9.05,20,.758); d('p_ks5',LX+.70,7.90,95,.758) if 0 else None
@@ -45,7 +61,13 @@ d('p_walizka',8.63,.95,90,.230); d('p_walizka_m',8.86,.90,90,.230); d('p_kosz_h'
 sc('p_sofa2_g','n',15.70)
 bx,bz,_=sc('p_budka','e',19.30,luz=.045); X,Y,Z=lok(bx,.996,bz,90)(0,0,.20); d('p_telefon',X,Z,90,Y)
 sc('p_sofa2_g','e',20.95); sc('p_sofa2_g','w',21.30)
+# ---------- to, co widać przez okienka: te same meble i rzeczy co w pokojach parteru ----------
+WLASNE=len(M)
+for g in json.load(open(S+'pok/pokoje.json')):
+    for r in g[1]:
+        w={'szatnia':lambda x:x>2.36,'kiosk':lambda x:x>2.80,'wymiana':lambda x:True}.get(r['id'])
+        if w: M+=[q for q in r['m'] if w(q[1]-(.95 if q[0]=='p_stojak_p' else .62 if q[0]=='p_polka_k' else 0))]
 json.dump(M,open(S+'hol3/uklad.json','w'))
 if __name__=='__main__':
     p=S+'pok/pokoje.json'; J=json.load(open(p)); g=[g for g in J if g[0]=='Parter'][0][1]; h=[r for r in g if r['id']=='hol'][0]; print({k:(v if k!='m' else len(v)) for k,v in h.items() if k!='S'})
-    h['m']=[q for q in M if 3.4<q[3]<12.6]; o=h['o']; o.update(lt='p-orzech',oram='p-orzech',dr='d-plycina'); print(len(M),len(h['m'])); json.dump(J,open(p,'w'),ensure_ascii=False,separators=(',',':'))
+    h['m']=[q for q in M[:WLASNE] if 3.4<q[3]<12.6]; o=h['o']; o.update(lt='p-orzech',oram='p-orzech',dr='d-plycina'); print(len(M),len(h['m'])); json.dump(J,open(p,'w'),ensure_ascii=False,separators=(',',':'))
