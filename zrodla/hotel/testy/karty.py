@@ -22,7 +22,7 @@ LINIE={'b_barek':[(348,'szklanka',1)],'b_wozek_sn':[(437,'szklanka',1,'toczone')
  'c_kominek':[(679,'polano',3),(681,'płomień',1)],'c_toaletka':[(675,'słoik',1)],'c_warsztat':[(645,'młotek',2),(646,'klucz',1),(647,'piła',2),(648,'skrzynka',9)],
  'd_tablica_narz':[(464,'młotek',2),(465,'klucz',1),(466,'śrubokręt',2),(467,'piła',3)]}
 # czego nie wolno w danym rodzaju pokoju (sens): wzorzec modelu -> pokoje, w których ma sens
-SENS=[(r'warsztat|tablica_narz|wiertarka|stol_warszt|stojak_pretow',{'warsztat'}),(r'^c_regal_metal|^a_regal_mag|^d_regal$',{'kuchnia_b','przygotowalnia','cukiernia','schron','warsztat','pralnia','dyzurka','wezel','szwalnia'}),(r'lodowka|chlodnia',{'kuchnia_b','spizarnia','przygotowalnia','cukiernia','bar_k','bar','stolowka','dyzurka','personel','vip_salon'}),(r'prysznic|natrysk|wanna|_wc$|sedes|a_pisuar',{'lazienka','vip_lazienka','laznia','szatnia_sport','toaleta','masaz','sauna'})]
+SENS=[(r'warsztat|tablica_narz|wiertarka|stol_warszt|stojak_pretow',{'warsztat'}),(r'^c_regal_metal|^a_regal_mag|^d_regal$',{'kuchnia_b','przygotowalnia','cukiernia','schron','warsztat','pralnia','dyzurka','wezel','szwalnia'}),(r'lodowka|chlodnia',{'kuchnia_b','spizarnia','przygotowalnia','cukiernia','bar_k','bar','stolowka','dyzurka','personel','vip_salon','bufet_b','bar_w'}),(r'prysznic|natrysk|wanna|_wc$|sedes|a_pisuar',{'lazienka','vip_lazienka','laznia','szatnia_sport','toaleta','masaz','sauna'})]
 
 # meble, w których otwór naprawdę musi mieć wnętrze (reszcie wystarczy malowana kratka); decyzja po obejrzeniu, 2026-12-27
 GLEBIA=r'bilard|piec_cukierniczy|zsyp|suszarka$|klimatyzator|kanal|pion_went'

@@ -220,7 +220,7 @@ s.d('p_plaszcz',18.045,1.61,18.72,270); s.d('g_torba',18.23,0,19.85,270)
 lazienka('go_trzy_lazienka','Trzyosobowy: łazienka','A',19,16,war='b')
 # 4. czteroosobowy, jesion: rodzina z dwójką dzieci
 s=pok('go_cztery','Czteroosobowy','A',22.5,24.4,JES,dict(f='s-wykladzina-sliwka',w='s-tapeta-galazki-w',c='p-jesion',oram='p-jesion')).drzwi(w='d-jesion',n='d-lazienka')
-s.prz(23.86,22.1,-.14,0,.75); s.przenies(); a=[m for m in s.r['m'] if m[0]=='p_tv'][0]; a[1]=24.39; s.okna(); s.d('p_dywan_krem',22.3,0,24.15,0); s.plafony([(22.5,24),(19,24.5)])
+s.prz(23.86,22.1,-.14,.30,.75); s.przenies(); a=[m for m in s.r['m'] if m[0]=='p_tv'][0]; a[1]=24.39; a[3]=24.42; s.okna(); s.d('p_dywan_krem',22.3,0,24.15,0); s.plafony([(22.5,24),(19,24.5)])
 s.tap(lambda w:w['s']=='w' and w['c']<18 or w['s']=='n' and w['c']>23,BOJ); s.scz('p_obraz','n',21.55,1.45); s.scz('p_ryby','s',22.2,1.40)
 s.na('p_stol4','p_termos',.12,.10); s.na('p_stol4','p_kubek',-.20,.12,40); s.na('p_stol4','p_pocztowki',-.12,-.18,15); s.spad('p_mis',21.42,25.55,180); s.d('g_pilka',19.2,0,25.6,0) if 0 else None
 lazienka('go_cztery_lazienka','Czteroosobowy: łazienka','A',19,22.15,war='s')

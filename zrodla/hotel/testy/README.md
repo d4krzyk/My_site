@@ -19,6 +19,11 @@ Zmiany po uwagach autora (2026-12-27):
 - Okno w gładkim, otynkowanym wgłębieniu z parapetem nie musi mieć opaski.
 - `t_pokoj.py 0/1 '^prl' mapa` sprawdza wybrane pokoje i rysuje mapę dojścia; `PROBA=20.47` bierze książki tylko z jednego regału (x), bo jest ich ponad tysiąc.
 
+Zmiany po uwagach autora (2026-12-28):
+- `t_pokoj.py`, E4: do każdego krzesła, fotela, sofy, loży, leżaka i hokera musi dać się dojść od drzwi. `B` „nie da się usiąść”: nawet bokiem (36 cm). `U` „siada się bokiem”: postać musi się przecisnąć (będzie miała taką animację), przy zwykłym dojściu na 60 cm nie.
+- E5: wnęka albo uskok ściany o szerokości 13–30 cm.
+- `restauracja.sh` puszcza dowolną grupę pokoi: `TAG=x bash restauracja.sh '^r_' 3`.
+
 ## Czego skrypt nie widzi (oglądać wzrokiem)
 
 Styl PRL/ZSRR i zgodność z postacią, sensowność kształtu, wzór zasłon taki jak na elewacji, płaskie obrazki zrobione bryłami, szerokość zakładki kołdry, dziwnie wygięte uchwyty. Lista pytań do każdego modelu: czy tak wyglądałoby to w PRL w latach 70. i 80.; czy sylwetka jest kanciasta, a cieniowanie miękkie; czy da się tego użyć; czy widać, do czego służy; czy tył i bok są zrobione tak samo dobrze jak przód.

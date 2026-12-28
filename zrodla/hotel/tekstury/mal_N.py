@@ -302,6 +302,18 @@ def mata():   # mata ze słomki na ścianę biura: poziome źdźbła różnej d�
 def linolea():   # to samo linoleum w rdzy (fryzjer) i w szarej zieleni (biura parteru)
     C=np.asarray(Image.open(KAT+'s-linoleum.png').convert('RGB'),float)/255; g=C.mean(-1,keepdims=True); g=g/g.mean()
     for n,k in (('r','#94604a'),('s','#8d9580')): zapisz('s-linoleum-'+n,rgb(k)*(1+(g-1)*.8))
-L='pokoje_g mahon oliwka plecionka meble reszta plytki ceratka plakieta ryba szklo drzwi kapa_j warianty granat mata linolea panorama ubrania'.split()
+def restauracja():   # restauracja i bary: zielona wykładzina w drobne kropki, kremowe i musztardowe obicie, biały obrus, butelkowe kafle na filar
+    p=P(128,128,'#2f4a3a',501); p.ton(p.szum(18,18)*.022); p.ton(p.szum(.7,.7)*.030)
+    for i in range(16):
+        for j in range(16): x,y=(i*8+(j%2)*4)%128,j*8; A=np.zeros((128,128)); A[y:y+2,x:x+2]=.72 if (i+j)%5 else .5; p.kl(A,'#8ba079'); p.kl(np.roll(A,1,0)*.4,'#22382b')
+    zapisz('s-wykladzina-zielen',p.C)
+    C=np.asarray(Image.open(KAT+'p-wino.png').convert('RGB'),float)/255; g=C.mean(-1,keepdims=True); g=g/g.mean()
+    for n,k,q in (('p-ecru','#d9ccb0',.45),('p-musz','#a97a30',.65),('p-obrus','#ece7db',.22)): zapisz(n,rgb(k)*(1+(g-1)*q))
+    p=P(128,128,'#3f6457',503); K=['#35584c','#4a7263','#5b8272','#2f4d46','#6a8f7c']   # kafle 16 x 8 pikseli w przesunięte rzędy, każdy polany szkliwem trochę inaczej
+    for j in range(16):
+        for i in range(8):
+            x,y=(i*16+(j%2)*8),j*8; k=K[p.r.integers(0,5)]; A=np.zeros((128,128)); A[y+1:y+8,(np.arange(x+1,x+16))%128]=.55; p.kl(A,k); A=np.zeros((128,128)); A[y+1:y+3,(np.arange(x+1,x+16))%128]=.16; p.kl(A,'#b9cdb9')
+    u=(p.X+(p.Y//8%2)*8)%16; p.kl(((p.Y%8==0)|(u==0))*.8,'#24382f'); p.ton(p.szum(5,3)*.035); zapisz('p-kafle',p.C)
+L='pokoje_g mahon oliwka plecionka meble reszta plytki ceratka plakieta ryba szklo drzwi kapa_j warianty granat mata linolea panorama ubrania restauracja'.split()
 if __name__=='__main__':
     for n in sys.argv[1:] or L: globals()[n]()

@@ -22,9 +22,9 @@ for k,z in enumerate((2.95,7.05)):
 q=s.sc('p_stojak_k','w',5.00,0,luz=.010)
 for i in (0,1,3,5): s.na(q,'p_kij',-.265+i*.106,-.050,0,.3005)
 s.wisi('p_tablica_w','w',3.20,1.35); s.wisi('p_plakat_c','n',2.0,1.30); s.wisi('p_plakat_a','n',4.7,1.30)
-for z,r in ((2.05,82),(3.85,98)): s.d('p_fotel_o',6.55,z,r)
+for z,r in ((2.05,82),(3.85,98)): s.d('p_fotel2_w',6.55,z,r)
 t=s.d('p_stolik_m',6.62,2.95,90); s.na(t,'p_szkl',.05,.05); s.na(t,'p_szkl',-.09,-.03)
-for z,r in ((6.15,82),(7.95,98)): s.d('p_fotel_o',6.55,z,r)
+for z,r in ((6.15,82),(7.95,98)): s.d('p_fotel2_w',6.55,z,r)
 t=s.d('p_stolik_m',6.62,7.05,90); s.na(t,'p_kiel',.0,.02); s.wisi('p_kinkiet','e',2.95,1.62); s.wisi('p_kinkiet','e',7.05,1.62); s.wisi('p_plakat_b','e',5.0,1.25)
 L=[s.d('p_lada',2.17,z,270) for z in (10.20,11.40)]; [s.d('p_hoker',3.05,z,r) for z,r in ((9.95,8),(10.72,-12),(11.55,20))]; b=s.sc('p_szafka_b','w',10.80); m=s.wisi('p_barek_m','w',10.80,1.22)
 for y in (.0725,.4075,.7425):
@@ -32,19 +32,19 @@ for y in (.0725,.4075,.7425):
     while u<.93:
         n=R.choice(['p_but1','p_but2','p_but3','p_szkl','p_szkl'] if y<.7 else ['p_kiel','p_but1']); s.na(m,n,u,-.09,R.uniform(-15,15),y); u+=R.uniform(.09,.13) if R.random()<.75 else R.uniform(.2,.34)
 s.na(b,'p_kiel',-.55,.0); s.na(b,'p_kiel',-.45,.03); s.na(b,'p_radio',.45,.02) if 'p_radio' in WY else None; s.na(L[0],'p_szkl',.15,-.13); s.na(L[1],'p_patera',.20,.02); s.na(L[1],'p_kiel',-.15,-.14)
-for x,z,a,k in ((5.05,10.05,0,0),(4.65,11.60,20,1)):
-    t=s.d('p_stolik_b',x,z,a); [s.d('p_puf_w',x+dx,z+dz,r) for dx,dz,r in (((-.78,.05,95),(.62,-.40,-50)) if k==0 else ((-.70,-.28,70),(.72,.18,-100)))]; s.na(t,('p_kiel','p_szkl')[k],.10,-.05); s.na(t,'p_szkl',-.12,.06)
+for x,z,a,k in ((5.35,9.75,0,0),(5.00,11.45,20,1)):
+    t=s.d('p_stolik_b',x,z,a); [s.d('p_puf_w',x+dx,z+dz,r) for dx,dz,r in (((-.10,-.66,175),(.62,-.20,-70)) if k==0 else ((-.30,.58,-20),(.70,.10,-95)))]; s.na(t,('p_kiel','p_szkl')[k],.10,-.05); s.na(t,'p_szkl',-.12,.06)
 s.sc('p_kwiat','n',6.55); swiatla(s,'p_zyrandol_s',((4.9,10.8),(5.2,5.0)))
 # ---------- brydż ----------
 s=A('p_brydz','Sala brydżowa',3,15,dict(MAH,f='s-jodelka',w='s-tapeta-paski-w',su='s-boazeria-ciemna',ob=-35)); R=random.Random(9)
-for k,(x,z,a) in enumerate(((1.75,14.05,0),(4.05,13.95,4),(1.75,16.15,-3))):
+for k,(x,z,a) in enumerate(((2.02,14.30,0),(4.30,14.25,4),(2.02,16.42,-3))):
     t=s.d('p_stol4',x,z,a)
     for i,(dx,dz,r) in enumerate(((0,-.62,180),(0,.62,0),(-.62,0,270),(.62,0,90))):
         if (k,i) in ((1,3),(2,1)): continue
         g=R.uniform(-.02,.09); s.d('p_krzeslo_m',x+dx*(1+g),z+dz*(1+g),r+R.uniform(-6,6))
     if k!=1: s.na(t,'p_karty_t',.0,.0,R.uniform(-9,9))
     s.na(t,'p_filizanka',.33,-.32,30); (k==1 and s.na(t,'p_wazon',.0,.0))
-k=s.sc('p_komoda_h','s',3.70); s.na(k,'p_radio',-.30,.0) if 'p_radio' in WY else None; s.na(k,'p_wazon',.40,.0); s.wisi('p_plakat_d','s',3.70,1.20); s.d('p_lampa',5.30,13.10,215); s.wisi('p_zegar_h','n',3.0,2.0); s.d('p_stolik_m',5.42,15.98,0); s.d('p_fotel_o',5.25,16.68,90); swiatla(s,'p_zyrandol_s',((2.0,15.0),(4.2,15.0)))
+k=s.sc('p_komoda_h','s',3.70); s.na(k,'p_radio',-.30,.0) if 'p_radio' in WY else None; s.na(k,'p_wazon',.40,.0); s.wisi('p_plakat_d','s',3.70,1.20); s.d('p_lampa',5.30,13.10,215); s.wisi('p_zegar_h','n',3.0,2.0); s.sc('p_fotel2_a','s',5.28); s.d('p_stolik_m',4.62,17.0,0); swiatla(s,'p_zyrandol_s',((2.0,15.0),(4.2,15.0)))
 # ---------- dyrektor ----------
 s=A('p_dyrektor','Gabinet dyrektora',21,2,dict(LAT,f='s-jodelka',w='s-tapeta-paski-n',su='s-boazeria-ciemna',ob=-145,kadr=[17.9,24.8,.3,5.625])); b=s.d('p_biurko_s',21.40,1.95,0); s.d('p_fotel_b',21.44,1.12,184); s.d('p_krzeslo_m',20.95,2.92,-8); s.d('p_krzeslo_m',21.90,2.94,10)
 s.na(b,'p_telefon',-.60,-.02,190); s.na(b,'p_lampa_b',.66,.18,-30); s.na(b,'p_papiery',.02,-.12,4); s.na(b,'p_dlugopis',.26,-.10,20); s.na(b,'p_segr_b',-.34,.18,0) if 0 else None
@@ -60,12 +60,12 @@ for k,z in enumerate((7.45,10.35)):
 for a_,z in enumerate((9.05,10.05,11.05)): segr(s,s.sc('p_szafa_a','w',z),60+a_,p=(.85,.5,.7)[a_])
 s.sc('p_krzeslo','n',21.30); s.sc('p_krzeslo','n',21.95); s.wisi('p_wieszak_h','n',21.62,1.55); s.wisi('p_kalendarz','s',22.2,1.45); s.wisi('p_zegar_h','n',22.9,2.0); s.sc('p_kwiat','s',21.0); s.okn(); swiatla(s,'p_plafon',((21.6,7.4),(21.6,10.2)))
 # ---------- biuro administracji ----------
-s=A('p_biuro','Biuro administracji',22,13.3,dict(OL,f='s-parkiet',ob=-35)); a=s.d('p_biurko_s',21.80,13.32,90); b=s.d('p_biurko_s',22.60,13.32,270); s.d('p_fotel_b',20.96,13.38,274); s.d('p_fotel_b',23.40,13.26,86)
+s=A('p_biuro','Biuro administracji',22,13.3,dict(OL,f='s-parkiet',ob=-35)); a=s.d('p_biurko_s',21.75,12.74,90); b=s.d('p_biurko_s',22.55,12.74,270); s.d('p_fotel_b',20.91,12.80,274); s.d('p_fotel_b',23.35,12.68,86)
 s.na(a,'p_maszyna',.0,-.04,-5); s.na(a,'p_telefon',.55,-.04,10); s.na(a,'p_lampa_b',-.66,.16,-20); s.na(b,'p_papiery',.05,-.12,4); s.na(b,'p_lampa_b',.66,.16,20); s.na(b,'p_segr_a',-.50,.10,0); s.na(b,'p_segr_b',-.41,.10,0); s.na(b,'p_kubek',.35,.02,0)
-segr(s,s.sc('p_szafa_a','n',20.35),71,p=.7); segr(s,s.sc('p_szafa_a','s',20.35),72,p=.5); s.sc('p_kwiat','n',24.35); s.wisi('p_tablica_o','s',22.40,1.25); s.wisi('p_kalendarz','n',21.40,1.45); s.okn(); swiatla(s,'p_plafon',((22.3,13.3),))
+segr(s,s.sc('p_szafa_a','s',21.36),71,p=.7); segr(s,s.sc('p_szafa_a','s',20.35),72,p=.5); s.sc('p_kwiat','s',24.40); s.wisi('p_tablica_o','s',22.75,1.25); s.wisi('p_kalendarz','n',20.85,1.45); s.okn(); swiatla(s,'p_plafon',((22.3,13.3),))
 # ---------- sala konferencyjna ----------
 s=A('p_konf','Sala konferencyjna',12,18,dict(MAH,l='s-panele-mahon',lh=2.10,f='s-wykladzina-granat',w='s-tynk',su='s-tynk',ob=-35)); P0=(11.52,13.70); s.d('p_podium',*P0,180) if 0 else s.d('p_podium',*P0,0); y=.1605
-t=s.d('p_stol_pz',10.85,14.02,180,y); [s.d('p_krzeslo_l' if 0 else 'p_krzeslo_g',9.60+i*.83,13.34,180+(3,-5,2,6)[i],y) for i in range(4)]; [s.na(t,'p_mikrofon_s',u,-.08,0) for u in (-.85,.85)]; s.na(t,'p_karafka',.0,.05); s.na(t,'p_szkl',-.20,.02); s.na(t,'p_szkl',.22,.05); s.na(t,'p_papiery',.42,-.10,6); s.na(t,'p_papiery',-1.25,-.08,-4)
+t=s.d('p_stol_pz',10.85,14.14,180,y); [s.d('p_krzeslo_l' if 0 else 'p_krzeslo_g',9.60+i*.83,13.46,180+(3,-5,2,6)[i],y) for i in range(4)]; [s.na(t,'p_mikrofon_s',u,-.08,0) for u in (-.85,.85)]; s.na(t,'p_karafka',.0,.05); s.na(t,'p_szkl',-.20,.02); s.na(t,'p_szkl',.22,.05); s.na(t,'p_papiery',.42,-.10,6); s.na(t,'p_papiery',-1.25,-.08,-4)
 m=s.d('p_mownica',13.85,13.95,180,y); s.na(m,'p_mikrofon_s',.0,.06,180,1.115) if 0 else None; s.sc('p_ekran_s','n',11.0,1.45,luz=.036); s.sc('p_kwiat','n',15.35); R=random.Random(5)
 for j in range(6):
     for x in [8.78+i*.56 for i in range(4)]+[12.10+i*.56 for i in range(5)]: s.d('p_krzeslo_l',x+R.uniform(-.015,.015),16.15+j*.86+R.uniform(-.02,.02),R.uniform(-3,3))
@@ -128,7 +128,7 @@ L_['w']=14.53; a=s.sc('p_fotel2_g','w',29.70); b=s.sc('p_fotel2_g','w',31.60); t
 L_['w']=15.9; s.wisi('p_plakat_c','w',17.80,1.30); s.wisi('p_hydrant','e',23.70,1.0); s.wisi('p_plakat_a','e',20.35,1.30); s.wisi('p_plakat_b','e',27.40,1.30); L_['n']=12.72; s.sc('p_kwiat','n',7.60)
 swiatla(s,'p_plafon',((3.0,26.2),(7.0,26.2),(11.0,24.8),(16.8,24.8),(16.8,28.6),(16.8,32.0),(16.8,20.4),(16.8,16.0),(7.0,20.0),(7.0,15.5)))
 # ---------- schody ----------
-s=A('p_schody_1','Schody',12.6,27.7,{**dict(l='s-boazeria-sosna',lh=1.40,lt=None,c='p-jesion',w='s-tynk',f='s-lastryko-prl',dr='p-orzech',oram='p-orzech'),'ob':-25,'h':4.6}); s.r['F']=[[10.9,14.3,27.0,28.4],[10.9,12.5,28.4,31.1],[10.9,12.5,31.1,33.3]]; s.d('p_schody',12.6,28.4,0); s.wisi('p_numer_1','w',27.75,1.70); s.wisi('p_gasnica','n',11.32,.95); s.d('p_plafon',12.6,27.7,0,3.34)
+s=A('p_schody_1','Schody',12.6,27.7,{**dict(l=None,lt=None,c=None,w='s-tynk',f='s-lastryko-prl',dr='p-orzech',oram='p-orzech'),'ob':-25,'h':4.6}); s.r['F']=[[10.9,14.3,27.0,28.4],[10.9,12.5,28.4,31.1],[10.9,12.5,31.1,33.3]]; s.d('p_schody',12.6,28.4,0); s.d('p_boaz_sch',12.6,28.4,0); [w.update(l='s-boazeria-sosna',lh=1.0,lt='p-jesion') for w in s.r['S'] if w['s']=='n']; s.wisi('p_numer_1','w',27.75,1.70); s.wisi('p_gasnica','n',11.32,1.06); s.d('p_plafon',12.6,27.7,0,3.34)
 for r in OUT:   # dwoje drzwi plan pokazywał tylko z jednej strony ściany; drzwi klubu węższe i pośrodku między narożnikami
     for w in r['S']:
         if r['id']=='p_klub' and w['s']=='s': w['h'][0][:2]=[6.05,7.0]
