@@ -205,9 +205,10 @@ for r in P:
                 sc_=[B_ for B_ in Z if re.search('estrada|scena',B_['n'])]; pn=[B_ for B_ in Z if re.search('perkusja|pianino|fortepian',B_['n'])]
                 if pn: v=np.mean([(B_['a']+B_['b'])/2 for B_ in pn],0)-c; g=A['R']@np.array([0,0,.0]); G_=BR[A['n']][0]; gora=G_[G_[:,1]>1.40].mean(0); kier=(A['R']@np.array([gora[0],0,gora[2]]))[[0,2]]; k_=np.degrees(np.arccos(np.clip(kier@v[[0,2]]/max(1e-9,np.linalg.norm(kier)*np.hypot(v[0],v[2])),-1,1))); w=('B','sprzęt odwrócony',f"{A['n']}: główka skierowana na widownię, nie na śpiewającą osobę") if k_>90 else None
             else:
-                kz=[((B_['a']+B_['b'])/2-c)[[0,2]] for B_ in Z if re.search(r'krzeslo|fotel',B_['n'])]; lz=[((B_['a']+B_['b'])/2-c)[[0,2]] for B_ in Z if re.search(r'lozko',B_['n'])]; kz=[v for v in kz if np.hypot(*v)<1.3] or [v for v in lz if np.hypot(*v)<1.8]
+                kz=[((B_['a']+B_['b'])/2-c)[[0,2]] for B_ in Z if re.search(r'krzeslo|fotel',B_['n'])]; wl=[((B_['a']+B_['b'])/2-c)[[0,2]] for B_ in Z if 'fotel_b' in B_['n']]; wl=[v for v in wl if np.hypot(*v)<1.3];   # wystarczy, że sprzęt stoi do fotela gospodarza, a nie do krzesła gościa
+                lz=[((B_['a']+B_['b'])/2-c)[[0,2]] for B_ in Z if re.search(r'lozko',B_['n'])]; kz=[v for v in kz if np.hypot(*v)<1.3] or [v for v in lz if np.hypot(*v)<1.8]
                 if kz:
-                    v=min(kz,key=lambda v:np.hypot(*v)); k_=np.degrees(np.arccos(np.clip(A['p'][[0,2]]@v/np.hypot(*v),-1,1)))
+                    blis=lambda K:min(K,key=lambda v:np.hypot(*v)); k_=min(np.degrees(np.arccos(np.clip(A['p'][[0,2]]@v/np.hypot(*v),-1,1))) for v in [blis(kz)]+([blis(wl)] if wl else []))
                     if k_>60: w=('B','sprzęt odwrócony',f"{A['n']} odwrócony od człowieka o {k_:.0f}°")
             if w: U.append([*w,sk(c)])
         if id(A) in IX and not re.search(BEZPRZODU,A['n']) and not re.match('[ng]_',A['n']):

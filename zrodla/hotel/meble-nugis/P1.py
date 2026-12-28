@@ -319,6 +319,26 @@ def _zaslonka(v):   # zasłonka nad wanną: ceratka na kółkach, stalowy drąż
     rurka([(-.812,H,z),(.812,H,z)],.0115,CR,None,6)
     for s in (-1,1): rurka([(s*.8145,H,z),(s*.800,H,z)],[.032,.026],CR,None,8)
     for i in range(n+1): x=float(X[min(i*4,len(X)-1)]); x+=.012 if i==0 else -.012 if i==n else 0; rurka([(x,H+.013,z-.014),(x,H-.014,z-.019),(x,H-.062,z),(x,H-.014,z+.019),(x,H+.013,z+.014),(x,H+.021,z)],.0045,CR,None,4)
+def lustro(f):   # to samo odbite w x (rzecz przy ścianie z drugiej strony)
+    n=len(CZ); f(); CZ[n:]=[(np.asarray(c[0],float)*(-1,1,1),[list(q)[::-1] for q in c[1]],c[2],None if c[3] is None else [list(u)[::-1] for u in c[3]],*c[4:]) for c in CZ[n:]]
+def _zaslonkad(v):   # ta sama zasłonka, a drążek sięga dalszej ściany (łazienka szersza od wanny o 10 cm)
+    n=len(CZ); _zaslonka(v); q=len(CZ)
+    for i in (n+1,n+2): c=CZ[i]; V=np.array(c[0],float); V[V[:,0]<-.7,0]-=.0955; CZ[i]=(V,*c[1:])
+def _zaslonkan(v):   # zasłonka narożna: koniec wanny nie dochodzi do ściany, więc drążek skręca i kończy się na ścianie za wanną; ceratka osłania cały ten bok i zachodzi za róg
+    H,z,xk,a,n=1.950,-.232,-.655,.017,9; r=.08; L=[(xk,.230),(xk,z+r),(xk+r,z),(-.235,z)]; D=[0]
+    for p,q in zip(L,L[1:]): D.append(D[-1]+math.dist(p,q))
+    def tor(d):   # punkt i kierunek na drążku
+        i=min(max(int(np.searchsorted(D,d,'right'))-1,0),2); t=(d-D[i])/(D[i+1]-D[i]); p,q=L[i],L[i+1]; e=((q[0]-p[0])/(D[i+1]-D[i]),(q[1]-p[1])/(D[i+1]-D[i])); return p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,e
+    m=n*4; X=[tor(D[-1]*i/m) for i in range(m+1)]
+    def rz(y,k):
+        o=lambda i,g:(lambda x,zz,e,w:(x-e[1]*w,y,zz+e[0]*w))(*X[i],a*np.sin(i/4*2*pi)*k+g)
+        return [o(i,-.002) for i in range(m+1)]+[o(i,.002) for i in range(m,-1,-1)]
+    loft3([rz(.430,1.),rz(1.900,.8)],LZ[v][3],None,70)
+    rurka([(.812,H,z),(xk+r,H,z),(xk,H,z+r),(xk,H,.367)],.0115,CR,None,6); rurka([(.8145,H,z),(.800,H,z)],[.032,.026],CR,None,8); rurka([(xk,H,.3695),(xk,H,.355)],[.032,.026],CR,None,8)
+    for i in range(n+1):
+        x,zz,e=tor(min(max(D[-1]*i/n,.012),D[-1]-.012)); w=lambda s,y:(x-e[1]*s,H+y,zz+e[0]*s); rurka([w(-.014,.013),w(-.019,-.014),w(0,-.062),w(.019,-.014),w(.014,.013),w(0,.021)],.0045,CR,None,4)
+def _zaslonkal(v): lustro(lambda:_zaslonkan(v))
+def _wannal(v): lustro(lambda:_wanna(v))   # wanna odbita: kran zawsze przy tym końcu, który stoi przy ścianie
 def _wanna(v):   # wanna w obudowie z białych płytek, u dołu cofnięty czarny cokół; bateria i słuchawka na ścianie z tyłu
     W,D,h=.805,.36,.555; PLT=LZ[v][0]; U=1.2
     def plk(x0,x1,z0,z1): # płytki liczone od rogu obudowy
@@ -1166,7 +1186,7 @@ def p_gitara():   # gitara; stoi prosto, plecami w +x, żeby dało się ją napr
     for s in (-1,1): [klocek(*sorted((s*.034,s*.062)),y,y+.016,-.056,-.042,CR) for y in (.810,.840,.870)]
     CZ[n:]=[(np.array([(q[2],q[1],-q[0]) for q in np.asarray(c[0],float)]),*c[1:]) for c in CZ[n:]]
 for v_ in 'bsnp':   # ten sam model w czterech wariantach; bez dopisku: biały
-    for n_,f_,w_ in (('wanna',_wanna,0),('umywalka',_umywalka,1),('wc',_wc,0),('zaslonka',_zaslonka,1),('recznik',_recznik,1),('prysznic',_prysznic,0)):
+    for n_,f_,w_ in (('wanna',_wanna,0),('umywalka',_umywalka,1),('wc',_wc,0),('zaslonka',_zaslonka,1),('wannal',_wannal,0),('zaslonkad',_zaslonkad,1),('zaslonkan',_zaslonkan,1),('zaslonkal',_zaslonkal,1),('recznik',_recznik,1),('prysznic',_prysznic,0)):
         def f(f_=f_,v_=v_): f_(v_)
         f.__name__='p_'+n_+('' if v_=='b' else '_'+v_)
         if w_: f.wisi=1
@@ -2382,16 +2402,25 @@ def p_bar_daszek():   # daszek baru na czterech betonowych słupach; środek w (
         for z in (-3.61,3.59): klocek(x-.14,x+.14,0,2.720,z-.14,z+.14,BT)
     pl(-2.350,2.350,2.700,2.950,-4.150,4.150,KL,.020,LB)
 # ================= POPRAWKI: BOAZERIA NA KLATCE SCHODOWEJ =================
+def _boaz_sch(dw):   # boazeria i jej listwa biegną na ukos równo ze stopniami, a deski stoją pionowo jak na zwykłej ścianie; ten sam układ co p_schody. Lico ściany jest w x = ±1,675 i z = -1,375. dw: drzwi w prawej ścianie
+    B='s-boazeria-sosna'; X=1.6745; Z0=-1.3745; ZD=-.112
+    def pion(f):
+        n=len(CZ); f()
+        for k in range(n,len(CZ)):
+            P,F,m,_,*r=CZ[k]; V=np.array(P,float); CZ[k]=(P,F,m,[(lambda a:[((v[2] if a!=2 else v[0]+.9)/2.2,(v[1] if a!=1 else v[0])/2.2) for v in V[f]])(int(np.argmin(np.ptp(V[f],axis=0)))) for f in F],*r)
+    def sciana():
+        bokd([(Z0,0),(Z0,1.0),(-.10,1.0),(2.75,2.80),(4.876,2.80),(4.876,1.803),(2.70,1.803),(0,0)],-X+.009,.018,B,None,0)
+        bokd([(4.876,1.803),(4.876,2.80),(2.85,2.80),(.02,4.58),(.02,3.52),(2.72,1.803)],X-.009,.018,B,None,0)
+        bokd([(ZD,0),(ZD,1.0),(-.05,1.0),(1.45,.10),(1.45,0)] if dw else [(Z0,0),(Z0,1.0),(-.05,1.0),(1.45,.10),(1.45,0)],X-.009,.018,B,None,0)
+        klocek(-X+.019,X-.019,1.803,2.80,4.878,4.897,B)
+    pion(sciana)
+    def li(P,s): bokd([*P,*[(z,y+.026) for z,y in P[::-1]]],s*(X-.030),.060,JE,None,0)   # listwa-półeczka: jedna łamana belka
+    li([(Z0,.998),(-.10,.998),(2.75,2.798),(4.897,2.798)],-1); li([(4.897,2.798),(2.85,2.798),(.02,4.572)],1); li([(ZD if dw else Z0,.998),(-.05,.998),(1.47,.086)],1); klocek(-X+.060,X-.060,2.798,2.824,4.838,4.897,JE)
+    for s in ((-1,) if dw else (-1,1)): klocek(*sorted((s*(X-.032),s*(X-.0175))),0,.10,Z0+.012,-.004,JE)
 @mebel
-def p_boaz_sch():   # boazeria i jej listwa biegną na ukos równo ze stopniami; ten sam układ co p_schody
-    B='s-boazeria-sosna'; X=1.6985
-    bokd([(-1.396,0),(-1.396,1.0),(-.10,1.0),(2.75,2.80),(4.876,2.80),(4.876,1.803),(2.70,1.803),(0,0)],-X+.010,.020,B,None,0)
-    bokd([(4.876,1.803),(4.876,2.80),(2.85,2.80),(.02,4.58),(.02,3.52),(2.72,1.803)],X-.010,.020,B,None,0); bokd([(-1.396,0),(-1.396,1.0),(-.05,1.0),(1.45,.10),(1.45,0)],X-.010,.020,B,None,0)
-    klocek(-X+.021,X-.021,1.803,2.80,4.878,4.897,B)
-    def li(P,s):   # listwa-półeczka: jedna łamana belka
-        n=len(P); bokd([*P,*[(z,y+.026) for z,y in P[::-1]]],s*(X-.030),.060,JE,None,0)
-    li([(-1.396,.998),(-.10,.998),(2.75,2.798),(4.897,2.798)],-1); li([(4.897,2.798),(2.85,2.798),(.02,4.572)],1); li([(-1.396,.998),(-.05,.998),(1.47,.086)],1); klocek(-X+.060,X-.060,2.798,2.824,4.838,4.897,JE)
-    for s in (-1,1): klocek(*sorted((s*(X-.034),s*(X-.0195))),0,.10,-1.392,-.004,JE)
+def p_boaz_sch(): _boaz_sch(True)
+@mebel
+def p_boaz_sch1(): _boaz_sch(False)   # pierwsze piętro: w prawej ścianie nie ma drzwi
 # ================= RESTAURACJA I BARY (2026-12-28) =================
 EC='p-ecru'; MU_='p-musz'; OB='p-obrus'; KA='p-kafle'; zK=lambda n:(KL,Q[n])
 def tkane2(f):   # jak tkane, także dla nowych obić

@@ -44,6 +44,14 @@ class R_:
             else: x=c
         else: k=d_old/2-e[5]; x+=b[0]*k; z+=b[1]*k
         s.d(id,x,y,z,rot)
+    def zaslonka(s,a):   # wanna zawsze jednym końcem przy ścianie i tam ma kran; zasłonka od ściany do ściany, a gdy drugiej ściany nie ma, narożna
+        if a[0].endswith('_v'): return
+        h=math.radians(a[4]); u=(math.cos(h),-math.sin(h)); Q=[]
+        for z in (-1,1):
+            dx,dz=u[0]*z,u[1]*z; Q.append(min([d for w in s.r['S'] for d in [(w['c']-a[1])*dx if w['s'] in 'ew' and abs(dx)>.9 and w['a']-.02<a[3]<w['b']+.02 else (w['c']-a[3])*dz if w['s'] in 'ns' and abs(dz)>.9 and w['a']-.02<a[1]<w['b']+.02 else 0] if d>0]))
+        L,P=Q; W=.8195; dwie=L+P<1.80; lewa=not dwie and L<P and L<1.0; d=(W-L) if lewa else (P-W); a[1]=q_(a[1]+u[0]*d); a[3]=q_(a[3]+u[1]*d); id=a[0]
+        if lewa: a[0]=id.replace('wanna','wannal')
+        s.d(id.replace('wanna','zaslonka'+('l' if lewa else 'n' if not dwie else 'd' if L+P>1.66 else '')),a[1],0,a[3],a[4])
     def przenies(s,pomin=(),zam={},M=None):
         M=M or s.st; bx=s.r['bb']; k={**s.k,**zam}; tv=[]
         dw=s.r.get('dyw') or []
@@ -59,7 +67,7 @@ class R_:
             elif n=='b_lustro_d': s.mur(k[n],x,z,rot,.1,.24,True)
             elif n=='b_recznik': s.mur(k[n],x,z,rot,.1,1.25,True)
             elif n=='b_umywalka': s.mur(k[n],x,z,rot,do,0,True)
-            elif n=='b_wanna': s.mur(k[n],x,z,rot,do,0,False,0); a=s.r['m'][-1]; s.d(k[n].replace('wanna','zaslonka'),a[1],0,a[3],a[4])
+            elif n=='b_wanna': s.mur(k[n],x,z,rot,do,0,False,0); s.zaslonka(s.r['m'][-1])
             elif n in('b_wc','b_prysznic'): s.mur(k[n],x,z,rot,do,0,False,.004)
             elif n=='b_dywanik': s.d(k.get(n,'p_dywanik_a'),x,0,z,rot)
             elif n in('b_krzeslo','b_taboret_f','b_fotel_biur','b_stol4','b_stol_ok','w_stolik','stolik','w_lampa','b_fotel_ob','b_kwiat','b_stolik_m') : s.d(k[n],x,0,z,rot)

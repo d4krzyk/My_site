@@ -75,7 +75,7 @@ for u,c,y in ((-.36,'a',.7435),(-.28,'a',.7435),(-.20,'c',.7435),(.22,'b',.7435)
 s.sc('p_krzeslo','n',20.35); s.wisi('p_wieszak_h','s',18.70,1.55); s.wisi('p_kalendarz','e',3.50,1.45); s.d('p_plafon',19.7,2.6,0,3.34)
 s=A('kasa','Kasa hotelu',23,2,dict(OL,f='s-linoleum-s',ob=35)); s.sc('p_sejf','n',24.22); a=s.sc('p_szafa_a','n',22.35)
 for u,c,y in ((-.36,'b',.7435),(-.28,'b',.7435),(-.20,'b',.7435),(-.12,'c',.7435),(.30,'a',1.1235),(.22,'a',1.1235)): s.na(a,'p_segr_'+c,u,-.02,0,y)
-b=s.d('p_biurko_s',23.35,2.95,0); s.d('p_fotel_b',23.35,2.16,176); s.d('p_krzeslo',23.85,3.72,-12); s.na(b,'p_lampa_b',.66,.18,-25); s.na(b,'p_maszyna',-.52,.02,-14); s.na(b,'p_papiery',.02,-.12,4); s.na(b,'p_telefon',.48,-.18,-20); s.wisi('p_kalendarz','w',2.60,1.45); s.d('p_plafon',23.3,3,0,3.34)
+b=s.d('p_biurko_s',23.35,2.95,0); s.d('p_fotel_b',23.35,2.16,176); s.d('p_krzeslo',23.35,3.72,0); s.na(b,'p_lampa_b',.66,.18,-25); s.na(b,'p_maszyna',-.52,.02,-14); s.na(b,'p_papiery',.02,-.12,4); s.na(b,'p_telefon',.48,-.18,-20); s.wisi('p_kalendarz','w',2.60,1.45); s.d('p_plafon',23.3,3,0,3.34)
 s.sc('p_kwiat','s',24.40); s.okn()
 # ---------- biuro recepcji ----------
 s=A('biuro','Biuro recepcji',21,7,dict(OL,f='s-parkiet',a={'s':'s-mata'},ob=35)); s.r['o']['a']={}
@@ -151,7 +151,7 @@ s=A('fryzjer','Fryzjer',3,20,dict(l='s-plytki-blekit',lh=1.32,lt=None,c=None,f='
 for k,x in enumerate((1.75,3.55,5.35)):
     c=s.sc('p_konsola_f','s',x,0,.003); s.d('p_fotel_fr',x+(0,.03,-.04)[k],21.12,(180,196,171)[k])
     for u in ((-.42,-.33,.30),(-.38,.36,.45),(-.44,.10,.40))[k]: s.na(c,R.choice(F),u,R.uniform(-.03,.05),R.uniform(-30,30),.7625)
-m=s.d('p_myjka',.4+.002+WY['p_myjka'][5],19.55,270); s.d('p_fotel_fr',1.62,19.55,270)
+m=s.d('p_myjka',.4+.002+WY['p_myjka'][5],19.55,270); s.d('p_fotel_fr',1.296,19.55,270)
 [(s.d('p_suszarka',x,18.475+.28,180),s.d('p_fotel3_r',x,18.475+.96,180)) for x in (2.75,3.75)]
 s.wisi('p_recznik_n','w',20.55,1.25); s.sc('p_lawka_h','n',5.55); s.wisi('p_wieszak_h','n',5.55,1.55); s.sc('p_kwiat','n',4.66); s.wisi('p_zegar_h','e',20.90,1.9); s.d('p_plafon',3.5,20.6,0,3.34); s.d('p_plafon',5.6,19.6,0,3.34)
 # ---------- toalety ----------
