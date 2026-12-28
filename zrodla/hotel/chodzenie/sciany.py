@@ -31,6 +31,13 @@ def prost(B,c,r,w):   # prostokąty z komórek o wartości w
             M[j:f,i:e]=False; O.append([c[i],c[e],r[j],r[f]])
     return O
 cm=lambda v,o:round((o+v*K)*100,1)
+WSP={i:{o:sorted({(round(q['c']*100,2)) for q in R[i]['S'] if (q['s'] in 'we')==(o==0)}) for o in (0,1)} for i in R if 'S' in R[i]}   # dokładne linie ścian: 0 = współrzędne x, 1 = z
+def linie(c,o0,os,i,L):   # linia siatki leży dokładnie na licu ściany: najpierw naszego pokoju, potem sąsiada; wspólna dla gór i czół, więc bryła nie ma szczelin
+    O=[]
+    for v in c:
+        x=cm(v,o0); T=[w for w in WSP.get(i,{}).get(os,[]) if abs(w-x)<=5.1] or [w for j in L for w in WSP.get(j,{}).get(os,[]) if abs(w-x)<=2.6]; y=min(T,key=lambda w:abs(w-x)) if T else x
+        O.append(max(y,O[-1]) if O else y)
+    return O
 OUT={}
 for k,L in PIETRA.items():
     RA={i:rast(F[i]) for i in L}; ALL=np.zeros((NZ,NX),bool)
@@ -43,7 +50,8 @@ for k,L in PIETRA.items():
         for os_ in (0,1):   # bez wąskich uskoków na końcach ścian
             e=~rozsz(~pelna,2,os_); o2=rozsz(e,2,os_)&pelna; niska|=pelna&~o2; pelna=o2
         A=np.zeros((NZ,NX),np.int8); A[ALL]=3; A[T]=4; A[niska]=1; A[pelna]=2   # 0 nic, 1 niska, 2 pełna, 3 sąsiad, 4 tu jesteśmy
-        B,c,q=zwin(A); G=[[cm(a,X0),cm(b,X0),cm(e,Z0),cm(f,Z0),w] for w in (1,2) for a,b,e,f in prost(B,c,q,w)]; P=[[cm(a,X0),cm(b,X0),cm(e,Z0),cm(f,Z0)] for a,b,e,f in prost(B,c,q,3)]; S=[]
+        B,c,q=zwin(A); c,q=linie(c,X0,0,i,L),linie(q,Z0,1,i,L); kx,kz=[x for x in range(B.shape[1]) if c[x+1]-c[x]>.3],[j for j in range(B.shape[0]) if q[j+1]-q[j]>.3]; B=B[np.ix_(kz,kx)]; c,q=[c[x] for x in kx]+[c[-1]],[q[j] for j in kz]+[q[-1]]   # linie, które się pokryły, nie zostawiają pustych pasków
+        G=[[a,b,e,f,w] for w in (1,2) for a,b,e,f in prost(B,c,q,w)]; P=[[a,b,e,f] for a,b,e,f in prost(B,c,q,3)]; S=[]
         if i=='hol': G+=[[a*100,b*100,e*100,f*100,2] for a,b,e,f in FILARY]+[[735,740,30,2250,2],[1760,1765,30,2250,2]]+[[*x,*z_,2] for x,Z_ in (((735,748),((425,487),(855,917),(1759,1821))),((1752,1765),((425,487),(1759,1821)))) for z_ in Z_]   # góra ściany przykrywa też bordowe ramy przejść i pilastry, inaczej ich ucięte brzegi wystawały ząbkami
         J,I=B.shape
         def dod(os,w,a,b,kier,rod):
@@ -51,12 +59,12 @@ for k,L in PIETRA.items():
             else: S.append([os,w,a,b,kier,rod])
         for j in range(1,J):
             for x in range(I):
-                if B[j,x]==2 and B[j-1,x]!=2 and B[j-1,x]!=4: dod(0,cm(q[j],Z0),cm(c[x],X0),cm(c[x+1],X0),-1,int(B[j-1,x]==3))
+                if B[j,x]==2 and B[j-1,x]!=2 and B[j-1,x]!=4: dod(0,q[j],c[x],c[x+1],-1,int(B[j-1,x]==3))
         for x in range(I):
             for j in range(J):
                 for s in (-1,1):
                     y=x+s
-                    if B[j,x]==2 and 0<=y<I and B[j,y]!=2 and B[j,y]!=4: S.append([1,cm(c[x+(s>0)],X0),cm(q[j],Z0),cm(q[j+1],Z0),s,int(B[j,y]==3)])
+                    if B[j,x]==2 and 0<=y<I and B[j,y]!=2 and B[j,y]!=4: S.append([1,c[x+(s>0)],q[j],q[j+1],s,int(B[j,y]==3)])
         S2=[]
         for s in sorted(S,key=lambda s:(s[0],s[1],s[4],s[5],s[2])):
             if S2 and S2[-1][:2]==s[:2] and S2[-1][4:]==s[4:] and S2[-1][3]==s[2]: S2[-1][3]=s[3]
@@ -86,11 +94,11 @@ for k,L in PIETRA.items():
                 g=C[:]; S2.append([os,w-kier*2.5,a,b,kier,3]); S2.extend([os,w-kier*2.5,round(p,1),round(r1,1),kier,2] for p,r1 in g)
             for j in range(1,J):
                 for x in range(I):
-                    if B[j,x]==2 and B[j-1,x]==4: pod(0,cm(q[j],Z0),cm(c[x],X0),cm(c[x+1],X0),-1)
+                    if B[j,x]==2 and B[j-1,x]==4: pod(0,q[j],c[x],c[x+1],-1)
             for x in range(1,I-1):
                 for j in range(J):
                     for s_ in (-1,1):
-                        if B[j,x]==2 and B[j,x+s_]==4: pod(1,cm(c[x+(s_>0)],X0),cm(q[j],Z0),cm(q[j+1],Z0),s_)
+                        if B[j,x]==2 and B[j,x+s_]==4: pod(1,c[x+(s_>0)],q[j],q[j+1],s_)
         if i=='hol': S2.append([0,2272,1430,1766,-1,2])
         OUT[i]=[round(h*100),G,S2,P]
 json.dump(OUT,open(W+'sciany.json','w'),separators=(',',':')); print({k:(len(v[1]),len(v[2]),len(v[3])) for k,v in OUT.items()}); import os; print(os.path.getsize(W+'sciany.json')//1024,'KB')

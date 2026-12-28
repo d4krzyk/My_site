@@ -62,7 +62,7 @@ for i,(x,z) in enumerate(((20.35,2.30),(22.90,2.30))):
 swiatla(s,'p_zyrandol_s',((20.35,2.6),(22.9,2.6),(21.4,6.2))); okna(s,'z')
 # ---------- hol ----------
 s=hol(6); s.sc('p_sofa2_g','n',2.60); t=s.d('p_stolik_n',2.60,24.05,0); s.na(t,'p_gazeta_a',.10,.0,12); s.wisi('p_obrazek_a','n',2.0,1.35); s.wisi('p_obrazek_d','n',2.62,1.30); s.wisi('p_obrazek_c','n',3.24,1.36); [s.sc('p_fotel2_g','n',x) for x in (6.6,8.2)]; s.d('p_stolik_n',7.4,23.35,90); s.wisi('p_plakat_a','n',7.4,1.30); s.sc('p_kwiat','w',26.4); s.sc('p_kwietnik','s',6.0); s.sc('p_lawka_h','s',7.3)
-s.L['n']=22.70; gaz_drut(s,s.sc('p_gazetnik','n',12.5),random.Random(94)); s.sc('p_sofa2_g','n',13.9); s.wisi('p_plakat_c','n',13.9,1.30); s.L['w']=14.53; s.sc('p_sofa2_g','w',29.0); s.wisi('p_sznur_z' if 0 else 'p_plakat_b','w',29.0,1.30); s.sc('p_kwiat','w',30.4)
+s.L['n']=22.725; gaz_drut(s,s.sc('p_gazetnik','n',12.5),random.Random(94)); s.sc('p_sofa2_g','n',13.9); s.wisi('p_plakat_c','n',13.9,1.30); s.L['w']=14.53; s.sc('p_sofa2_g','w',29.0); s.wisi('p_sznur_z' if 0 else 'p_plakat_b','w',29.0,1.30); s.sc('p_kwiat','w',30.4)
 s.L['w']=15.93; [s.wisi('p_rys_'+c,'w',z,1.35+d) for c,z,d in (('a',15.7,0),('c',16.15,.12),('d',16.6,-.04),('b',20.6,.05),('a',21.05,-.06))]; s.wisi('p_zegar_h','w',18.5,2.05); s.L['w']=15.9; s.wisi('p_obrazek_b','w',9.2,1.30); s.wisi('p_plakat_d','w',3.0,1.30); s.L['n']=12.7; s.wisi('p_obrazek_c','n',5.2,1.30); s.wisi('p_obrazek_a','n',10.4,1.30); s.sc('p_kwiat','n',8.0)
 schody_(6)
 przeds(6,'c'); toal(6,'blekit','n')

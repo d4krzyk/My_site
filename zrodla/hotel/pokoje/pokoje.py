@@ -80,7 +80,18 @@ def prosto(O,F,mx=.16):   # narożnik z drobnym uskokiem (styk ścian różnej g
                                 N+=[r for r in ([a,b,c,max(c,z0)],[a,b,min(d,z1),d],[a,max(a,x0),max(c,z0),min(d,z1)],[min(b,x1),b,max(c,z0),min(d,z1)]) if r[1]-r[0]>.001 and r[3]-r[2]>.001]
                             F=[[round(q_,3) for q_ in r] for r in N]
                         else: F=F+[[round(q_,3) for q_ in (x0,x1,z0,z1)]]
-        if not zm: return O,F
+        if zm: continue
+        # ściany po tej samej stronie, które różnią się o 2–3 cm (inna grubość muru za nimi), leżą w jednej linii
+        for A in sorted(O,key=lambda A:A['b']-A['a']):
+            G=[B for B in O if B is not A and B['s']==A['s'] and 0<abs(B['c']-A['c'])<=.03 and B['b']-B['a']>=A['b']-A['a']]
+            if not G or A['ot']: continue
+            c0,c1=A['c'],max(G,key=lambda B:B['b']-B['a'])['c']; ps='we' if A['s'] in 'ns' else 'ns'
+            for C in O:
+                if C['s'] in ps:
+                    for t in 'ab':
+                        if abs(C[t]-c0)<.002 and A['a']-.03<=C['c']<=A['b']+.03: C[t]=c1
+            A['c']=c1
+        return O,F
 def pokoj(k,x,z,o):
     k=str(k); g=siatka(k); 
     if 'kadr' in o: x0,x1,z0,z1=o['kadr']; m=np.zeros_like(g); m[round(z0/q):round(z1/q),round(x0/q):round(x1/q)]=1; g=g&m

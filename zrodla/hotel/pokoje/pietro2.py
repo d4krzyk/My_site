@@ -74,7 +74,7 @@ c=s.sc('p_lodowka','n',22.10,luz=.02); s.sc('p_lodowka_b','n',22.80,luz=.02); s.
 s=A('f2_zaplecze','Zaplecze bufetu',20,7.8,{**OL_('piasek'),'ob':-35}); [s.d('p_skrzynka',x,8.33,0,y) for x,y in ((21.0,0),(21.0,.283),(21.56,0))]; s.d('p_karton_a',24.45,7.30,0); s.d('p_karton_a',24.45,7.70,3); s.d('p_karton_b',24.42,7.31,4,.3035); s.wisi('p_gasnica','n',21.4,1.0); swiatla(s,'p_plafon',((20.2,7.8),(23.4,7.8)))
 # ---------- hol ----------
 s=hol(2); s.sc('p_sofa2_g','n',2.60); t=s.d('p_stolik_n',2.60,24.05,0); s.na(t,'p_gazeta_b',.10,.0,12); s.wisi('p_panorama','n',2.60,1.45); s.sc('p_sofa2_g','n',7.4); s.wisi('p_film_b','n',6.20,1.25); s.wisi('p_film_d','n',8.60,1.25); s.sc('p_kwiat','w',26.4); s.sc('p_kwietnik','s',6.95)
-s.L['n']=22.70; s.sc('p_lawka_h','n',13.0); s.sc('p_lawka_h','n',13.86); s.wisi('p_film_a','n',12.2,1.25); s.wisi('p_film_c','n',14.75,1.25); s.L['w']=14.53; a=s.sc('p_fotel2_g','w',28.15); s.sc('p_fotel2_g','w',30.35); t=s.d('p_stolik_n',15.05,29.25,90); s.na(t,'p_popielnica',.0,.0); s.wisi('p_zegar_h','w',29.25,2.05)
+s.L['n']=22.725; s.sc('p_lawka_h','n',13.0); s.sc('p_lawka_h','n',13.86); s.wisi('p_film_a','n',12.2,1.25); s.wisi('p_film_c','n',14.75,1.25); s.L['w']=14.53; a=s.sc('p_fotel2_g','w',28.15); s.sc('p_fotel2_g','w',30.35); t=s.d('p_stolik_n',15.05,29.25,90); s.na(t,'p_popielnica',.0,.0); s.wisi('p_zegar_h','w',29.25,2.05)
 s.L['w']=15.93; [s.wisi('p_film_'+c,'w',z,1.25) for c,z in (('d',15.6),('b',18.4),('a',21.2))]; s.wisi('p_plakat_a','e',13.0,1.30); s.L['n']=12.7; s.wisi('p_plakat_d','n',5.2,1.25); s.sc('p_kwiat','n',9.0); s.L['w']=10.1; s.wisi('p_film_c','w',15.4,1.25)
 schody_(2)
 przeds(2,'c'); toal(2,'blekit','n')

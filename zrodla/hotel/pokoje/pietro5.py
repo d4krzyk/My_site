@@ -56,7 +56,7 @@ n=s.sc('p_stojak_n','e',2.3); [s.na(n,'p_narty_'+c,u,-.012,0,.0805) for c,u in (
 swiatla(s,'p_plafon',((20.2,3.0),(23.0,3.4),(21.4,6.6))); okna(s,'m',False)
 # ---------- hol ----------
 s=hol(5); [s.sc('p_lawka_h','n',x) for x in (1.75,2.60,3.45)]; s.wisi('p_plakat_b','n',2.18,1.30); s.wisi('p_plakat_d','n',3.03,1.30); s.sc('p_sofa2_g','n',7.0); s.wisi('p_panorama','n',7.0,1.45); s.sc('p_kwiat','n',8.6); s.wisi('p_tablica_o','s',6.9,1.25); s.sc('p_lawka_h','s',6.9); s.sc('p_kwiat','w',26.4)
-s.L['n']=22.70; s.sc('p_sofa2_g','n',13.5); s.wisi('p_plakat_a','n',13.5,1.30); s.sc('p_kwiat','n',14.9); s.L['w']=14.53; [s.sc('p_lawka_h','w',z) for z in (28.6,29.46)]; s.wisi('p_plakat_c','w',29.03,1.30); s.sc('p_kwietnik','w',30.7)
+s.L['n']=22.725; s.sc('p_sofa2_g','n',13.5); s.wisi('p_plakat_a','n',13.5,1.30); s.sc('p_kwiat','n',14.9); s.L['w']=14.53; [s.sc('p_lawka_h','w',z) for z in (28.6,29.46)]; s.wisi('p_plakat_c','w',29.03,1.30); s.sc('p_kwietnik','w',30.7)
 s.L['w']=15.93; s.wisi('p_plakat_d','w',16.0,1.30); s.wisi('p_zegar_h','w',18.5,2.05); s.wisi('p_plakat_b','w',21.0,1.30); s.L['w']=15.9; s.wisi('p_plakat_a','w',9.2,1.30); s.wisi('p_plakat_c','w',3.0,1.30); s.L['n']=12.7; s.sc('p_lawka_h','n',9.4); s.wisi('p_plakat_b','n',9.4,1.30); s.wisi('p_plakat_a','n',5.2,1.30); s.sc('p_kwiat','n',7.0)
 schody_(5)
 przeds(5,'b'); toal(5,'blekit','n')

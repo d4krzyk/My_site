@@ -75,6 +75,6 @@ for i,x in enumerate((1.20,2.66,4.12,5.58)):
 s.sc('p_kufer','n',7.4) if 0 else None; swiatla(s,'p_plafon',((2.6,19.4),(7.6,18.9),(4.6,21.0))); okna(s,'m',False)
 # ---------- hol ----------
 s=hol(7,{**KOR,'f':'s-linoleum-r','w':'s-tynk','l':'s-olejna-piasek','lh':1.45,'lt':None,'drs':{}}); [s.sc('p_lawka_h','n',x) for x in (2.0,2.86)]; s.wisi('p_tablica_o','n',2.45,1.25); s.sc('p_wozek_s','n',7.2); s.na(len(s.r['m'])-1,'p_posciel_a',-.18,.0,90,.6105); s.sc('p_kosz_b','n',8.6); s.wisi('p_zegar_h','n',4.4,2.05); s.sc('p_kwiat','w',26.4)
-s.L['n']=22.70; s.sc('p_lawka_h','n',13.4); s.wisi('p_plakat_a','n',13.4,1.30); s.sc('p_kwiat','n',14.6); s.L['w']=14.53; s.sc('p_wozek_s','w',29.6); s.wisi('p_plakat_c','w',28.4,1.30); s.L['w']=15.93; s.wisi('p_kalendarz','w',16.4,1.45); s.wisi('p_zegar_h','w',20.2,2.05); s.L['w']=15.9; s.wisi('p_plakat_d','w',4.0,1.30); s.wisi('p_plakat_b','w',9.2,1.30)
+s.L['n']=22.725; s.sc('p_lawka_h','n',13.4); s.wisi('p_plakat_a','n',13.4,1.30); s.sc('p_kwiat','n',14.6); s.L['w']=14.53; s.sc('p_wozek_s','w',29.6); s.wisi('p_plakat_c','w',28.4,1.30); s.L['w']=15.93; s.wisi('p_kalendarz','w',16.4,1.45); s.wisi('p_zegar_h','w',20.2,2.05); s.L['w']=15.9; s.wisi('p_plakat_d','w',4.0,1.30); s.wisi('p_plakat_b','w',9.2,1.30)
 schody_(7)
 zapisz_('Siódme piętro')
