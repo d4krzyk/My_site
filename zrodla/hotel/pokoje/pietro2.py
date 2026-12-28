@@ -10,6 +10,8 @@ KTORE={0:'01',1:'20',2:'00',3:'10',4:'02',5:'00'}   # w kilku rzędach ktoś zos
 for i,(h,z) in enumerate(zip(H_,Z_)):
     for x,q in ((9.16,KTORE[i][0]),(13.87,KTORE[i][1])): s.d('p_fotele_k'+('' if q=='0' else q),x,z+.175,0,h)
 for i in (0,2,4): [s.wisi('p_kinkiet',k,Z_[i],H_[i]+1.75) for k in 'we']
+# kabina projekcyjna na najwyższym podeście, na lewo od górnych drzwi: dwa projektory celują nad głowami w ekran, wejście od strony drzwi
+s.d('p_kabina_k',8.835,11.10,0,3.6); [s.d('p_projektor',x,11.70,0,3.6) for x in (8.20,9.42)]; s.d('p_puszka_c',7.62,12.22,0,3.6); s.d('p_puszka_a',7.62,11.42,0,3.6)
 s.wisi('p_gasnica','e',3.30,1.0); s.d('p_plafon',9.4,3.0,0,6.9); s.d('p_plafon',13.6,3.0,0,6.9)
 # ---------- flipery ----------
 s=A('f2_flipery','Salon gier: flipery',6.4,18.4,dict(OR_:=dict(LAT,f='s-parkiet',w='s-tynk-ceglasty',su='s-boazeria-ciemna'),ob=-35)); R=random.Random(22)

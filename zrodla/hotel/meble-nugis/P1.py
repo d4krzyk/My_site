@@ -2978,6 +2978,13 @@ def p_projektor():   # projektor kinowy: ciężka kolumna, skośna skrzynia lata
         toczone([(.130,0),(.130,.050),(0,.051)],KL,CZa,8,mac=lambda p,y=y,z=z:(.126+p[1],y+p[0],z+p[2]),kat=30)
     bokd([(-.250,1.310),(-.170,1.310),(-.180,1.660),(-.240,1.660)],.095,.060,CR,None,0); bokd([(-.120,.700),(-.345,.690),(-.345,.750),(-.120,.780)],.095,.060,CR,None,0)
 @mebel
+def p_kabina_k():   # kabina projekcyjna na końcu widowni: mahoniowy parapet, nad nim szyby w grubej ramie, przed każdym projektorem jedna; bok kończy się przed wejściem
+    for a,b,c,d in ((-1.480,1.480,-.040,.040),(1.400,1.480,.040,.560)): pl(a,b,0,.950,c,d,MA,.006); pl(a,b,2.000,2.090,c,d,MA,.006)
+    for x in (-1.440,0,1.440): pl(x-.040,x+.040,.950,2.000,-.040,.040,MA,.006)
+    pl(1.400,1.480,.950,2.000,.480,.560,MA,.006); klocek(-1.480,1.500,.950,.980,-.060,.060,MA)
+    for a,b in ((-1.400,-.040),(.040,1.400)): klocek(a,b,.980,2.000,-.005,.005,'p-szyba')
+    klocek(1.435,1.445,.980,2.000,.040,.480,'p-szyba')
+@mebel
 def p_stol_prz():   # stół do przewijania: blat z rantem i dwa trzpienie; pusty
     pl(-.700,.700,.740,.780,-.310,.310,OR,.008); [pl(*sorted((s*.560,s*.680)),0,.745,-.270,.270,OR,.006) for s in (-1,1)]; klocek(-.570,.570,.180,.660,.230,.254,OR)
     for s in (-1,1): bokd([(-.060,.775),(.060,.775),(.030,1.010),(-.030,1.010)],s*.420,.060,CR,None,.005); toczone([(.016,-.01),(.016,.070),(0,.072)],CR,None,6,mac=lambda p,s=s:(s*.420+p[0],.980+p[2],-.026-p[1]))

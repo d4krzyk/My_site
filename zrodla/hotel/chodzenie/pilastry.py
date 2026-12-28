@@ -36,7 +36,7 @@ open(F,'wb').write(b)
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 import os,shutil
-if not os.path.exists('lm.przed2.png'): shutil.copy('www/h/lm.png','lm.przed2.png')
+if not os.path.exists('lm.przed2.png'): shutil.copy('lm.wypalone.png','lm.przed2.png')
 x=P[:,0]/1000+12.5; y=P[:,1]/1000; z=-P[:,2]/1000; L=np.frombuffer(b,'<u2',n*2,n*20).reshape(n,2)/65535
 im=np.array(Image.open('lm.przed2.png').convert('RGBA')).astype(float); H,W=im.shape[:2]; ile=0
 for sciana,s in ((7.35,1),(17.65,-1)):
@@ -59,7 +59,7 @@ for sciana,s in ((7.35,1),(17.65,-1)):
         S=np.stack([np.bincount(by[ok],K[ok,c],200) for c in range(3)],1); C=np.bincount(by[ok],minlength=200)
         S=gaussian_filter(S,(2.5,0)); C=gaussian_filter(C.astype(float),2.5); M=S/np.maximum(C,1e-6)[:,None]
         G=C[by]>1e-3; im[iv[G],iu[G],:3]=M[by[G]]; ile+=G.sum()
-Image.fromarray(im.clip(0,255).astype('uint8')).save('www/h/lm.png',optimize=True); print('światło słupów:',ile,'pikseli')
+Image.fromarray(im.clip(0,255).astype('uint8')).save('lm.wypalone.png',optimize=True); print('światło słupów:',ile,'pikseli')
 
 # drzwi holu: bez pionowej fugi przy klamce (wyglądała jak błąd tekstury), skrzydło to jedna gładka tafla; portale wind w kolorze aluminium, jak ościeżnice wind na innych piętrach
 Uv=np.frombuffer(b,'<f4',n*2,n*12).reshape(n,2); Vm={g['m']:np.unique(I[g['s']//3:(g['s']+g['c'])//3]) for g in j['gr']}; ile=0
@@ -76,7 +76,7 @@ for os_,c,s,L_ in (('z',7.2,1,[(3.065,4.015),(9.55,10.5),(18.85,19.8)]),('z',17.
                     P[v,0 if os_=='z' else 2]=round((c+s*.055-12.5)*1000) if os_=='z' else round(-(c+s*.055)*1000); N[v,:3]=(s*127,0,0) if os_=='z' else (0,0,-s*127)
 V=Vm['metal']; q=V[(x[V]>.39)&(x[V]<.65)&(((z[V]>23.1)&(z[V]<25.4))|((z[V]>27)&(z[V]<29.3)))&(abs(Uv[V,0]-.5625)<.01)&(abs(Uv[V,1]-.8125)<.01)]; Uv[q]=(.1875,.3125)
 # uskoki bordowych ram przejść: wąskie ścianki między deskami miały wypalone czarne światło i wyglądały jak szpary; biorą światło z lica tej samej ramy
-Lw=np.frombuffer(b,'<u2',n*2,n*20).reshape(n,2); lm_=np.array(Image.open('www/h/lm.png').convert('RGB')).astype(float); T=I[[g for g in j['gr'] if g['m']=='listwa'][0]['s']//3:][:[g for g in j['gr'] if g['m']=='listwa'][0]['c']//3]
+Lw=np.frombuffer(b,'<u2',n*2,n*20).reshape(n,2); lm_=np.array(Image.open('lm.wypalone.png').convert('RGB')).astype(float); T=I[[g for g in j['gr'] if g['m']=='listwa'][0]['s']//3:][:[g for g in j['gr'] if g['m']=='listwa'][0]['c']//3]
 jas=lambda t:np.mean([lm_[min(H-1,int((1-q[1]/65535)*H)),min(W-1,int(q[0]/65535*W))].mean() for q in [Lw[t].astype(float).mean(0),*(Lw[t].astype(float)*.7+Lw[t].astype(float).mean(0)*.3)]]); cz=0
 for x0,x1 in ((7.32,7.43),(17.57,17.68)):
     for z0,z1 in ((13.7,14.1),(16.7,17.1)):

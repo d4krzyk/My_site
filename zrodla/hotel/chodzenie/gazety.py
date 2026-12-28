@@ -2,7 +2,7 @@
 import json,numpy as np,shutil,os
 F='www/h/hol.bin'; j=json.load(open('www/h/hol.json')); shutil.copy(F,'hol.bin.przed') if not os.path.exists('hol.bin.przed') else None
 b=bytearray(open('hol.bin.przed','rb').read()); n=j['n']; P0=bytes(b); P=np.frombuffer(b,'<i2',n*4).reshape(n,4); N=np.frombuffer(b,'i1',n*4,n*8).reshape(n,4); I=np.frombuffer(b,'<u4',j['i'],n*24).reshape(-1,3)
-if not os.path.exists('lm.przed.png'): shutil.copy('www/h/lm.png','lm.przed.png')
+if not os.path.exists('lm.przed.png'): shutil.copy('lm.wypalone.png','lm.przed.png')
 x=P[:,0]/1000+12.5; y=P[:,1]/1000; z=-P[:,2]/1000
 ok=(x>7.351)&(x<7.85)&(y>.30)&(y<2.2)&(z>22.03)&(z<23.1); T=ok[I].all(1)
 for g in j['gr']:
@@ -35,4 +35,4 @@ for g in j['gr']:
                 k=min(1,(Z-21.92)/.12,(2.25-Y)/.2,(Y-.62)/.15)
                 p=np.array([21.86-(Z-21.92)*.35,Y,1])@A; U,V=int(np.clip(p[0],0,W-1)),int(np.clip(p[1],0,H-1))
                 if src[V,U,:2].sum()>8: im[v,u,:3]=src[v,u,:3]*(1-k)+np.maximum(src[V,U,:3],src[v,u,:3])*k; ile+=1
-Image.fromarray(im.clip(0,255).astype('uint8')).save('www/h/lm.png',optimize=True); print('światło tapety:',ile,'pikseli')
+Image.fromarray(im.clip(0,255).astype('uint8')).save('lm.wypalone.png',optimize=True); print('światło tapety:',ile,'pikseli')

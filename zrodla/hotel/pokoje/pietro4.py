@@ -1,4 +1,4 @@
-# CZWARTE PIĘTRO: kabina projekcyjna, radiowęzeł, archiwum filmów, fonoteka, trzy różne sale narad, kabiny tłumaczy, pokój organizatora
+# CZWARTE PIĘTRO: warsztat kinowy, radiowęzeł, archiwum filmów, fonoteka, trzy różne sale narad, kabiny tłumaczy, pokój organizatora
 exec(open('nag.py').read()); PI_='4'; TE=dict(OL_('szalwia'),dr='p-orzech',oram='p-orzech',f='s-linoleum-s')
 PO_=(.1405,.5005,.8605,1.2205,1.5805); PL_=[.1005+i*.371 for i in range(5)]
 def plyty(s,g,seed,co='pt',ile=.12):   # regał p_regal_pl: dwie kolumny pól; p płyty, t taśmy
@@ -11,10 +11,10 @@ def plyty(s,g,seed,co='pt',ile=.12):   # regał p_regal_pl: dwie kolumny pól; p
                 if u+w>b: break
                 if R.random()<ile: u+=.10; continue
                 s.na(g,n,u-WY[n][0],-.004,0,y+.0002); u+=w+R.uniform(.004,.03)
-# ---------- kabina projekcyjna ----------
-s=A('f4_projekcja','Kabina projekcyjna',12.1,11.9,dict(TE,ob=-35)); R=random.Random(41)
-for x in (8.60,11.50): s.d('p_projektor',x,10.42)
-t=s.sc('p_stol_prz','s',10.15); s.na(t,'p_puszka_a',-.0,.10,0,.7805); s.d('p_krzeslo',10.18,11.42,178); w=s.sc('p_szafa_wz','s',11.62); s.wisi('p_kalendarz','s',12.8,1.45)
+# ---------- warsztat kinowy: projektory grają w kabinie na widowni, tu przewija się taśmy i stoi maszyna zapasowa ----------
+s=A('f4_projekcja','Warsztat kinowy',12.1,11.9,dict(TE,ob=-35)); R=random.Random(41)
+s.r['S'][0]['h']=[]; s.d('p_projektor',11.90,10.55); t=s.sc('p_stol_prz','s',8.70); s.na(t,'p_puszka_a',-.0,.10,0,.7805)
+t=s.sc('p_stol_prz','s',10.25); s.na(t,'p_puszka_a',-.0,.10,0,.7805); s.d('p_krzeslo',10.28,11.42,178); w=s.sc('p_szafa_wz','s',11.62); s.wisi('p_kalendarz','s',12.8,1.45)
 a=s.sc('p_regal_po','w',11.45,luz=.012); b=s.sc('p_regal_po','e',10.75,luz=.012)
 for k,g in enumerate((a,b)): pelne(s,g,['p_puszka_a','p_puszka_b','p_puszka_c','p_puszka_b'],PO_[:4+k],-.64,.64,.0,411+k,przerwa=.25)
 s.d('p_puszka_c',12.75,12.22,0); s.d('p_puszka_b',13.20,12.24,20); s.wisi('p_gasnica','s',15.3,1.0); s.wisi('p_telefon','n',13.2,1.1) if 0 else None; swiatla(s,'p_plafon',((9.9,11.2),(13.2,11.2)))
