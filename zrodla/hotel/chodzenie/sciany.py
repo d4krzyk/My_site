@@ -60,6 +60,16 @@ for k,L in PIETRA.items():
         for s in sorted(S,key=lambda s:(s[0],s[1],s[4],s[5],s[2])):
             if S2 and S2[-1][:2]==s[:2] and S2[-1][4:]==s[4:] and S2[-1][3]==s[2]: S2[-1][3]=s[3]
             else: S2.append(list(s))
+        def otw(s):   # ciemna ściana sąsiada nie może zasłaniać przejścia: w otworze drzwi jej nie ma
+            C=[(s[2],s[3])]
+            for m in MI:
+                if m['id']!=i: continue
+                for e in m['w']:
+                    o=0 if abs(e['n'][1])>.5 else 1; c_,q_=(e['p'][1],e['p'][0]) if o==0 else (e['p'][0],e['p'][1])
+                    if e.get('id') or o!=s[0] or abs(c_*100-s[1])>45: continue
+                    p0,p1=round(q_*100-e['sz']*50,1),round(q_*100+e['sz']*50,1); C=[t for a_,b_ in C for t in ([(a_,b_)] if p1<=a_ or p0>=b_ else [(a_,p0),(p1,b_)]) if t[1]-t[0]>1]
+            return [[s[0],s[1],a_,b_,s[4],s[5]] for a_,b_ in C]
+        S2=[t for s in S2 for t in otw(s)]
         if i=='hol':   # podkład tuż za licem ścian holu: zasłania włosowate szczeliny między trójkątami; nad otworami zaczyna się wyżej
             OT=[(0 if q['s'] in 'ns' else 1,q['c'],h_[0],h_[1]) for r_ in L if r_ in R for q in R[r_]['S'] for h_ in q['h']]+[(0 if abs(e['n'][1])>.5 else 1,e['p'][1] if abs(e['n'][1])>.5 else e['p'][0],(e['p'][0] if abs(e['n'][1])>.5 else e['p'][1])-e['sz']/2-.1,(e['p'][0] if abs(e['n'][1])>.5 else e['p'][1])+e['sz']/2+.1) for m in MI if m['id']=='hol' for e in m['w']]
             def pod(os,w,a,b,kier):

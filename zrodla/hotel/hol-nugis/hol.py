@@ -276,7 +276,7 @@ def pilaster(x,zc,h,strona):
     P=[]; w=.52; g=.17; n=3
     pr=[(0,-w/2-.05),(.05,-w/2-.05),(.05,-w/2)]
     for k in range(3):
-        for i in range(n+1): t=i/n; pr.append((.05+.10*(0<i<n),-w/2+w/3*(k+t)))
+        for i,t in enumerate((0,.045,.955,1)): pr.append((.132 if (0<i<n)==0 and 0<k*3+i<9 else .15,-w/2+w/3*(k+t)))   # płaski słup z dwoma cienkimi rowkami (dawne ostre żłobki wyglądały jak zasłona)
     pr+=[(.05,w/2),(.05,w/2+.05),(0,w/2+.05)]; V=[];F=[]; m=len(pr)
     ys=[.32]+[y for y in YD[1:5]+([] if h<4 else YG) if y<h-.17]+[h-.05]; al=np.r_[0,np.cumsum(np.hypot(*np.diff(np.array(pr),axis=0).T))]; al/=al[-1]
     for k,(y0,y1) in enumerate(zip(ys,ys[1:])):
