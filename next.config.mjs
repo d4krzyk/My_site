@@ -1,5 +1,5 @@
 // statyczny eksport na GitHub Pages: strona żyje pod /My_site (PAGES=1 w workflow), lokalnie w korzeniu
-const base = process.env.PAGES ? '/My_site' : '';
+const base = '';
 // wersja budowy dopisywana do adresów plików, żeby po publikacji przeglądarka nie brała starych obrazków z pamięci
 const build = Date.now().toString(36);
 export default {
