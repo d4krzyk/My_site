@@ -1069,13 +1069,13 @@ def p_dywanik_b(): _dywanik('b')
 @mebel
 def p_dywanik_c(): _dywanik('c')
 def _prysznic(v):   # płaski brodzik w rogu; bateria na ścianie z tyłu, w dwóch pozostałych bokach zasłonka z tej samej ceraty co nad wanną; ściany kafelkuje pokój
-    w=.450; O=lambda o:[(-w+o,-w+o),(w-o,-w+o),(w-o,w-o),(-w+o,w-o)]; loft([(0,O(.010)),(.120,O(.010)),(.150,O(.002)),(.158,O(.010)),(.158,O(.050)),(.095,O(.075))],KL,LZ[v][1],40); toczone([(.040,.090),(.040,.099),(.022,.101),(0,.098)],CR,None,8,.0,.05)
-    H=1.950; q=.425; rurka([(-w+.002,H,-q),(q-.060,H,-q),(q,H,-q+.060),(q,H,w-.002)],.0115,CR,None,6); toczone([(.030,-.002),(.030,.012),(.016,.014)],CR,None,8,mac=okrx(-w+.002,H,-q)); toczone([(.030,-.002),(.030,.012),(.016,.014)],CR,None,8,mac=lambda p:(q+p[0],H+p[2],w-.002-p[1]))
+    w=.450; O=lambda o:[(-w+o,-w+o),(w-o,-w+o),(w-o,w-o),(-w+o,w-o)]; loft([(0,O(.010)),(.048,O(.010)),(.064,O(.002)),(.072,O(.010)),(.072,O(.050)),(.030,O(.075))],KL,LZ[v][1],40); toczone([(.040,.026),(.040,.035),(.022,.037),(0,.034)],CR,None,8,.0,.05)
+    H=1.950; q=.425; rurka([(w-.002,H,-q),(-q+.060,H,-q),(-q,H,-q+.060),(-q,H,w-.002)],.0115,CR,None,6); toczone([(.030,-.002),(.030,.012),(.016,.014)],CR,None,8,mac=okrx(w-.016,H,-q)); toczone([(.030,-.002),(.030,.012),(.016,.014)],CR,None,8,mac=lambda p:(-q+p[0],H+p[2],w-.002-p[1]))
     def fala(P,n): # P: punkty prostej od–do (x,z), fałdy w poprzek
         A,B=np.array(P[0],float),np.array(P[1],float); d=(B-A)/np.linalg.norm(B-A); e=np.array([d[1],-d[0]]); m=n*4; f=lambda i,k:.020*np.sin(i/4*2*pi)*k; T_=[A+(B-A)*i/m for i in range(m+1)]
         loft3([[(*(T_[i]+e*(f(i,k)-.002))[:1],y,(T_[i]+e*(f(i,k)-.002))[1]) for i in range(m+1)]+[(*(T_[i]+e*(f(i,k)+.002))[:1],y,(T_[i]+e*(f(i,k)+.002))[1]) for i in range(m,-1,-1)] for y,k in ((.175,1.),(1.900,.8))],LZ[v][3],None,70)
         for i in range(n+1): p=T_[min(i*4,m)]+d*(.014 if i==0 else -.014 if i==n else 0); rurka([(p[0],H+.013,p[1]),(p[0]+e[0]*.016,H-.004,p[1]+e[1]*.016),(p[0],H-.062,p[1]),(p[0]-e[0]*.016,H-.004,p[1]-e[1]*.016),(p[0],H+.013,p[1]),(p[0]+e[0]*.016,H-.004,p[1]+e[1]*.016)],.0045,CR,None,4,False)
-    fala([(-.415,-q),(-.060,-q)],4); fala([(q,-.340),(q,.400)],7)
+    fala([(.140,-q),(.430,-q)],7)
     [rurka([(s*.055,1.020,w-.002),(s*.055,1.020,w-.062)],[.034,.022],CR,None,6) for s in (-1,1)]; mocuj(lambda:kran([(0,.004,-.010),(0,-.010,-.075),(0,-.034,-.092)],False),przes(0,1.020,w-.064))
     rurka([(0,1.030,w-.064),(0,2.050,w-.064),(0,2.095,w-.110),(0,2.080,w-.230)],.014,CR,None,6,True,60); toczone([(0,-.032),(.088,-.030),(.088,-.016),(.034,.004),(.024,.024)],CR,None,8,0,w-.232,2.070); rurka([(0,1.760,w-.002),(0,1.760,w-.064)],[.024,.016],CR,None,6)
 def wanna(W,D,h=.555):   # wanna w obudowie z białych płytek, u dołu cofnięty czarny cokół; na brzegu przy odpływie kran
@@ -1590,10 +1590,16 @@ def p_pisuar():   # pisuar: ceramiczna muszla na ścianie, zagłębienie prawdzi
 def p_kabina_n(): _kabina('niebieski')
 @mebel
 def p_kabina_p(): _kabina('cegla2')
-def _kabina(kk):   # moduł kabiny: ścianka z drzwiami i jeden bok, na stalowych nóżkach; x=0 to środek drzwi, tył przy ścianie (z=1.50)
-    W=.410; k=K_(kk); pl(-W+.020,-.300,.150,2.000,-.016,.016,KL,.003,PO); pl(.300,W,.150,2.000,-.016,.016,KL,.003,PO); pl(-W+.020,W+.010,1.996,2.050,-.020,.020,CR,.003)
-    pl(-.297,.297,.170,1.980,-.013,.013,KL,.004,k); toczone([(.020,-.006),(.020,.012),(.028,.020),(.028,.034),(0,.036)],CR,None,8,mac=okr(.235,1.020,-.012)); [pl(-.312,-.280,y,y+.070,-.022,.000,CR,.002) for y in (.400,1.650)]
-    pl(W-.016,W+.016,.150,2.000,.014,1.500,KL,.003,PO); [rurka([(x,.156,z),(x,0,z)],.016,CR,None,6) for x,z in ((-.355,0),(.355,0),(W,1.200))]
+def _kabina(kk):   # moduł kabiny: ścianka z otworem i jeden bok, na stalowych nóżkach; x=0 to środek drzwi, tył przy ścianie (z=1.50); skrzydło to p_drzwik_*
+    W=.460
+    pl(-W+.010,-.340,.150,2.000,-.016,.016,KL,.003,PO); pl(.340,W,.150,2.000,-.016,.016,KL,.003,PO); pl(-W+.010,W+.010,1.996,2.050,-.020,.020,CR,.003)
+    pl(W-.016,W+.016,.150,2.000,.014,1.500,KL,.003,PO); [rurka([(x,.156,z),(x,0,z)],.016,CR,None,6) for x,z in ((-.400,0),(.400,0),(W,1.200))]
+def _drzwik(kk):   # skrzydło drzwi kabiny; początek układu na zawiasie
+    pl(.004,.674,.170,1.980,-.013,.013,KL,.004,K_(kk)); toczone([(.020,-.006),(.020,.012),(.028,.020),(.028,.034),(0,.036)],CR,None,8,mac=okr(.600,1.020,-.012)); [pl(-.008,.024,y,y+.070,-.022,.000,CR,.002) for y in (.400,1.650)]
+@mebel
+def p_drzwik_n(): _drzwik('niebieski')
+@mebel
+def p_drzwik_p(): _drzwik('cegla2')
 # ---------- wg zdjęć z epoki od autora (2026-12-28): kiosk, biura, sklep ----------
 @mebel
 def p_regal_g():   # stojak z okładkami: dwa stalowe słupki, cztery skośne półki z listwą, na dole jasna szafka, u góry daszek
@@ -2052,8 +2058,11 @@ def p_winda_d():   # drzwi windy od środka: dwuskrzydłowe, malowane na żółt
 def p_wezwanie():   # czarna tabliczka z jednym stalowym guzikiem przy drzwiach windy na korytarzu
     pl(-.060,.060,0,.190,-.016,-.002,KL,.004,CZa); toczone([(.026,-.004),(.026,.008),(.018,.016),(0,.016)],CR,None,8,mac=okr(0,.095,-.016)); [klocek(x-.006,x+.006,y-.006,y+.006,-.0185,-.014,CR) for x in (-.045,.045) for y in (.016,.174)]
 def _cyfra(t):   # numer piętra malowany na drzwiach: grube cyfry z prostych pasków
+    n=len(CZ)
     P={'0':'abcdef','1':'bc','2':'abged','3':'abgcd','4':'fgbc','5':'afgcd','6':'afgedc','7':'abc','8':'abcdefg','9':'abcdfg'}; w,h,g=.045,.150,.022; S_=dict(a=(-w+.002,w-.002,h-g,h-.002),g=(-w+.002,w-.002,h/2-g/2,h/2+g/2),d=(-w+.002,w-.002,.002,g-.002),f=(-w,-w+g,h/2,h),e=(-w,-w+g,0,h/2),b=(w-g,w,h/2,h),c=(w-g,w,0,h/2))
     for i,c in enumerate(t): o=(i-(len(t)-1)/2)*.130; [klocek(o+S_[q][0],o+S_[q][1],S_[q][2],S_[q][3],-.006-.0006*j,-.001,KL,CZa) for j,q in enumerate(P[c])]
+    pl(-.105,.105,-.025,.175,-.001,.010,CR,.003); klocek(-.092,.092,-.012,.162,-.0035,.004,KL,K_('krem'))
+    CZ[n:]=[(np.asarray(c[0],float)*np.array([3.0,1.7,1.]),*c[1:]) for c in CZ[n:]]
 @wisi
 @mebel
 def p_numer_0(): _cyfra('0')
@@ -2423,7 +2432,7 @@ def p_boaz_sch(): _boaz_sch(True)
 def p_boaz_sch1(): _boaz_sch(False)   # pierwsze piętro: w prawej ścianie nie ma drzwi
 # ================= KLATKA SCHODOWA DO CHODZENIA (2026-12-28): osobne części, z których składa się najniższa, środkowa i najwyższa klatka; układ jak w p_schody =================
 def _sch_n():   # narzędzia: bieg po 10 stopni i balustrada
-    LS='s-lastryko-prl'; h,g=.180,.300; G=.165; E=.100
+    LS='s-lastryko-prl'; h,g=.180,.300; G=.165; E=.180
     def bieg(x0,x1,y0,kier,z0):
         P=[(z0,y0)]; z,y=z0,y0
         for i in range(10):
@@ -2456,24 +2465,42 @@ def _sch_gora(tyl):   # bieg w górę po lewej i półpiętro na całą szeroko�
 def p_schody_u(): _sch_gora(True)
 @mebel
 def p_schody_uo(): _sch_gora(False)
+def _luk(a,b,k):   # zaokrąglenie łączące poręcze dwóch biegów nad szybem: od a do b (x,y,z), wybrzuszone o k w stronę z
+    P=[(a[0]+(b[0]-a[0])*(1-cos(pi*i/8))/2,a[1]+(b[1]-a[1])*i/8,a[2]+(b[2]-a[2])*i/8+k*sin(pi*i/8)) for i in range(9)]
+    rurka(P,.031,JE,None,6); [rurka([(x,y+d,z) for x,y,z in P],.0165,KL,CZa,4) for d in (-.060,-.790)]
 @mebel
 def p_schody_g():   # drugi bieg, z półpiętra dalej w górę: cały, a w spacerze wyżej rozpływa się ditherem (mebel3d.js)
-    LS,h,g,E,bieg,por,st,N=_sch_n(); bieg(E,1.659,1.800,-1,2.708); por(E+.050,1.920,2.650,3.540,-.050,[(2.7-z,st(1.8,z)) for z in N])
+    LS,h,g,E,bieg,por,st,N=_sch_n(); bieg(E,1.659,1.800,-1,2.708); por(E+.050,1.860,2.750,3.540,-.050,[(2.7-z,st(1.8,z)) for z in N]); _luk((-(E+.05),2.665,2.750),(E+.05,2.780,2.750),.17)
     _bz([(4.876,1.803),(4.876,2.80),(2.75,2.80),(.05,4.60),(.05,3.603),(2.70,1.803)],1); _bl([(4.897,2.798),(2.75,2.798),(.05,4.598)],1)
-@mebel
-def p_schody_d():   # bieg w dół po prawej i niższe półpiętro w szybie z betonu; między biegami jest mur, bo bez niego widać było czarną szczelinę
+def _sch_dol(luk):   # bieg w dół po prawej i niższe półpiętro w otynkowanym szybie; w spacerze całość jest tylko lekko ciemniejsza
     LS,h,g,E,bieg,por,st,N=_sch_n(); L,R=-1.668,1.672; bieg(E,R-.013,-1.800,-1,2.708); pl(L,R-.013,-2.000,-1.800,2.712,4.855,LS)
-    klocek(-E-.030,R+.004,-1.990,-.002,4.845,4.893,'beton'); klocek(R+.004,R+.030,-1.990,-.002,.020,4.865,'beton'); klocek(-E-.030,E+.004,-1.990,-.004,-.004,2.720,LS); klocek(L-.004,L+.030,-1.990,-.020,2.730,4.840,'beton')
-    por(E+.050,-1.680,2.650,-.060,-.050,[(2.7-z,st(-1.8,z)) for z in N])
-    _bz([(SZ0,0),(SZ0,1.0),(.05,1.0),(2.75,-.80),(4.826,-.80),(4.826,-1.797),(2.70,-1.797),(0,0)],1); _bl([(SZ0,.998),(.05,.998),(2.75,-.802),(4.845,-.802)],1); _pion(lambda:klocek(-E+.004,SX-.019,-1.797,-.80,4.827,4.846,SB)); klocek(-E+.004,SX-.060,-.802,-.776,4.787,4.846,JE)   # boazeria idzie na ukos razem z biegiem aż do niższego półpiętra i tam się prostuje; _bn(SZ0+.012,-.004,1)
+    if not luk: bieg(L,-E,-3.600,1,0)   # najwyższa klatka: po lewej widać z góry bieg piętro niżej
+    por(E+.050,-1.680,2.650,-.060,-.050,[(2.7-z,st(-1.8,z)) for z in N]); luk and _luk((-(E+.05),1.040,.060),(E+.05,.880,-.020),-.15); _luk((E+.05,-.760,2.650),(-(E+.05),-.900,2.650),.17)
+    _bz([(SZ0,0),(SZ0,1.0),(.05,1.0),(2.75,-.80),(4.826,-.80),(4.826,-1.797),(2.70,-1.797),(0,0)],1); _bl([(SZ0,.998),(.05,.998),(2.75,-.802),(4.845,-.802)],1); _pion(lambda:klocek(-SX+.019,SX-.019,-1.797,-.80,4.827,4.846,SB)); klocek(-SX+.060,SX-.060,-.802,-.776,4.787,4.846,JE)
+    if luk: _bz([(2.70,-1.797),(2.70,-.80),(4.826,-.80),(4.826,-1.797)],-1); _bl([(2.75,-.802),(4.845,-.802)],-1)
+    else:   # najwyższa klatka: po lewej boazeria idzie tak samo jak po prawej, z przerwą na drzwi na dach
+        # pod balustradą: po lewej bieg piętro niżej schodzi ku nam, więc boazeria opada w przeciwną stronę niż po prawej
+        _bz([(0,-3.597),(0,-2.60),(2.75,-.80),(4.826,-.80),(4.826,-1.797),(2.70,-1.797)],-1); _bl([(0,-2.602),(2.75,-.802),(4.845,-.802)],-1)
+        _bz([(-.165,0),(-.165,1.0),(-.02,1.0),(-.02,0)],-1); _bl([(-.165,.998),(-.02,.998)],-1)
+        _bz([(SZ0,0),(SZ0,1.0),(-1.245,1.0),(-1.245,0)],-1); _bl([(SZ0,.998),(-1.245,.998)],-1)
+@mebel
+def p_schody_d(): _sch_dol(True)
+@mebel
+def p_schody_dn(): _sch_dol(False)   # najwyższa klatka: bez łuku, bo nie ma biegu w górę
 @mebel
 def p_schody_p():   # najniższa klatka: nie ma zejścia, pod półpiętrem zwykła ściana, bok biegu zamknięty tynkiem
-    E=.100; klocek(-E-.030,1.660,-.004,1.602,2.742,2.790,'s-tynk'); bokd([(.150,0),(2.760,0),(2.760,1.600),(2.700,1.470)],-E-.020,.036,'s-tynk',None,0)
+    E=.180; klocek(-E-.030,1.660,-.004,1.602,2.742,2.790,'s-tynk'); bokd([(.150,0),(2.760,0),(2.760,1.600),(2.700,1.470)],-E-.020,.036,'s-tynk',None,0)
     _bz([(SZD,0),(SZD,1.0),(2.740,1.0),(2.740,0)],1); _bl([(SZD,.998),(2.740,.998)],1); _pion(lambda:klocek(-E+.004,SX-.019,0,1.0,2.724,2.744,SB)); klocek(-E+.004,SX-.060,.998,1.024,2.684,2.744,JE); _bn(SZD+.004,2.722,1); klocek(-E+.004,SX-.034,.002,.10,2.710,2.7245,JE)
 @mebel
-def p_schody_s():   # najwyższa klatka: nie ma wejścia, po lewej podłoga do tylnej ściany i balustrada nad szybem; w lewej ścianie drzwi na dach
-    LS,h,g,E,bieg,por,st,N=_sch_n(); q=E+.050; pl(-1.668,-E,-.200,-.004,-.004,4.890,LS); por(-q,0,.060,0,4.860,[(z,0) for z in (.090,1.260,2.440,3.640,4.830)])
-    _bz([(.250,0),(.250,1.0),(4.876,1.0),(4.876,0)],-1); _bl([(.250,.998),(4.897,.998)],-1); _bn(.250,4.870,-1); _pion(lambda:klocek(-SX+.019,-E,0,1.0,4.878,4.897,SB)); klocek(-SX+.060,-E,.998,1.024,4.838,4.897,JE)
+def p_schody_s():   # najwyższa klatka: spocznik przy drzwiach na dach, przy nim prosta balustrada nad szybem, po prawej zejście
+    LS,h,g,E,bieg,por,st,N=_sch_n(); q=E+.050; B=(KL,CZa); L=-1.668; z=.008; r=.10; D=.6*(z+r+.05)
+    N_=lambda y,dy: [(L,y,z)]+[(q-r+r*sin(pi/2*i/6),y-dy*i/6,z+r*(1-cos(pi/2*i/6))) for i in range(7)]
+    rurka(N_(.860,D),.031,JE,None,6); [rurka(N_(y,D),.0165,*B,4) for y in (.800,.070)]
+    n=13
+    for i in range(1,n):
+        x=L+i*(q-r-L)/n; klocek(x-.0075,x+.0075,.070,.800,z-.007,z+.007,*B)
+    for x in (L+.02,q-r): klocek(x-.016,x+.016,-.012,.840,z-.016,z+.016,*B)
+    pl(L,-E,-.180,-.004,-.030,.000,LS)   # czoło stropu pod balustradą
 # ================= RESTAURACJA I BARY (2026-12-28) =================
 EC='p-ecru'; MU_='p-musz'; OB='p-obrus'; KA='p-kafle'; zK=lambda n:(KL,Q[n])
 def tkane2(f):   # jak tkane, także dla nowych obić
@@ -3432,7 +3459,7 @@ def _okno_z(hw,y0,y1,ile):   # żaluzja: jedna bryła z ząbkowanym licem, u gó
     for i in range(n): y=y1-i*h; P+=[(-.040,y),(-.066,y-h*.94)]
     bokd(P,0,2*hw+.10,KL,Q['biel'],0)
     klocek(-hw-.07,hw+.07,y1-.004,y1+.075,-.080,-.004,KL,K_('szary1')); klocek(-hw-.055,hw+.055,b-.035,b+.003,-.072,-.024,KL,K_('szary1')); klocek(hw-.012,hw+.012,b-.30,y1,-.084,-.072,KL,K_('szary1'))
-def _okno_s(hw,y0,y1): klocek(-hw,hw,y0+.02,y1,-.004,.012,KL,sum(int(.35*(Q['blekit']>>q&255)+.65*(Q['biel']>>q&255))<<q for q in (0,8,16))); klocek(-hw-.03,hw+.03,y1-.004,y1+.036,-.012,.012,KL,K_('biel'))
+def _okno_s(hw,y0,y1): klocek(-hw,hw,y0+.02,y1,.128,.142,KL,sum(int(.35*(Q['blekit']>>q&255)+.65*(Q['biel']>>q&255))<<q for q in (0,8,16))); klocek(-hw,hw,y1-.030,y1,.112,.142,KL,K_('biel'))
 
 @wisi
 @mebel
@@ -3521,3 +3548,8 @@ def p_stoly_st():   # składane stoły odstawione na sztorc, trzy jeden za drugi
 def p_materace():   # materace w paski ułożone w stos na niskim podeście
     klocek(-.980,.980,0,.100,-.430,.430,JE)
     for i in range(4): d=(.010,-.014,.006,-.006)[i]; pl(-1.000+d,1.000+d,.096+i*.146,.096+i*.146+.140,-.450+d,.450+d,KL,.020,K_(('krem','niebieski','krem','szalwia')[i])); [klocek(x-.050+d,x+.050+d,.130+i*.146,.200+i*.146,-.456+d,.456+d,KL,K_(('niebieski','krem','cegla','krem')[i])) for x in (-.600,0,.600)]
+
+@wisi
+@mebel
+def p_okienko_k():   # okienko kabiny projekcyjnej: czarna wnęka w ramie, w głębi obiektyw
+    pl(-.300,.300,0,.360,-.050,-.004,OR,.006); klocek(-.250,.250,.050,.310,-.056,-.046,KL,CZa); toczone([(.055,0),(.055,.040),(.035,.050),(0,.050)],CR,None,8,mac=okr(0,.180,-.054)); toczone([(.028,.050),(.028,.056),(0,.058)],KL,K_('krem'),8,mac=okr(0,.180,-.054))
