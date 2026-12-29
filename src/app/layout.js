@@ -8,6 +8,7 @@ import LayoutEditor from '@/components/LayoutEditor';
 export const metadata = {
   title: 'KRZYK',
   description: 'Krzyk i Maszynologia: sztuka z chaosu, muzyka, obraz i maszyny.',
+  other: { 'strix-verification': 'strix-verify-7b0d7e00f9e7ea5d1bcab82870b351d7', },
 };
 
 // wszystkie kroje leżą w repozytorium (public/fonts) i mają stałe nazwy, bo rysuje nimi też canvas
