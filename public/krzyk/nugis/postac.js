@@ -258,11 +258,11 @@ const RUCH=(()=>{ const V=(x,y,z)=>new THREE.Vector3(x,y,z), Q=()=>new THREE.Qua
    const o=p<0?[-.14,.215]:[-.14,-.12], c=Math.cos(p*D), s=Math.sin(p*D); return {x:f<st?0:.034*Math.sin(Math.PI*(f-st)/(1-st)),z:z+o[1]-(o[1]*c-o[0]*s),y:.14+y+o[0]-(o[0]*c+o[1]*s),p}; };
  // dy: ugięcie całego ciała (sprężyna z chodzenia)
  const biegnij=(f,v,dy=0)=>{ const g=biegP(v), r=g.r, a=f*2*Math.PI, q=pusta(), hop=Math.cos(2*a-2*Math.PI*g.st), w=Math.cos(a-.10), A=lerp(.62,1,r), root=V(.014*Math.sin(a-.3),.90+UP-lerp(.050,.026,r)-lerp(.016,.046,r)*hop+dy,.02*r), b2=Math.cos(2*a-2*Math.PI*g.st-.7);
-   q[0]=e(lerp(9,16,r),-15*A*w,4.5*A*Math.sin(a-.2)); q[1]=e(lerp(13,21,r),-3*w,1.5*Math.sin(a-.2)); q[2]=e(lerp(16,25,r)+2.4*b2,19*A*Math.cos(a-.22),-3.5*A*Math.sin(a-.3)); q[3]=e(lerp(10,14,r)+1.5*b2,8*Math.cos(a-.3),-2*Math.sin(a-.3)); q[4]=e(4+2.4*Math.cos(2*a-2*Math.PI*g.st-1.2),2.5*Math.cos(a-.4),2.6*Math.sin(a-.6)); q[5]=mul(q[4],e(-7*Math.cos(2*a-2*Math.PI*g.st-2.1),0,4*Math.sin(a-1.6)));
+   q[0]=e(lerp(5,8,r),-11*A*w,4.5*A*Math.sin(a-.2)); q[1]=e(lerp(6,10,r),-3*w,1.5*Math.sin(a-.2)); q[2]=e(lerp(7,12,r)+1.6*b2,12*A*Math.cos(a-.22),-3.5*A*Math.sin(a-.3)); q[3]=e(lerp(4,6,r)+1.0*b2,5*Math.cos(a-.3),-2*Math.sin(a-.3)); q[4]=e(2+1.8*Math.cos(2*a-2*Math.PI*g.st-1.2),2.5*Math.cos(a-.4),2.6*Math.sin(a-.6)); q[5]=mul(q[4],e(-7*Math.cos(2*a-2*Math.PI*g.st-2.1),0,4*Math.sin(a-1.6)));
    for(const s of [1,-1]){ const n=s>0?12:15, k=stopaB(f+(s>0?0:.5),g); noga(q,root,s,V(s*(.126+k.x),Math.max(k.y,nad(s,e(-k.p,s*4,0))),k.z),e(-k.p,s*4,0),V(s*.13,0,1));
      // ręce: łokieć zgięty, mocny zamach z barku do tyłu, dłoń do przodu aż przed klatkę; przedramię goni ramię z opóźnieniem
-     const i=s>0?6:9, z=sm(-1,1,s*Math.cos(a-.16)), z2=sm(-1,1,s*Math.cos(a-.62)); q[i]=mul(q[2],e(lerp(-50*A,64*A+20,z),0,s*lerp(9,17,z),'ZXY')); q[i+1]=mul(q[i],e(-lerp(92,lerp(74,66,r),z2),s*-lerp(30,8,z),0)); q[i+2]=mul(q[i+1],e(lerp(-10,12,z2),s*-10,-s*4)); }
-   return {root,q:palce(q,8,8)}; };
+     const i=s>0?6:9, z=sm(-1,1,s*Math.cos(a-.16)), z2=sm(-1,1,s*Math.cos(a-.62)); q[i]=mul(q[2],e(lerp(-20*A,38*A+4,z),s*-6,s*lerp(7,10,z),'ZXY')); q[i+1]=mul(q[i],e(-lerp(94,80,z2),s*-lerp(16,8,z),0)); q[i+2]=mul(q[i+1],e(lerp(-4,4,z2),s*-6,0)); }
+   palce(q,58,58,38); q[20]=mul(q[8],Q().setFromAxisAngle(V(.342,-.940,0).normalize(),38*D)); return {root,q}; };
  const bieg=t=>biegnij(t/BT,BV);
  // ---- hamowanie z biegu: t od 0 (jeszcze rozpęd) do 1 (stoi). Ciało odchyla się do tyłu, pięta zapiera się z przodu, druga noga ugięta pod biodrami; w połowie nogi się zmieniają
  const hamuj=(t,m=1)=>{ const u=Math.max(0,Math.min(1,t)), w=sm(0,.22,u)*(1-sm(.62,1,u)), zm=sm(.44,.72,u), q=pusta(), root=V(0,.90+UP-.030-.075*w,-.035*w); q[0]=e(-9*w,10*m*w*(1-2*zm),0); q[1]=e(-12*w,4*m*w*(1-2*zm),0); q[2]=e(-10*w,-8*m*w*(1-2*zm),0); q[3]=e(-2*w,0,0); q[4]=e(7*w,0,0); q[5]=mul(q[4],e(-12*w,0,0));

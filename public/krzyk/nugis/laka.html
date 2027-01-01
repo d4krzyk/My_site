@@ -231,7 +231,7 @@ const GRACZ=o=>{ o={luz:()=>9,przod:()=>1,...o}; const VCH=RUCH.PRED, VMAX=VCH*1
  // rozpęd: mocne wybicie, potem coraz łagodniej aż do pełnego biegu (ok. 0,8 s)
  const ROZ=v=>8.2-5.4*sm(.3,VB,v);
  // odbicie ciała: le to pochylenie tułowia z przyspieszenia (rusza: w przód, hamuje: w tył), dy ugięcie nóg; obie sprężyny lekko przelatują cel i wracają
- const sprez=dt=>{ if(!(dt>0)) return; const A=Math.max(-9,Math.min(9,(P.v-P.v1)/dt)), c=P.ob||P.bok>.3?0:A>0?A*.034*sm(0,.5,P.bi):A*.020*sm(0,.5,P.bi+P.ha), n=Math.ceil(dt/.01), d=dt/n; if(P.v1<.35&&P.v>=.35&&P.bieg) P.dyV-=.62; P.v1=P.v; if(P.hb&&!P.hm) P.leV+=1.5; P.hb=!!P.hm; for(let i=0;i<n;i++){ P.leV+=((c-P.le)*150-P.leV*13)*d; P.le+=P.leV*d; P.dyV+=(-P.dy*230-P.dyV*17)*d; P.dy+=P.dyV*d; }
+ const sprez=dt=>{ if(!(dt>0)) return; const A=Math.max(-9,Math.min(9,(P.v-P.v1)/dt)), c=P.ob||P.bok>.3?0:A>0?A*.016*sm(0,.5,P.bi):A*.013*sm(0,.5,P.bi+P.ha), n=Math.ceil(dt/.01), d=dt/n; if(P.v1<.35&&P.v>=.35&&P.bieg) P.dyV-=.62; P.v1=P.v; if(P.hb&&!P.hm) P.leV+=.8; P.hb=!!P.hm; for(let i=0;i<n;i++){ P.leV+=((c-P.le)*150-P.leV*13)*d; P.le+=P.leV*d; P.dyV+=(-P.dy*230-P.dyV*17)*d; P.dy+=P.dyV*d; }
   const b=P.zad<=0&&!P.ob&&(P.bieg&&P.cel||P.v>VMAX*1.35)&&P.v>.06?1:0; P.bi+=Math.sign(b-P.bi)*Math.min(Math.abs(b-P.bi),dt/(b?.13:.22)); };
  const pochyl=p=>{ if(Math.abs(P.le)<.004) return p; const K=[0,.45,1,.85,.35,.35], q=p.q.map((a,i)=>{ const k=i<6?K[i]:i<12||i>17&&i<22?1:0; return k?obr(OX,P.le*k).multiply(a):a; }); return {...p,q}; };
  const krokR=dt=>{ if(hamuj(dt)) return; let vc=0; const B=P.bieg&&P.zad<=0; let stoj=false;
