@@ -246,4 +246,9 @@ for m in R['f3_kawiarnia']['m']:
     if m[0]=='p_cennik': m[1]=21.42
 for m in R['f2_kregle']['m']:
     if m[0]=='p_sofa2_w' and abs(m[1]-24.02)<.05: m[3]=q_(m[3]+.03)
+# murek dachu kończy się na ścianie wind, zamiast iść przez jej drzwi (uwaga autora)
+for m in R['d_dach']['m']:
+    if m[0]=='p_murek_a' and abs(m[1]-.25)<.01:
+        if abs(m[3]-21.0)<.01: m[0],m[3]='p_murek_c',19.75      # 16,8-22,7
+        elif abs(m[3]-29.4)<.01: m[0],m[3]='p_murek_e',31.65    # 29,7-33,6
 json.dump(JS,open('pokoje.json','w'),ensure_ascii=False,separators=(',',':')); print('poprawki: ok')

@@ -2408,6 +2408,10 @@ def p_murek_a(): _murek(8.400)   # murek dookoła dachu w odcinkach: biały tynk
 @mebel
 def p_murek_b(): _murek(7.3333)
 @mebel
+def p_murek_c(): _murek(5.900)   # krótsze odcinki przy ścianie wind: murek kończy się na niej, zamiast iść przez otwór drzwi
+@mebel
+def p_murek_e(): _murek(3.900)
+@mebel
 def p_windy_d():   # ściana wind na dachu: dwoje stalowych drzwi, bordowy daszek
     klocek(-1.90,.350,0,3.100,22.700,29.700,'s-tynk'); klocek(-1.95,.420,3.090,3.300,22.640,29.760,KL,LB)
     for z in (24.25,28.15): klocek(.340,.362,.003,2.290,z-.740,z+.740,KL,K_('szary2')); [klocek(.345,.374,.010,2.200,a,b,'metal') for a,b in ((z-.650,z-.004),(z+.004,z+.650))]
