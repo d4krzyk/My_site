@@ -109,4 +109,71 @@ przy(r,'p_lodowka','s',S_,22.32); przy(r,'p_zlew','s',S_,23.50); st(r,'p_kosz_k'
 # przedpokój apartamentu VIP: dywan od wejścia, chodnik do pokoi, komoda z telefonem i lustrem, obrazy
 r=R['go_vip_h']; i=(przy(r,'p_komoda_h','s',10.35,8.98),len(r['m'])-1)[1]; na_(r,i,'p_telefon',-.35,0); na_(r,i,'p_wazon',.38,.02); przy(r,'p_lustro_h','s',10.35,8.98,1.10,0); [przy(r,'p_kinkiet','s',10.35,x,1.75,0) for x in (8.40,9.56)]
 [przy(r,'p_obraz','n',7.675,x,1.45,0) for x in (8.50,10.10)]; przy(r,'p_kinkiet','n',7.675,9.30,1.75,0); st(r,'p_dywan_wino',9.35,8.98); st(r,'p_dywan_wino',14.35,9.35,90); przy(r,'p_kwiat','n',7.675,15.25)
+# ---------- meble tyłem do kamery stoją teraz na ścianach, które widać (2027-01-01) ----------
+def nr(r,id,x=None,z=None): return min((k for k,m in enumerate(r['m']) if m[0]==id),key=lambda k:(0 if x is None else abs(r['m'][k][1]-x))+(0 if z is None else abs(r['m'][k][3]-z)))
+def przen(r,i,x,z,rot):   # przenosi mebel razem z tym, co na nim stoi
+    a=r['m'][i]; w=WY[a[0]]; h=math.radians(a[4]); d=math.radians(rot-a[4])
+    for m in r['m']:
+        if m is a or m[2]<=a[2]+.02 or m[2]>a[2]+w[4]+.05: continue
+        u=m[1]-a[1]; v=m[3]-a[3]; lu=u*math.cos(h)-v*math.sin(h); lv=u*math.sin(h)+v*math.cos(h)
+        if not(w[0]-.03<lu<w[3]+.03 and w[2]-.03<lv<w[5]+.03): continue
+        m[1]=q_(x+u*math.cos(d)+v*math.sin(d)); m[3]=q_(z-u*math.sin(d)+v*math.cos(d)); m[4]=q_((m[4]+rot-a[4])%360)
+    a[1],a[3],a[4]=q_(x),q_(z),rot
+def nasc(r,i,sciana,c,t):   # mebel nr i pod ścianę
+    d=WY[r['m'][i][0]][5]+.004; x,z={'n':(t,c+d),'s':(t,c-d),'w':(c+d,t),'e':(c-d,t)}[sciana]; przen(r,i,x,z,ROT[sciana])
+def wez(r,id,x=None,z=None): return r['m'][nr(r,id,x,z)]
+def usun(r,id,x=None,z=None): r['m'].pop(nr(r,id,x,z))
+r=R['kiosk']; usun(r,'p_polka_k',3.68,4.67); bez(r,lambda m:m[0].startswith('p_rzad') and m[3]<5.1 and m[1]<4.3); PK=[m for m in r['m'] if m[0].startswith('p_pudelko') and m[1]<3 and m[3]>6.6]; [m.__setitem__(1,q_(m[1]-1.19)) for m in PK]; nasc(r,nr(r,'p_polka_k',4.92,4.67),'s',7.325,2.18);  nasc(r,nr(r,'p_krzeslo'),'n',4.475,4.95)
+r=R['biuro']; nasc(r,nr(r,'p_kwiat'),'n',5.775,18.35); nasc(r,nr(r,'p_szafa_a',21.25),'s',8.625,18.46); nasc(r,nr(r,'p_szafa_a',22.24),'s',8.625,19.43)
+r=R['kierownik']; nasc(r,nr(r,'p_sofa2_g'),'n',8.775,20.05); nasc(r,nr(r,'p_kwiat',18.42),'n',8.775,18.42); nasc(r,nr(r,'p_regal',18.62),'s',12.5,18.50); nasc(r,nr(r,'p_regal',19.66),'s',12.5,19.52); nasc(r,nr(r,'p_szafa_a'),'s',12.5,20.56); wez(r,'p_obraz')[1]=23.75; wez(r,'p_zegar_h')[1]=22.72
+r=R['wymiana']; nasc(r,nr(r,'p_szafa_a'),'s',5.625,18.46); m=wez(r,'p_wieszak_h'); m[1],m[3],m[4]=17.95,4.15,270
+r=R['kasa']; nasc(r,nr(r,'p_szafa_a'),'s',5.625,23.40)
+r=R['p_bibl']; I=[nr(r,'p_regal_j',x,15.14) for x in (18.53,19.542,20.554,21.566,22.578,23.59)]; G=[r['m'][k] for k in I]
+def grzbiet(q): return r['m'].index(q)
+usun(r,'p_plakat_c'); usun(r,'p_gazetnik'); bez(r,lambda m:m[0].startswith('p_gazeta') and m[1]>22.4 and m[3]>20.2)
+KT=(r['m'][nr(r,'p_katalog')],nr(r,'p_katalog')); przen(r,KT[1],30.,30.,180); nasc(r,nr(r,'p_fotel'),'n',14.925,24.17); [nasc(r,grzbiet(q),'s',20.925,18.53+1.012*(3+k)) for k,q in enumerate(G[:3])]; None
+for q in G[3:]:   # trzy ostatnie wypadają razem z książkami
+    w=WY[q[0]]; x,z=q[1],q[3]; bez(r,lambda m:abs(m[1]-x)<.506 and abs(m[3]-z)<.17)
+nasc(r,nr(r,'p_katalog'),'w',17.9,15.72)
+r=R['p_pokojowe']; nasc(r,nr(r,'p_szafa_a'),'w',17.9,28.03)
+r=R['f2_flipery']; nasc(r,nr(r,'p_szafa_gr'),'w',.4,18.45)
+r=R['f4_archiwum']; nasc(r,nr(r,'p_szafa_a'),'w',.4,20.475)
+for i,id,wz,ez,kz in (('f5_szat_m','p_szafki_a',14.94,17.45,18.325),('f5_szat_k','p_szafki_b',19.11,21.60,22.475)):
+    r=R[i]; z0=kz-4; nasc(r,nr(r,id,4.65,z0),'w',3.45,wz); nasc(r,nr(r,id,5.8,z0),'e',9.9,ez); nasc(r,nr(r,id,6.95,z0),'s',kz,6.95); wez(r,'p_listwa_w')[1]=8.44; nasc(r,nr(r,'p_kosz_h'),'n',z0+.0,9.5)
+r=R['f5_szat_k']; usun(r,'p_lustro_dl',8.7); m=wez(r,'p_lustro_dl'); m[1],m[3],m[4]=3.45,21.65,270
+r=R['f6_wypoz']; nasc(r,nr(r,'p_regal_but',1.75,14.5),'s',18.325,6.93); wez(r,'p_cennik')[1]=8.35; i=nr(r,'p_regal_but',6.93); [na_(r,i,'p_but_k'+'ab'[(a+b)%2],-.475+a*.475,-.02,(a*3-b*2)%5-2,.0885+b*.281) for b in range(5) for a in range(3) if (a*2+b*3)%5]
+r=R['f7_dyzur_b']; nasc(r,nr(r,'p_szafa_j'),'s',14.76,21.75); m=nr(r,'p_lozko1_j'); przen(r,m,22.10,12.385,90); nasc(r,nr(r,'p_nocna_j'),'n',11.865,23.40); nasc(r,nr(r,'p_fotel2_g'),'s',14.76,22.75); przen(r,nr(r,'p_stolik_m'),23.45,14.45,0); wez(r,'p_dywan_braz_m')[3]=13.55
+r=R['kuchnia_b']; nasc(r,nr(r,'p_lodowka'),'w',17.9,23.06); nasc(r,nr(r,'p_lodowka_b'),'w',17.9,23.72)
+r=R['f2_kuchenka']; nasc(r,nr(r,'p_lodowka'),'w',21.675,5.62); nasc(r,nr(r,'p_lodowka_b'),'w',21.675,6.30); nasc(r,nr(r,'p_kosz_k'),'n',.3,22.0)
+# ---------- kręgielnia: nowy podajnik stoi dalej od toru, a kule widać od razu; krzesła przy pulpitach ----------
+r=R['f2_kregle']; i=nr(r,'p_podajnik'); a=r['m'][i]; bez(r,lambda m:m[0].startswith('p_kula_') and len(m[0])==8 and abs(m[1]-a[1])<.4 and abs(m[3]-a[3])<1.1); i=r['m'].index(a); a[1],a[3],a[4]=20.55,26.60,180
+for k,(c,u,v) in enumerate((('b',-.115,-.56),('a',.115,-.50),('c',-.115,-.32),('b',.115,-.25),('a',-.115,-.08),('c',.115,.01),('b',-.115,.17))): na_(r,i,'p_kula_'+c,u,v,40*k,.452)
+for k,m in enumerate(r['m']):
+    if m[0] in('p_kula_a','p_kula_b','p_kula_c') and m[1]<19: m[4]=(m[4]+40+77*k)%360
+[st(r,'p_krzeslo',x,30.24,3*(-1)**k) for k,x in enumerate((21.45,22.61,23.77))]
+# ---------- hole pięter 2–6: wspólny plan i meble hotelu, ale każde piętro ma swoje barwy i swój temat pośrodku holu ----------
+W_=lambda k:'s-wykladzina-luki-'+k
+HOL={2:(dict(f=W_('rdza')),'_m'),3:(dict(f=W_('granat'),w='s-tapeta-paski-w',lt='p-mahon',c='p-mahon',oram='p-mahon',dr='p-mahon',drs={'e':'p-mahon'}),'_w'),4:(dict(f=W_('oliwka'),w='s-tapeta-prl-bez'),'_g'),5:(dict(f=W_('stal'),w='s-tapeta-pasy',l='s-boazeria-sosna',lt='p-jesion',c='p-jesion',oram='p-jesion',dr='d-jesion',drs={'e':'d-jesion'}),'_g'),6:(dict(f=W_('sliwka'),w='s-tapeta-galazki-n'),'_g')}
+for k,(o,t) in HOL.items():
+    for i in (f'f{k}_hol',f'f{k}_przed','f3_przed_wc'):
+        if i in R and i.startswith(f'f{k}'): R[i]['o'].update({a:b for a,b in o.items() if i.endswith('hol') or a in('f','w') or a in R[i]['o']})
+    r=R[f'f{k}_hol']; r['m'][:]=[m for m in r['m'] if not(.9<m[1]<10.2 and m[3]>22.7 and m[2]<1.2 and m[0]!='p_tablica_h' and (m[3]<24.6 or m[3]>28.9) and m[2]<1.19 )]
+    for m in r['m']: m[0]={'p_sofa2_g':'p_sofa2'+t,'p_fotel2_g':'p_fotel2'+t}.get(m[0],m[0])
+C=(5.90,25.70); S_=29.7
+# 2, rozrywka: pomarańczowe lata siedemdziesiąte i dwa flipery na zachętę
+r=R['f2_hol']; st(r,'p_dywan_kola',*C); st(r,'p_sofa2_m',4.42,C[1],270); st(r,'p_sofa2_m',7.38,C[1],90); i=st(r,'p_stolik_b',*C); na_(r,i,'p_szkl',.08,.05); na_(r,i,'p_popielnica',-.10,-.04); [st(r,'p_puf_m',C[0]+u,C[1]+v,g) for u,v,g in ((.05,-.72,5),(-.06,.74,172))]
+[przy(r,n,'s',S_,x) for n,x in (('p_fliper_b',6.45),('p_fliper_c',7.55))]; przy(r,'p_kwiat','s',S_,8.55); przy(r,'p_kwiat','s',S_,3.80); przy(r,'p_palma','n',22.73,9.15,0,.86)
+# 3, kino: kanapy tyłem do siebie, stary projektor jako pamiątka i afisze
+r=R['f3_hol']; st(r,'p_dywan_wino',C[0],25.55); st(r,'p_sofa2_w',C[0],26.62,0); [st(r,'p_fotel2_w',C[0]+u,25.45,g) for u,g in ((-1.42,270),(1.42,90))]; i=st(r,'p_stolik_n',C[0],25.55); na_(r,i,'p_gazeta_c',.08,.0,12); [st(r,'p_kwietnik',C[0]+u,26.62,g) for u,g in ((-1.08,20),(1.08,200))]; i=(przy(r,'p_projektor','s',S_,7.17,0,.66),len(r['m'])-1)[1]; r['m'][i][4]=335
+[przy(r,'p_film_'+c,'s',S_,x,1.25,0) for c,x in (('a',6.00),('d',8.34),('c',1.20),('b',3.72))]; przy(r,'p_palma','n',22.73,9.15,0,.86)
+# 4, biura i radio: poczekalnia za skrzyniami z sansewierią, budka telefoniczna, mapa
+r=R['f4_hol']; [st(r,'p_fotel2_g',x,C[1]+v,g) for x,g in ((4.72,270),(7.08,90)) for v in (-.45,.45)]; i=st(r,'p_stolik_n',C[0],C[1],90); na_(r,i,'p_gazeta_b',.1,.03,20); [st(r,'p_skrz_sans',x,26.98) for x in (5.26,6.54)]
+przy(r,'p_budka','s',S_,6.15); [przy(r,'p_lawka_h','s',S_,x) for x in (7.28,8.13)]; przy(r,'p_mapa','s',S_,7.70,1.25,0); przy(r,'p_kwiat','n',22.73,9.3)
+# 5, sport: jasne drewno, drabinki, długie ławki, piłki
+r=R['f5_hol']; wez(r,'p_tablica_o')[1]=8.30; przy(r,'p_drabinki','s',S_,6.60); przy(r,'p_drabinki','s',S_,1.35) if 0 else None; [st(r,'p_lawka_g',C[0],z) for z in (25.25,26.25)]; i=len(r['m'])-2; na_(r,i,'g_torba',-.9,0,8); na_(r,i+1,'g_torba',.7,0,172); st(r,'p_pilka_p',7.55,25.62); st(r,'p_pilka_l',7.72,25.95); st(r,'p_pilka_l',4.05,25.80)
+przy(r,'p_kwiat','s',S_,8.55); przy(r,'p_palma','n',22.73,9.15,0,.86)
+# 6, kultura: mała wystawa na sztalugach i kanapa do oglądania
+r=R['f6_hol']; E=((4.85,26.35,-16,'b'),(5.92,26.62,0,'a'),(6.99,26.35,16,'d'))
+for x,z,g,c in E: i=st(r,'p_sztaluga',x,z,g%360); na_(r,i,'p_obrazek_'+c,0,-.055,0,.7535)
+st(r,'p_dywan_krem',5.92,25.05); st(r,'p_sofa3_g',5.92,24.55,180); [przy(r,'p_obrazek_'+c,'s',S_,x,y,0) for c,x,y in (('c',6.15,1.30),('a',6.85,1.38),('d',7.55,1.28),('b',8.25,1.36))]; [przy(r,'p_lawka_h','s',S_,x) for x in (6.75,7.60)]; przy(r,'p_palma','n',22.73,9.15,0,.86)
 json.dump(JS,open('pokoje.json','w'),ensure_ascii=False,separators=(',',':')); print('poprawki: ok')

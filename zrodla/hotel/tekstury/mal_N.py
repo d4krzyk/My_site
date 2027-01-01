@@ -318,6 +318,17 @@ def _ob(n,w,h,F,z,tlo='#ffffff',zi=.022): p=P(w,h,'#ffffff',z); p.C=plama(w,h,tl
 def _kol(x,y,a,b=None,n=14,f=0): b=b or a; return [(x+np.cos(t+f)*a,y+np.sin(t+f)*b) for t in np.linspace(0,2*np.pi,n+1)[:-1]]
 def _prz(d,g):   # narzędzia: q wielokąt, r prostokąt, k koło, l kreska (współrzędne w pikselach tekstury)
     q=lambda P,c,m=.30:d.polygon(g([tuple(map(float,p)) for p in P],m),fill=c); r=lambda x0,y0,x1,y1,c,m=.12:q([(x0,y0),(x1,y0),(x1,y1),(x0,y1)],c,m); k=lambda x,y,a,c,b=None,m=.15:q(_kol(x,y,a,b),c,m); l=lambda P,c,w=1.:d.line([tuple(np.array(p)*8) for p in P],fill=c,width=int(w*8),joint='curve'); return q,r,k,l
+def luki_barwy():   # wykładziny holi na piętrach 2–6: ten sam wzór co bordowa s-wykladzina-luki (mal_S1.py), inna barwa
+    a=np.asarray(Image.open(KAT+'s-wykladzina-luki.png').convert('RGB'))/255; l=a@[.3,.59,.11]; k=(l/l.mean())[...,None]
+    for n,h in (('rdza','#7c4730'),('granat','#37415f'),('oliwka','#5d5c42'),('sliwka','#5e4d55'),('stal','#566a82')): zapisz('s-wykladzina-luki-'+n,rgb(h)*(1+(k-1)*.9))
+def kule():   # kula do kręgli widziana od góry: trzy barwy obok siebie, miękka marmurkowa smuga i trzy okrągłe otwory na palce
+    S=96; W=[]
+    for i,(a,j) in enumerate((('#2c4472','#4a6596'),('#a8502f','#c47650'),('#2f5a45','#4f7d63'))):
+        p=P(S,S,a,120+i); q=np.sin(p.X/9+p.szum(9,9)*1.5+p.Y/16); p.kl(np.clip(q-.35,0,1)*.55,j); p.ton(p.szum(2,2)*.02)
+        for x,y,r in ((43.3,44,2.5),(51.7,44,2.5),(47.5,53,3.0)):
+            d=np.hypot(p.X-x,p.Y-y); p.kl(np.clip(r+1.5-d,0,1)*.45,j); p.kl(np.clip(r+.5-d,0,1),'#15161a')
+        W.append(p.C)
+    zapisz('p-kule',np.concatenate(W,1))
 def pietra1():   # kino, gry i kręgielnia (2–3 piętro): plakaty, flipery, automaty, szafa grająca, boisko, maska ustawiarki, notes
     def F(d,g,r_):   # cztery zmyślone filmy, plakaty w duchu polskiej szkoły: jeden pomysł, trzy barwy, bez napisów
         q,r,k,l=_prz(d,g)
@@ -358,6 +369,7 @@ def pietra1():   # kino, gry i kręgielnia (2–3 piętro): plakaty, flipery, au
         for x,y,t in ((30,50,-.16),(46,46,0),(62,50,.16)): R=lambda P:[(x+u*np.cos(t)-v*np.sin(t),y+u*np.sin(t)+v*np.cos(t)) for u,v in P]; q(R([(-4,8),(-7,-4),(-6,-12),(-3,-22),(-4,-30),(0,-35),(4,-30),(3,-22),(6,-12),(7,-4),(4,8)]),'#f0ead8'); q(R([(-3.4,-20),(3.4,-20),(3.4,-24),(-3.4,-24)]),'#b5472f')
         k(74,54,9,'#8f3f2b'); k(71,51,2,'#c97b5f')
     _ob('p-kregle',92,68,F,96)
+    kule()
     def F(d,g,r_):
         q,r,k,l=_prz(d,g); r(0,0,56,19,'#ece4cc'); [l([(2,4+j*3.4),(26,4+j*3.4)],'#8f9aa3',.5) for j in range(5)]; [l([(8+j*4.5,2),(8+j*4.5,18)],'#8f9aa3',.5) for j in range(5)]; [l([(9+j*4.5,6+3.4*((j*2)%4)),(11+j*4.5,5+3.4*((j*2)%4))],'#3a4a68',.8) for j in range(4)]
         [l([(31,3+j*3),(53-(j*5)%9,3+j*3)],'#6f6a63',.6) for j in range(5)]

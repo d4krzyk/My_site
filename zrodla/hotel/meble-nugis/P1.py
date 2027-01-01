@@ -2889,31 +2889,40 @@ def p_tor():   # tor: jasne klepki wzdłuż, po bokach rynny; rozbieg od strony 
     klocek(-.547,.547,.006,.1235,4.860,4.915,KL,K_('bordo')); klocek(-.418,.418,0,.1195,-10.250,-9.296,JE)   # ostatni metr wchodzi pod maskę ustawiarki
     for i in range(-2,3): z=.8+abs(i)*.42; plan([(i*.155-.045,z+.30),(i*.155+.045,z+.30),(i*.155,z-.06)][::1],.1125,.022,KL,K_('bordo'),0)
 @mebel
-def p_maszyna_kr():   # ustawiarka: gruba kremowa maska nad kręglami, boki z jednej płyty, z tyłu zamknięta skrzynia
-    for s in (-1,1): bokd([(-.620,0),(.600,0),(.600,1.560),(-.480,1.560),(-.620,1.420)],s*.520,.060,KL,KR,.008)
-    bokd([(-.640,.640),(-.560,.600),(-.420,.660),(.380,.660),(.380,.020),(.590,.020),(.590,1.585),(-.500,1.585),(-.640,1.440)],0,.990,KL,K_('granat'),.0); obraz_(-.460,.460,.720,1.400,-.652,'p-kregle',0,1,.016)
+def p_maszyna_kr():   # ustawiarka: z przodu maska z obrazem po obu stronach, boki niskie, góra otwarta, żeby z bliska było widać kręgle; z tyłu miękki zderzak
+    for s in (-1,1): bokd([(-.620,0),(.600,0),(.600,.420),(-.360,.420),(-.560,.720),(-.560,1.585),(-.620,1.585)],s*.520,.060,KL,KR,.008)
+    pl(-.492,.492,.640,1.560,-.620,-.560,KL,.008,K_('granat')); f=lambda:obraz_(-.460,.460,.720,1.400,-.006,'p-kregle',0,1,.008); mocuj(f,lambda p:(p[0],p[1],p[2]-.620)); mocuj(f,lambda p:(-p[0],p[1],-p[2]-.560))
+    pl(-.488,.488,0,.360,.490,.600,KL,.014,K_('bordo')); klocek(-.488,.488,0,.030,.290,.495,KL,CZa)
 @mebel
 def p_kregle():   # komplet dziesięciu kręgli ustawionych w trójkąt; jeden szyjką w kolorze cegły
     for r in range(4):
         for i in range(r+1): x,z=(i-r/2)*.230,-.300+r*.185; toczone([(.030,0),(.060,.110),(.028,.262),(.037,.345),(0,.386)],KL,Q['biel'],6,x,z); toczone([(.035,.252),(.034,.292)],KL,Q['cegla'],6,x,z)
-def _kula(k): toczone([(0,0),(.058,.016),(.100,.060),(.108,.108),(.100,.156),(.058,.200),(0,.216)],KL,K_(k),8); klocek(-.030,.030,.205,.2175,-.020,.020,KL,CZa)
+def _kula(k):   # kula: barwa i trzy otwory na palce są na teksturze (p-kule), rozwiniętej od czubka w dół
+    n=10; P=[(.040,.209),(.077,.184),(.102,.144),(.108,.100),(.096,.058),(.066,.022)]; V=[(0,.216,0)]+[(r*cos(2*pi*a/n),y,r*sin(2*pi*a/n)) for r,y in P for a in range(n)]+[(0,0,0)]
+    R=lambda q:.49*(q+1)/7; u=lambda q,a:((k+.5+R(q)*cos(2*pi*a/n)*.98)/3,.5+R(q)*sin(2*pi*a/n)); i=lambda q,a:1+q*n+a%n; F=[]; U=[]
+    for a in range(n):
+        F+=[[0,i(0,a+1),i(0,a)]]; U+=[[((k+.5)/3,.5),u(0,a+1),u(0,a)]]; F+=[[len(V)-1,i(5,a),i(5,a+1)]]; U+=[[((k+.5)/3,.5+.48) if 0 else u(5.9,a),u(5,a),u(5,a+1)]]
+        for q in range(5): F+=[[i(q,a),i(q,a+1),i(q+1,a+1),i(q+1,a)]]; U+=[[u(q,a),u(q,a+1),u(q+1,a+1),u(q+1,a)]]
+    dodaj(V,F,'p-kule',U,60,None)
 @wisi
 @mebel
-def p_kula_a(): _kula('granat')
+def p_kula_a(): _kula(0)
 @wisi
 @mebel
-def p_kula_b(): _kula('cegla2')
+def p_kula_b(): _kula(1)
 @wisi
 @mebel
-def p_kula_c(): _kula('butelka')
+def p_kula_c(): _kula(2)
 def _korytko(y,W,z=0,d=.150): bokd([(z-d,y+.035),(z-d+.020,y+.070),(z,y+.020),(z+d-.020,y+.070),(z+d,y+.035),(z+.020,y-.016),(z-.020,y-.016)],0,2*W,OR,None,0)   # korytko na kule: kula leży w rowku
 @mebel
-def p_podajnik():   # oddawanie kul: niska skrzynia, z której wychodzi długie korytko; pusty
-    pl(-.220,.220,0,.560,.260,.760,KL,.016,K_('granat')); pl(-.150,.150,.300,.520,.246,.270,KL,.004,CZa); bokd([(-.70,0),(-.58,0),(-.52,.330),(-.70,.330)],0,.240,KL,K_('granat'),.006)
-    mocuj(lambda:_korytko(.330,.510),lambda p:(p[2],p[1],p[0]*-1-.230)); klocek(-.160,.160,.300,.420,-.770,-.735,OR)
+def p_podajnik():   # oddawanie kul: niski cokół, na nim długa taca z chromowanym rantem, na końcu kaptur, z którego kule wyjeżdżają; pusty
+    pl(-.190,.190,0,.400,-.600,.620,OR,.012); pl(-.270,.270,.395,.455,-.760,.760,KL,.014,KR)
+    rurka([(.245,.430,.420),(.245,.520,.400),(.245,.520,-.640),(.160,.520,-.735),(-.160,.520,-.735),(-.245,.520,-.640),(-.245,.520,.400),(-.245,.430,.420)],.016,CR,None,6)
+    bokd([(.360,.450),(.750,.450),(.750,.690),(.680,.790),(.450,.790),(.360,.720)],0,.500,KL,K_('bordo'),.014); klocek(-.190,.190,.470,.690,.352,.372,KL,CZa); klocek(-.235,.235,.700,.728,.346,.372,CR)
 @mebel
-def p_regal_kul():   # stojak na kule: trzy rowki jeden nad drugim, boki z grubej sklejki; pusty
-    for s in (-1,1): bokd([(-.240,0),(.240,0),(.240,1.080),(.080,1.080),(-.240,.300)],s*.600,.050,OR,None,.006)
+def p_regal_kul():   # stojak na kule: trzy rowki jeden nad drugim na cienkiej ramie z rurek, więc z każdej strony widać kule; pusty
+    for s in (-1,1): x=s*.560; rurka([(x,.010,-.205),(x,.200,-.200),(x,.560,-.060),(x,.900,.050),(x,.920,.225),(x,.010,.225)],.018,CR,None,6); [klocek(x-.035,x+.035,0,.020,z-.035,z+.035,KL,CZa) for z in (-.205,.225)]
+    rurka([(-.560,.160,.225),(.560,.160,.225)],.014,CR,None,6)
     for y,z in ((.230,-.080),(.580,.030),(.930,.130)): _korytko(y,.585,z,.105 if y>.9 else .130)
 @mebel
 def p_regal_but():   # regał na buty: skrzynia z przegródkami, każda na jedną szeroką parę; pusty
@@ -2929,8 +2938,11 @@ def p_but_ka(): _but_k('cegla')
 @mebel
 def p_but_kb(): _but_k('granat')
 @mebel
-def p_stol_pkt():   # pulpit do zapisu wyników: mały pochylony blat, ławeczka, na słupku hotelowa lampa
-    pl(-.360,.360,0,.050,-.260,.260,OR,.008); pl(-.300,.300,.040,.826,-.040,.060,OR,.006); mocuj(lambda:pl(-.380,.380,-.016,.016,-.260,.260,OR,.007),lambda p:(p[0],.830+p[1]*.98+p[2]*.17,p[2]*.985-p[1]*.17)); klocek(-.360,.360,.775,.815,-.275,-.245,OR)
+def p_stol_pkt():   # pulpit do zapisu wyników: dwie nogi z płyty, mały pochylony blat, lampa na słupku, a z przodu jasna tablica z kręglem i kulą
+    for s in (-1,1): bokd([(-.220,0),(.220,0),(.130,.800),(-.130,.776)],s*.290,.045,OR,None,.008)
+    mocuj(lambda:pl(-.380,.380,-.016,.016,-.260,.260,OR,.007),lambda p:(p[0],.830+p[1]*.98+p[2]*.17,p[2]*.985-p[1]*.17)); klocek(-.360,.360,.775,.815,-.275,-.245,OR)
+    pl(-.268,.268,.300,.780,.060,.095,KL,.008,KR); L=[(.024,.345),(.056,.435),(.046,.510),(.018,.590),(.030,.655),(.016,.710)]
+    deska([(x-.095,y) for x,y in L]+[(-x-.095,y) for x,y in L[::-1]],.014,KL,K_('bordo'),0,lambda p:(p[0],p[1],p[2]+.101)); deska([(.105+.088*cos(a*pi/4+pi/8),.435+.088*sin(a*pi/4+pi/8)) for a in range(8)],.014,KL,K_('granat'),0,lambda p:(p[0],p[1],p[2]+.101))
     rurka([(.300,.780,.200),(.300,1.320,.200),(.120,1.400,.080)],.013,CR,None,6); klosz(.080,.050,1.250,.110,.150)
 @wisi
 @mebel

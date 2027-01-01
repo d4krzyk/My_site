@@ -162,4 +162,4 @@ if 'bez' not in sys.argv:
     K={}
     import glob
     for f in sorted(glob.glob(S+'pok/kafle*.json')): K.update(json.load(open(f)))
-    json.dump(K,open(W+'kafle.json','w'),separators=(',',':')); print(len(TEX),'tekstur',kb//1024,'KB')
+    json.dump(K,open(W+'kafle.json','w'),separators=(',',':')); open(W+'kafle.js','w').write('window.KAFLE='+json.dumps(K,separators=(',',':'))); print(len(TEX),'tekstur',kb//1024,'KB')
