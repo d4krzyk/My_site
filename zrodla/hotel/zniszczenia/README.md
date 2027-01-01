@@ -1,5 +1,7 @@
 # Szkic zniszczeń z zewnątrz
 
+Autor przyjął ten szkic (2027-01-01). Gotowy model jest w `model/`.
+
 Drugi szkic do oceny: oś czasu (cały hotel, para, gaz, 50 lat), średnia wyrwa w narożniku (wybór autora) i zniszczenia wyższych pięter. To szkic, nie gotowy model.
 
 - `rana.js`: kształt wszystkich wyrw jako funkcja (ten sam wzór w shaderze i w JS: po zmianie jednego zmienić drugi), `PLYTY` to odpadłe płyty ścian, `PASY` to brakujące kawałki pasa.
