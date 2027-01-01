@@ -35,7 +35,7 @@ for id,(k,r) in R.items():
             if (t['s'] in 'ns')!=(s['s'] in 'ns') and abs(t['c']-c)>.3 and min(abs(t['a']-s['c']),abs(t['b']-s['c']))<.3: L.append(abs(t['c']-c))
         K=HW[m[0]]+.35 if m[0] in HW else WYM[m[0]][3]; wz=.33 if m[0][-1] in 're' or m[0] in HW else .05; sx=min(max(1,(w+wz)/K) if w>.7 else (w+min(wz,.28))/K,(min(L)-.012)/K); m[1],m[3]=(c,s['c']) if s['s'] in 'ns' else (s['c'],c); m[5:]=[0,round(sx,3)]; h+=[0]*(7-len(h)); h.append(round(K*sx+.012,3)); print('okno',id,m,'okno pół',round(w,2),'zasłona pół',round(K*sx,2))
 B={**pickle.load(open(S+'test/d/b-V2.pkl','rb')),**pickle.load(open(S+'test/d/b-P1.pkl','rb'))}
-PL=re.compile(r'dywan|chodnik|wycieraczka|mata$|plafon|woda_b|dach_|zyrandol|brodzik|^p_schody|kratka|p_stopien|p_podest_k|p_schodki_k|p_mata_g|p_parkiet_t|p_scena$|drzwik')
+PL=re.compile(r'dywan|chodnik|wycieraczka|mata$|plafon|woda_b|dach_|zyrandol|brodzik|^p_schody|kratka|p_stopien|p_podest_k|p_schodki_k|p_mata_g|p_linie_g|p_parkiet_t|p_scena$|drzwik')
 NAZ={'szatnia':'Szatnia','schody':'Schody','p_schody_1':'Schody','d_schody':'Schody','winda_1':'Winda','winda_2':'Winda','d_dach':'Dach','p_hol':'Hol piętra','hol':'Hol',**{f'f{i}_hol':'Hol piętra' for i in range(2,8)},**{f'f{i}_schody':'Schody' for i in range(2,8)}}
 def raster(T,G,x0,z0):   # trójkąty (n,3,2) na siatkę: próbkowanie gęste
     nz,nx=G.shape; e=np.max([np.linalg.norm(T[:,a]-T[:,b],axis=1) for a,b in((0,1),(1,2),(0,2))],0); m=e<Q*.8   # drobne trójkąty: wystarczą wierzchołki

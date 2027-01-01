@@ -3553,3 +3553,30 @@ def p_materace():   # materace w paski ułożone w stos na niskim podeście
 @mebel
 def p_okienko_k():   # okienko kabiny projekcyjnej: czarna wnęka w ramie, w głębi obiektyw
     pl(-.300,.300,0,.360,-.050,-.004,OR,.006); klocek(-.250,.250,.050,.310,-.056,-.046,KL,CZa); toczone([(.055,0),(.055,.040),(.035,.050),(0,.050)],CR,None,8,mac=okr(0,.180,-.054)); toczone([(.028,.050),(.028,.056),(0,.058)],KL,K_('krem'),8,mac=okr(0,.180,-.054))
+
+# ---- sala treningowa: kosz na ścianie, równoważnia, odskocznia, obręcze, linie boiska ----
+@wisi
+@mebel
+def p_kosz_g():   # kosz do koszykówki: biała tablica z bordowym prostokątem na dwóch wspornikach, obręcz i siatka; y=0 to dół tablicy
+    for s in (-1,1): rurka([(s*.300,.620,-.008),(s*.300,.620,-.520)],.024,KL,K_('szary2'),6); rurka([(s*.300,.120,-.008),(s*.300,.560,-.500)],.020,KL,K_('szary2'),6); klocek(s*.300-.050,s*.300+.050,.060,.680,-.014,0,KL,K_('szary2'))
+    pl(-.640,.640,0,.860,-.560,-.520,KL,.006,PO); [klocek(*q,-.566,-.556,KL,K_('cegla2')) for q in ((-.250,.250,.540,.580),(-.250,.250,.200,.240),(-.250,-.210,.240,.540),(.210,.250,.240,.540))]
+    klocek(-.090,.090,.090,.180,-.640,-.556,KL,K_('cegla2')); k=lambda r,y,n=8:[(cos(a)*r,y,-.860+sin(a)*r) for a in np.linspace(0,2*pi,n+1)]
+    P=k(.230,.150); rurka(P+[P[1]],.016,KL,K_('cegla2'),6,False)
+    for i in range(8): a=i*pi/4; b=a+pi/8; rurka([(cos(a)*.226,.146,-.860+sin(a)*.226),(cos(b)*.170,-.060,-.860+sin(b)*.170),(cos(a)*.140,-.240,-.860+sin(a)*.140)],.008,KL,PO,4)
+@mebel
+def p_rownow():   # równoważnia: długa belka na dwóch rozkraczonych nogach
+    pl(-1.800,1.800,.620,.760,-.060,.060,JE,.012)
+    for s in (-1,1): bokd([(-.320,0),(-.240,0),(-.060,.540),(.060,.540),(.240,0),(.320,0),(.085,.640),(-.085,.640)],s*1.350,.070,JE,None,.005)
+@mebel
+def p_odskocz():   # odskocznia: pochyły pomost na klinie
+    bokd([(-.560,0),(.560,0),(.560,.070),(.480,.240),(.420,.240),(-.560,.030)][::1],0,.560,JE,None,.005); klocek(-.240,.240,.238,.250,.424,.476,KL,K_('granat'))
+@wisi
+@mebel
+def p_obrecze():   # trzy obręcze na drewnianych kołkach; y=0 to kołki
+    for i,k in enumerate(('granat','cegla2','musztarda')):
+        x=(i-1)*.340; klocek(x-.020,x+.020,-.020,.020,-.120,0,JE); P=[(x+sin(a)*.400,-.385+cos(a)*.400,-.030-.030*i) for a in np.linspace(0,2*pi,9)]; rurka(P+[P[1]],.014,KL,K_(k),5,False)
+@mebel
+def p_linie_g():   # linie pod koszem malowane na parkiecie: pole rzutów i półkole; z=0 to ściana
+    g=(0,.009); [klocek(*sorted((s*1.075,s*1.125)),*g,-4.200,-.100,KL,PO) for s in (-1,1)]; klocek(-1.125,1.125,*g,-4.250,-4.200,KL,PO)
+    for i in range(10):
+        a,b=pi*i/10,pi*(i+1)/10; r,R=1.075,1.125; plan([(-cos(a)*r,-4.250-sin(a)*r),(-cos(a)*R,-4.250-sin(a)*R),(-cos(b)*R,-4.250-sin(b)*R),(-cos(b)*r,-4.250-sin(b)*r)],0,.009,KL,PO,0)
