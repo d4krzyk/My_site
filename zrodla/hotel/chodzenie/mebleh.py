@@ -22,27 +22,28 @@ def siatki(k):
     for m,c,vo,nv,io,ni,us in Q:
         a=np.frombuffer(B_,np.uint8,nv*20,vo).copy().reshape(nv,20); i16=a.view('<i2').reshape(nv,10); u16=a.view('<u2').reshape(nv,10); i8=a.view('i1').reshape(nv,20)
         yield m,c,i16[:,:3]*sk,i8[:,8:11]/127.,u16[:,6:8]*us,np.frombuffer(B_,'<u2' if nv<65536 else '<u4',ni,io).reshape(-1,3).astype(int)
+PRZES={('p_sofa2_g',15.7):.06}   # kanapa przy wejściu: tył wchodził w miejsce, które spacer ucina (36 cm od wejścia), i brakowało kawałków
 RZ=[q for q in json.load(open('../hol3/uklad.json')) if q[0] in CO and 7.3<q[1]<17.66]; BAR={}; prace=[]; out=np.zeros(len(I),bool)
 for q in RZ:
-    k,x,y,z,rot=q[:5]; r=np.radians(rot); c,s=np.cos(r),np.sin(r); ile=Counter(); M_=[]; wsz=np.zeros(n,bool)
+    k,x,y,z,rot=q[:5]; r=np.radians(rot); c,s=np.cos(r),np.sin(r); ile=Counter(); M_=[]; N_=[]; wsz=np.zeros(n,bool)
     for m,ko,p,nn,uv,t in siatki(k):
         f=lambda v,o=(0,0,0):np.c_[c*v[:,0]+s*v[:,2]+o[0],v[:,1]+o[1],-(-s*v[:,0]+c*v[:,2]+o[2])]
-        w=f(p,(x-12.5,y,z)); d,i=KD.query(w,8,distance_upper_bound=.004); ile['v']+=len(w); ile['ok']+=(d[:,0]<1).sum(); wn=f(nn)
+        w=f(p,(x-12.5,y,z)); w_=w+np.array([0,0,-PRZES.get((k,x),0)]); d,i=KD.query(w,8,distance_upper_bound=.004); ile['v']+=len(w); ile['ok']+=(d[:,0]<1).sum(); wn=f(nn)
         for a in range(len(w)):
             for e in range(8):
                 if d[a,e]<1 and gv[i[a,e]]>=0 and gv[i[a,e]] not in STALE: wsz[i[a,e]]=True; BAR.setdefault((m,ko),Counter())[(NZ[gv[i[a,e]]],round(float(U[i[a,e],0]),3),round(float(U[i[a,e],1]),3)) if m in('emalia','blacha') else NZ[gv[i[a,e]]]]+=1
-        M_.append((m,ko,w,wn,uv,t))
+        M_.append((m,ko,w,wn,uv,t)); N_.append((m,ko,w_,wn,uv,t))
     Q=[]   # stare ścianki tej rzeczy: takie, które całe leżą na powierzchni modelu (próbki co ok. 8 mm)
     for a in M_:
         V=a[2][a[5]]
         for tr in V:
             l=max(np.linalg.norm(tr[1]-tr[0]),np.linalg.norm(tr[2]-tr[0]),np.linalg.norm(tr[2]-tr[1])); h=min(60,int(l/.008)+1); g_=np.array([(i_/h,k_/h) for i_ in range(h+1) for k_ in range(h+1-i_)]); Q.append(tr[0]+g_[:,:1]*(tr[1]-tr[0])+g_[:,1:]*(tr[2]-tr[0]))
-    Q=np.concatenate(Q); lo,hi=Q.min(0)-.02,Q.max(0)+.02; kand=np.nonzero((((W[I]>=lo)&(W[I]<=hi)).all((1,2)))&~np.isin(gt,list(STALE|BEZ)))[0]; kq=cKDTree(Q); T_=W[I[kand]]; pr=np.concatenate([T_,T_.mean(1,keepdims=True),(T_+T_[:,[1,2,0]])/2],1); u=np.zeros(len(I),bool); u[kand]=(kq.query(pr.reshape(-1,3))[0].reshape(-1,7)<.0095).all(1); zost=len(kand)-u.sum(); out|=u; prace.append(M_); print(k,x,z,f"punkty {ile['ok']}/{ile['v']}",'usunięte',u.sum(),'zostaje w pudełku',zost,'nowe',sum(len(a[5]) for a in M_))
+    Q=np.concatenate(Q); lo,hi=Q.min(0)-.02,Q.max(0)+.02; kand=np.nonzero((((W[I]>=lo)&(W[I]<=hi)).all((1,2)))&~np.isin(gt,list(STALE|BEZ)))[0]; kq=cKDTree(Q); T_=W[I[kand]]; pr=np.concatenate([T_,T_.mean(1,keepdims=True),(T_+T_[:,[1,2,0]])/2],1); u=np.zeros(len(I),bool); u[kand]=(kq.query(pr.reshape(-1,3))[0].reshape(-1,7)<.0095).all(1); zost=len(kand)-u.sum(); out|=u; prace.append(N_); print(k,x,z,f"punkty {ile['ok']}/{ile['v']}",'usunięte',u.sum(),'zostaje w pudełku',zost,'nowe',sum(len(a[5]) for a in M_))
 CEL={}
 for k in {(a[0],a[1]) for M_ in prace for a in M_}: CEL[k]=('metal' if k[0]=='blacha' else 'kolory',(k[1]%8+.5)/8,1-(k[1]//8+.5)/8) if k[1]>=0 else k[0]; assert k[1]<0 or k[0] in('emalia','blacha'),k
 # przedsionek: słupki przy szybie jako pełne, proste słupki do wysokości poprzeczki, a strzęp listwy przy niewidocznej bliższej ścianie znika
 tx,ty,tz=W[I][...,0],W[I][...,1],-W[I][...,2]; ax=abs(tx)
-out|=(gt==NZ.index('metal'))&(ax.min(1)>1.56)&(ax.max(1)<1.64)&(tz.min(1)>.38)&(tz.max(1)<.46)
+out|=(gt==NZ.index('metal'))&(ax.max(1)<1.64)&(ty.max(1)<3.2)&(((tz.min(1)>.38)&(tz.max(1)<.52))|((tz.min(1)>3.25)&(tz.max(1)<3.40)))
 out|=(gt==NZ.index('listwa'))&(ax.min(1)>1.795)&(ax.max(1)<2.45)&(tz.max(1)<.34)&(tz.min(1)>.27)&(ty.max(1)<.23)
 def slup(x0,x1,y0,y1,z0,z1):
     w,nn,t=[],[],[]
@@ -52,7 +53,13 @@ def slup(x0,x1,y0,y1,z0,z1):
             for i,l in ((0,0),(1,0),(1,1),(0,1)): v=[0,0,0]; v[o]=b[o][s]; v[a_]=b[a_][i]; v[c_]=b[c_][l]; w.append(v); nn.append(q)
             t+=[(k,k+1,k+2),(k,k+2,k+3)]
     return ('x',0,np.array(w,float),np.array(nn,float),np.zeros((len(w),2)),np.array(t))
-CEL[('x',0)]=('metal',.312,.938); prace.append([slup(s*1.6-.03,s*1.6+.03,0,2.305,.388,.452) for s in(-1,1)])
+CEL[('x',0)]=('metal',.312,.938); CEL[('y',0)]=('metal',.812,.688); R_=[]   # ramy obu ścianek przedsionka; zamknięte drzwi zewnętrzne też są tu, skrzydła od strony holu buduje hotel.js
+for z in(.42,3.30):
+    R_+=[slup(x-.03,x+.03,0,2.22,z-.03,z+.03) for x in(-1.6,-.8,.8,1.6)]+[slup(-1.63,1.63,2.22,2.30,z-.031,z+.031)]+[slup(*sorted((s*.83,s*1.57)),0,.07,z-.02,z+.02) for s in(-1,1)]
+for s in(-1,1):
+    k_=lambda a,b,*r:slup(*sorted((s*a,s*b)),*r)
+    R_+=[k_(.005,.06,.02,2.21,.398,.442),k_(.713,.768,.02,2.21,.398,.442),k_(.06,.713,.02,.13,.398,.442),k_(.06,.713,2.13,2.21,.398,.442)]+[('y',*k_(.054,.078,.74,1.36,.460,.480)[1:])]
+prace.append(R_)
 # przedsionek ma niski kamienny cokół, a nad nim okno; bliższy filarek (z do 0,5 m) jest w spacerze niewidoczny, więc znikają i jego resztki. Cokół i listwa to całe bryły
 out|=(gt==NZ.index('listwa'))&(ax.min(1)>1.55)&(ax.max(1)<1.845)&(tz.max(1)<2.52)&(ty.max(1)<.23)&(ty.min(1)>-.02)&(tz.min(1)>.28)
 def uvz(b,m,sk=1):   # tekstura bryły wzdłuż ścianki, w metrach

@@ -112,10 +112,11 @@ for id,(k,r) in R.items():
 # hol: mapa z gotowej bryły
 j=json.load(open(W+'h/hol.json')); b=open(W+'h/hol.bin','rb').read(); n=j['n']; P=np.frombuffer(b,np.int16,n*4).reshape(-1,4)[:,:3]/1000.; I=np.frombuffer(b,np.uint32,j['i'],n*24).reshape(-1,3)
 P=np.stack([P[:,0]+12.5,P[:,1],-P[:,2]],1); LI=np.concatenate([np.full(g['c']//3,g['m']=='lisc') for g in j['gr']]); T=tnij(P,I[~LI],.16,1.75); X0,Z0=-.4,-.3; G=np.ones((308,184),bool); xc=X0+(np.arange(184)+.5)*Q; zc=Z0+(np.arange(308)+.5)*Q
-for a,b_,c,d in ((7.36,17.65,.35,22.7),(7.36,14.3,22.6,23.1),(.35,14.3,22.75,26.8),(.35,10.7,26.7,29.85),(9.0,16.0,0,.4)): G[np.ix_((zc>=c)&(zc<=d),(xc>=a)&(xc<=b_))]=False
+for a,b_,c,d in ((7.36,17.65,.35,22.7),(7.36,14.3,22.6,23.1),(.35,14.3,22.75,26.8),(.35,10.7,26.7,29.85)): G[np.ix_((zc>=c)&(zc<=d),(xc>=a)&(xc<=b_))]=False
 br=[m for m in json.load(open(S+'hol3/uklad.json')) if m[0]=='p_lada_b'][0]; V=np.array(B['p_lada_b'][0]); print('bramka',br,V.min(0),V.max(0))
 c_=T.mean(1); w0,w1=V[:,0].min(),V[:,0].max(); bx=sorted((br[1]-w0,br[1]-w1)); bz=(br[3]-V[:,2].max(),br[3]-V[:,2].min()); g=(T[:,:,0].min(1)>bx[0]-.01)&(T[:,:,0].max(1)<bx[1]+.01)&(T[:,:,2].min(1)>bz[0]-.03)&(T[:,:,2].max(1)<bz[1]+.03); print('trójkątów bramki',g.sum(),bx,bz)
 raster(T[~g][:,:,[0,2]],G,X0,Z0)
+for a,b_,c,d in ((10.85,14.15,0,.46),(10.85,11.73,3.26,3.34),(13.27,14.15,3.26,3.34)): G[np.ix_((zc>=c)&(zc<=d),(xc>=a)&(xc<=b_))]=True   # szyby przedsionka i zamknięte drzwi zewnętrzne
 for e in WYJ['hol']:
     (px,pz),(nx,nz),w=e['p'],e['n'],e['sz']/2-.02; a,b_=(px-w,px+w) if nz else sorted((px-nx*.12,px+nx*.45)); c,d=(pz-w,pz+w) if nx else sorted((pz-nz*.12,pz+nz*.45)); G[np.ix_((zc>=c)&(zc<=d),(xc>=a)&(xc<=b_))]=False
 OUT.insert(0,dict(id='hol',k='0',n='Hol',bb=[0,18,0,30],w=WYJ['hol'],s=zapisz(G,X0,Z0),bramka=[round(float(v),3) for v in (*bx,*bz)]))
