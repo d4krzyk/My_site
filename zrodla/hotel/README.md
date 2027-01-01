@@ -7,6 +7,7 @@ Pliki robocze hotelu z lokacji Nugis. Nic stąd nie trafia na stronę (folder je
 | `model/` | cały budynek: `hotel.blend`, skrypty (`bryla.py`, `rdzen.py`, `czesci.py`, `stolarka.py`, `porecze.py`, `zloz.py`), wymiary w `dane.py`, kontrola `sprawdz.py` (wynik: 0 błędów), plan pięter w `plan/`, opis w `KONSTRUKCJA.md` |
 | `elewacja/` | budynek z zewnątrz z teksturami (`hotel-elewacja.glb`, `hotel-dach.glb`, `hotel-wejscie.glb`, wersja daleka), trzy malowania (`t-biala`, `t-morska`, `t-ceglasta`, barwy w `barwy.json`), próbka starej farby w `stara/`, kontrola `sprawdz_uv.py` (0 błędów), opis w `WYKONANIE.md` |
 | `podglad/` | strona podglądu 3D z wyborem części i kolorów (kod; modele i tekstury bierze z `elewacja/`) |
+| `zniszczenia/` | szkic zniszczeń z zewnątrz do oceny (oś czasu i trzy wielkości wyrwy); opis w `README.md` w środku |
 | `elewacja/wejscie/` | wejście: gruby dach na dwóch kamiennych ścianach; scalone z bryłą w `model/` |
 | `hol/` | hol: skrypt, tekstury i wypalanie światła, opis powierzchni w `POWIERZCHNIE.md` |
 | `hol-nugis/` | ten sam hol w świecie Nugis: malowane tekstury (`maluj.html`, zapis przez `node maluj.cjs`), układ mebli `uklad.py` (wspólny z testem `testy/hol.sh`), geometria `hol.py`, potem `wyp.py` i `odszum.py`; strona próbki w `strona/` (postać i three.js jak w `hol/`) |
