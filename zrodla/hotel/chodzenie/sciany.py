@@ -52,7 +52,20 @@ for k,L in PIETRA.items():
         A=np.zeros((NZ,NX),np.int8); A[ALL]=3; A[T]=4; A[niska]=1; A[pelna]=2   # 0 nic, 1 niska, 2 pełna, 3 sąsiad, 4 tu jesteśmy
         B,c,q=zwin(A); c,q=linie(c,X0,0,i,L),linie(q,Z0,1,i,L); kx,kz=[x for x in range(B.shape[1]) if c[x+1]-c[x]>.3],[j for j in range(B.shape[0]) if q[j+1]-q[j]>.3]; B=B[np.ix_(kz,kx)]; c,q=[c[x] for x in kx]+[c[-1]],[q[j] for j in kz]+[q[-1]]   # linie, które się pokryły, nie zostawiają pustych pasków
         G=[[a,b,e,f,w] for w in (1,2) for a,b,e,f in prost(B,c,q,w)]; P=[[a,b,e,f] for a,b,e,f in prost(B,c,q,3)]; S=[]
-        if i=='hol': G+=[[a*100,b*100,e*100,f*100,2] for a,b,e,f in FILARY]+[[735,740,30,2250,2],[1760,1765,30,2250,2]]+[[*x,*z_,2] for x,Z_ in (((735,748),((425,487),(855,917),(1759,1821))),((1752,1765),((425,487),(1759,1821)))) for z_ in Z_]   # góra ściany przykrywa też bordowe ramy przejść i pilastry, inaczej ich ucięte brzegi wystawały ząbkami
+        if i!='hol':   # mury różnej grubości na jednej linii: węższy dociąga się do szerszego, bez uskoków po kilka centymetrów
+            for _ in range(3):
+                for g in G:
+                    for f_ in G:
+                        if g is f_ or g[4]!=2 or f_[4]!=2: continue
+                        for p_,q_ in ((0,2),(2,0)):
+                            if g[q_]<=f_[q_+1]+.1 and f_[q_]<=g[q_+1]+.1 and g[p_]<=f_[p_+1]+.1 and f_[p_]<=g[p_+1]+.1:
+                                if 0<g[p_]-f_[p_]<9: g[p_]=f_[p_]
+                                if 0<f_[p_+1]-g[p_+1]<9: g[p_+1]=f_[p_+1]
+        if i=='hol':   # góra bocznych ścian jest od razu szersza o 5 cm na całej długości (przykrywa ramy przejść), a nie poszerzana osobnym pasem: pas kończył się za wcześnie i robił schodek
+            for g in G:
+                if g[4]==2 and g[1]==735 and(g[3]>2000 or g[2]==0): g[1]=740
+                if g[4]==2 and g[0]==1765 and(g[3]>2000 or g[2]==0): g[0]=1760
+        if i=='hol': G+=[[a*100,b*100,e*100,f*100,2] for a,b,e,f in FILARY]+[]+[[*x,*z_,2] for x,Z_ in (((735,748),((425,487),(855,917),(1759,1821))),((1752,1765),((425,487),(1759,1821)))) for z_ in Z_]   # góra ściany przykrywa też bordowe ramy przejść i pilastry, inaczej ich ucięte brzegi wystawały ząbkami
         J,I=B.shape
         def dod(os,w,a,b,kier,rod):
             if S and S[-1][0]==os and S[-1][1]==w and S[-1][3]==a and S[-1][4]==kier and S[-1][5]==rod: S[-1][3]=b

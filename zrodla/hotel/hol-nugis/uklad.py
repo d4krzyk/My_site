@@ -63,8 +63,8 @@ d('p_kwiat',7.80,.76,30); d('p_kwiat',17.20,.76,200); d('p_kwiat',17.18,3.72,100
 for x in (8.72,9.56): d('p_wozek_b',x,.95,180)
 d('p_walizka',8.63,.95,90,.230); d('p_walizka_m',8.86,.90,90,.230); d('p_kosz_h',10.28,.58,0)
 sc('p_sofa2_g','n',15.70)
-bx,bz,_=sc('p_budka','e',19.30,luz=.045); X,Y,Z=lok(bx,.996,bz,90)(0,0,.20); d('p_telefon',X,Z,90,Y)
-sc('p_sofa2_g','e',20.95); sc('p_sofa2_g','w',21.30)
+bx,bz,_=sc('p_budka','e',21.40,luz=.045); d('p_telefon',17.33,21.36,45,.996)
+sc('p_sofa2_g','e',19.80); sc('p_sofa2_g','w',21.30)
 # ---------- to, co widać przez okienka: te same meble i rzeczy co w pokojach parteru ----------
 WLASNE=len(M)
 for g in json.load(open(S+'pok/pokoje.json')):

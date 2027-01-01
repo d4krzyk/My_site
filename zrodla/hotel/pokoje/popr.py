@@ -168,7 +168,7 @@ r=R['f3_hol']; st(r,'p_dywan_wino',C[0],25.55); st(r,'p_sofa2_w',C[0],26.62,0); 
 [przy(r,'p_film_'+c,'s',S_,x,1.25,0) for c,x in (('a',6.00),('d',8.34),('c',1.20),('b',3.72))]; przy(r,'p_palma','n',22.73,9.15,0,.86)
 # 4, biura i radio: poczekalnia za skrzyniami z sansewierią, budka telefoniczna, mapa
 r=R['f4_hol']; [st(r,'p_fotel2_g',x,C[1]+v,g) for x,g in ((4.72,270),(7.08,90)) for v in (-.45,.45)]; i=st(r,'p_stolik_n',C[0],C[1],90); na_(r,i,'p_gazeta_b',.1,.03,20); [st(r,'p_skrz_sans',x,26.98) for x in (5.26,6.54)]
-przy(r,'p_budka','s',S_,6.15); [przy(r,'p_lawka_h','s',S_,x) for x in (7.28,8.13)]; przy(r,'p_mapa','s',S_,7.70,1.25,0); przy(r,'p_kwiat','n',22.73,9.3)
+przy(r,'p_budka','s',S_,6.15); na_(r,len(r['m'])-1,'p_telefon',0,.20,0,.9965); [przy(r,'p_lawka_h','s',S_,x) for x in (7.28,8.13)]; przy(r,'p_mapa','s',S_,7.70,1.25,0); przy(r,'p_kwiat','n',22.73,9.3)
 # 5, sport: jasne drewno, drabinki, długie ławki, piłki
 r=R['f5_hol']; wez(r,'p_tablica_o')[1]=8.30; przy(r,'p_drabinki','s',S_,6.60); przy(r,'p_drabinki','s',S_,1.35) if 0 else None; [st(r,'p_lawka_g',C[0],z) for z in (25.25,26.25)]; i=len(r['m'])-2; na_(r,i,'g_torba',-.9,0,8); na_(r,i+1,'g_torba',.7,0,172); st(r,'p_pilka_p',7.55,25.62); st(r,'p_pilka_l',7.72,25.95); st(r,'p_pilka_l',4.05,25.80)
 przy(r,'p_kwiat','s',S_,8.55); przy(r,'p_palma','n',22.73,9.15,0,.86)
@@ -251,4 +251,20 @@ for m in R['d_dach']['m']:
     if m[0]=='p_murek_a' and abs(m[1]-.25)<.01:
         if abs(m[3]-21.0)<.01: m[0],m[3]='p_murek_c',19.75      # 16,8-22,7
         elif abs(m[3]-29.4)<.01: m[0],m[3]='p_murek_e',31.65    # 29,7-33,6
+# ---------- rzeczy przy ścianach jadą razem ze ścianą: prostowanie murów przesuwało lico o kilka centymetrów, a lustra i umywalki zostawały w murze albo wisiały przed nim ----------
+NIE_=('p_dywan','p_wykl','p_okno','p_drzwi','p_zaslon','p_firan','p_roleta','p_zaluzj','p_schody','p_listwa','p_plafon','p_zyrandol','p_skrzydlo','p_parapet','p_opaska','p_kwiat','p_palma')
+NA_=('p_lustro','p_kinkiet','p_obrazek','p_zegar','p_numer','p_mapa','p_tablic','p_recznik','p_umywalk','p_plakat','p_gasnic','p_pisuar')
+def doscian(k,r):
+    n=0
+    for q in r['m']:
+        if q[0] not in WY or q[0].startswith(NIE_) or q[4]%90: continue
+        a=WY[q[0]]; h=math.radians(q[4]); c,s_=round(math.cos(h)),round(math.sin(h))
+        for w in r['S']:
+            P=[(q[1]+u*c+v*s_,q[3]-u*s_+v*c) for u in(a[0],a[3]) for v in(a[2],a[5])]; x0,x1=min(p[0] for p in P),max(p[0] for p in P); z0,z1=min(p[1] for p in P),max(p[1] for p in P)
+            po=w['s'] in 'ns'; m=(x0+x1)/2 if po else (z0+z1)/2; zn=1 if w['s'] in 'se' else -1
+            if not w['a']<m<w['b'] or any(o[0]<m<o[1] and o[2]<q[2]+(a[1]+a[4])/2<o[3] for o in w['h']): continue
+            g=(w['c']-(z1 if po else x1)) if zn>0 else ((z0 if po else x0)-w['c']); tyl={0:'s',180:'n',90:'e',270:'w'}[q[4]%360]==w['s']
+            if -.05<=g<-.002 or (.012<g<=.06 and tyl and q[0].startswith(NA_)): i_=3 if po else 1; q[i_]=q_(q[i_]+zn*(g-.003)); n+=1
+    return n
+print('dosunięte do ścian:',sum(doscian(k,r) for k,r in R.items() if k not in('d_dach','hol')))
 json.dump(JS,open('pokoje.json','w'),ensure_ascii=False,separators=(',',':')); print('poprawki: ok')

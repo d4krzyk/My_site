@@ -23,16 +23,17 @@ def siatki(k):
         a=np.frombuffer(B_,np.uint8,nv*20,vo).copy().reshape(nv,20); i16=a.view('<i2').reshape(nv,10); u16=a.view('<u2').reshape(nv,10); i8=a.view('i1').reshape(nv,20)
         yield m,c,i16[:,:3]*sk,i8[:,8:11]/127.,u16[:,6:8]*us,np.frombuffer(B_,'<u2' if nv<65536 else '<u4',ni,io).reshape(-1,3).astype(int)
 PRZES={('p_sofa2_g',15.7):.06}   # kanapa przy wejściu: tył wchodził w miejsce, które spacer ucina (36 cm od wejścia), i brakowało kawałków
-RZ=[q for q in json.load(open('../hol3/uklad.json')) if q[0] in CO and 7.3<q[1]<17.66]; BAR={}; prace=[]; out=np.zeros(len(I),bool)
+ST_=json.load(open('../hol3/uklad.przed51.json')); NW_=json.load(open('../hol3/uklad.json')); assert len(ST_)==len(NW_)   # bryła holu ma rzeczy tam, gdzie mówi dawny układ; trafiają na miejsca z obecnego
+RZ=[q+n_[1:5] for q,n_ in zip(ST_,NW_) if q[0] in CO and 7.3<q[1]<17.66]; BAR={}; prace=[]; out=np.zeros(len(I),bool)
 for q in RZ:
     k,x,y,z,rot=q[:5]; r=np.radians(rot); c,s=np.cos(r),np.sin(r); ile=Counter(); M_=[]; N_=[]; wsz=np.zeros(n,bool)
     for m,ko,p,nn,uv,t in siatki(k):
         f=lambda v,o=(0,0,0):np.c_[c*v[:,0]+s*v[:,2]+o[0],v[:,1]+o[1],-(-s*v[:,0]+c*v[:,2]+o[2])]
-        w=f(p,(x-12.5,y,z)); w_=w+np.array([0,0,-PRZES.get((k,x),0)]); d,i=KD.query(w,8,distance_upper_bound=.004); ile['v']+=len(w); ile['ok']+=(d[:,0]<1).sum(); wn=f(nn)
+        w=f(p,(x-12.5,y,z)); r2=np.radians(q[8]); c2,s2=np.cos(r2),np.sin(r2); f2=lambda v,o=(0,0,0):np.c_[c2*v[:,0]+s2*v[:,2]+o[0],v[:,1]+o[1],-(-s2*v[:,0]+c2*v[:,2]+o[2])]; w_=f2(p,(q[5]-12.5,q[6],q[7]))+np.array([0,0,-PRZES.get((k,x),0)]); wn2=f2(nn); d,i=KD.query(w,8,distance_upper_bound=.004); ile['v']+=len(w); ile['ok']+=(d[:,0]<1).sum(); wn=f(nn)
         for a in range(len(w)):
             for e in range(8):
                 if d[a,e]<1 and gv[i[a,e]]>=0 and gv[i[a,e]] not in STALE: wsz[i[a,e]]=True; BAR.setdefault((m,ko),Counter())[(NZ[gv[i[a,e]]],round(float(U[i[a,e],0]),3),round(float(U[i[a,e],1]),3)) if m in('emalia','blacha') else NZ[gv[i[a,e]]]]+=1
-        M_.append((m,ko,w,wn,uv,t)); N_.append((m,ko,w_,wn,uv,t))
+        M_.append((m,ko,w,wn,uv,t)); N_.append((m,ko,w_,wn2,uv,t))
     Q=[]   # stare ścianki tej rzeczy: takie, które całe leżą na powierzchni modelu (próbki co ok. 8 mm)
     for a in M_:
         V=a[2][a[5]]
@@ -41,6 +42,13 @@ for q in RZ:
     Q=np.concatenate(Q); lo,hi=Q.min(0)-.02,Q.max(0)+.02; kand=np.nonzero((((W[I]>=lo)&(W[I]<=hi)).all((1,2)))&~np.isin(gt,list(STALE|BEZ)))[0]; kq=cKDTree(Q); T_=W[I[kand]]; pr=np.concatenate([T_,T_.mean(1,keepdims=True),(T_+T_[:,[1,2,0]])/2],1); u=np.zeros(len(I),bool); u[kand]=(kq.query(pr.reshape(-1,3))[0].reshape(-1,7)<.0095).all(1); zost=len(kand)-u.sum(); out|=u; prace.append(N_); print(k,x,z,f"punkty {ile['ok']}/{ile['v']}",'usunięte',u.sum(),'zostaje w pudełku',zost,'nowe',sum(len(a[5]) for a in M_))
 CEL={}
 for k in {(a[0],a[1]) for M_ in prace for a in M_}: CEL[k]=('metal' if k[0]=='blacha' else 'kolory',(k[1]%8+.5)/8,1-(k[1]//8+.5)/8) if k[1]>=0 else k[0]; assert k[1]<0 or k[0] in('emalia','blacha'),k
+# rzecz przestawiona w inne miejsce: w dawnym nie może zostać żaden jej kawałek (lampka budki, plecy, strzępy obić), też zlany z listwami i drewnem
+for q in RZ:
+    if abs(q[1]-q[5])+abs(q[3]-q[7])<.03: continue
+    lo,hi=np.full(3,9e9),np.full(3,-9e9)
+    for m,ko,p,nn,uv,t in siatki(q[0]):
+        r=np.radians(q[4]); c,s=np.cos(r),np.sin(r); w=np.c_[c*p[:,0]+s*p[:,2]+q[1]-12.5,p[:,1]+q[2],-(-s*p[:,0]+c*p[:,2]+q[3])]; lo=np.minimum(lo,w.min(0)); hi=np.maximum(hi,w.max(0))
+    lo-=.012; hi+=.012; lo[1]=max(lo[1],.012); T_=W[I]; u=((T_>=lo)&(T_<=hi)).all((1,2))&~np.isin(gt,list(STALE)); print('przestawione',q[0],'resztki',(u&~out).sum(),Counter(NZ[a] for a in gt[u&~out])); out|=u
 # przedsionek: słupki przy szybie jako pełne, proste słupki do wysokości poprzeczki, a strzęp listwy przy niewidocznej bliższej ścianie znika
 tx,ty,tz=W[I][...,0],W[I][...,1],-W[I][...,2]; ax=abs(tx)
 out|=(gt==NZ.index('metal'))&(ax.max(1)<1.64)&(ty.max(1)<3.2)&(((tz.min(1)>.38)&(tz.max(1)<.52))|((tz.min(1)>3.25)&(tz.max(1)<3.40)))
