@@ -15,7 +15,7 @@ WYM=json.load(open(S+'pok/wym.json')); HW2=re.compile(r'p_okno_\w+_[rzsme]$')   
 # kino leży na drugim i trzecim piętrze: górne drzwi wychodzą na foyer
 [s['h'].append([11.2,13.0,3.6,5.88,'d',0]) for s in R['f2_kino'][1]['S'] if s['s']=='s']
 WY_K=[[11.0,12.03,3.5,4.1,0,.6],*[q for i in range(6) for q in ([11.0,12.03,4.10+1.15*i,4.65+1.15*i,.6+.5*i,.6+.5*i],[11.0,12.03,4.65+1.15*i,5.25+1.15*i,.6+.5*i,1.1+.5*i])],*[[7.3,15.7,4.1+1.15*i,5.25+1.15*i,.6+.5*i,.6+.5*i] for i in range(6)],[7.3,15.7,11.0,13.1,3.6,3.6]]
-WYS={'f2_kino':WY_K}   # wysokość podłogi: [x0,x1,z0,z1,na początku,na końcu], pierwszy pasujący prostokąt
+WYS={'f2_kino':WY_K,'f3_dansing':[[19.44,20.14,14.40,14.785,.15,.15],[18.05,20.44,14.785,19.015,.3,.3]]}   # wysokość podłogi: [x0,x1,z0,z1,na początku,na końcu], pierwszy pasujący prostokąt
 def pozF(id,x,z):
     for a,b,c,d,h0,h1 in WYS.get(id,[]):
         if a<=x<=b and c<=z<=d: return h0+(h1-h0)*(z-c)/(d-c)
@@ -33,7 +33,8 @@ for id,(k,r) in R.items():
         # ściany prostopadłe
         for t in r['S']:
             if (t['s'] in 'ns')!=(s['s'] in 'ns') and abs(t['c']-c)>.3 and min(abs(t['a']-s['c']),abs(t['b']-s['c']))<.3: L.append(abs(t['c']-c))
-        K=HW[m[0]]+.35 if m[0] in HW else WYM[m[0]][3]; wz=.33 if m[0][-1] in 're' or m[0] in HW else .05; sx=min(max(1,(w+wz)/K) if w>.7 else (w+min(wz,.28))/K,(min(L)-.012)/K); m[1],m[3]=(c,s['c']) if s['s'] in 'ns' else (s['c'],c); m[5:]=[0,round(sx,3)]; h+=[0]*(7-len(h)); h.append(round(K*sx+.012,3)); print('okno',id,m,'okno pół',round(w,2),'zasłona pół',round(K*sx,2))
+        K=HW[m[0]]+.35 if m[0] in HW else WYM[m[0]][3]; wz=.33 if m[0][-1] in 're' or m[0] in HW else .05; sx=min(max(1,(w+wz)/K) if w>.7 else (w+min(wz,.28))/K,(min(L)-.012)/K); m[1],m[3]=(c,s['c']) if s['s'] in 'ns' else (s['c'],c); m[5:]=[0,round(sx,3)]; h+=[0]*(7-len(h)); h.append(round(K*sx+.012,3)); h.append(int(m[0][-2:] not in ('_z','_m','_s')));   # 1: wisi tu firanka z zasłonami, więc parapet jest płytki
+        print('okno',id,m,'okno pół',round(w,2),'zasłona pół',round(K*sx,2))
 B={**pickle.load(open(S+'test/d/b-V2.pkl','rb')),**pickle.load(open(S+'test/d/b-P1.pkl','rb'))}
 PL=re.compile(r'dywan|chodnik|wycieraczka|mata$|plafon|woda_b|dach_|zyrandol|brodzik|^p_schody|kratka|p_stopien|p_podest_k|p_schodki_k|p_mata_g|p_linie_g|p_parkiet_t|p_scena$|drzwik')
 NAZ={'szatnia':'Szatnia','schody':'Schody','p_schody_1':'Schody','d_schody':'Schody','winda_1':'Winda','winda_2':'Winda','d_dach':'Dach','p_hol':'Hol piętra','hol':'Hol',**{f'f{i}_hol':'Hol piętra' for i in range(2,8)},**{f'f{i}_schody':'Schody' for i in range(2,8)}}
@@ -147,7 +148,7 @@ def paczka(f,nn):
         O[n]=[sk,bb,tr,q2,[dod(ci[0],ci[1]),ci[1]]]
     json.dump(O,open(W+f'm/{f}.json','w'),separators=(',',':')); open(W+f'm/{f}.bin','wb').write(bin_); print(f,len(O),len(bin_)//1024,'KB')
 MK={}; byly=set()
-for k in ('0','1','D','2','3','4','5','6','7'): MK[k]={m[0] for i,(q,r) in R.items() if q==k for m in r['m']}-byly; k=='0' and MK[k].add('p_klamka'); byly|=MK[k]
+for k in ('0','1','D','2','3','4','5','6','7'): MK[k]={m[0] for i,(q,r) in R.items() if q==k for m in r['m']}-byly; k=='0' and MK[k].add('p_klamka'); k=='D' and MK[k].add('p_skrzydlo_d'); byly|=MK[k]
 if 'bez' not in sys.argv:
     [paczka({'0':'A','1':'B'}.get(k,k if k=='D' else 'P'+k),v) for k,v in MK.items()]
     for i,(k,r) in R.items():

@@ -2,6 +2,7 @@
 # Kanciasta sylwetka i miękkie cieniowanie zostają. Mebel jest PUSTY: naczynia, książki i serwetki to osobne rzeczy na końcu pliku.
 from B2 import *
 from math import radians
+import random
 MA='p-mahon'; OR='p-orzech'; JE='p-jesion'; BR='p-brzoza'; CC='p-czeczota'; NB='p-obicie-siwe'; ZI='p-zielen'; SK='p-skaj'; OL='p-oliwka'; WI='p-wino'; NA='p-narzuta'; CR='metal'; CZa=Q['czern']; KR=Q['krem']; PO=Q['porcelana']; SW='swiatlo'; SY='p-szyba'; TE='p-tek'; CY='p-cytryna'; AD='p-adamaszek'; NG='p-granat'; OS='p-ostroluk'; PC='p-plecionka'; RD='p-rdza'; OC='p-orzech-c'; MO=Q['musztarda2']
 SKY={AD:1.5}   # adamaszek: kafel 0,30 m szerokości i 0,45 m wysokości
 def _pas(c):   # tkanina jak naprawdę skrojona: wzór rzutowany z sześciu stron w osiach poduszki, środek wzoru na środku każdej części
@@ -2145,11 +2146,11 @@ def p_mownica():   # mównica: zwężany korpus z orzecha, pochylony pulpit z ra
 def p_mikrofon_s():   # mikrofon na giętkiej szyjce i ciężkiej stopce
     toczone([(.055,0),(.060,.006),(.052,.024),(0,.028)],KL,CZa,8); rurka([(0,.020,0),(0,.130,0),(0,.210,-.030),(0,.250,-.080)],.008,CR,None,6); rurka([(0,.244,-.072),(0,.262,-.112)],[.018,.022],KL,CZa,7)
 @mebel
-def p_rzutnik():   # rzutnik do przezroczy: szara skrzynka, tubus z obiektywem, okrągły magazynek na slajdy na wierzchu
-    pl(-.170,.170,.018,.170,-.150,.150,KL,.012,K_('szary1')); [klocek(sx*.130-.018,sx*.130+.018,0,.022,sz*.110-.018,sz*.110+.018,KL,CZa) for sx in (-1,1) for sz in (-1,1)]
-    toczone([(.044,-.010),(.044,.060),(.052,.064),(.052,.090),(.036,.090),(.036,.070),(0,.070)],KL,CZa,8,mac=okr(.070,.095,-.146)); toczone([(.126,.164),(.130,.170),(.130,.214),(.122,.220),(.052,.220),(.052,.204),(0,.204)],KL,CZa,12)
-    for i in range(12): a=i*pi/6; x,z=cos(a)*.092,sin(a)*.092; toczone([(.012,.214),(.012,.228),(0,.228)],KL,PO,4,x,z)
-    [klocek(x-.012,x+.012,.060,.084,-.158,-.144,KL,k) for x,k in ((-.110,LB),(-.070,KR),(-.030,KR))]
+def p_rzutnik():   # rzutnik do przezroczy z lat 70.: szara skrzynka z czarnym czołem i obiektywem (−z), obok długi, prosty magazynek na slajdy; z tyłu przyciski dla osoby, która go obsługuje
+    k=K_('szary1'); pl(-.165,.095,.022,.165,-.150,.150,KL,.010,k); klocek(-.150,.080,.034,.150,-.156,-.146,KL,CZa); [klocek(x-.018,x+.018,0,.026,z-.018,z+.018,KL,CZa) for x in (-.130,.060) for z in (-.110,.110)]
+    toczone([(.046,-.010),(.046,.080),(.054,.084),(.054,.112),(.038,.112),(.038,.090),(0,.090)],KL,CZa,8,mac=okr(-.035,.095,-.146)); toczone([(.036,.086),(0,.094)],KL,Q['blekit'],8,mac=okr(-.035,.095,-.146))
+    klocek(.094,.175,.022,.050,-.150,.150,KL,k); pl(.106,.166,.050,.112,-.215,.190,KL,.0,CZa); [klocek(.112,.160,.108,.120,-.205+i*.021,-.205+i*.021+.011,KL,PO) for i in range(18)]
+    [klocek(-.120+i*.032,-.104+i*.032,.162,.168,-.060,.110,KL,CZa) for i in range(5)]; [klocek(x-.013,x+.013,.064,.090,.146,.157,KL,q) for x,q in ((-.110,LB),(-.070,KR),(-.030,KR))]
 @mebel
 def p_karafka():   # karafka z wodą przykryta szklanką
     toczone([(.048,0),(.055,.008),(.058,.080),(.030,.150),(.026,.190),(0,.190)],KL,K_('blekit'),8); toczone([(.030,.186),(.034,.190),(.030,.250),(0,.252)],KL,K_('szklo'),8)
@@ -2386,11 +2387,21 @@ def p_donice_d():   # betonowe donice na dachu w układzie planu (z ziemią) i b
     klocek(.255,9.905,0,2.100,21.900,22.200,'s-tynk'); klocek(.255,9.930,2.090,2.170,21.870,22.230,KL,LB)
     for a,b,c,e,h in ((9.900,10.300,21.880,23.400,.60),(9.900,10.670,26.200,27.290,.60),(8.400,16.800,.255,1.100,.55),(4.700,5.600,3.000,5.000,.55),(4.700,5.600,9.400,11.400,.55),(4.700,5.600,15.800,17.800,.55)):
         o=lambda q:[(a+q,c+q),(b-q,c+q),(b-q,e-q),(a+q,e-q)]; pierw(o(0),o(.080),0,h,BT); klocek(a+.070,b-.070,.010,h-.070,c+.070,e-.070,KL,K_('ziemia'))
-def _otw(x0,x1,z0,z1,h,D,mat='s-tynk'):   # pełny blok pawilonu, na nim drzwi: D=[(ściana n/w/e, od, do)]
-    klocek(x0,x1,0,h,z0,z1,mat)
+def _otw(x0,x1,z0,z1,h,D,mat='s-tynk'):   # blok pawilonu z głębokimi wnękami za drzwiami (skrzydła są osobno: p_skrzydlo_d): D=[(ściana n/w, od, do)]
+    G=1.75; Y=2.250; O=[(x0,z0)]
     for k,a,b in D:
-        f=(lambda u0,u1,y0,y1,g0,g1,m,c=None:klocek(u0,u1,y0,y1,z0-g1,z0+.01-g0,m,c)) if k=='n' else (lambda u0,u1,y0,y1,g0,g1,m,c=None:klocek(x0-g1,x0+.01-g0,y0,y1,u0,u1,m,c)) if k=='w' else (lambda u0,u1,y0,y1,g0,g1,m,c=None:klocek(x1-.01+g0,x1+g1,y0,y1,u0,u1,m,c))
-        f(a-.070,b+.070,.003,2.310,0,.018,KL,K_('szary2')); f(a,b,.012,2.250,0,.034,KL,PO); f(b-.140,b-.060,1.000,1.240,.02,.050,'metal')
+        if k=='n': O+=[(a,z0),(a,z0+G),(b,z0+G),(b,z0)]
+    O+=[(x1,z0),(x1,z1),(x0,z1)]
+    for k,a,b in D[::-1]:
+        if k=='w': O+=[(x0,b),(x0+G,b),(x0+G,a),(x0,a)]
+    plan(O,Y/2,Y,mat,None,0); klocek(x0,x1,Y,h,z0,z1,mat)
+    for k,a,b in D:
+        f=(lambda u0,u1,y0,y1,g0,g1,m,c=None:klocek(u0,u1,y0,y1,z0-g1,z0+g0,m,c)) if k=='n' else (lambda u0,u1,y0,y1,g0,g1,m,c=None:klocek(x0-g1,x0+g0,y0,y1,u0,u1,m,c))
+        f(a-.070,a+.004,.003,2.246,.110,.018,KL,K_('szary2')); f(b-.004,b+.070,.003,2.246,.110,.018,KL,K_('szary2')); f(a-.070,b+.070,2.244,2.312,.110,.018,KL,K_('szary2')); f(a+.004,b-.004,.001,.014,.115,.010,KL,K_('szary2'))
+@wisi
+@mebel
+def p_skrzydlo_d():   # skrzydło drzwi na dachu: zawias w x=0, klamka z obu stron; gładka biała tafla
+    pl(.006,.998,.016,2.236,-.022,.022,KL,.004,PO); [(klocek(.900,.952,.990,1.170,*sorted((s*.020,s*.030)),CR),klocek(.806,.940,1.062,1.090,*sorted((s*.052,s*.072)),CR),klocek(.914,.940,1.062,1.090,*sorted((s*.026,s*.056)),CR)) for s in (-1,1)]
 def _murek(L): klocek(-L/2,L/2,0,1.060,0,.250,'s-tynk'); klocek(-L/2,L/2,1.052,1.120,-.030,.280,LT)
 @mebel
 def p_murek_a(): _murek(8.400)   # murek dookoła dachu w odcinkach: biały tynk, na wierzchu lastryko; od strony tarasu z=0, na zewnątrz +z
@@ -2929,8 +2940,23 @@ def p_regal_but():   # regał na buty: skrzynia z przegródkami, każda na jedn�
     W,D,H=.720,.190,1.500; klocek(-W+.010,W-.010,.080,H-.010,D-.020,D-.004,OR); [pl(s*(W-.012)-.012,s*(W-.012)+.012,.060,H,-D,D,OR) for s in (-1,1)]; klocek(-W+.030,W-.030,0,.080,-D+.040,D-.030,KL,CZa)
     for i in range(6): y=.066+i*.281; pl(-W+.006,W-.006,y,y+.022,-D+.003,D-.008,OR)
     for i in (1,2): x=-W+i*2*W/3; pl(x-.010,x+.010,.070,H-.012,-D+.006,D-.010,OR)
-def _but_k(k):   # para butów do kręgli, grube jak buty postaci: jasny nosek, kolorowy bok
-    for s in (-1,1): x=s*.080; plan([(x-.055,-.160),(x-.030,-.190),(x+.030,-.190),(x+.055,-.160),(x+.052,.150),(x+.030,.175),(x-.030,.175),(x-.052,.150)],.014,.028,KL,CZa,0); loft([(.026,[(x-.050,-.150),(x+.050,-.150),(x+.048,.160),(x-.048,.160)]),(.070,[(x-.048,-.140),(x+.048,-.140),(x+.046,.162),(x-.046,.162)]),(.092,[(x-.036,-.060),(x+.036,-.060),(x+.042,.160),(x-.042,.160)]),(.140,[(x-.034,.020),(x+.034,.020),(x+.040,.158),(x-.040,.158)])],KL,K_(k),40); klocek(x-.044,x+.044,.030,.062,-.166,-.110,KL,KR)
+def _but_s(x,k,n,podn=0):   # jeden niski but sportowy w barwie k: gruba jasna podeszwa, nosek n, język, trzy rzędy sznurówek, pas z boku
+    B=lambda P,g,c,dx=0,f=0:bokd([(z,y+podn) for z,y in P],x+dx,g,KL,c,f); S=[(-.168,.022),(-.160,.008),(-.120,0),(.130,0),(.146,.010),(.146,.040),(-.168,.040)]
+    B(S,.096,KR,0,.008); B([(-.110,.036),(-.104,.070),(-.052,.088),(-.004,.118),(.026,.122),(.046,.104),(.100,.106),(.128,.128),(.138,.122),(.134,.036)],.082,K_(k),0,.012)
+    B([(-.160,.036),(-.158,.056),(-.134,.076),(-.088,.082),(-.096,.036)],.086,n,0,.012); B([(.104,.036),(.106,.100),(.142,.100),(.144,.036)],.087,n,0,.006)
+    B([(-.050,.092),(-.004,.122),(.024,.146),(.036,.140),(.020,.112),(-.044,.080)],.044,KR,0,.005)
+    for z,y in ((-.040,.0975),(-.020,.1105),(0,.1240)): mocuj(lambda:klocek(-.030,.030,-.004,.004,-.006,.006,KL,KR),lambda p,z=z,y=y:(x+p[0],y+podn+p[1]*.86-p[2]*-.5,z+p[2]*.86-p[1]*.5))
+    for d in (-1,1): B([(.014,.040),(.038,.040),(.016,.098),(-.006,.098)],.0036,KR,d*.0424)
+def _but_k(k,n=None): [_but_s(s*.062,k,n or KR) for s in (-1,1)]   # para butów do kręgli
+@wisi
+@mebel
+def p_but_kc(): _but_k('szalwia',K_('cegla2'))
+@wisi
+@mebel
+def p_wrotki():   # para wrotek: but, płyta i cztery grube kółka
+    for s in (-1,1):
+        x=s*.068; _but_s(x,'biel' if 0 else 'krem',K_('cegla'),.052); klocek(x-.030,x+.030,.040,.054,-.130,.120,CR)
+        for z in (-.095,.090): rurka([(x-.046,.026,z),(x+.046,.026,z)],.026,KL,K_('cegla'),8); rurka([(x-.050,.026,z),(x+.050,.026,z)],.009,CR,None,6)
 @wisi
 @mebel
 def p_but_ka(): _but_k('cegla')
@@ -3064,25 +3090,70 @@ def p_regal_pl():   # regał na płyty i taśmy: głębokie pola, pusty
     W,D,H=.600,.180,1.960; klocek(-W+.010,W-.010,.080,H-.010,D-.020,D-.004,JE); [pl(s*(W-.012)-.012,s*(W-.012)+.012,.060,H,-D,D,JE) for s in (-1,1)]; klocek(-W+.030,W-.030,0,.080,-D+.040,D-.030,KL,CZa)
     for i in range(6): y=.076+i*.371; pl(-W+.006,W-.006,y,y+.024,-D+.003,D-.008,JE)
     pl(-.012,.012,.080,H-.012,-D+.006,D-.010,JE)
-def _plyty(k,w):   # płyty w okładkach stojące grzbietami do przodu: jedna bryła, grzbiety na teksturze; jedna wysunięta
-    obraz_(-w/2,w/2,0,.318,-.150,'p-plyty',k,4,.300,0,1); klocek(-w/2+.31*w,-w/2+.31*w+.012,.004,.314,-.172,-.140,KL,Q[('cegla','granat','musztarda','butelka')[k]])
+def _plyty(z,w):   # płyty w okładkach stojące grzbietami do przodu: kilka grup różnej wysokości i głębokości, każda z innym kawałkiem rysunku grzbietów; czasem jedna jest wysunięta
+    R=random.Random(z); x=-w/2
+    while x<w/2-.001:
+        c=min(R.uniform(.035,.095),w/2-x); c=w/2-x if w/2-x-c<.030 else c; n=.34*4/c; u=R.uniform(.5,n-1.5); h=.318-R.choice((0,0,.003,.012,.050)); obraz_(x,x+c-.0006,0,h,-.150+R.uniform(0,.016),'p-plyty',u,n,.280,0,1); x+=c
+    if R.random()<.45: a=R.uniform(-w/2+.02,w/2-.03); klocek(a,a+.007,.003,.313,-.150-R.uniform(.008,.022),-.145,KL,Q[R.choice(('cegla','papier','musztarda','butelka','krem','niebieski'))])
 @wisi
 @mebel
-def p_plyty_a(): _plyty(0,.340)
+def p_plyty_a(): _plyty(1,.340)
 @wisi
 @mebel
-def p_plyty_b(): _plyty(1,.250)
+def p_plyty_b(): _plyty(2,.250)
 @wisi
 @mebel
-def p_plyty_c(): _plyty(2,.160)
-def _tasmy(k,n):   # pudełka z taśmami, równe szerokie grzbiety
-    for i in range(n): klocek(-n*.024+i*.048+.001,-n*.024+i*.048+.047,0,.268+(i%3==1)*.004,-.130+((i*k)%3)*.006,.130,KL,(Q['krem'],Q['cegla2'],Q['papier'],Q['niebieski'],Q['musztarda2'])[(i*k+k)%5]); klocek(-n*.024+i*.048+.010,-n*.024+i*.048+.038,.120,.220,-.133+((i*k)%3)*.006,-.100,KL,Q['biel'])
+def p_plyty_c(): _plyty(3,.160)
+def _tasmy(z,n):   # pudełka z taśmami: szerokie grzbiety z naklejką; niektóre niższe albo wsunięte głębiej
+    R=random.Random(z); T=('krem','cegla2','papier','niebieski','musztarda2','szalwia2')
+    for i in range(n):
+        v=R.choice((0,0,.006,.014)); h=.268+R.choice((0,0,.004,-.008)); klocek(-n*.024+i*.048+.001,-n*.024+i*.048+.047,0,h,-.130+v,.130,KL,Q[R.choice(T)])
+        if R.random()<.8: y=R.choice((.120,.120,.150)); klocek(-n*.024+i*.048+.010,-n*.024+i*.048+.038,y,y+.090,-.133+v,-.100,KL,Q['biel'])
 @wisi
 @mebel
 def p_tasmy_a(): _tasmy(2,7)
 @wisi
 @mebel
 def p_tasmy_b(): _tasmy(3,4)
+@wisi
+@mebel
+def p_plyty_d(): _plyty(14,0.34)
+@wisi
+@mebel
+def p_plyty_e(): _plyty(15,0.34)
+@wisi
+@mebel
+def p_plyty_f(): _plyty(16,0.34)
+@wisi
+@mebel
+def p_plyty_g(): _plyty(17,0.25)
+@wisi
+@mebel
+def p_plyty_h(): _plyty(18,0.25)
+@wisi
+@mebel
+def p_plyty_i(): _plyty(19,0.25)
+@wisi
+@mebel
+def p_plyty_j(): _plyty(20,0.16)
+@wisi
+@mebel
+def p_plyty_k(): _plyty(21,0.16)
+@wisi
+@mebel
+def p_plyty_l(): _plyty(22,0.16)
+@wisi
+@mebel
+def p_tasmy_c(): _tasmy(31,7)
+@wisi
+@mebel
+def p_tasmy_d(): _tasmy(32,4)
+@wisi
+@mebel
+def p_tasmy_e(): _tasmy(33,7)
+@wisi
+@mebel
+def p_tasmy_f(): _tasmy(34,4)
 @mebel
 def p_odsluch():   # stanowisko odsłuchu: wąski pulpit z bokami osłaniającymi przed hałasem, wyłożonymi korkiem
     pl(-.460,.460,.720,.760,-.300,.300,JE,.007); [bokd([(-.280,0),(.300,0),(.300,1.300),(.020,1.300),(-.280,.820)],s*.462,.034,JE,None,.005) for s in (-1,1)]; klocek(-.450,.450,.500,1.290,.270,.294,JE); klocek(-.436,.436,.790,1.250,.250,.276,'s-korek')
@@ -3193,6 +3264,19 @@ def p_talerz_a(): _talerz_s(.200,.040,'czern')
 def p_talerz_b(): _talerz_s(.150,.034,'cegla2')
 @wisi
 @mebel
+def p_talerz_c(): _talerz_s(.235,.052,'granat')
+@wisi
+@mebel
+def p_talerz_cp(): mocuj(lambda:_talerz_s(.235,.052,'granat'),lambda p:(p[1]-.026,p[0],p[2]))
+@wisi
+@mebel
+def p_zacisk(): rurka([(-.016,0,0),(.016,0,0)],.040,CR,None,6); klocek(-.008,.008,.030,.074,-.010,.010,KL,CZa)   # zacisk, który trzyma talerze na gryfie
+@mebel
+def p_drzewko():   # stojak na talerze: gruby słup na dwóch płozach, po trzy trzpienie z każdej strony; pusty
+    klocek(-.045,.045,.040,1.180,-.045,.045,KL,CZa); [pl(-.330,.330,0,.056,z-.045,z+.045,KL,.006,CZa) for z in (-.230,.230)]; klocek(-.040,.040,.006,.050,-.190,.190,KL,CZa)
+    for y in (.330,.720,1.060): rurka([(-.270,y,0),(.270,y,0)],.022,CR,None,6)
+@wisi
+@mebel
 def p_talerz_ap(): mocuj(lambda:_talerz_s(.200,.040,'czern'),lambda p:(p[1]-.020,p[0],p[2]))   # ten sam talerz na gryfie: oś wzdłuż x
 @wisi
 @mebel
@@ -3208,6 +3292,11 @@ def p_hantel_a(): _hantel(.070,'czern')
 @wisi
 @mebel
 def p_hantel_b(): _hantel(.052,'cegla2')
+@wisi
+@mebel
+def p_hantel_c():   # największa hantla: po dwa talerze z każdej strony
+    r=.094; rurka([(-.075,r,0),(.075,r,0)],.018,CR,None,6)
+    for s in (-1,1): [toczone([(q*.94,0),(q,.008),(q,.040),(q*.9,.050),(0,.051)],KL,c,8,mac=lambda p,s=s,o=o:(s*(.060+o+p[1]),r+p[0]*s,p[2]),kat=30) for q,o,c in ((r,0,CZa),(.072,.050,K_('granat')))]
 @mebel
 def p_wyciag():   # ciężarki na lince przy ścianie: słup z prowadnicą, stos klocków, bloczek u góry i drążek
     pl(-.260,.260,0,.060,-.280,.0,KL,.006,CZa); [klocek(s*.210-.026,s*.210+.026,.040,2.180,-.120,-.040,KL,K_('granat')) for s in (-1,1)]; klocek(-.236,.236,2.130,2.200,-.126,-.034,KL,K_('granat'))
@@ -3253,15 +3342,39 @@ def p_porecz_b():   # drążek do ćwiczeń przy lustrze: dwa drążki na trzech
     for x in (-1.500,0,1.500): klocek(x-.030,x+.030,.030,1.060,-.030,.030,JE); pl(x-.110,x+.110,0,.040,-.160,.160,JE,.008)
     [rurka([(-1.700,y,z),(1.700,y,z)],.024,JE,None,6) for y,z in ((1.040,0),(.780,0))]
 @mebel
-def p_stojak_n():   # stojak na narty: listwa z wycięciami i podstawa; pusty
-    klocek(-.880,.880,1.080,1.140,.060,.200,JE); [klocek(-.850+i*.190,-.850+i*.190+.090,1.070,1.150,-.060,.070,JE) for i in range(10)][:0]; pl(-.900,.900,0,.080,-.240,.200,JE,.008); [klocek(s*.845-.030,s*.845+.030,.060,1.120,.066,.126,JE) for s in (-1,1)]; [klocek(x-.022,x+.022,1.086,1.134,-.060,.066,JE) for x in (-.800,-.480,-.160,.160,.480,.800)]
-def _narty(k):   # para nart z kijkami, oparta czubami do góry; stoi prosto, opiera się w stojaku
-    for s in (-1,1): bokd([(-.012,0),(.012,0),(.014,1.560),(-.016,1.680),(-.040,1.760),(-.050,1.750),(-.034,1.670),(-.012,1.560)],s*.048,.078,KL,K_(k),0); klocek(s*.048-.034,s*.048+.034,.720,.960,-.050,-.008,KL,CZa)
-    [rurka([(s*.115,.020,-.010),(s*.115,1.120,-.010)],.010,CR,None,5) for s in (-1,1)]; [rurka([(s*.115,1.090,-.010),(s*.115,1.210,-.010)],.018,KL,CZa,6) for s in (-1,1)]
+def p_stojak_pil():   # stojak na piłki: trzy pochyłe rzędy po dwa pręty między drewnianymi bokami; pusty
+    for x in (-1,1): bokd([(-.250,0),(.240,0),(.240,1.180),(.090,1.180),(-.250,.360)],x*.845,.046,OR,None,.006)
+    for y,z in ((.190,-.090),(.560,.010),(.930,.110)): [rurka([(-.825,y+o*.035,z+o),(.825,y+o*.035,z+o)],.014,CR,None,6) for o in (-.070,.070)]
+    klocek(-.825,.825,.040,.110,.170,.200,OR)
+def _pilka(k):   # piłka: szwy i łaty są na teksturze (p-pilki), rozwiniętej od czubka w dół
+    n=10; r=.118; T=[(q+1)*pi/8 for q in range(7)]; V=[(0,2*r,0)]+[(r*sin(t)*cos(2*pi*a/n),r+r*cos(t),r*sin(t)*sin(2*pi*a/n)) for t in T for a in range(n)]+[(0,0,0)]
+    R=lambda q:.49*(q+1)/8; u=lambda q,a:((k+.5+R(q)*cos(2*pi*a/n)*.98)/3,.5+R(q)*sin(2*pi*a/n)); i=lambda q,a:1+q*n+a%n; F=[]; U=[]
+    for a in range(n):
+        F+=[[0,i(0,a+1),i(0,a)],[len(V)-1,i(6,a),i(6,a+1)]]; U+=[[((k+.5)/3,.5),u(0,a+1),u(0,a)],[u(7,a),u(6,a),u(6,a+1)]]
+        for q in range(6): F+=[[i(q,a),i(q,a+1),i(q+1,a+1),i(q+1,a)]]; U+=[[u(q,a),u(q,a+1),u(q+1,a+1),u(q+1,a)]]
+    dodaj(V,F,'p-pilki',U,70,None)
+@wisi
 @mebel
-def p_narty_a(): _narty('cegla')
+def p_pilka_k(): _pilka(0)   # do koszykówki
+@wisi
 @mebel
-def p_narty_b(): _narty('niebieski')
+def p_pilka_n(): _pilka(1)   # do piłki nożnej
+@wisi
+@mebel
+def p_pilka_s(): _pilka(2)   # do siatkówki
+@wisi
+@mebel
+def p_listwa_rak():   # listwa z kołkami na rakiety; y=0 to środek listwy
+    pl(-.900,.900,-.060,.060,-.028,0,OR,.006); [klocek(x-.010+o,x+.010+o,-.012,.012,-.105,-.020,JE) for x in (-.720,-.360,0,.360,.720) for o in (-.034,.034)]
+def _rakieta_w(k,w,h):   # rakieta wisząca główką do góry na dwóch kołkach; y=0 to kołki
+    O=[(cos(t)*w,.030+h+sin(t)*h,-.060) for t in np.linspace(-pi/2,1.5*pi,13)]; rurka(O,.012,KL,K_(k),6); rurka([(0,.034,-.060),(0,-.150,-.060)],.011,KL,K_(k),6); rurka([(0,-.140,-.060),(0,-.330,-.060)],.019,KL,CZa,6)
+    for q in (-.5,0,.5): v=(1-q*q)**.5; klocek(q*w-.0025,q*w+.0025,.030+h-v*h,.030+h+v*h,-.0615,-.0585,KL,KR); klocek(-v*w,v*w,.030+h+q*h-.0025,.030+h+q*h+.0025,-.0610,-.0580,KL,KR)
+@wisi
+@mebel
+def p_rakieta_a(): _rakieta_w('cegla',.125,.165)
+@wisi
+@mebel
+def p_rakieta_b(): _rakieta_w('granat',.105,.135)
 @wisi
 @mebel
 def p_pilka_l():   # piłka lekarska: szyta ze skóry, ciężka
@@ -3302,8 +3415,8 @@ def p_lampa_cz():   # czerwona lampa ciemniowa na ścianie
     pl(-.090,.090,-.110,.110,-.070,-.002,KL,.010,CZa); klocek(-.066,.066,-.080,.070,-.084,-.060,KL,Q['cegla']); klocek(-.074,.074,.066,.088,-.092,-.060,KL,CZa)
 @wisi
 @mebel
-def p_zaslona_c():   # ciężka zasłona chroniąca wejście przed światłem, na drążku; góra w y=0
-    rurka([(-1.000,-.020,0),(1.000,-.020,0)],.020,CR,None,6); _kotara(-.960,.300,-2.180,-.010,9,'p-granat',.010,.050)
+def p_zaslona_c():   # ciężka zasłona ciemni od ściany do ściany, do samej podłogi; przejście zostaje przy dalszej ścianie; góra w y=0
+    rurka([(-1.995,-.020,0),(1.995,-.020,0)],.022,CR,None,6); [klocek(*sorted((s*1.998,s*1.970)),-.060,.020,-.040,.040,CR) for s in (-1,1)]; _kotara(-.620,1.960,-2.300,-.010,18,'p-granat',.010,.055)
 @mebel
 def p_teatrzyk():   # teatrzyk lalkowy: trzy skrzydła parawanu, okno sceny z daszkiem i kurtynką
     W=.560; [klocek(-W,W,0,.900,-.014,.014,JE),klocek(-W,W,1.500,1.720,-.014,.014,JE)]; [klocek(*sorted((s*W,s*(W-.130))),.890,1.510,-.0138,.0138,JE) for s in (-1,1)]; pl(-W-.020,W+.020,.880,.910,-.110,.030,JE,.006)
@@ -3465,12 +3578,11 @@ def _okno_r(hw,G,sz):
     def fala(x0,x1,n):
         m=n*4; X=np.linspace(x0,x1,m+1); c=(x0+x1)/2; R=[[(c+(x-c)*k,y,-.066+.024*np.sin(i/4*2*pi)*q-.006) for i,x in enumerate(X)]+[(c+(x-c)*k,y,-.066+.024*np.sin(i/4*2*pi)*q+.006) for i,x in list(enumerate(X))[::-1]] for y,k,q in ((.030,1.015,1.1),(G,1,.8))]; loft3(R,'p-granat',None,70)
     a=sz-.06; b=sz+.06; fala(-hw-.25,a,max(3,round((a+hw+.25)*6.5))); fala(b,hw+.25,max(3,round((hw+.25-b)*6.5)))
-def _okno_z(hw,y0,y1,ile):   # żaluzja: jedna bryła z ząbkowanym licem, u góry blaszana kaseta, u dołu listwa
-    b=y1-(y1-y0+.06)*ile; n=max(5,round((y1-b)/.105)); h=(y1-b)/n; P=[(-.030,b)]
-    P+=[(-.030,y1)]
-    for i in range(n): y=y1-i*h; P+=[(-.040,y),(-.066,y-h*.94)]
-    bokd(P,0,2*hw+.10,KL,Q['biel'],0)
-    klocek(-hw-.07,hw+.07,y1-.004,y1+.075,-.080,-.004,KL,K_('szary1')); klocek(-hw-.055,hw+.055,b-.035,b+.003,-.072,-.024,KL,K_('szary1')); klocek(hw-.012,hw+.012,b-.30,y1,-.084,-.072,KL,K_('szary1'))
+def _okno_z(hw,y0,y1,ile):   # żaluzja we wnęce okna, tuż przed szybą: osobne lekko pochylone listewki, między nimi widać światło, dwie taśmy, kaseta u góry, listwa u dołu i sznurek
+    H=hw-.015; b=max(y0+.05,y1-.05-(y1-y0-.05)*ile); n=max(5,round((y1-.06-b)/.088)); h=(y1-.06-b)/n; k=K_('krem')
+    for i in range(n): y=y1-.06-i*h; bokd([(.082,y-h*.74),(.088,y-h*.80),(.128,y-.004),(.122,y)],0,2*H,KL,k,0)
+    klocek(-H,H,y1-.062,y1-.002,.074,.136,KL,K_('szary1')); klocek(-H,H,b-.030,b+.004,.082,.126,KL,K_('szary1')); [klocek(x-.016,x+.016,b,y1-.06,.0755,.0805,KL,K_('szary1')) for x in ((-hw*.55,hw*.55) if hw>.5 else (0,))]
+    klocek(H-.060,H-.052,max(b-.10,y1-1.5),y1-.06,.064,.071,KL,K_('szary2'))
 def _okno_s(hw,y0,y1): klocek(-hw,hw,y0+.02,y1,.128,.142,KL,sum(int(.35*(Q['blekit']>>q&255)+.65*(Q['biel']>>q&255))<<q for q in (0,8,16))); klocek(-hw,hw,y1-.030,y1,.112,.142,KL,K_('biel'))
 
 @wisi

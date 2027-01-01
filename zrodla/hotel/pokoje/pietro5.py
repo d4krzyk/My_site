@@ -52,7 +52,7 @@ s=A('f5_magazyn','Magazyn sprzętu',21.6,5.4,dict(OL_('szalwia'),ob=-145)); R=ra
 G=[s.sc('p_regal_po','w',z,luz=.012) for z in (1.15,2.62,4.09)]
 for u,y in ((-.45,.1405),(-.1,.1405),(.25,.1405),(-.35,.5005),(.05,.5005)): s.na(G[0],'p_pilka_l',u,.0,u*300,y)
 s.na(G[0],'p_rakiety',-.25,.0,90,.8605); s.na(G[0],'p_rakiety',.40,.0,90,.8605); s.na(G[0],'p_karton_a',.0,.0,4,1.2205); pelne(s,G[1],['p_karton_a','p_karton_b','p_pudelko_a','p_reczniki'],PO_[:4],-.64,.64,.0,571,przerwa=.25); [s.na(G[2],'p_hantel_'+c,u,.0,90,y) for c,u,y in (('a',-.4,.1405),('a',-.15,.1405),('b',.2,.1405),('b',.4,.5005))]; s.na(G[2],'p_kula_a',-.30,.0,0,.5005) if 0 else None; s.na(G[2],'p_paletka',.0,.0,30,.8605); s.na(G[2],'p_paletka',.3,.0,80,.8605)
-n=s.sc('p_stojak_n','e',2.3); [s.na(n,'p_narty_'+c,u,-.012,0,.0805) for c,u in (('a',-.64),('b',-.32),('a',.32),('b',.64))]; s.d('p_lawka_g',21.6,2.9,0); s.d('p_drabinka',22.6,.62,180) if 0 else None; s.d('p_stoly_st',22.9,1.05,0) if 0 else None
+s.d('p_lawka_g',21.6,2.9,0); s.d('p_drabinka',22.6,.62,180) if 0 else None; s.d('p_stoly_st',22.9,1.05,0) if 0 else None
 swiatla(s,'p_plafon',((20.2,3.0),(23.0,3.4),(21.4,6.6))); okna(s,'m',False)
 # ---------- hol ----------
 s=hol(5); [s.sc('p_lawka_h','n',x) for x in (1.75,2.60,3.45)]; s.wisi('p_plakat_b','n',2.18,1.30); s.wisi('p_plakat_d','n',3.03,1.30); s.sc('p_sofa2_g','n',7.0); s.wisi('p_panorama','n',7.0,1.45); s.sc('p_kwiat','n',8.6); s.wisi('p_tablica_o','s',6.9,1.25); s.sc('p_lawka_h','s',6.9); s.sc('p_kwiat','w',26.4)

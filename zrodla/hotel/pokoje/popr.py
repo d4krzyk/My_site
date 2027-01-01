@@ -176,4 +176,74 @@ przy(r,'p_kwiat','s',S_,8.55); przy(r,'p_palma','n',22.73,9.15,0,.86)
 r=R['f6_hol']; E=((4.85,26.35,-16,'b'),(5.92,26.62,0,'a'),(6.99,26.35,16,'d'))
 for x,z,g,c in E: i=st(r,'p_sztaluga',x,z,g%360); na_(r,i,'p_obrazek_'+c,0,-.055,0,.7535)
 st(r,'p_dywan_krem',5.92,25.05); st(r,'p_sofa3_g',5.92,24.55,180); [przy(r,'p_obrazek_'+c,'s',S_,x,y,0) for c,x,y in (('c',6.15,1.30),('a',6.85,1.38),('d',7.55,1.28),('b',8.25,1.36))]; [przy(r,'p_lawka_h','s',S_,x) for x in (6.75,7.60)]; przy(r,'p_palma','n',22.73,9.15,0,.86)
+# ---------- uwagi z 2027-01-01 (drugie przejście): siłownia, sprzęt sportowy zamiast nart, ciemnia, teatrzyk, dansing ----------
+NARTY=lambda m:m[0] in('p_stojak_n','p_narty_a','p_narty_b')
+def pilki(r,i,wz):   # piłki na stojaku: wz to trzy rzędy liter (k koszykowa, n nożna, s siatkowa, l lekarska, _ puste), od dołu
+    for (y,z),L in zip(((.190,-.090),(.560,.010),(.930,.110)),wz):
+        for j,c in enumerate(L):
+            if c!='_': na_(r,i,'p_pilka_'+c,-.680+j*.272,z,(j*67+ord(c)*13)%360,y-.009)
+# siłownia: klimatyzator na ścianie, którą widać, pełne stojaki z hantlami, ciężkie sztangi i stojak z talerzami
+r=R['f5_silownia']; bez(r,lambda m:m[0].startswith(('p_hantel','p_talerz')) or m[0]=='p_klima'); przy(r,'p_klima','s',20.91,23.95); wez(r,'p_lawka_g',20.05)[1]=21.6
+for i,m in [(i,m) for i,m in enumerate(r['m']) if m[0]=='p_stojak_ha']:
+    for j in range(5): na_(r,i,'p_hantel_c',-.44+j*.22,-.045,90,.374)
+    for j in range(6): na_(r,i,'p_hantel_'+'aaabbb'[j],-.46+j*.184,.025,90,.734)
+for i,m in [(i,m) for i,m in enumerate(r['m']) if m[0]=='p_gryf']:
+    u=.655
+    for c,g in ((('c',.052),('c',.052),('a',.040),('b',.034)) if m[3]>19 and m[1]<22 else (('c',.052),('a',.040),('a',.040)) if m[3]>19 else (('c',.052),('c',.052),('a',.040))):
+        for sg in (-1,1): na_(r,i,f'p_talerz_{c}p',sg*(u+g/2),0,0 if sg>0 else 180,m[2]+.016)
+        u+=g+.003
+    for sg in (-1,1): na_(r,i,'p_zacisk',sg*(u+.020),0,0,m[2]+.016)
+i=st(r,'p_drzewko',22.10,20.38)
+for y,L in ((.330,'cc'),(.720,'aaa'),(1.060,'bbb')):
+    for sg in (-1,1):
+        u=.052
+        for c in L: g=dict(c=.052,a=.040,b=.034)[c]; na_(r,i,f'p_talerz_{c}p',sg*(u+g/2),0,0 if sg>0 else 180,y); u+=g+.003
+# magazyn sprzętu i wypożyczalnia: piłki, rakiety i wrotki
+r=R['f5_magazyn']; bez(r,NARTY); przy(r,'p_stojak_pil','e',24.8,2.2); pilki(r,len(r['m'])-1,('kkkn_n','nns_ss','kk_sn_'))
+r=R['f6_wypoz']; bez(r,NARTY); przy(r,'p_stojak_pil','s',18.295,1.45); pilki(r,len(r['m'])-1,('kknk_n','nn_nss','s_skk_'))
+przy(r,'p_listwa_rak','s',18.325,3.55,1.62); i=len(r['m'])-1
+for j,c in enumerate('aabb_'): c!='_' and na_(r,i,'p_rakieta_'+c,-.72+j*.36,0,0,1.62)
+nasc(r,nr(r,'p_lawka_h',3.2),'s',18.325,3.55); przy(r,'p_regal_but','w',.4,16.2,0,.265); i=len(r['m'])-1
+for b in range(5):
+    for a in range(3):
+        if (a+b*2)%4!=1: na_(r,i,'p_wrotki' if b<3 else 'p_but_kc',-.475+a*.475,-.02,(a*3-b*2)%5-2,.0885+b*.281)
+# ciemnia: zasłona od ściany do ściany, czerwone lampy tam, gdzie je widać i gdzie się pracuje
+r=R['f6_ciemnia']; m=wez(r,'p_zaslona_c'); m[1],m[3]=8.25,20.475; bez(r,lambda m:m[0]=='p_lampa_cz'); przy(r,'p_lampa_cz','s',22.475,3.62,2.0); przy(r,'p_lampa_cz','w',.4,19.9,2.0); przy(r,'p_lampa_cz','s',22.475,7.1,2.0)
+# świetlica: teatrzyk odsunięty od ściany, za nim miejsce dla tego, kto rusza pacynkami
+r=R['f6_swietlica']; m=wez(r,'p_teatrzyk'); m[3]=16.62; wez(r,'p_dywan_kola')[3]=15.55; 
+for m in r['m']:
+    if m[2]==.012: m[3]=q_(m[3]-.22)
+# hol kina: bez projektora, gazety leżą na stolikach
+r=R['f3_hol']; bez(r,lambda m:m[0]=='p_projektor'); [(m.append(-90),m.__setitem__(2,q_(m[2]+.0085))) for q in R.values() for m in q['m'] if m[0].startswith('p_gazeta') and len(m)<6]
+# dansing: na scenę wchodzi się po stopniu do mikrofonu, a bokiem do perkusji i pianina
+r=R['f3_dansing']; m=wez(r,'p_wzmacn'); m[3]=15.14; m=wez(r,'p_krzeslo',19.35,15.35); m[1],m[3]=18.50,15.72
+# sala narad z podkową: stoły dalej od bliższej ściany (za krzesłami da się przejść), rzutnik obiektywem do ekranu, pod nim pudełko ze slajdami
+r=R['f4_narady_b']
+for m in r['m']:
+    if 19.5<m[1]<24 and m[3]<20 and m[0] not in('p_stolik_tv','p_rzutnik') and m[2]<1.2: m[3]=q_(m[3]+.27)
+m=wez(r,'p_rzutnik'); m[4]=180; m[3]=18.10; na_(r,nr(r,'p_stolik_tv',21.75),'p_pudelko_c',.0,.0,4,.199)
+# płyty i taśmy: dwanaście i sześć różnych zestawów rozdanych tak, żeby ten sam nie trafiał się blisko drugiego
+ZP=dict(a='adef',b='bghi',c='cjkl'); ZT=dict(a='ace',b='bdf')
+for k_,r in R.items():
+    import random as _r; Z=_r.Random(k_); ost=[]
+    for m in r['m']:
+        for p,T in (('p_plyty_',ZP),('p_tasmy_',ZT)):
+            if m[0][:8]==p and m[0][8:] in T: L=[c for c in T[m[0][8:]] if p+c not in ost[-(5 if p=='p_plyty_' else 3):]] or list(T[m[0][8:]]); m[0]=p+Z.choice(L); ost.append(m[0])
+# ---------- do każdego większego kawałka podłogi da się dojść (pilnuje tego wyspy.cjs) ----------
+def grupa(id,x0,x1,z0,z1,dx,dz,bezt=()):   # przesuwa razem wszystko, co stoi w prostokącie
+    for m in R[id]['m']:
+        if x0<m[1]<x1 and z0<m[3]<z1 and not m[0].startswith(('p_okno','p_kaloryfer','p_dywan',*bezt)): m[1]=q_(m[1]+dx); m[3]=q_(m[3]+dz)
+grupa('p_brydz',1.1,3.0,15.5,16.9,0,.22); grupa('p_brydz',1.1,3.0,13.3,15.1,0,-.16)
+grupa('p_brydz',3.3,4.9,13.3,15.1,.20,0)
+bez(R['f7_jadalnia'],lambda m:m[0]=='p_krzeslo_l' and abs(m[1]-15.148)<.02)   # przy ścianie nie było na nie miejsca
+grupa('f3_kawiarnia',22.3,24.4,29.4,31.4,0,.16)
+grupa('f3_dansing',22.6,24.4,9.3,11.0,0,.14)
+for m in R['f3_dansing']['m']:
+    if m[0]=='p_kwiat' and abs(m[1]-22.45)<.05: m[1],m[3]=24.30,9.17
+grupa('f7_kierowniczka',18.3,20.2,.9,2.4,.12,.15); grupa('f7_kierowniczka',19.2,19.7,1.1,1.5,0,.16)
+grupa('f7_jadalnia',11.7,13.2,.9,2.6,.14,0); grupa('f7_jadalnia',13.6,15.3,3.1,4.8,-.24,.42); grupa('f7_jadalnia',13.6,15.6,.9,2.6,0,.07)
+for m in R['f3_kawiarnia']['m']:
+    if m[0]=='p_cennik': m[1]=21.42
+for m in R['f2_kregle']['m']:
+    if m[0]=='p_sofa2_w' and abs(m[1]-24.02)<.05: m[3]=q_(m[3]+.03)
 json.dump(JS,open('pokoje.json','w'),ensure_ascii=False,separators=(',',':')); print('poprawki: ok')

@@ -329,6 +329,15 @@ def kule():   # kula do kręgli widziana od góry: trzy barwy obok siebie, mięk
             d=np.hypot(p.X-x,p.Y-y); p.kl(np.clip(r+1.5-d,0,1)*.45,j); p.kl(np.clip(r+.5-d,0,1),'#15161a')
         W.append(p.C)
     zapisz('p-kule',np.concatenate(W,1))
+def pilki():   # trzy piłki widziane od czubka (rozwinięcie całej kuli w krąg): koszykowa, nożna, siatkowa
+    S=128; W=[]; y,x=np.mgrid[0:S,0:S]; u=(x+.5)/S-.5; v=(y+.5)/S-.5; r=np.hypot(u,v)/.49*np.pi; a=np.arctan2(v,u/.98); r=np.minimum(r,np.pi); D=np.stack([np.sin(r)*np.cos(a),np.cos(r),np.sin(r)*np.sin(a)],-1)
+    f=(1+5**.5)/2; N=lambda L:np.array(L,float)/np.linalg.norm(L[0]); I=N([(0,s,t*f) for s in(1,-1) for t in(1,-1)]+[(s,t*f,0) for s in(1,-1) for t in(1,-1)]+[(t*f,0,s) for s in(1,-1) for t in(1,-1)])
+    H=[(s,t,q) for s in(1,-1) for t in(1,-1) for q in(1,-1)]+[(0,s/f,t*f) for s in(1,-1) for t in(1,-1)]+[(s/f,t*f,0) for s in(1,-1) for t in(1,-1)]+[(t*f,0,s/f) for s in(1,-1) for t in(1,-1)]; H=N(H)
+    c,s=np.cos(.5),np.sin(.5); O=np.array([[1,0,0],[0,c,-s],[0,s,c]]); E=D@O
+    p=P(S,S,'#b8612f',301); p.ton(p.szum(3,3)*.03); X,Y,Z=E[...,0],E[...,1],E[...,2]; l=np.minimum(np.minimum(abs(X),abs(Y)),abs(abs(Z)-.30-.42*X*X-.10)); p.kl(np.clip(1.6-l*22,0,1)*.9,'#33241f'); W.append(p.C)
+    p=P(S,S,'#e6dfcf',302); p.ton(p.szum(3,3)*.02); A=np.degrees(np.arccos(np.clip(E@I.T,-1,1)))+4.2; B=np.degrees(np.arccos(np.clip(E@H.T,-1,1))); q=np.sort(np.concatenate([A,B],-1),-1); m=A.min(-1)<B.min(-1); p.kl(m*1.,'#34323a'); p.kl(np.clip(1.5-(q[...,1]-q[...,0])*.45,0,1)*.55*(~m),'#6e6863'); W.append(p.C)
+    p=P(S,S,'#e9e0cb',303); p.ton(p.szum(3,3)*.02); k=np.abs(E).argmax(-1); M=np.take_along_axis(E,k[...,None],-1)[...,0]; n=np.take_along_axis(E,((k+1)%3)[...,None],-1)[...,0]/abs(M); p.kl((abs(n)<.34)*1.,'#4a6596'); z=np.sort(np.abs(E),-1); p.kl(np.clip(1.4-np.minimum(abs(abs(n)-.34),(z[...,2]-z[...,1])*1.2)*20,0,1)*.6,'#57504c'); W.append(p.C)
+    zapisz('p-pilki',np.concatenate(W,1))
 def pietra1():   # kino, gry i kręgielnia (2–3 piętro): plakaty, flipery, automaty, szafa grająca, boisko, maska ustawiarki, notes
     def F(d,g,r_):   # cztery zmyślone filmy, plakaty w duchu polskiej szkoły: jeden pomysł, trzy barwy, bez napisów
         q,r,k,l=_prz(d,g)
@@ -369,7 +378,7 @@ def pietra1():   # kino, gry i kręgielnia (2–3 piętro): plakaty, flipery, au
         for x,y,t in ((30,50,-.16),(46,46,0),(62,50,.16)): R=lambda P:[(x+u*np.cos(t)-v*np.sin(t),y+u*np.sin(t)+v*np.cos(t)) for u,v in P]; q(R([(-4,8),(-7,-4),(-6,-12),(-3,-22),(-4,-30),(0,-35),(4,-30),(3,-22),(6,-12),(7,-4),(4,8)]),'#f0ead8'); q(R([(-3.4,-20),(3.4,-20),(3.4,-24),(-3.4,-24)]),'#b5472f')
         k(74,54,9,'#8f3f2b'); k(71,51,2,'#c97b5f')
     _ob('p-kregle',92,68,F,96)
-    kule()
+    kule(); pilki()
     def F(d,g,r_):
         q,r,k,l=_prz(d,g); r(0,0,56,19,'#ece4cc'); [l([(2,4+j*3.4),(26,4+j*3.4)],'#8f9aa3',.5) for j in range(5)]; [l([(8+j*4.5,2),(8+j*4.5,18)],'#8f9aa3',.5) for j in range(5)]; [l([(9+j*4.5,6+3.4*((j*2)%4)),(11+j*4.5,5+3.4*((j*2)%4))],'#3a4a68',.8) for j in range(4)]
         [l([(31,3+j*3),(53-(j*5)%9,3+j*3)],'#6f6a63',.6) for j in range(5)]

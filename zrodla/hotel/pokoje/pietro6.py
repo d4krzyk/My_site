@@ -3,9 +3,7 @@ exec(open('nag.py').read()); PI_='6'; PO_=(.1405,.5005,.8605,1.2205,1.5805)
 # ---------- wypożyczalnia ----------
 s=A('f6_wypoz','Wypożyczalnia sprzętu',7.8,15.6,dict(LAT,f='s-linoleum-r',w='s-tynk',ob=-35)); R=random.Random(61)
 l=[s.d('p_lada',7.55,z,270) for z in (15.00,16.20)]; s.na(l[0],'p_kasa',.10,.0,180); s.na(l[1],'p_ksiega',.15,.0,175); s.na(l[1],'p_dlugopis',-.15,-.05,40); s.d('p_krzeslo',6.80,15.45,270) if 0 else None
-for x,L in ((1.55,('a','b','','a','b')),(3.55,('b','','a','a',''))):
-    n=s.sc('p_stojak_n','s',x); [s.na(n,'p_narty_'+c,u,-.012,0,.0805) for c,u in zip(L,(-.64,-.32,0,.32,.64)) if c]
-n=s.sc('p_stojak_n','w',15.75); [s.na(n,'p_narty_'+c,u,-.012,0,.0805) for c,u in (('b',-.64),('a',.0),('b',.32))]; s.sc('p_regal_but','n',1.75,luz=.075); s.sc('p_lawka_h','n',3.2)
+s.sc('p_regal_but','n',1.75,luz=.075); s.sc('p_lawka_h','n',3.2)
 G=[s.sc('p_regal_but','s',x,luz=.075) for x in (5.45,)]; 
 for r in range(5):
     for c in range(3):
@@ -14,7 +12,7 @@ g=s.sc('p_regal_po','n',4.85,luz=.075); [s.na(g,'p_pilka_l',u,.0,u*200,.1405) fo
 s.wisi('p_plakat_a','n',8.6,1.30); s.wisi('p_cennik','s',7.0,1.45) if 'p_cennik' in WY else None; s.sc('p_lawka_h','s',9.0); s.sc('p_kwiat','n',9.5); swiatla(s,'p_plafon',((2.4,16.4),(5.6,16.4),(8.7,16.2)))
 # ---------- ciemnia ----------
 s=A('f6_ciemnia','Ciemnia fotograficzna',5,20.4,dict(l='s-olejna-szalwia',lh=1.45,lt=None,c='listwa',f='s-linoleum-s',w='s-tynk-ceglasty',dr='p-orzech',oram='p-orzech',ob=-35)); R=random.Random(62)
-s.d('p_zaslona_c',8.35,19.49,90,2.32)   # śluza: za drzwiami ciemna zasłona, żeby otwarte drzwi nie prześwietliły odbitek
+s.d('p_zaslona_c',8.35,20.475,90,2.32)   # śluza: za drzwiami ciemna zasłona, żeby otwarte drzwi nie prześwietliły odbitek
 a=s.sc('p_stol_c','n',1.45); b=s.sc('p_stol4_j','n',3.45); c=s.sc('p_szafka_j','n',5.55); s.na(a,'p_powieksz',-.38,.06); s.na(a,'p_powieksz',.36,.06); s.na(b,'p_powieksz',-.08,.04); s.na(b,'p_pudelko_c',.33,-.10,5); s.na(c,'p_suszarka_f',-.40,.0); s.na(c,'p_pudelko_a',.25,.03,8); s.na(c,'p_pudelko_b',.60,.02,-6)
 for x in (1.10,3.30): s.d('p_taboret_f',x,19.72,0)
 k=s.sc('p_koryto','s',2.10,luz=.03); s.na(k,'p_kuweta_a',-.75,.0,90,.7605); s.na(k,'p_kuweta_b',-.32,.0,90,.7605); s.na(k,'p_kuweta_a',.12,.0,90,.7605); s.wisi('p_sznur_z','s',2.10,1.95); 0
