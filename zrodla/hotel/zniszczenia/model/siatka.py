@@ -16,6 +16,7 @@ W3=lambda A:np.c_[A[:,0]-12.5,A[:,1],-A[:,2]]
 # --- bufory: materiał -> trójkąty ---
 B={}
 def dodaj(mat,V,N,U,K,gr):   # V nx3 w świecie three, po 3 na trójkąt
+    if mat=='mebel' and np.ndim(K)==2 and np.shape(K)[1]==4: U=np.c_[(np.round(K[:,3])+.5)/8,np.full(len(K),np.abs(np.sin(len(K)*12.98+float(V[0][0])*78.2)))*.98]; K=K[:,:3]      # klasa materiału i los rzeczy
     if len(V): B.setdefault(mat,[]).append((np.asarray(V,np.float32),np.asarray(N,np.float32),np.asarray(U,np.float32),np.broadcast_to(np.asarray(K,np.float32),(len(V),3)).copy(),gr))
 def sciana(V,T,n,mat,U,K,gr,tr):
     """V: punkty 3D hotelu, T: trójkąty, n: pożądany zwrot normalnej, tr: przekształcenie do świata"""
@@ -40,7 +41,7 @@ def lico(q,p2,w,n,tr,gr,strona):
     if r in('fr','le','pr','wyk') and strona=='z':
         bor=box(-9,-9,999,999) if r=='wyk' else unary_union([box(a,30,b,999) for a,b in((7.2,8.8),(10.2,11.8),(14.9,16.5),(17.9,19.5))]) if r=='le' else box(9.8,14.4+.01,15,66) if r=='fr' else Polygon(); kaw=[('zew',g,(.50,.21,.20)) for g in zl(p2.intersection(bor))]+[('zew',g,(.93,.92,.88)) for g in zl(p2.difference(bor))]
     elif r=='szyb': kaw=[('deski' if strona=='z' else 'beton',p2,(.95,.95,.93) if strona=='z' else (.62,.60,.57))]
-    elif r=='sz2': kaw=[('beton',p2,(.6,.58,.55))]
+    elif r=='sz2': kaw=[] if strona=='z' else [('beton',p2,(.6,.58,.55))]      # od strony szybu tę ścianę ma już elewacja
     elif r=='s':
         if strona=='w': kaw=[('s-tynk',p2,(.80,.78,.73))]
         elif q.get('wyk'): kaw=[('s-wykladzina-luki',p2,(.8,.78,.75))]
@@ -158,8 +159,13 @@ LIC.append(('wyk',odwr,UW,(-.5,1.2),lambda A:A[:,0].min()>7.6 and A[:,0].max()<1
 for p,y0,y1 in((19,65.5,68.9),(20,70.5,72.5),(21,74.5,76.0)): LIC.append(('ws',lambda A:np.c_[A[:,0],A[:,2],A[:,1]],UWS[p],(y0,y1),lambda A:A[:,0].min()>7.6 and A[:,0].max()<17.4 and A[:,2].max()<.35 and A[:,2].min()<-.1 and np.ptp(A[:,1])<=.05))
 # kawał korony nad ośmiokątem wyrwał się, zahaczył o dolny brzeg otworu, przebił strop szybu i poleciał w dół
 UOK=Polygon([(-1.25,130.5),(-1.52,131.55),(-1.30,132.05),(-1.66,132.6),(-1.42,133.05),(-1.85,133.55),(-1.68,134.0),(-1.95,135.2),(1.2,135.2),(1.2,131.15),(.08,131.3),(-.22,130.92),(-.52,130.98),(-.8,130.3)]).union(Polygon([(-2.45,128.9),(-2.28,128.36),(-2.02,128.22),(-1.86,127.93),(-1.52,128.03),(-1.38,128.30),(-1.12,128.42),(-1.05,128.9)]))
-USZ=Polygon([(-1.9+math.cos(a)*1.62*(1+.20*math.sin(a*2.3+1)+.10*math.sin(a*5.1)),24.95+math.sin(a)*1.22*(1+.16*math.sin(a*3.1+2)+.09*math.sin(a*6.3+1))) for a in np.arange(16)/16*6.2832]).buffer(0)
-LIC+=[('okt',lambda A:np.c_[A[:,0],A[:,1],A[:,2]-22.6],UOK,(-.06,.80),lambda A:A[:,1].max()>127.8 and A[:,0].max()<.45),('dsz',lambda A:np.c_[A[:,0],A[:,2],128.6-A[:,1]],USZ,(-.05,.34),lambda A:A[:,1].min()>128.2 and A[:,1].max()<128.7 and A[:,2].min()>23.3)]
+USZ0=Polygon([(-1.9+math.cos(a)*1.62*(1+.20*math.sin(a*2.3+1)+.10*math.sin(a*5.1)),24.95+math.sin(a)*1.22*(1+.16*math.sin(a*3.1+2)+.09*math.sin(a*6.3+1))) for a in np.arange(16)/16*6.2832]).buffer(0)
+# dalej: rozerwana ściana skorupy od strony tarasu i złamana płyta tarasu; jedna ciągła wyrwa
+USZ=unary_union([USZ0,Polygon([(-2.6,23.95),(-1.75,23.72),(-.95,23.86),(-.45,23.62),(.5,23.66),(.5,26.86),(-.35,26.72),(-.8,26.94),(-1.45,26.48),(-2.3,26.05)])]).buffer(0)
+UWA=Polygon([(23.62,129.),(23.58,128.2),(23.86,127.5),(23.70,126.9),(24.02,126.1),(23.88,125.2),(23.62,124.5),(23.72,123.6),(23.50,122.9),(23.66,122.2),(23.98,121.5),(24.30,120.9),(24.85,120.55),(25.35,120.75),(25.80,120.5),(26.15,121.2),(26.05,121.8),(26.42,122.5),(26.30,123.3),(26.62,124.0),(26.40,124.6),(26.78,125.5),(26.52,126.3),(26.92,127.1),(26.70,127.9),(26.88,128.4),(26.88,129.)])
+UTA=Polygon([(-.5,23.5),(.55,23.42),(1.15,23.62),(1.75,23.38),(2.45,23.74),(2.85,24.30),(3.45,24.62),(3.25,25.25),(3.55,25.80),(2.95,26.28),(2.35,26.18),(1.80,26.58),(1.05,26.42),(.5,26.62),(-.5,26.4)])
+LIC+=[('dsc',lambda A:np.c_[A[:,2],A[:,1],.1-A[:,0]],UWA,(-.28,.24),lambda A:A[:,0].min()>-.13 and A[:,1].max()>119 and A[:,2].min()>22.5 and A[:,2].max()<30.5),('dta',lambda A:np.c_[A[:,0],A[:,2],122.4-A[:,1]],UTA,(-.06,.8),lambda A:A[:,0].min()>-.06 and A[:,1].min()>121.5 and A[:,2].max()<34.5 and A[:,2].min()>19)]
+LIC+=[('okt',lambda A:np.c_[A[:,0],A[:,1],A[:,2]-22.6],UOK,(-.06,.80),lambda A:A[:,1].max()>127.8 and A[:,0].max()<.45),('dsz',lambda A:np.c_[A[:,0],A[:,2],128.6-A[:,1]],USZ,(-.05,.34),lambda A:A[:,1].min()>128.2 and A[:,1].max()<128.7 and (A[:,2].min()>23.3 or A[:,0].min()>-.3))]
 for L in LIC: shapely.prepare(L[2])
 SKORA={}
 def tnij(V,AT):

@@ -2,13 +2,13 @@
 import okna_r as OR
 from okna_r import *
 def mebel_(a,siat,y0,cz=.80):
-    n,x,y,z,ob=a[:5]; q,nn,fc=model2(n,siat); co,si=math.cos(math.radians(ob)),math.sin(math.radians(ob)); f=lambda L:np.c_[co*L[:,0]+si*L[:,2],L[:,1],-(-si*L[:,0]+co*L[:,2])]; A=q.reshape(-1,3); dodaj('mebel',f(A)+np.array([x-12.5,y0+y+.04,-z]),f(np.repeat(nn,3,0)),np.zeros((len(A),2)),np.repeat(fc,3,0)*cz,'n'); return len(q)
+    n,x,y,z,ob=a[:5]; q,nn,fc=model2(n,siat); q,nn,fc=zgnile_nogi(q,nn,fc) if y<.05 and len(q)>20 and czy_drewniany(q,fc) and LD()<.5 else (q,nn,fc); co,si=math.cos(math.radians(ob)),math.sin(math.radians(ob)); f=lambda L:np.c_[co*L[:,0]+si*L[:,2],L[:,1],-(-si*L[:,0]+co*L[:,2])]; A=q.reshape(-1,3); dodaj('mebel',f(A)+np.array([x-12.5,y0+y+.04,-z]),f(np.repeat(nn,3,0)),np.zeros((len(A),2)),mal(fc,cz),'n'); return len(q)
 def zaslona(t,kol,w=.26):
     x0,y0,x1,y1=t['P'].bounds; W_=x1-x0
     for s in((0,1) if L9()<.55 else ((0,) if L9()<.5 else (1,))):
         sz=min(W_*.42,.35+.5*L9()); a=x0-.06 if s==0 else x1+.06-sz; n=max(3,int(sz/.13)); X=np.linspace(a,a+sz,n+1); D=np.where(np.arange(n+1)%2,.045,-.045)+.02*L9(n+1); dol=y0-.15+(0 if L9()<.5 else (y1-y0)*(.2+.5*L9()))+np.cumsum((L9(n+1)-.5)*.34); g=y1+.05-(np.linspace(0,.35*L9(),n+1) if L9()<.3 else 0)
         for i in range(n):
-            V=np.array([[X[i],dol[i]],[X[i+1],dol[i+1]],[X[i+1],y1+.05],[X[i],y1+.05]]); P=t['o']+V[:,:1]*t['eu']+V[:,1:]*t['ev']-(w+np.array([D[i],D[i+1],D[i+1],D[i]]))[:,None]*t['n']; sciana(P,np.array([[0,1,2],[0,2,3]]),t['n'],'mebel',np.zeros((4,2)),np.array(kol)*(.86 if i%2 else 1.05),'n',W3)
+            V=np.array([[X[i],dol[i]],[X[i+1],dol[i+1]],[X[i+1],y1+.05],[X[i],y1+.05]]); P=t['o']+V[:,:1]*t['eu']+V[:,1:]*t['ev']-(w+np.array([D[i],D[i+1],D[i+1],D[i]]))[:,None]*t['n']; sciana(P,np.array([[0,1,2],[0,2,3]]),t['n'],'mebel',np.full((4,2),.31),np.array(kol)*(.86 if i%2 else 1.05),'n',W3)
 TAF=tafle(); print('tafli',len(TAF))
 wyk_=[t for t in TAF if (t['c'][2]<-.25 and t['c'][0]<20) or (t['c'][0]<-.25 and t['c'][2]<20)]; zwy=[t for t in TAF if not any(t is q for q in wyk_)]
 # --- wykusze: trzy odcinki łuku to jedna gięta szyba między słupkami ---
@@ -70,7 +70,7 @@ for (p,f),L in sorted(GRU.items(),key=str):
         if p in P and 7.9<p<27 and L9()<.50 and sz>.9 and 'seg' not in t: zaslona(t,[(.47,.42,.34),(.34,.17,.16),(.24,.27,.34),(.50,.47,.40)][(p*7+i*3)%4])
         elif p<8 and p and L9()<.30 and sz>1.3 and not(z<.6 and fr_): zaslona(t,[(.42,.37,.28),(.30,.20,.17)][p%2])
         if p<8 and f==('z',0.,1): print('kadr',p,round(x,1),prawd,k,k in zajete,round(d,1),[round(pole(*q,'x'),1) for q in((x,y,z),(ci[0],y,ci[1]),(ci[0]-t['n'][0]*3,y,ci[1]-t['n'][2]*3))])
-        if prawd or k in zajete or p>33: continue
+        if prawd or k in zajete or p>33 or p==0: continue
         zajete.append(k); pudlo(p,F,r,f)
         if p not in P: continue
         pas=(box(-9,f[1],99,f[1]+4.6) if f[2]>0 else box(-9,f[1]-4.6,99,f[1])) if f[0]=='z' else (box(f[1],-9,f[1]+4.6,99) if f[2]>0 else box(f[1]-4.6,-9,f[1],99)); pol=F.intersection(pas)

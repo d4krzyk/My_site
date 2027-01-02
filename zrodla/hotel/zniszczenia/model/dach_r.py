@@ -27,10 +27,10 @@ for i in range(len(X)-1):
         if V[[a,b,c,d],1].max()>LUSTRO-.02 and not(X[i+1]<=22 and Z[j+1]<=13.9): T+=[[a,c,b],[a,d,c]]
 K_=np.array([.33,.30,.20])[None]*(.85+.25*LOS((len(V),1))); gz_=np.clip((V[:,1]-121.15)/.2,0,1)[:,None]*(LOS((len(V),1))>.35); K_=K_*(1-gz_*.8)+np.array([.33,.37,.16])*gz_*.8; gladkie(W3(V),np.array(T),'mech',np.zeros((len(V),2)),K_,'n')
 # --- kawał korony wyrwał się nad ośmiokątem, spadł na strop szybu i go przebił ---
-from siatka import UOK,USZ
+from siatka import UOK,USZ,UWA,UTA
 okt=lambda c:c[1]<134.38 and c[0]<.03 and not((c[0]>-3.47 and c[0]<-.53 and 128.54<c[1]<131.46) and math.hypot(c[0]+2,c[1]-130)<1.46)
 rant(UOK,lambda u,v,w:(u,v,22.6+w),0.,.75,am=.16,krok=.30,prety=.5,filtr=okt)
-rant(USZ,lambda u,v,w:(u,128.6-w,v),0.,.3,am=.12,krok=.28,prety=.8,opad=1.6)
+rant(USZ,lambda u,v,w:(u,128.6-w,v),0.,.3,am=.12,krok=.28,prety=.8,opad=1.6,filtr=lambda c:c[0]<.02)
 # maszynownia: strop na 122,4 wybity, belka z wciągarką wisi na jednym końcu
 UM=nier((-1.9,24.6),1.45,1.0,13,4.); M_=box(-3.85,23.35,.0,25.75).difference(UM)
 for g in zl(M_):

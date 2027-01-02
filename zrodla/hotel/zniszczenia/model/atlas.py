@@ -60,15 +60,15 @@ if E0=='W':
         for u in(t['b'][0]-.1,t['b'][2]+.1): RO.append(t['o']+u*t['eu']+np.array([0,1,0])*(t['b'][1]-.25) if abs(t['n'][1])<.1 else t['c'])
     DO=cKDTree(np.array(RO))
     # --- zacieki: mapa ściany, woda spływa z parapetów, spod pasa i z korony ---
-    PX=14; rng=np.random.default_rng(8); MA={s:np.zeros((2,137*PX,46*PX),np.float32) for s in('f','l','p','t')}      # [brud, zieleń], u od -6
-    def smuga(s,u,y,sz,dl,a,z=0.):
+    PX=14; rng=np.random.default_rng(8); MA={s:np.zeros((3,137*PX,46*PX),np.float32) for s in('f','l','p','t')}      # [brud, zieleń], u od -6
+    def smuga(s,u,y,sz,dl,a,z=0.,wa=0):
         M=MA[s]; y0=int((y+1)*PX); n=int(dl*PX); f1,f2=rng.random(2)*6; kr=(rng.random()-.5)*.05
         for i in range(n):
             j=y0-i
             if j<0 or j>=M.shape[1]: continue
             t=i/n; c=u+6+kr*i/PX+.035*math.sin(i/PX*1.3+f1)+.02*math.sin(i/PX*3.1+f2); w=sz*(1-.62*t)*(.85+.25*math.sin(i/PX*2.2+f2)); A=a*(1-t)**.75*min(1,(i+1)/2); x0=int((c-w*1.4)*PX); x1=int((c+w*1.4)*PX)+2; x0=max(x0,0)
             if x1<=x0: continue
-            xx=(np.arange(x0,x1)+.5)/PX-c; g=A*np.clip(1.35*(1-(np.abs(xx)/w)**1.6),0,1); M[0,j,x0:x1]=np.maximum(M[0,j,x0:x1],g[:max(0,M.shape[2]-x0)]); 
+            xx=(np.arange(x0,x1)+.5)/PX-c; g=A*np.clip(1.35*(1-(np.abs(xx)/w)**1.6),0,1); M[wa,j,x0:x1]=np.maximum(M[wa,j,x0:x1],g[:max(0,M.shape[2]-x0)]); 
             if z: M[1,j,x0:x1]=np.maximum(M[1,j,x0:x1],z*g[:max(0,M.shape[2]-x0)])
     for t in TAF:
         n=t['n']; x,y,z=t['c']; s='f' if n[2]<-.9 and z<1 else 't' if n[2]>.9 and z>33 else 'l' if n[0]<-.9 and x<1 else 'p' if n[0]>.9 and x>24 else None
@@ -98,8 +98,37 @@ if E0=='W':
     for s,a_,b_ in(('f',0,25.2),('l',0,22.6),('p',0,33.6),('t',0,25.2)): okap(s,a_,b_,122.3,2.6,.20,6.,.60,.45)
     okap('l',22.8,30,133.9,1.8,.2,6.,.55,.3); okap('f',6.5,18.5,4.45,.8,.09,.7,.6,0)
     for u,y in((3.1,40.),(20.2,52.),(22.6,58.)): smuga('f',u,y,.22,9,.55,.6)
+    # --- 50 lat smogu i kwaśnych deszczów ---
+    for s,a_,b_ in(('f',0,25.2),('l',0,22.6),('p',0,33.6),('t',0,25.2)):      # długie czarne języki spod korony i pasa
+        okap(s,a_,b_,122.3,1.5,.34,17.,.95,.10); okap(s,a_,b_,122.3,.8,.12,7.,.90,0); okap(s,a_,b_,65.9,1.5,.30,13.,.95,.10); okap(s,a_,b_,65.9,.7,.10,5.,.9,0)
+        for p in range(1,34):
+            for _ in range(rng.poisson((b_-a_)*.16)): smuga(s,a_+(b_-a_)*rng.random(),p*3.6,.07+.16*rng.random(),1.2+rng.exponential(2.2),.45+.45*rng.random())
+    okap('l',22.8,30,133.9,1.1,.34,20.,.95,.1); okap('f',6.5,18.5,4.45,.45,.10,.8,.85,0)
+    for t in TAF:      # sadza i rdza z ram okien
+        n=t['n']; x,y,z=t['c']; s='f' if n[2]<-.9 and z<1 else 't' if n[2]>.9 and z>33 else 'l' if n[0]<-.9 and x<1 else 'p' if n[0]>.9 and x>24 else None
+        if not s or abs(n[1])>.1: continue
+        k=0 if s in'ft' else 2; U=[(t['o']+u*t['eu'])[k] for u in(t['b'][0],t['b'][2])]; a_,b_=min(U),max(U); yy=t['c'][1]-(t['b'][3]-t['b'][1])/2-.06
+        for _ in range(1+rng.poisson(1.6*(b_-a_))): smuga(s,a_+(b_-a_)*rng.random(),yy,.06+.13*rng.random(),.7+rng.exponential(1.5),.55+.4*rng.random())
+        for u in(a_+.05,b_-.05):
+            if rng.random()<.42: smuga(s,u,yy,.035+.05*rng.random(),.5+rng.exponential(1.2),.5+.45*rng.random(),wa=2)
+    for s,nn in(('f',('fr','pf')),('l',('le','pl')),('p',('pr',))):      # rdza z prętów: spływa z dolnych brzegów wyrw
+        for n_ in nn:
+            for g in getattr(LI[n_],'geoms',[LI[n_]]):
+                if g.is_empty: continue
+                L=g.exterior.length
+                for d in np.arange(rng.random(),L,.75):
+                    q=g.exterior.interpolate(d)
+                    if not g.contains(Point(q.x,q.y-.15)): smuga(s,q.x,q.y+.05,.04+.09*rng.random(),.8+rng.exponential(1.9),.55+.4*rng.random(),wa=2); rng.random()<.5 and smuga(s,q.x+.2,q.y,.1+.15*rng.random(),1.5+rng.exponential(2.2),.6)
+    for s,a_,b_ in(('f',0,25.2),('l',0,22.6),('p',0,33.6),('t',0,25.2)):
+        for _ in range(16): smuga(s,a_+(b_-a_)*rng.random(),rng.choice([122.2,65.8,122.2,rng.integers(4,32)*3.6]),.05+.07*rng.random(),2+rng.exponential(3.),.5+.4*rng.random(),wa=2)
     MA={k:gaussian_filter(v,(0,1.2,.45)) for k,v in MA.items()}
-    X=np.zeros((H,W,3),np.uint8); Z=np.zeros((H,W),np.uint8); por=np.argsort([-k['w']*k['h'] for k in KA]); px=0
+    # sadza: chmury rozciągnięte w pionie, w nich smugi, które wypłukał deszcz
+    def sza(sy,sx): q=gaussian_filter(rng.standard_normal((137*PX,46*PX)),(sy*PX,sx*PX),mode='wrap'); return (q/q.std()).astype(np.float32)
+    SAD={}
+    for s in 'flpt':
+        yy=(np.arange(137*PX)/PX-1)[:,None]; c_=1.05*sza(6.,1.7)+.55*sza(1.1,.55); sm=sza(4.5,.16); dr=sza(.32,.20); okd=np.exp(-((122.3-yy).clip(0))/5.)*(yy<122.4)+.9*np.exp(-((65.9-yy).clip(0))/4.)*(yy<66)+.75*np.exp(-(yy+.6).clip(0)/5.)
+        q=.21+.155*c_+.33*okd+.07*sm*(1+.6*c_)+.045*dr-.16*np.clip(sm-1.0,0,1.5); SAD[s]=np.clip(q,0,.92).astype(np.float32)
+    X=np.zeros((H,W,3),np.uint8); Z=np.zeros((H,W),np.uint8); RD_=np.zeros((H,W),np.uint8); por=np.argsort([-k['w']*k['h'] for k in KA]); px=0
     for q in por[nr::ile]:
         k=KA[q]; SS=2; kk=dict(k); g=k['g']; pad=2; XX=(np.arange(k['w']*SS)+.5)/SS; YY=(np.arange(k['h']*SS)+.5)/SS; U,V=np.meshgrid((XX-pad-.5)/g+k['r'][0],(YY-pad-.5)/g+k['r'][1]); P=(U[...,None]*k['e']+V[...,None]*k['f']+k['d']*k['n']).reshape(-1,3); P=np.c_[P[:,0]+12.5,P[:,1],-P[:,2]]; px+=len(P)
         if k['a']<.02: X[k['y']:k['y']+k['h'],k['x']:k['x']+k['w']]=(255,255,0); continue
@@ -117,14 +146,21 @@ if E0=='W':
                 u=x if s in'ft' else z; a=np.clip(((u+6)*PX).astype(int),0,46*PX-1); b=np.clip(((y+1)*PX).astype(int),0,137*PX-1); bok=(abs(n[0])>.7)==(s in'ft'); st=MA[s][0][b,a]*(.55 if bok else 1); zi=MA[s][1][b,a]*(.5 if bok else 1)
             sz=szu(np.stack([x*9,y*9,z*9],-1).reshape(-1,3),1.).reshape(x.shape); zi=np.maximum(zi,np.clip(1.15-(y+.6)/(.55+.45*sz),0,1)*.9); st=np.maximum(st,.5*np.clip(1-(y+.6)/1.4,0,1))
         elif n[1]>.5: a=szu(np.stack([x*4,y,z*4],-1).reshape(-1,3),2.).reshape(x.shape)+.45*szu(np.stack([x*13,y,z*13],-1).reshape(-1,3),5.).reshape(x.shape); zi=np.clip((a-.05)*3,0,1)*.8
-        sl=np.s_[k['y']:k['y']+k['h'],k['x']:k['x']+k['w']]; X[sl]=np.stack([en(s1),en(s2),np.clip(st*255,0,255).astype(np.uint8)],-1); Z[sl]=np.clip(zi*255,0,255).astype(np.uint8)
-    np.savez_compressed(C+f'zuz-{nr}.npz',X=X,Z=Z); print('część',nr,'punktów',px,'s',round(time.time()-t0))
+        rd=np.zeros(x.shape)
+        if abs(n[1])<.6:      # także skorupy wind, tylna wieża i wysunięcie: ta sama sadza, przesunięta
+            if s: rd=MA[s][2][b,a]*(.5 if bok else 1)
+            s_='f' if n[2]<-.7 else 't' if n[2]>.7 else 'l' if n[0]<0 else 'p'; uu=(x if abs(n[2])>.7 else z)+6+(0 if s else 13.7); a2=(uu*PX).astype(int)%(46*PX); b2=np.clip(((y+1)*PX).astype(int),0,137*PX-1); sd=SAD[s_][b2,a2]; st=np.clip(np.maximum(st*1.12,sd)+.30*np.minimum(st,sd),0,1)
+            rz=los(np.c_[np.floor(x*13.5).ravel(),np.floor(y*13.5).ravel(),np.floor(z*13.5).ravel()],3.).reshape(x.shape); st=np.clip((np.floor(st*9+.35+.5*rz))/9,0,1)
+        elif n[1]>.5: st=np.maximum(st,np.clip(.30+.22*szu(np.stack([x*3,y,z*3],-1).reshape(-1,3),7.).reshape(x.shape),0,1))
+        else: st=np.maximum(st,.42)
+        sl=np.s_[k['y']:k['y']+k['h'],k['x']:k['x']+k['w']]; RD_[sl]=np.clip(rd*255,0,255).astype(np.uint8); X[sl]=np.stack([en(s1),en(s2),np.clip(st*255,0,255).astype(np.uint8)],-1); Z[sl]=np.clip(zi*255,0,255).astype(np.uint8)
+    np.savez_compressed(C+f'zuz-{nr}.npz',X=X,Z=Z,RD=RD_); print('część',nr,'punktów',px,'s',round(time.time()-t0))
 if E0=='L':
     KA,H,KB,HB=pickle.load(open(C+'karty.pkl','rb')); B=pickle.load(open('bufory.pkl','rb')); R=bryly(); s=90.
     EL=[Q for f,_,_,m,Q in R if m not in('woda',)]; BU=[(m,d['v'].reshape(-1,3,3).astype(float)) for m,d in B.items() if m not in('pret','szyba')]; ZI=np.array([t for a,b_,c_,d_ in((-s,s,-12.6,s),(-s,s,-s,-22.6),(-s,-5.3,-22.6,-12.6),(3.4,s,-22.6,-12.6)) for t in([[a,-.6,c_],[b_,-.6,d_],[b_,-.6,c_]],[[a,-.6,c_],[a,-.6,d_],[b_,-.6,d_]])],float); T=np.concatenate(EL+[q for _,q in BU]+[ZI]); S_=Swiatlo(T); print('przesłony',len(T),flush=True)
     N,a=normy(T); c=T.mean(1); n1=S_.licz(c+N*.01,N,20); n2=S_.licz(c-N*.01,-N,20); odb=np.maximum(n1,n2); S_.odb=odb; odb=np.maximum(S_.licz(c+N*.01,N,20,ziarno=1),S_.licz(c-N*.01,-N,20,ziarno=2)); S_.odb=odb; print('odbicie',round(time.time()-t0),flush=True)
     def dziura(P):      # hol: światło z dziury nad zawalonymi windami na końcu pasażu (dalej niż sięga model)
-        x,y,z=P[:,0]+12.5,P[:,1],-P[:,2]; w=(x>-4)&(x<17.8)&(z>.4)&(z<29.8)&(y<7.3)&(y>-3.7); d=np.sqrt((x-1.2)**2+((y-1.6)*.8)**2+(z-25.5)**2); ko=(z>22.6)|(x>7.2); return np.where(w&ko,(y>-.3)*((1.35*np.exp(-(d/5.6)**2)+.50*np.exp(-(np.hypot(x-9.5,z-25.)/7.5)**2))*np.clip((z-15)/7.5,0,1)+.28*np.exp(-(z-.3)/9.)+.20)+(y<=-.3)*(.05+.42*np.exp(-np.minimum(np.hypot(x-9.9,z-14.9),np.hypot(x-9.5,z-20.1))**2/3.6)),0.)+np.where((y>7.25)&(y<28.7)&(x>.35)&(x<24.9)&(z>.32)&(z<7.)&(x<9.),.30*np.exp(-((z-.5)/4.2)**2),0.)   # okna kadru 3: jasne niebo wpada głębiej
+        x,y,z=P[:,0]+12.5,P[:,1],-P[:,2]; pk=(y>-.1)&(y<3.4)&(z>.25)&(z<33.4)&(x>.35)&(x<24.9)&((x<7.1)|(x>17.9)|(z>29.85)|((x>14.45)&(z>22.65))); dp=np.where(x<12.5,np.hypot(x-6.6,z-15.4),np.hypot(x-18.4,z-15.4)); d33=np.hypot(x-1.8,z-25.); p33=(y>118.6)&(y<122.2)&(x>.36)&(x<10.8)&(z>22.6)&(z<29.8); dod_=np.where(pk,.17+.42*np.exp(-(dp/4.2)**2)+.16*np.exp(-np.minimum(np.abs(24.8-x),z)/3.),0.)+np.where(p33,.12+.45*np.exp(-(d33/3.2)**2),0.); w=~pk&(x>-4)&(x<17.8)&(z>.4)&(z<29.8)&(y<7.3)&(y>-3.7); d=np.sqrt((x-1.2)**2+((y-1.6)*.8)**2+(z-25.5)**2); ko=(z>22.6)|(x>7.2); return dod_+np.where(w&ko,(y>-.3)*((1.35*np.exp(-(d/5.6)**2)+.50*np.exp(-(np.hypot(x-9.5,z-25.)/7.5)**2))*np.clip((z-15)/7.5,0,1)+.28*np.exp(-(z-.3)/9.)+.20)+(y<=-.3)*(.05+.42*np.exp(-np.minimum(np.hypot(x-9.9,z-14.9),np.hypot(x-9.5,z-20.1))**2/3.6)),0.)+np.where((y>7.25)&(y<28.7)&(x>.35)&(x<24.9)&(z>.32)&(z<7.)&(x<9.),.30*np.exp(-((z-.5)/4.2)**2),0.)   # okna kadru 3: jasne niebo wpada głębiej
     def mapa(K,Hh,Wd,st0,ile,Qs):
         M=np.zeros((Hh,Wd),np.float32); PP=[];NN=[];ID=[]; SI=[]
         for i,k in enumerate(K):
@@ -151,10 +187,10 @@ if E0=='L':
     pickle.dump((LB,WIE),open(C+'swB.pkl','wb')); print('światło B',round(time.time()-t0))
 if E0=='Z':
     import struct,gzip,glob; from siatka import glb,acc
-    KA,H,KB,HB=pickle.load(open(C+'karty.pkl','rb')); LA=pickle.load(open(C+'swA.pkl','rb')); LB,WIE=pickle.load(open(C+'swB.pkl','rb')); X=np.zeros((H,W,3),np.uint8); ZI=np.zeros((H,W),np.uint8)
-    for f in glob.glob(C+'zuz-*.npz'): d=np.load(f); X=np.maximum(X,d['X']); ZI=np.maximum(ZI,d['Z'])
+    KA,H,KB,HB=pickle.load(open(C+'karty.pkl','rb')); LA=pickle.load(open(C+'swA.pkl','rb')); LB,WIE=pickle.load(open(C+'swB.pkl','rb')); X=np.zeros((H,W,3),np.uint8); ZI=np.zeros((H,W),np.uint8); RZ=np.zeros((H,W),np.uint8)
+    for f in glob.glob(C+'zuz-*.npz'): d=np.load(f); X=np.maximum(X,d['X']); ZI=np.maximum(ZI,d['Z']); RZ=np.maximum(RZ,d['RD'])
     en=lambda L:np.clip(np.sqrt(L.clip(0)/1.25)*255,0,255).astype(np.uint8)
-    Image.fromarray(X).save(CEL+'tr/zuzycie.webp',lossless=True,quality=40,method=3); h2=(H+1)//2; Lp=Image.fromarray(en(LA)).resize((W//2,h2),Image.BOX); Zp=Image.fromarray(ZI).resize((W//2,h2),Image.BOX); Image.merge('RGB',(Lp,Zp,Zp)).save(CEL+'tr/swiatlo.webp',quality=86,method=4); Image.fromarray(en(LB)).convert('RGB').save(CEL+'tr/swiatlo-w.webp',quality=86,method=4)
+    Image.fromarray(X).save(CEL+'tr/zuzycie.webp',lossless=True,quality=40,method=3); h2=(H+1)//2; Lp=Image.fromarray(en(LA)).resize((W//2,h2),Image.BOX); Zp=Image.fromarray(ZI).resize((W//2,h2),Image.BOX); Image.merge('RGB',(Lp,Zp,Image.fromarray(RZ).resize((W//2,h2),Image.BOX))).save(CEL+'tr/swiatlo.webp',quality=92,method=4); Image.fromarray(en(LB)).convert('RGB').save(CEL+'tr/swiatlo-w.webp',quality=86,method=4)
     print({f:os.path.getsize(CEL+'tr/'+f)//1000 for f in('zuzycie.webp','swiatlo.webp','swiatlo-w.webp')},X.shape,LB.shape)
     # elewacja i dach: druga para współrzędnych (atlas) i gęstość karty
     r=0; GA={}
