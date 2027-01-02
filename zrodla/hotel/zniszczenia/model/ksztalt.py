@@ -54,7 +54,7 @@ def blacha(o,eu,ev,nu,nv,am,k,mat='mebel',gr='n',uv=(1,1),brzeg=.0,s=0.):      #
     for i in range(nu):
         for j in range(nv): a,b,c,d=I(i,j),I(i+1,j),I(i+1,j+1),I(i,j+1); T+=[[a,b,c],[a,c,d]] if (i+j)%2 else [[a,b,d],[b,c,d]]
     sciana(G,np.array(T),n,mat,np.array(U),k,gr,ID); sciana(G-n*.012,np.array(T),-n,mat,np.array(U),np.array(k)*.62,gr,ID)
-MECHY=np.array([[.270,.300,.150],[.315,.340,.170],[.355,.375,.195],[.235,.265,.135],[.385,.385,.215]])
+MECHY=np.array([[.300,.335,.135],[.355,.385,.155],[.415,.430,.180],[.255,.290,.120],[.465,.445,.205]])
 def podusz(x,y,z,r,h,k=None,sp=1.,n=9,na=None):      # poduszka mchu albo nanos ziemi: nieregularny, miękki kopczyk na podłodze
     f=LOS()*6; k=MECHY[rng.integers(5)] if k is None else np.array(k); V=[(x,y+h,z)]; K=[k*1.10]
     for t,hh in((.42,.86),(.78,.45),(1.,-.02)):

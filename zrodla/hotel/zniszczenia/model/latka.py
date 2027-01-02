@@ -23,6 +23,19 @@ z("swiat.add(m); const f=new THREE.PlaneGeometry(9,3.1);","TLA.push(m); swiat.ad
 z("swiat.add(new THREE.Mesh(f,new THREE.ShaderMaterial({uniforms:{RV}","swiat.add(TLA[1]=new THREE.Mesh(f,new THREE.ShaderMaterial({uniforms:{RV}")
 z("void main(){ vec3 g=mix(vec3(.30,.31,.185)","void main(){ if(w.x>-5.3&&w.x<3.4&&w.z<-12.6&&w.z>-22.6) discard; vec3 g=mix(vec3(.30,.31,.185)")
 z("vec2 pd=floor(w.xz*7.)/7.; float mo=sin(pd.x*.71+1.9*sin(pd.y*.43+1.))*sin(pd.y*.63+1.6*sin(pd.x*.37))+.45*sin(pd.x*2.3+1.3*sin(pd.y*1.9))*sin(pd.y*2.7+sin(pd.x*1.7)); b=mix(b,vec3(.36,.37,.29)*(.55+.6*dot(b,vec3(.33))),smoothstep(.12,.55,mo)*.6);","vec2 pd=floor(w.xz*11.)/11.; float zr=fract(sin(dot(pd,vec2(12.98,78.23)))*43758.5), mo=sin(pd.x*.71+1.9*sin(pd.y*.43+1.))*sin(pd.y*.63+1.6*sin(pd.x*.37))+.45*sin(pd.x*2.3+1.3*sin(pd.y*1.9))*sin(pd.y*2.7+sin(pd.x*1.7))+.30*(zr-.5); '+(n==='taras'?'vec2 sp=abs(fract(w.xz/vec2(.6))-.5); float fu=step(.43,max(sp.x,sp.y)), px=w.x+12.5, pz=-w.z, ka=min(min(min(abs(px-25.0),abs(pz-.3)),min(abs(px-12.9),abs(pz-24.3))),min(abs(pz-33.3),abs(px-.3))); float mk=mo+.75*exp(-ka/.55)+.55*fu-.62; b*=mix(1.,.80,smoothstep(-.45,.35,mo)); b=mix(b,mix(vec3(.27,.31,.14),vec3(.37,.40,.19),step(.55,zr)),step(0.,mk)*.86);':'b=mix(b,vec3(.36,.37,.29)*(.55+.6*dot(b,vec3(.33))),smoothstep(.12,.55,mo)*.6);')+'")
+# podgląd bez efektów: pełna ostrość, bez mgły, poświaty, korekty barw i ditheru; GRA=1 przywraca wygląd z gry
+z("antialias:false,preserveDrawingBuffer:true","antialias:true,preserveDrawingBuffer:true")
+z("const NU={value:0};","const NU={value:0}, GRA=window.GRA={value:0};")
+z("vec3 mgla(vec3 c,float d){ vec3 mk=","uniform float GRA; vec3 mgla(vec3 c,float d){ if(GRA<.5) return c; vec3 mk=")
+z("MT:{value:new THREE.Vector4(0,.62,3.2,-.6)},NU,","MT:{value:new THREE.Vector4(0,.62,3.2,-.6)},NU,GRA,")
+z("uniforms:{nt,NU,ch:cht}","uniforms:{nt,NU,GRA,ch:cht}"); z("varying vec3 v; ${WYPAL}","varying vec3 v; uniform float GRA; ${WYPAL}")
+z("gl_FragColor=vec4(niebo(d),1.);return;}","gl_FragColor=vec4(niebo(d),1.);return;} if(GRA<.5){ gl_FragColor=vec4(mix(vec3(.80,.82,.80),vec3(.60,.66,.70),smoothstep(-.02,.6,d.y)),1.); return; }")
+z("A=RT(W*SS,H*SS,1);B1=RT(W>>1,H>>1);B2=RT(W>>1,H>>1);","A=RT(GRA.value?W*SS:4,GRA.value?H*SS:4,1);B1=RT(W>>1,H>>1);B2=RT(W>>1,H>>1);")
+z(" r.setRenderTarget(A);r.setClearColor(0,1);"," if(!GRA.value){ r.setRenderTarget(null);r.setClearColor(0,1);r.clear();r.render(swiat,cam);return [r.info.render.calls,r.info.render.triangles] }\n r.setRenderTarget(A);r.setClearColor(0,1);")
+TR_=open('trawa_laka.js').read(); q_='// ziemia: przygaszona oliwka łąki'; assert a.count(q_)==1; a=a.replace(q_,TR_+q_)
+z("void main(){ if(w.x>-5.3&&w.x<3.4&&w.z<-12.6&&w.z>-22.6) discard; vec3 g=mix(vec3(.30,.31,.185),vec3(.42,.41,.25),.5+.3*n2(w.xz)+.2*n2(w.zx*3.1));","${LAKA} void main(){ if(w.x>-5.3&&w.x<3.4&&w.z<-12.6&&w.z>-22.6) discard; float dL=length(w-cameraPosition), sL=nL(w.xz*vec2(2.2,1.6))*.6+nL(w.xz*vec2(5.,3.4))*.4; vec3 g=zielL(w.xz)*mix(.74,1.05+.42*(sL-.5),smoothstep(12.,70.,dL));")
+z("g=mix(g,vec3(.50,.47,.31),.55*(1.-smoothstep(1.1,2.6,e)));","g=mix(g,mix(vec3(.33,.295,.20),vec3(.565,.535,.345),nL(w.xz*vec2(1.9,1.3))*.5+nL(w.xz*6.)*.5),.85*(1.-smoothstep(.8,2.3,e)));")
+z("vec3(.33,.30,.235)*(.9+.2*n2(w.zx*5.)),.75*","vec3(.335,.295,.205)*(.80+.4*sL),.62*")
 open(S+'ruina4/silnik.js','w').write(a)
 a=open(S+'kopia-ruina4/ruina.js').read()
 i=a.index("// wejście bez drzwi"); j=a.index("// --- MODEL Z SYMULACJI"); a=a[:i]+a[j:]
@@ -51,5 +64,32 @@ z("const G=new THREE.Group(); G.add(Q.siatka(mat(0)),new THREE.Mesh(g,m)); retur
 z("gaz2.add(gaz2.model,wejscieR(),gaz2.zi=zielen(),oknaStare(OKNA));","gaz2.add(gaz2.model,gaz2.zi=zielen());")
 i=a.index(" const SC={l:[new THREE.Vector3"); j=a.index(" const LK=[["); a=a[:i]+" const kepa=(x,y,z,s,k=kol())=>{ const a=R()*3.14; for(const q of [0,1.57]){ const c=Math.cos(a+q)*s*.6,d=Math.sin(a+q)*s*.6; T.daj(V(x-c,y,z-d),V(x+c,y,z+d),V(x+c,y+s,z+d),V(x-c,y+s,z-d),k); } }; for(const [x,y,z,s] of WYRWY.kepy) kepa(x,y-.02,z,s);\n"+a[j:]
 z("ETP.value=st?2:0; gaz2.visible=!!st;","SZP.sz.visible=!st; TLA.forEach(q=>q.visible=!st); gaz2.visible=!!st;")
+i=a.index(" const kepa=(x,y,z,s,k=kol())"); j=a.index(" const g=new THREE.Group(); g.add(L.siatka(),T.siatka());"); a=a[:i]+""" const A=[],B=[], GZ=WYRWY.gruz, ziem=(X,Z)=>{ const q=og((Math.hypot(X-12.5,Z-16)-42)/112,0,1); return -.62-12.15*q*q*(3-2*q); }, sciez=(x,z)=>{ const ax=12.5,az=-6,bx=-53.6,bz=-132.6,dx=bx-ax,dz=bz-az,t=og(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1); return Math.hypot(x-ax-dx*t,z-az-dz*t); };
+ const zajete=(x,z)=>{ const i=Math.floor((x-GZ.x)/GZ.k), j=Math.floor((z-GZ.z)/GZ.k); return i>=0&&j>=0&&i<GZ.nx&&j<GZ.nz&&GZ.m[j].charCodeAt(i)===49; };
+ const daj=(x,y,z,s,h,su)=>{ for(const o of [0,1.35]){ A.push(x-12.5,y,-z,R()*1.6+o); const b=su&&R()<.45; B.push(s*(.85+R()*.35),h*(b?1.1+R()*.5:.75+R()*.4),b?4+Math.floor(R()*4):Math.floor(R()*4),R()); } };
+ const sad=(x,z,s,h)=>{ if(x>-.5&&x<25.7&&z>-.3&&z<41.8||x>-5.2&&x<.5&&z>22&&z<30.5||x>6.3&&x<18.7&&z>-6.2&&z<0) return; const e=sciez(x,z); if(e<1.15+R()*.9||zajete(x,z)) return; const db=Math.hypot(Math.max(0,Math.abs(x-12.5)-13),Math.max(0,-z,z-41.5)), q=Math.min(1,.62+db*.07); if(R()>q) return; const pl=Math.sin(x*.37+z*.21)+Math.sin(x*.13-z*.33+2)+Math.sin(x*.9+z*.7)*.5; daj(x,ziem(x,z),z,s,h*(e<3?.7:1)*(.55+.45*q),R()<(pl>1.2?.30:.05)); };
+ const pas=(d0,d1,krok,s,h)=>{ for(let x=-d1;x<25+d1;x+=krok) for(let z=-d1;z<42+d1;z+=krok){ const X=x+(R()-.5)*krok, Z=z+(R()-.5)*krok, d=Math.hypot(Math.max(0,-X,X-25),Math.max(0,-Z,Z-42)); const w=Math.min(1,(d-d0+1e-3)/(d0*.35+.01))*Math.min(1,(d1-d)/(d1*.25)); if(d>=d0&&d<d1&&R()<w) sad(X,Z,s,h); } };
+ pas(0,15,.34,.46,.60); pas(11,44,.80,.95,.72); pas(33,120,2.0,2.0,.86);
+ { const X0=-53.6,Z0=-132.6; for(const [a,b,k,s,h] of [[1.2,11,.25,.36,.72],[8,34,.52,.66,.74],[26,90,1.15,1.35,.80]]) for(let d=a;d<b;d+=k) for(let q=-1.05;q<1.05;q+=k/d){ const t=.48+q+(R()-.5)*k/d, e=d+(R()-.5)*k; sad(X0+Math.sin(t)*e,Z0+Math.cos(t)*e,s,h); } }
+ for(const [x,y,z,s] of WYRWY.kepy){ A.push(x-12.5,y-.03,-z,R()*3.1); B.push(s*.95,s*(.8+R()*.4),R()<.2?4+Math.floor(R()*4):Math.floor(R()*4),R()); A.push(x-12.5,y-.03,-z,R()*3.1); B.push(s*.9,s*(.7+R()*.4),Math.floor(R()*4),R()); }
+ const g=new THREE.Group(); g.add(kepyL(A,B)); g.ile=[0,A.length/4]; return g; };
+"""+a[a.index("// --- PAS OKIEN MI"):]
+z("b*=mix(vec3(.165,.168,.17),","b*=mix(mix(vec3(.34,.345,.35),vec3(.165,.168,.17),GRA),")      # czysty podgląd: ciemne wnętrza trochę jaśniejsze, żeby było widać szczegóły
 open(S+'ruina4/ruina.js','w').write(a)
-a=open(S+'kopia-ruina4/index.html').read(); z('NEAR=Math.max(.1,S.d*.012)','NEAR=Math.max(.12,S.d*.03)'); z("[['luszcz','stara/luszcz.png'],['gora','stara/luszcz-g.png'],","[['zuzycie','tr/zuzycie.webp'],['swiatlo','tr/swiatlo.webp'],['luszcz','stara/luszcz.png'],['gora','stara/luszcz-g.png'],"); z("['Tył',[12,52,30],158,-2,165]","['Tył',[12,52,30],158,-2,165],['Hol od progu',[12.2,1.8,15],6,0,10],['Zawalona winda',[5,1.2,25.3],78,8,7],['Dziura do piwnicy',[9.5,-2.4,20.2],-12,60,6.2],['Basen',[26,120.8,17],30,26,26],['Zbiorniki',[4.6,119,11.5],-50,4,10],['Wrak zbiornika',[-3.4,0,6.5],-15,12,7],['Dach szybu',[.8,124,25],58,36,15],['Bar z holu',[5,1.3,15.4],75,6,8],['Kawiarnia z holu',[20,1.3,15.4],-75,6,8]"); open(S+'ruina4/index.html','w').write(a)
+a=open(S+'kopia-ruina4/index.html').read(); z('NEAR=Math.max(.1,S.d*.012)','NEAR=Math.max(.12,S.d*.03)'); z("[['luszcz','stara/luszcz.png'],['gora','stara/luszcz-g.png'],","[['zuzycie','tr/zuzycie.webp'],['swiatlo','tr/swiatlo.webp'],['luszcz','stara/luszcz.png'],['gora','stara/luszcz-g.png'],"); z("['Tył',[12,52,30],158,-2,165]","['Tył',[12,52,30],158,-2,165],['Hol od progu',[12.2,1.8,15],6,0,10],['Zawalona winda',[5,1.2,25.3],78,8,7],['Dziura do piwnicy',[9.5,-2.4,20.2],-12,60,6.2],['Basen',[26,120.8,17],30,26,26],['Zbiorniki',[4.6,119,11.5],-50,4,10],['Wrak zbiornika',[-3.4,0,6.5],-15,12,7],['Dach szybu',[.8,124,25],58,36,15],['Bar z holu',[5,1.3,15.4],75,6,8],['Kawiarnia z holu',[20,1.3,15.4],-75,6,8]")
+z("SKALA=Math.max(1,Math.round(a*d/(h>a*1.08?288:640)))/d;","SKALA=GRA.value?Math.max(1,Math.round(a*d/(h>a*1.08?288:640)))/d:1/Math.min(d,2);c.style.imageRendering=GRA.value?'pixelated':'auto';")
+z("const P=new Map(),C=$('c')","{const b=przyc('czas','Jak w grze',b=>{GRA.value=GRA.value?0:1;b.setAttribute('aria-pressed',!!GRA.value);A&&(W=0);uklad()});b.id='gra';b.setAttribute('aria-pressed',false)}\nconst P=new Map(),C=$('c')")
+z("const naci=(id,i)=>[...$(id).querySelectorAll('button')]","const naci=(id,i)=>[...$(id).querySelectorAll('button:not(#gra)')]")
+open(S+'ruina4/index.html','w').write(a)
+
+# mapa: gdzie na ziemi leży gruz (trawa rośnie tylko między kawałkami)
+import pickle,json,numpy as np
+def mapa_gruzu():
+    O=pickle.load(open(S+'rz/bufory.pkl','rb')); K=.25; X0,Z0=-32.,-34.; nx,nz=328,420; M=np.zeros((nz,nx),bool)
+    for m,d in O.items():
+        if m in('trawa','lisc','lodyga','pret','szyba'): continue
+        T=d['v'].reshape(-1,3,3).astype(float); T=T[(T[...,1].min(1)<.7)&(T[...,1].max(1)>-.50)&(T[...,1].max(1)<6)]; T=T*[1,1,-1]+[12.5,0,0]
+        for n in(0,1,2,3,4,5,6):
+            for k in range(7-n): a,b=n/6,k/6; q=T[:,0]*(1-a-b)+T[:,1]*a+T[:,2]*b; i=((q[:,0]-X0)/K).astype(int); j=((q[:,2]-Z0)/K).astype(int); ok=(i>=0)&(j>=0)&(i<nx)&(j<nz)&(q[:,1]<.75); M[j[ok],i[ok]]=True
+    return dict(x=X0,z=Z0,k=K,nx=nx,nz=nz,m=[''.join('1' if v else '0' for v in r) for r in M])
+W_=json.load(open(S+'ruina4/wyrwy.json')); W_['gruz']=mapa_gruzu(); json.dump(W_,open(S+'ruina4/wyrwy.json','w'),separators=(',',':')); print('gruz zajmuje',sum(r.count('1') for r in W_['gruz']['m'])/16,'m2')

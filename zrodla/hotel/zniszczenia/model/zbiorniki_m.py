@@ -4,7 +4,7 @@ def polozenie(c,os_,obr=0.):      # os_: kierunek osi zbiornika (układ hotelu),
     a=np.array(os_,float); a/=np.linalg.norm(a); x=np.cross([.13,0,1.] if abs(a[1])>.9 else [0,1.,0],a); x/=np.linalg.norm(x); z=np.cross(x,a); x,z=x*math.cos(obr)+z*math.sin(obr),-x*math.sin(obr)+z*math.cos(obr); R=np.c_[x,a,z]; return lambda V:np.asarray(V,float)@R.T+np.array(c,float)
 def zbiornik(pol,mat,k=(1,1,1),**o):
     V,T,U=plaszcz(**o); P=W3(pol(V)); gladkie(P,T,mat,U,np.broadcast_to(np.array(k,float),(len(V),3)),'m')
-    if o.get('rozd'): Vi=V*[.965,1,.965]; gladkie(W3(pol(Vi)),T,'mebel',U*0,(.10,.075,.06),'m')
+    if o.get('rozd'): Vi=V*[.88,.985,.88]; gladkie(W3(pol(Vi)),T,'mebel',U*0,(.10,.075,.06),'m')
 def kolnierz(pol,y,a,r=.72,l=.16):      # króciec z kołnierzem na płaszczu; zwraca punkt i kierunek
     d=np.array([math.cos(a),0,math.sin(a)]); p0,p1=d*(r-.05)+[0,y,0],d*(r+l)+[0,y,0]; rura(pol(np.array([p0,p1])),.085,(.33,.29,.25),n=8,otw=(0,0)); rura(pol(np.array([p1-d*.02,p1+d*.03])),.14,(.36,.25,.17),n=8,otw=(0,1)); return pol(p1[None])[0],pol(p1[None]+d)[0]-pol(p1[None])[0]
 RZ=(.40,.37,.34); RR=(.38,.25,.16)
@@ -21,6 +21,8 @@ C_=polozenie((3.1,F32+.56,12.6),(.72,-.02,-.55),2.2); zbiornik(C_,'z-rdza',(.95,
 PIA=np.array([.50,.445,.345])
 podusz(4.0,F32+.01,11.5,1.05,.26,PIA,1.); podusz(4.7,F32+.01,11.2,.6,.10,PIA*.94,1.2)
 # rurociągi pod stropem: urwane tam, gdzie urwał się strop
+rura([(12.97,F33+2.9,15.2),(7.6,F33+2.9,15.2)],.11,RZ,otw=(0,0)); rura([(12.97,F33+2.6,12.9),(8.0,F33+2.6,12.9)],.085,RZ,otw=(0,0))      # idą od niecki basenu, na wieszakach pod stropem
+for x_ in(7.2,9.4,11.6): rura([(x_,F33+2.95,15.2),(x_,F33+3.30,15.2)],.022,RR,n=4,otw=(0,0)); rura([(x_,F33+2.65,12.9),(x_,F33+3.30,12.9)],.022,RR,n=4,otw=(0,0))
 rura(krzywa([(7.6,F33+2.9,15.2),(5.6,F33+2.9,15.2),(4.1,F33+2.85,15.1),(3.0,F33+2.55,14.9),(2.3,F33+1.75,14.6),(2.15,F33+1.2,14.5)]),.11,RZ,otw=(0,1)); rura(krzywa([(8.0,F33+2.6,12.9),(6.6,F33+2.6,12.9),(5.9,F33+2.5,12.8),(5.2,F33+2.0,12.3),(4.75,F33+1.7,11.9)]),.085,RZ,otw=(0,1))
 # na ziemi: dwa zgniecione wraki wbite w gruz; reszta leży pod nim
 G=-.6

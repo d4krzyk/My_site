@@ -32,18 +32,18 @@ okt=lambda c:c[1]<134.38 and c[0]<.03 and not((c[0]>-3.47 and c[0]<-.53 and 128.
 rant(UOK,lambda u,v,w:(u,v,22.6+w),0.,.75,am=.16,krok=.30,prety=.5,filtr=okt)
 rant(USZ,lambda u,v,w:(u,128.6-w,v),0.,.3,am=.12,krok=.28,prety=.8,opad=1.6,filtr=lambda c:c[0]<.02)
 # maszynownia: strop na 122,4 wybity, belka z wciągarką wisi na jednym końcu
-UM=nier((-1.9,24.6),1.45,1.0,13,4.); M_=box(-3.85,23.35,.0,25.75).difference(UM)
+UM=Polygon([(-3.45,26.2),(-3.30,25.4),(-3.52,24.9),(-3.28,24.35),(-3.42,23.95),(-2.85,23.72),(-2.3,23.84),(-1.7,23.66),(-1.1,23.80),(-.5,23.62),(.3,23.74),(.3,26.4),(-3.45,26.4)]); M_=box(-3.85,23.30,.0,25.75).difference(UM)
 for g in zl(M_):
     for y,n in((122.3,[0,1,0]),(122.02,[0,-1,0])): V,T=troj(g); A=np.array([(a,y,b_) for a,b_ in V]); sciana(A,T,n,'s-beton',V/2.4,(.66,.64,.60),'z',ID)
-rant(UM,lambda u,v,w:(u,122.3-w,v),0.,.28,am=.12,krok=.3,prety=.7,opad=1.5)
+rant(UM,lambda u,v,w:(u,122.3-w,v),0.,.28,am=.10,krok=.3,prety=.7,opad=1.5,filtr=lambda c:c[0]<-.03 and c[1]<25.75)
 RD=(.40,.27,.20)
 def belka(a,b_,h,k=RD):
     a,b_=np.array(a,float),np.array(b_,float); d=b_-a; s=np.cross(d,[0,1,0]); s/=np.linalg.norm(s); t=np.cross(s,d); t/=np.linalg.norm(t); w=h*.55
     for c0,c1,c2,c3 in((-w/2,w/2,h/2,h/2-.025),(-w/2,w/2,-h/2,-h/2+.025),(-.012,.012,-h/2,h/2)):
         V=np.array([p+s*i+t*j for p in(a,b_) for i in(c0,c1) for j in(c2,c3)]); m=V.mean(0)
         for f in((0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)): q=V[list(f)]; sciana(q,np.array([[0,1,2],[0,2,3]]),q.mean(0)-m,'mebel',np.zeros((4,2)),np.array(k)*(.85+.3*LOS()),'n',ID)
-belka((-3.8,122.5,25.5),(-.7,120.6,24.9),.26); belka((-3.8,122.5,23.7),(-.05,122.5,23.7),.26)
-for x,z,l in((-2.9,24.2,26.),(-2.6,25.2,14.),(-1.4,25.35,38.),(-1.1,23.9,9.)):      # liny nośne
+belka((-3.95,122.45,23.52),(.05,122.45,23.52),.26)
+for x,z,l in((-2.9,23.56,26.),(-1.1,23.58,14.)):      # liny nośne
     P_=[(x,122.3,z)]; 
-    for i in range(6): P_.append((x+SZUMI(i*1.3,x)*.10,122.3-l*(i+1)/6,z+SZUMI(z,i*1.7)*.10))
+    for i in range(6): P_.append((x+SZUMI(i*1.3,x)*.10,122.3-l*(i+1)/6,z+.05+abs(SZUMI(z,i*1.7))*.10))
     rura(krzywa(P_,2),.022,(.27,.23,.20),n=3,otw=(0,0),mat='pret')

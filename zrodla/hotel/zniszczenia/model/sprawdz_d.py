@@ -9,14 +9,16 @@ for f in('elewacja','dach'):
     for m in j['meshes']:
         for p in m['primitives']: q=acc(j,b,p['attributes']['POSITION']).astype(float)[acc(j,b,p['indices'])[:,0].astype(int).reshape(-1,3)]; L.append((q,'E:'+j['materials'][p['material']].get('name','?'),np.full(len(q),-1)))
 T=np.concatenate([a for a,_,_ in L])*[1,1,-1]+[12.5,0,0]; mt=np.concatenate([np.full(len(a),m,dtype='U24') for a,m,_ in L]); T=T[:,::-1]
-N=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); A=np.linalg.norm(N,axis=1)/2; N/=np.maximum(2*A,1e-12)[:,None]; S=rs.EmbreeScene(); TriangleMesh(S,T.astype(np.float32)); r=np.random.default_rng(5)
+N=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); A=np.linalg.norm(N,axis=1)/2; N/=np.maximum(2*A,1e-12)[:,None]; nz=np.concatenate([(v['n'][::3]*[1,1,-1]).astype(float) for m,v in B.items() if m not in('trawa','mech','lisc','lodyga','pret','szyba')]+[np.zeros((sum(len(a_) for a_,m_,_ in L if m_.startswith('E:')),3))]); N[(N*nz).sum(1)<0]*=-1; S=rs.EmbreeScene(); TriangleMesh(S,T.astype(np.float32)); r=np.random.default_rng(5)
 def strzal(P,D): h=S.run(P.astype(np.float32),D.astype(np.float32),output=1); return h['primID'],h['tfar']
 zle=0
 def w(n,ok,t): global zle; zle+=not ok; print('OK ' if ok else 'ZLE',n,t,flush=True)
 if C=='nakl':
-    n=1500000; i=r.choice(len(T),n,p=A/A.sum()); u=r.random((n,2)); m=u.sum(1)>1; u[m]=1-u[m]; P=T[i,0]+u[:,:1]*(T[i,1]-T[i,0])+u[:,1:]*(T[i,2]-T[i,0]); h,d=strzal(P+N[i]*.0002,N[i]); ok=(h>=0)&(d<.02)&((N[i]*N[h.clip(0)]).sum(1)>.99); e=A.sum()/n
+    n=5000000; i=r.choice(len(T),n,p=A/A.sum()); u=r.random((n,2)); m=u.sum(1)>1; u[m]=1-u[m]; P=T[i,0]+u[:,:1]*(T[i,1]-T[i,0])+u[:,1:]*(T[i,2]-T[i,0]); h,d=strzal(P+N[i]*.0002,N[i]); ok=(h>=0)&(d<.02)&((N[i]*N[h.clip(0)]).sum(1)>.99); e=A.sum()/n
+    ok&=~((P[:,1]<-.57)&(N[i][:,1]<-.9))      # spody płyt leżących na ziemi: nikt ich nie zobaczy
     for k,t in((ok&(d<.006),'do 6 mm'),(ok,'do 2 cm')):
         a,c=np.unique(np.char.add(np.char.add(mt[i[k]],' < '),mt[h[k]]),return_counts=True); o=np.argsort(-c)[:7]; print('  ',t,[(a[x],round(c[x]*e,1),(np.round(np.median(P[k][np.char.add(np.char.add(mt[i[k]],' < '),mt[h[k]])==a[x]],0),1)).tolist()) for x in o])
+    st=ok&(d<.006)&(mt[i]!='mebel')&(mt[h]!='mebel'); a_,c_=np.unique(np.char.add(np.char.add(mt[i[st]],' < '),mt[h[st]]),return_counts=True); print('   ściany:',[(a_[x],round(c_[x]*e,2),np.round(np.median(P[st][np.char.add(np.char.add(mt[i[st]],' < '),mt[h[st]])==a_[x]],0),1).tolist()) for x in np.argsort(-c_)[:12]])
     st=ok&(d<.006)&(mt[i]!='mebel')&(mt[h]!='mebel'); el=ok&(d<.006)&(np.char.startswith(mt[i],'E:')|np.char.startswith(mt[h],'E:')); w('podwójne ściany i elewacja',(st|el).sum()*e<1.5,f'{st.sum()*e:.2f} m2, z tego na elewacji {el.sum()*e:.2f}'); w('podwójne powierzchnie z meblami',ok.sum()*e<130,f'{(ok&(d<.006)).sum()*e:.1f} m2 do 6 mm, {ok.sum()*e:.1f} m2 do 2 cm, z {A.sum():.0f} m2')
 if C=='plan':
     R=pickle.load(open('dane.pkl','rb'))['P'][0]['R']; br=0; zl=[]; il=0
@@ -48,4 +50,13 @@ if C=='luz':      # każda leżąca bryła czegoś dotyka: od spodu albo bokiem 
     for D in(N[J[q]],np.tile([0.,-1,0],(len(q),1)),-N[J[q]]):
         o=P+D*.001; h,d=strzal(o,D); ob=(h>=0)&(LB[h.clip(0)]!=lab[q]); np.minimum.at(naj,lab2[q[ob]],d[ob])
     z_=duz&(naj>.06)&(lo[:,1]>-.57); w('nic nie wisi w powietrzu',z_.sum()==0,f'{z_.sum()} z {duz.sum()} większych kawałów bez styku {[(np.round((lo[x]+hi[x])/2,1).tolist(),round(naj[x],2)) for x in np.where(z_)[0][:14]]}')
+
+if C=='styk':
+    from wisi import analiza,elew
+    E_=elew(); O_=pickle.load(open('bufory.pkl','rb')); N_=[m for m in O_ if m not in('lisc','lodyga','trawa')]; R_=[O_[m]['v'].reshape(-1,3,3).astype(float) for m in N_]; bud=np.repeat([True]+[m[:2] in('s-','h-','b-') for m in N_],[len(E_)]+[len(r) for r in R_]); k,zle,mn,mx=analiza(np.concatenate([E_]+R_),len(E_),bud=bud); duze=[z for z in zle if (mx[z]-mn[z]).max()>.3]
+    for z in duze[:20]: print('bez styku',np.round((mn[z]+mx[z])/2*[1,1,-1]+[12.5,0,0],1),round(float((mx[z]-mn[z]).max()),2))
+    print('kawałków',k.max()+1,'wiszą bez styku',len(zle),'w tym większe niż 30 cm',len(duze),'OK' if len(duze)<=3 else 'ZLE'); zle=len(duze)>3
+if C=='waga':
+    B,KAW_=pickle.load(open('przed.pkl','rb')); import types; from shapely.geometry import Point,MultiPoint; exec(open('osiadanie.py').read().split('KAW_=[K_ for K_ in KAW_')[0]); Z_=[k for k in rownowaga(KAW_,1,False) if KAW_[k][0][0]=='mebel' or min(B[m][i][0][:,1].min() for m,i in KAW_[k])>-3]
+    print('luźnych rzeczy',len(KAW_),'ze środkiem ciężkości poza podparciem',len(Z_),'OK' if len(Z_)<60 else 'ZLE'); zle=len(Z_)>=60
 sys.exit(zle>0)

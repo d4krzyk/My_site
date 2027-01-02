@@ -92,7 +92,9 @@ for q in PL:      # ściana za oderwanym wykuszem: surowa od zewnątrz
 # --- co wisi na zbrojeniu ---
 NAW=[]
 for i,b in D['WISI']:
-    q=PL[i]; w=b['wisi']; c,os_,n,k=w['c'],w['os'],w['n'],w['kat']; C=pkt(q['mapa'],*c,0); t2=q['t']/2; zn=1 if q['r']=='s' else -1
+    q=PL[i]; w=b['wisi']
+    if q['r']=='s' and q['p'] in(32,33,34): continue      # przy zbiornikach i nad holem wind nic nie zwisa ostrzem w dół
+    c,os_,n,k=w['c'],w['os'],w['n'],w['kat']; C=pkt(q['mapa'],*c,0); t2=q['t']/2; zn=1 if q['r']=='s' else -1
     eu=np.array(pkt(q['mapa'],c[0]+1,c[1],0))-np.array(C) if q['r']!='wyk' else 0; ev=np.array(pkt(q['mapa'],c[0],c[1]+1,0))-np.array(C); ew=np.array(pkt(q['mapa'],c[0],c[1],1))-np.array(C); O=eu*os_[0]+ev*os_[1]; Nn=eu*n[0]+ev*n[1]; C2=np.array(C)+ew*t2
     def tr(A,C2=C2,O=O,Nn=Nn,ew=ew,k=k,zn=zn):
         r=np.asarray(A,float)-C2; a,bb,ww=r@O,r@Nn,r@ew; b2=bb*math.cos(k)-zn*ww*math.sin(k)+.05; w2=zn*bb*math.sin(k)+ww*math.cos(k); return W3(C2+a[:,None]*O+b2[:,None]*Nn+w2[:,None]*ew)
@@ -164,6 +166,12 @@ GOT={}; GOT2={}
 KLASY=[(1,'drewno|orzech|jesion|mahon|^jasny|brzoza|czeczota|klep|parkiet|boazeria|p-tek|jodelka|korek|plecionka'),(6,'skor|skaj|ceratka|guma|linoleum|fliper|automat'),(2,'tkanina|plusz|obicie|firan|zaslon|ubran|ecru|granat|adamaszek|krata|juta|zygzak|kapa|narzut|dywan|aksamit|sukno|obrus|drelich|musz|oliwka|cytryna|wino|zielen|wykladzina|chodnik|pasy|gobelin|ostroluk|teatr|zwoj|siatka'),(3,'emalia|blacha|metal|rdza|listwa|stal|kratka'),(5,'papier|karton|obraz|plakat|rysun|kartk|zdjec|okladk|mapa|pismo|tablica|panorama|filmy|rulon'),(7,'lakier|plastik'),(4,'ceramika|lastryko|plytki|kafel|beton|tynk|lustro')]
 def klasa(m): return next((k for k,w in KLASY if re.search(w,m)),0)
 def mal(fc,s=1.): return np.repeat(np.c_[fc[:,:3]*s,fc[:,3]],3,0)
+def uprosc(V,C,N,T,g):
+    _,inv=np.unique(np.round(V/g).astype(int),axis=0,return_inverse=True); inv=inv.ravel(); m=np.bincount(inv); V2=np.stack([np.bincount(inv,V[:,i])/m for i in range(3)],1); t=inv[T]; ok=(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2]); t=t[ok]; fn=N[T[ok]].mean(1); fc=C[T[ok]].mean(1); _,pi=np.unique(np.sort(t,1),axis=0,return_index=True); t=t[pi]; fn=fn[pi]; fc=fc[pi]; q=V2[t]; nn=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]); l=np.linalg.norm(nn,axis=1); ok=l>2e-4; q,nn,fn,fc=q[ok],nn[ok]/l[ok][:,None],fn[ok],fc[ok]; z=(nn*fn).sum(1)<0; nn[z]*=-1; return q,nn,fc
+DRC=np.random.default_rng(3).normal(size=(500,3)); DRC/=np.linalg.norm(DRC,axis=1)[:,None]; DRC[:,1]=np.abs(DRC[:,1])
+def dziurawy(q,nn):      # jaka część promieni z zewnątrz trafia w tył ścianki
+    from embreex import rtcore_scene as r_; from embreex.mesh_construction import TriangleMesh as T_
+    SC=r_.EmbreeScene(); T_(SC,q.astype(np.float32)); r=np.linalg.norm(np.ptp(q.reshape(-1,3),axis=0))+.2; a=q.mean(1)[(np.arange(500)*7919)%len(q)]; h=SC.run((a+DRC*r).astype(np.float32),(-DRC).astype(np.float32),output=1); k=h['primID']; ok=k>=0; return float(((nn[k[ok]]*DRC[ok]).sum(1)<-.05).mean()) if ok.any() else 1.
 def model2(n,siat):
     k=(n,siat)
     if k not in GOT2: z=GOT.pop(n,None); GOT2[k]=model(n,siat); GOT.pop(n,None); GOT.update({n:z} if z else {})
@@ -175,14 +183,21 @@ def model(n,siat):
         a=np.frombuffer(d,np.uint8,nv*20,vo).reshape(nv,20); pos=np.ascontiguousarray(a[:,:6]).view(np.int16).astype(float)*sk; nr=np.ascontiguousarray(a[:,8:11]).view(np.int8)/127.; uv=np.ascontiguousarray(a[:,12:16]).view(np.uint16)*us/1.; ix=np.frombuffer(d,np.uint16 if nv<65536 else np.uint32,ni,io).astype(int); ob=obraz(m)
         k=np.full((nv,3),.62) if ob is None else ob[(np.floor(uv[:,1]*8)%8).astype(int),(np.floor(uv[:,0]*8)%8).astype(int)]
         if ci>=0: k=k*np.array(KOLY[ci])/(.6 if m in BARW else 1)
-        Vs.append(pos);Cs.append(np.c_[k,np.full(nv,float(klasa(m)))]);Ns.append(nr);Ts.append(ix.reshape(-1,3)+o); o+=nv
+        km_=float(klasa(m))
+        if ci>=0 and KOLY[ci][1]>1.12*KOLY[ci][0] and KOLY[ci][1]>1.2*KOLY[ci][2] and re.search('kwiat|donica|palma|skrz_sans|regal_ksiazki',n): km_=0.; c_=pos.mean(0); k=k/(k.mean(0)+1e-6)*np.array([(.52,.44,.26),(.43,.42,.21),(.58,.50,.31)][ci%3])*(.8+.35*np.random.default_rng(ci).random((nv,1)))      # liście: uschnięte, nigdy metal
+        Vs.append(pos);Cs.append(np.c_[k,np.full(nv,km_)]);Ns.append(nr);Ts.append(ix.reshape(-1,3)+o); o+=nv
     V=np.concatenate(Vs);C=np.concatenate(Cs);N=np.concatenate(Ns);T=np.concatenate(Ts)
-    wm=np.array(bb[3:])-np.array(bb[:3]); g=max(siat,wm.max()/17); _,inv=np.unique(np.round(V/g).astype(int),axis=0,return_inverse=True); inv=inv.ravel(); m=np.bincount(inv); V2=np.stack([np.bincount(inv,V[:,i])/m for i in range(3)],1); t=inv[T]; ok=(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2]); t=t[ok]; fn=N[T[ok]].mean(1); fc=C[T[ok]].mean(1); _,pi=np.unique(np.sort(t,1),axis=0,return_index=True); t=t[pi]; fn=fn[pi]; fc=fc[pi]; q=V2[t]; nn=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]); l=np.linalg.norm(nn,axis=1); ok=l>2e-4; q,nn,fn,fc=q[ok],nn[ok]/l[ok][:,None],fn[ok],fc[ok]; z=(nn*fn).sum(1)<0; nn[z]*=-1
+    wm=np.array(bb[3:])-np.array(bb[:3]); g0=max(siat,wm.max()/17); tol=.05 if siat<.12 else .14; wz=None
+    for g in(g0,g0*.6,g0*.36,g0*.2,.008):      # upraszczam tylko tak mocno, żeby w bryle nie było dziur
+        q,nn,fc=uprosc(V,C,N,T,g); d_=dziurawy(q,nn) if len(q) else 1.
+        if d_<.04: break
+        if wz is None: u_=uprosc(V,C,N,T,.008); wz=dziurawy(u_[0],u_[1]) if len(u_[0]) else 1.
+        if d_<=wz+tol or len(q)>900: break
     GOT[n]=(q,nn,np.c_[np.clip(fc[:,:3],0,1),np.round(fc[:,3])]); return GOT[n]
 exec(open('meble_r.py').read())
 from embreex import rtcore_scene as rs0_; from embreex.mesh_construction import TriangleMesh as TM0_
 SCG=rs0_.EmbreeScene(); TM0_(SCG,np.concatenate([B[m_][i_][0].reshape(-1,3,3) for K_ in KAW_ for m_,i_ in K_ if m_!='pret']).astype(np.float32)); DREWN=[]
-il=[0,0,0]
+il=[0,0,0]; ROSL=[]
 for m in D['MEB']:
     if m['nr'] is None and m.get('d',-9)<(-4.2 if m['d']>-8.9 else -99): continue
     bb=MOD[m['n']][0][1]; duz=max(np.array(bb[3:])-np.array(bb[:3]))
@@ -190,6 +205,7 @@ for m in D['MEB']:
     wm_=np.sort(np.array(bb[3:])-np.array(bb[:3]))
     if wm_[0]<.14 and wm_[2]<1.7: continue      # obrazki i drobiazgi ze ścian po uproszczeniu dają przypadkowe znaki
     if m['nr'] is None and duz<.55: continue
+    if re.search('kwiat|donica|palma|skrz_sans',m['n']) and m['nr'] is None: ROSL.append((m['n'],m['x'],m['y'],m['z']))
     q,nn,fc=model(m['n'],.075) if m.get('y',m.get('c',[0,0])[1] if 'c' in m else 0)<33 else model2(m['n'],.15); co,si=math.cos(math.radians(m['ob'])),math.sin(math.radians(m['ob'])); dre=czy_drewniany(q,fc)
     if dre and m['nr'] is None and LD()<.6: q,nn,fc=zgnile_nogi(q,nn,fc)
     A=q.reshape(-1,3); N=np.repeat(nn,3,0)
@@ -214,11 +230,9 @@ def kosc(x0,x1,y0,y1,z0,z1,mat,k,obr=0,sk=0):
     for f,n in(((0,1,3,2),(-1,0,0)),((4,6,7,5),(1,0,0)),((0,4,5,1),(0,-1,0)),((2,3,7,6),(0,1,0)),((0,2,6,4),(0,0,1)),((1,5,7,3),(0,0,-1))):
         q=V[list(f)]; t=q[[0,1,2,0,2,3]]; nn=np.cross(t[1]-t[0],t[2]-t[0]); nn/=np.linalg.norm(nn); nn=nn if nn@np.array(n)>0 else -nn; dodaj(mat,t,[nn]*6,[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]],k,'z')
 RD=(.40,.27,.20)
-for z in(23.55,25.75):
-    for a,b in((0,30),(33.5,96)) if z<24 else ((0,96),): kosc(-2.35,-2.2,a,b,z-.07,z+.07,'pret',RD)
-for p in range(1,27): kosc(-2.3,-.0,p*H-.12,p*H-.02,23.5,23.6,'pret',RD); kosc(-2.3,0,p*H-.12,p*H-.02,25.7,25.8,'pret',RD)
-for p in range(1,27):
-    kosc(.05,.09,p*H,p*H+2.2,23.62,24.24,'mebel',(.62,.60,.54)); kosc(.05,.09,p*H,p*H+2.2,24.27,24.88,'mebel',(.58,.56,.50)) if p%5 else None
+for z in(23.50,):
+    for a,b in((0,30),(33.5,96)): kosc(-2.35,-2.2,a,b,z-.07,z+.07,'pret',RD)
+for p in range(1,27): kosc(-2.33,-2.22,p*H-.12,p*H-.02,23.22,23.5,'pret',RD)
 exec(open('ksztalt.py').read())
 exec(open('dach_r.py').read())
 exec(open('zbiorniki_m.py').read())
@@ -226,6 +240,7 @@ exec(open('okna_m.py').read())
 exec(open('wejscie_r.py').read())
 exec(open('parter_r.py').read())
 exec(open('szyb_r.py').read())
+exec(open('donice_r.py').read())
 exec(open('osiadanie.py').read())
 OUT={}
 for m,L in B.items(): OUT[m]=dict(v=np.concatenate([b[0] for b in L]),n=np.concatenate([b[1] for b in L]),u=np.concatenate([b[2] for b in L]),k=np.concatenate([b[3] for b in L]),g=np.concatenate([np.full(len(b[0]),'zwldpmno'.index(b[4]),np.uint8) for b in L]))
@@ -236,5 +251,5 @@ for f_ in('elewacja','dach'):
     for m_ in j_['meshes']:
         for p_ in m_['primitives']: ELE.append(acc(j_,b_,p_['attributes']['POSITION']).astype(float)[acc(j_,b_,p_['indices'])[:,0].astype(int).reshape(-1,3)])
 from nakl import rozsun
-rozsun(OUT,np.concatenate(ELE)); czysc(OUT,np.concatenate(ELE))
+exec(open('dowiaz.py').read()); dowiaz(OUT,np.concatenate(ELE)); rozsun(OUT,np.concatenate(ELE)); czysc(OUT,np.concatenate(ELE)); dowiaz(OUT,np.concatenate(ELE),4)
 print({m:len(v['v'])//3 for m,v in OUT.items()}); g=np.concatenate([v['g'] for v in OUT.values()]); print('razem',len(g)//3,dict(zip('zwldpmno',np.bincount(g,minlength=8)//3)),'wiszą',NAW,round(time.time()-t0)); pickle.dump(OUT,open('bufory.pkl','wb')); json.dump(HOL_T,open('hol_t.json','w'))

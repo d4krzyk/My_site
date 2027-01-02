@@ -74,6 +74,9 @@ def gesto(R,m=.55,ub=None):
 for q_ in PL:
     if q_['r']=='wyk' and not q_['zos'].is_empty:
         z_=q_['zos'].buffer(-.30,join_style=2).buffer(.30,quad_segs=1).intersection(q_['zos']); z_=unary_union([g for g in (z_.geoms if hasattr(z_,'geoms') else [z_]) if g.area>.5]+[Polygon()]); q_['ubyt']=unary_union([q_['ubyt'],q_['zos'].difference(z_)]).buffer(.004); q_['zos']=z_
+for q_ in PL:      # ścianki: bez cienkich, ostrych resztek, które stałyby jak noże
+    if q_['r']=='w' and not q_['zos'].is_empty and q_['ubyt'].area>.02:
+        w_=.24 if q_['p']<30 else .8; z_=q_['zos'].simplify(.0 if q_['p']<30 else .22).buffer(-w_,join_style=2).buffer(w_,join_style=2,mitre_limit=1.6).intersection(q_['zos']); z_=unary_union([g for g in (z_.geoms if hasattr(z_,'geoms') else [z_]) if g.area>1.6 and g.bounds[1]<q_['poly'].bounds[1]+.1]+[Polygon()]); q_['ubyt']=unary_union([q_['ubyt'],q_['zos'].difference(z_)]).buffer(.004); q_['zos']=z_
 def plytka(q,pol,ubyt,tr,gr,skora=None,caly=False):
     """bryła płyty: dwa lica i przełom na brzegach wyrwy; skora: głębokość zewnętrznej skóry elewacji (gdy lico rysuje elewacja)"""
     t=q['t']; RZ=[np.array(pol.exterior.coords)[:-1]]+[np.array(i.coords)[:-1] for i in pol.interiors]; nowe=[]; ub=ubyt.buffer(.012) if ubyt is not None and not ubyt.is_empty else None
@@ -162,10 +165,17 @@ UOK=Polygon([(-1.25,130.5),(-1.52,131.55),(-1.30,132.05),(-1.66,132.6),(-1.42,13
 USZ0=Polygon([(-1.9+math.cos(a)*1.62*(1+.20*math.sin(a*2.3+1)+.10*math.sin(a*5.1)),24.95+math.sin(a)*1.22*(1+.16*math.sin(a*3.1+2)+.09*math.sin(a*6.3+1))) for a in np.arange(16)/16*6.2832]).buffer(0)
 # dalej: rozerwana ściana skorupy od strony tarasu i złamana płyta tarasu; jedna ciągła wyrwa
 USZ=unary_union([USZ0,Polygon([(-2.6,23.95),(-1.75,23.72),(-.95,23.86),(-.45,23.62),(.5,23.66),(.5,26.86),(-.35,26.72),(-.8,26.94),(-1.45,26.48),(-2.3,26.05)])]).buffer(0)
-UWA=Polygon([(23.62,129.),(23.58,128.2),(23.86,127.5),(23.70,126.9),(24.02,126.1),(23.88,125.2),(23.62,124.5),(23.72,123.6),(23.50,122.9),(23.66,122.2),(23.98,121.5),(24.30,120.9),(24.85,120.55),(25.35,120.75),(25.80,120.5),(26.15,121.2),(26.05,121.8),(26.42,122.5),(26.30,123.3),(26.62,124.0),(26.40,124.6),(26.78,125.5),(26.52,126.3),(26.92,127.1),(26.70,127.9),(26.88,128.4),(26.88,129.)])
+_wl=[(23.62,129.),(23.58,128.2),(23.86,127.5),(23.70,126.9),(24.02,126.1),(23.88,125.2),(23.62,124.5),(23.72,123.6),(23.50,122.9),(23.66,122.2),(23.58,121.4)]; _wp=[(26.88,129.),(26.88,128.4),(26.70,127.9),(26.92,127.1),(26.52,126.3),(26.78,125.5),(26.40,124.6),(26.62,124.0),(26.30,123.3),(26.42,122.5),(26.75,121.7)]
+_r=np.random.default_rng(31)
+def _zej(L,z0,am,s):      # rozdarcie ściany idzie w dół aż do holu: kanciaste zęby, przy stropach głębsze wyszczerbienia
+    y=L[-1][1]
+    while y>3.6: y-=.55+_r.random()*1.1; L.append((z0+am*(.62*math.sin(y*.37+s)+.5*math.sin(y*1.13+2*s)+.9*(_r.random()-.5)),max(y,2.9)))
+_zej(_wl,23.80,.26,1.3); _zej(_wp,26.60,.30,4.1); UWA=Polygon(_wl+_wp[::-1]).buffer(0)
 UTA=Polygon([(-.5,23.5),(.55,23.42),(1.15,23.62),(1.75,23.38),(2.45,23.74),(2.85,24.30),(3.45,24.62),(3.25,25.25),(3.55,25.80),(2.95,26.28),(2.35,26.18),(1.80,26.58),(1.05,26.42),(.5,26.62),(-.5,26.4)])
-LIC+=[('dsc',lambda A:np.c_[A[:,2],A[:,1],.1-A[:,0]],UWA,(-.28,.24),lambda A:A[:,0].min()>-.13 and A[:,1].max()>119 and A[:,2].min()>22.5 and A[:,2].max()<30.5),('dta',lambda A:np.c_[A[:,0],A[:,2],122.4-A[:,1]],UTA,(-.06,.8),lambda A:A[:,0].min()>-.06 and A[:,1].min()>121.5 and A[:,2].max()<34.5 and A[:,2].min()>19)]
+LIC+=[('dsc',lambda A:np.c_[A[:,2],A[:,1],.1-A[:,0]],UWA,(-.28,.24),lambda A:A[:,0].min()>-.13 and A[:,2].min()>22.5 and A[:,2].max()<30.5),('dta',lambda A:np.c_[A[:,0],A[:,2],122.4-A[:,1]],UTA,(-.06,.8),lambda A:A[:,0].min()>-.06 and A[:,1].min()>121.5 and A[:,2].max()<34.5 and A[:,2].min()>19)]
 LIC+=[('okt',lambda A:np.c_[A[:,0],A[:,1],A[:,2]-22.6],UOK,(-.06,.80),lambda A:A[:,1].max()>127.8 and A[:,0].max()<.45),('dsz',lambda A:np.c_[A[:,0],A[:,2],128.6-A[:,1]],USZ,(-.05,.34),lambda A:A[:,1].min()>128.2 and A[:,1].max()<128.7 and (A[:,2].min()>23.3 or A[:,0].min()>-.3))]
+for q in PL:
+    if q['r']=='sz2': q['ubyt']=q['poly'].intersection(UWA); q['zos']=q['poly'].difference(UWA)
 for L in LIC: shapely.prepare(L[2])
 SKORA={}
 def tnij(V,AT):
@@ -226,6 +236,9 @@ def przytnij(f,cel):
                 if not bez_szyb(j,b,p): m['primitives'].remove(p); continue
             A={k:acc(j,b,i) for k,i in p['attributes'].items()}; ix=acc(j,b,p['indices'])[:,0].astype(int); T=ix.reshape(-1,3); V=A['POSITION'].astype(float); V=np.c_[V[:,0]+12.5,V[:,1],-V[:,2]]; T=T[p['_t']] if '_t' in p else T; p.pop('_t',None)
             if j['materials'][p['material']]['name'] in('basen','woda'): q_=V[T].mean(1); T=T[~((q_[:,0]>12.9)&(q_[:,0]<40.1)&(q_[:,2]>4.9)&(q_[:,2]<24.1)&(q_[:,1]<122.72))]      # niecka i woda po 50 latach: basen_r.py
+            if os.path.basename(f)=='hotel-dach.bin' and 'TEXCOORD_0' in A and A['TEXCOORD_0'].dtype==np.float32:
+                q_=V[T]; DON=lambda x0,x1,z0,z1:(q_[:,:,0].min(1)>x0-.02)&(q_[:,:,0].max(1)<x1+.02)&(q_[:,:,2].min(1)>z0-.02)&(q_[:,:,2].max(1)<z1+.02)&(q_[:,:,1].min(1)>122.39)&(q_[:,:,1].max(1)<123.6)      # donice i ich rośliny po 50 latach: donice_r.py
+                T=T[~(DON(4.7,5.6,3,5)|DON(4.7,5.6,9.4,11.4)|DON(4.7,5.6,15.8,17.8)|DON(8.4,16.8,.25,1.1)&(q_[:,:,2].max(1)>.27)|DON(9.9,10.3,21.9,23.4)|DON(9.9,10.67,26.2,27.29)|(DON(4.5,5.9,2.8,18.2)|DON(8.1,17.2,.05,1.4)|DON(9.7,10.9,21.7,27.5))&(m['name']=='dach-reszta'))]
             if m['name'].startswith('ramy'): q_=V[T]; T=T[~((q_[:,:,2].max(1)<-.25)&(q_[:,:,0].min(1)>7.5)&(q_[:,:,0].max(1)<17.5)|(q_[:,:,0].max(1)<-.25)&(q_[:,:,2].min(1)>0)&(q_[:,:,2].max(1)<22)&(q_[:,:,1].max(1)<99))]      # słupki wykuszy rysują nowe okna
             if not len(T): m['primitives'].remove(p); continue
             kl=[k for k in A if k!='POSITION']; przed+=len(T); out=tnij(V[T],[A[k][T].astype(float) for k in kl]); po+=len(out)

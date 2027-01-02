@@ -41,7 +41,7 @@ def wilg(x,z):      # skąd idzie wilgoć: próg, rumowisko pod dziurą, brzegi 
     x,z=np.asarray(x,float),np.asarray(z,float); w=np.exp(-((z-.3).clip(0)/3.6)**1.5)*.95; w=np.maximum(w,np.exp(-(np.hypot((x-1.5)*.62,z-25.6)/4.0)**2)); d=shapely.distance(UH,shapely.points(x,z)); return np.maximum(w,.85*np.exp(-(d/.9)**1.2))
 def trawka(x,y,z,s,n=7,k=None):      # kępa z pojedynczych, wygiętych źdźbeł
     for _ in range(n):
-        a=LOS()*6.283; r=LOS()*s*.28; b_=np.array([x-12.5+math.cos(a)*r,y,-z+math.sin(a)*r]); h=s*(.6+.7*LOS()); g=np.array([math.cos(a),0,math.sin(a)])*h*(.25+.45*LOS()); t=np.array([-math.sin(a),0,math.cos(a)])*(.012+.03*s); c0=np.array(k if k is not None else((.34,.37,.17),(.40,.41,.20),(.29,.33,.15),(.46,.43,.25))[rng.integers(4)]); m=b_+[0,h*.62,0]+g*.35; e=b_+[0,h*.95,0]+g
+        a=LOS()*6.283; r=LOS()*s*.28; b_=np.array([x-12.5+math.cos(a)*r,y,-z+math.sin(a)*r]); h=s*(.6+.7*LOS()); g=np.array([math.cos(a),0,math.sin(a)])*h*(.25+.45*LOS()); t=np.array([-math.sin(a),0,math.cos(a)])*(.012+.03*s); c0=np.array(k if k is not None else((.37,.41,.16),(.45,.47,.20),(.31,.36,.14),(.55,.50,.27))[rng.integers(4)]); m=b_+[0,h*.62,0]+g*.35; e=b_+[0,h*.95,0]+g
         for t3,kk in(((b_-t,b_+t,m+t*.7),(.55,.55,.9)),((b_-t,m+t*.7,m-t*.7),(.55,.9,.9)),((m-t*.7,m+t*.7,e),(.9,.9,1.15))): dodaj('trawa',np.array(t3),[[0,.9,.4]]*3,[[0,0]]*3,np.array([c0*q for q in kk]),'n')
 def paproc(x,y,z,s,n=7):      # rozeta: łukowate liście z parami listków coraz krótszych ku końcowi
     f=LOS()*6
@@ -86,9 +86,8 @@ for (x,z),(ex,ez),w,l,o in(((11.0,14.6),(-1,.1),1.1,.9,.9),((9.3,21.45),(.1,-1),
 # --- windy: kabina runęła z góry, wybiła front szybu i leży na rumowisku ---
 rant(LG.intersection(box(23.,.05,29.3,3.2)),lambda u,v,w:(.40-w,v,u),0.,.34,am=.12,krok=.30,prety=.45,filtr=lambda c:c[1]>.12,opad=.3)
 rant(US,lambda u,v,w:(u,3.34+w,v),0.,.26,am=.14,krok=.32,prety=.8,filtr=lambda c:c[0]>.3,opad=1.5)
-for g in zl(US.buffer(.2)): V,T=troj(g); sciana(np.array([(a,7.0,b_) for a,b_ in V]),T,[0,-1,0],'s-tynk',V/1.2,(.50,.48,.43),'z',ID)      # przez dziurę widać sufit pierwszego piętra
 def rum(x,z):      # rumowisko: najwyżej w szybie, spływa językiem w korytarz
-    x,z=np.asarray(x,float),np.asarray(z,float); r=np.hypot((x+.9)/np.where(x>-.9,8.3,3.4),(z-25.4-.10*(x+.9))/(2.9+.05*x)); return 2.05*np.clip(1-r,0,1)**1.25+.16*np.array([SZUMI(a*1.7,b_*1.9,4.) for a,b_ in np.c_[x.ravel(),z.ravel()]]).reshape(x.shape)*(r<.93)-.09*(r>.82)
+    x,z=np.asarray(x,float),np.asarray(z,float); r=np.hypot((x+.9)/np.where(x>-.9,8.3,3.4),(z-25.4-.10*(x+.9))/(2.9+.05*x)); return (2.05+.75*(x<-.4))*np.clip(1-r,0,1)**1.25+.16*np.array([SZUMI(a*1.7,b_*1.9,4.) for a,b_ in np.c_[x.ravel(),z.ravel()]]).reshape(x.shape)*(r<.93)-.09*(r>.82)
 X,Z=np.arange(-3.7,8.1,.42),np.arange(22.9,29.5,.42); XX,ZZ=np.meshgrid(X,Z,indexing='ij'); YY=rum(XX,ZZ); XX=XX+.16*(LOS(XX.shape)-.5); ZZ=ZZ+.16*(LOS(XX.shape)-.5); V=np.c_[XX.ravel(),YY.ravel(),ZZ.ravel()]; nz=len(Z); T=[]
 for i in range(len(X)-1):
     for j_ in range(nz-1):

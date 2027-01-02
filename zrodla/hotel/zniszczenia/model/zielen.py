@@ -21,7 +21,7 @@ def prom(o,d,zas):
     n=N[h]; t=((T[h,0]-o)@n)/(d@n+1e-12)
     if not 0<=t<=zas: return None
     return o+d*t,(n if n@d<0 else -n)
-LI=[[],[],[]]; LO=[[],[],[]]; BAR=np.array([[.30,.325,.205],[.35,.375,.235],[.395,.405,.265],[.27,.295,.20],[.42,.395,.27],[.36,.33,.235]]); suma=[0,0]
+LI=[[],[],[]]; LO=[[],[],[]]; BAR=np.array([[.335,.375,.150],[.395,.430,.175],[.465,.475,.205],[.290,.330,.135],[.540,.495,.245],[.455,.375,.195]]); suma=[0,0]
 def lisc(p,n,s,ciem):
     """romb złożony na pół: nasada, dwa boki, czubek; czubek w dół i na zewnątrz"""
     g=np.array([0,-1,0])+n*(.25+.5*L())+(L(3)-.5)*.9; g/=np.linalg.norm(g); b=np.cross(g,n); l=np.linalg.norm(b)

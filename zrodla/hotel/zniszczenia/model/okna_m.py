@@ -5,6 +5,8 @@ def mebel_(a,siat,y0,cz=.80):
     n,x,y,z,ob=a[:5]; q,nn,fc=model2(n,siat); q,nn,fc=zgnile_nogi(q,nn,fc) if y<.05 and len(q)>20 and czy_drewniany(q,fc) and LD()<.5 else (q,nn,fc); co,si=math.cos(math.radians(ob)),math.sin(math.radians(ob)); f=lambda L:np.c_[co*L[:,0]+si*L[:,2],L[:,1],-(-si*L[:,0]+co*L[:,2])]; A=q.reshape(-1,3); dodaj('mebel',f(A)+np.array([x-12.5,y0+y+.04,-z]),f(np.repeat(nn,3,0)),np.zeros((len(A),2)),mal(fc,cz),'n'); return len(q)
 def zaslona(t,kol,w=.26):
     x0,y0,x1,y1=t['P'].bounds; W_=x1-x0
+    kar=[t['o']+a*t['eu']+b_*t['ev']-c_*t['n'] for a in(x0-.16,x1+.16) for b_ in(y1+.0,y1+.09) for c_ in(.06,w+.05)]; cs_=np.mean(kar,0)      # karnisz
+    for f_ in((0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)): q_=np.array([kar[i] for i in f_]); sciana(q_,np.array([[0,1,2],[0,2,3]]),q_.mean(0)-cs_,'mebel',np.full((4,2),.19),(.30,.22,.15),'n',W3)
     for s in((0,1) if L9()<.55 else ((0,) if L9()<.5 else (1,))):
         sz=min(W_*.42,.35+.5*L9()); a=x0-.06 if s==0 else x1+.06-sz; n=max(3,int(sz/.13)); X=np.linspace(a,a+sz,n+1); D=np.where(np.arange(n+1)%2,.045,-.045)+.02*L9(n+1); dol=y0-.15+(0 if L9()<.5 else (y1-y0)*(.2+.5*L9()))+np.cumsum((L9(n+1)-.5)*.34); g=y1+.05-(np.linspace(0,.35*L9(),n+1) if L9()<.3 else 0)
         for i in range(n):
