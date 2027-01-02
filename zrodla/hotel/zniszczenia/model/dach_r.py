@@ -12,13 +12,37 @@ NI=[(13,5),(13,24),(40,24),(40,12.2),(22,12.2),(22,5)]; u=0.
 for (x0,z0),(x1,z1) in zip(NI,NI[1:]+NI[:1]):
     l=math.hypot(x1-x0,z1-z0); dx,dz=(x1-x0)/l,(z1-z0)/l; nx,nz=(1,0) if x0==x1 and dz>0 and x0==13 else (dz,-dx); n_=np.array([nx,nz]); c_=np.array([(x0+x1)/2,(z0+z1)/2]); n_=n_ if Polygon(NI).contains(Point(c_+n_*.1)) else -n_; s=0
     while s<l-1e-6:
-        r=int((u+s+1e-5)//12.8); e=min(l,(r+1)*12.8-u,s+3.2); A=[]; U=[]
-        for q,yy in((s,DNO),(e,DNO),(e,122.69),(s,122.69)):
+        r=int((u+s+1e-5)//12.8); e=min(l,(r+1)*12.8-u,s+3.2); e=7.2 if x0==x1==13 and z0<z1 and s<7.19<e else e; e=l-7.2 if x0==x1==13 and z0>z1 and s<l-7.21<e-.01 else e; A=[]; U=[]; yd=PLY if max(z0+dz*s,z0+dz*e)<12.21 and x0+dx*(s+e)/2<22.2 else DNO      # pod płytką częścią płytek nie ma
+
+        for q,yy in((s,yd),(e,yd),(e,122.69),(s,122.69)):
             A.append((x0+dx*q+n_[0]*.012,yy,z0+dz*q+n_[1]*.012)); U.append(((u+q)/12.8-r,-(r%4+1-.02-(yy-DNO)/2.12*.96)/4))
         sciana(np.array(A,float),np.array([[0,1,2],[0,2,3]]),[n_[0],0,n_[1]],'b-sciana',np.array(U),(.95,.95,.95),'z',ID); s=e
     u+=l
 for i in range(4): yy=(121.65,121.4,121.14,120.88)[i]; z_=(12.2,12.75,13.3,13.85)[i]+.013; A=np.array([(13,yy-.27,z_),(22,yy-.27,z_),(22,yy+.01,z_),(13,yy+.01,z_)],float); sciana(A,np.array([[0,1,2],[0,2,3]]),[0,0,1],'b-sciana',np.array([[0,-.20],[.7,-.20],[.7,-.16],[0,-.16]]),(.9,.9,.9),'z',ID)
 plasko(13,40,12.2,24,LUSTRO,'b-woda',(1,1,1),3.)
+# niecka od spodu: gruby beton z odciskiem desek, belki pod dnem i pęknięcie, którym przez lata ciekło
+NB=Polygon(NI); NZ=NB.buffer(.30,join_style=2); PLYT=box(12.5,4.5,22.4,12.05)      # płytka część ma dno wyżej
+YD,YP_=120.22,121.27; YG=122.06
+def scian_n(p0,p1,y0,y1,n_):
+    l=math.hypot(p1[0]-p0[0],p1[1]-p0[1]); k=max(1,round(l/2.4))
+    for i in range(k):
+        a,b=i/k,(i+1)/k; A=[(p0[0]+(p1[0]-p0[0])*t,y,p0[1]+(p1[1]-p0[1])*t) for t,y in((a,y0),(b,y0),(b,y1),(a,y1))]; sciana(np.array(A,float),np.array([[0,1,2],[0,2,3]]),n_,'deski',np.array([[a*l,y0],[b*l,y0],[b*l,y1],[a*l,y1]])/2.4,(.66,.64,.59),'z',ID)
+C_n=np.array(NZ.exterior.coords)
+for p0,p1 in zip(C_n,C_n[1:]):
+    m_=(p0+p1)/2; d_=np.array([p1[1]-p0[1],p0[0]-p1[0]]); d_/=np.hypot(*d_); d_=-d_ if NZ.contains(Point(m_+d_*.05)) else d_
+    for g_,y0 in((LineString([p0,p1]).intersection(box(0,0,22.31,11.91)),YP_),(LineString([p0,p1]).difference(box(0,0,22.31,11.91)),YD)):
+        for s_ in(g_.geoms if hasattr(g_,'geoms') else [g_]):
+            if not s_.is_empty and s_.length>.05: q_=np.array(s_.coords); scian_n(q_[0],q_[-1],y0,YG,[d_[0],0,d_[1]])
+scian_n((12.7,11.9),(22.3,11.9),YD,YP_,[0,0,-1])
+for g_,y_ in((NZ.intersection(box(0,0,22.31,11.91)),YP_),(NZ.difference(box(0,0,22.31,11.91)),YD)):
+    for g in zl(g_): V,T=troj(g); sciana(np.array([(a,y_,b_) for a,b_ in V]),T,[0,-1,0],'s-beton',V/2.4,(.60,.58,.53),'z',ID)
+def peka(P_,n_,w=.035):      # pęknięcie z jasnym naciekiem wapna i zielonym śladem pod nim
+    P_=np.array(P_,float); n_=np.array(n_,float)
+    for i in range(len(P_)-1):
+        a,b=P_[i],P_[i+1]; d=b-a; t=np.cross(d,n_); t/=np.linalg.norm(t); w0,w1=w*(.5+i%3*.35),w*(.5+(i+1)%3*.35)
+        for s_,k_,o_ in((3.2,(.74,.73,.66),.012),(1.,(.10,.09,.07),.020)): A=np.array([a-t*w0*s_,b-t*w1*s_,b+t*w1*s_,a+t*w0*s_])+n_*o_; sciana(A,np.array([[0,1,2],[0,2,3]]),n_,'mebel',np.full((4,2),.56),k_,'z',ID)
+peka([(12.7,121.98,14.1),(12.7,121.55,14.35),(12.7,121.30,14.22),(12.7,120.92,14.62),(12.7,120.60,14.50),(12.7,120.24,14.78)],(-1,0,0),.045); peka([(12.7,121.30,14.22),(12.7,121.12,13.75),(12.7,120.80,13.55)],(-1,0,0),.03)
+peka([(12.72,YD,14.78),(13.6,YD,15.3),(14.5,YD,15.1),(15.5,YD,15.9),(16.9,YD,15.7)],(0,-1,0),.04); peka([(12.7,122.0,7.6),(12.7,121.75,7.45),(12.7,121.5,7.7),(12.7,121.29,7.6)],(-1,0,0),.03)
 # muł wystaje z wody tam, gdzie go naniosło
 X,Z=np.arange(13,40.01,.5),np.linspace(12.2,24,25); V=np.array([(x,float(mul(np.array(x),np.array(z))),z) for x in X for z in Z]); nz=len(Z); T=[]
 for i in range(len(X)-1):

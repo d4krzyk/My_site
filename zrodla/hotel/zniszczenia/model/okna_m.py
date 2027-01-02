@@ -1,7 +1,12 @@
 # wykonywane w siatka2.py: wszystkie okna, pokoje za nimi, meble, zasłony
 import okna_r as OR
 from okna_r import *
+OR.BEZ=lambda p:unary_union([LOB.buffer(.10,join_style=2)]+([box(SZR[p][0][0]-.02,SZR[p][0][2]-.02,SZR[p][0][1]+.02,22.7)] if p in SZR else [])) if 0<p<34 else Polygon()
+JUZ=set()
 def mebel_(a,siat,y0,cz=.80):
+    kj=(a[0],round(a[1],1),round(a[3],1),round(y0/H)); 
+    if kj in JUZ: return 0
+    JUZ.add(kj)
     n,x,y,z,ob=a[:5]; q,nn,fc=model2(n,siat); q,nn,fc=zgnile_nogi(q,nn,fc) if y<.05 and len(q)>20 and czy_drewniany(q,fc) and LD()<.5 else (q,nn,fc); co,si=math.cos(math.radians(ob)),math.sin(math.radians(ob)); f=lambda L:np.c_[co*L[:,0]+si*L[:,2],L[:,1],-(-si*L[:,0]+co*L[:,2])]; A=q.reshape(-1,3); dodaj('mebel',f(A)+np.array([x-12.5,y0+y+.04,-z]),f(np.repeat(nn,3,0)),np.zeros((len(A),2)),mal(fc,cz),'n'); return len(q)
 def zaslona(t,kol,w=.26):
     x0,y0,x1,y1=t['P'].bounds; W_=x1-x0

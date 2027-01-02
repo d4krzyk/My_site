@@ -7,25 +7,40 @@ rant(UTA,lambda u,v,w:(u,122.4-w,v),0.,.36,am=.16,krok=.28,prety=.45,opad=1.5,fi
 # --- dziura przez wszystkie piętra: hole wind z planu, każdy strop złamany po swojemu, środek pusty aż do rumowiska na parterze ---
 RSZ=np.random.default_rng(77); LSZ=RSZ.random
 def skrzydlo_y(x,z,ex,ez,sz,h,kat,k,Y): c_,s_=math.cos(-kat),math.sin(-kat); d=np.array([ex*c_-ez*s_,0,ex*s_+ez*c_])*sz; o=np.array([x,Y+.01,z]); u=np.array([0,h,0]); plyta_([o,o+d,o+d+u,o+u],.04,np.array([-d[2],0,d[0]])/sz,k)
-def UPI(p):      # obrys dziury w stropie pod poziomem p (p=34 to taras): wspólny rdzeń i własne zęby
-    if p==34: return UTA
-    if p==1: return US
-    g=UTA.segmentize(.55) if hasattr(UTA,'segmentize') else shapely.segmentize(UTA,.55); O=[]
-    for x,z in np.array(g.exterior.coords)[:-1]:
-        d=np.array([x-.4,z-25.0]); l=np.hypot(*d); O.append((x,z) if x<.3 else (x+d[0]/l*(.05+.62*LSZ()),z+np.clip(d[1]/l*(.02+.30*LSZ()),-.25,.24)))
-    return Polygon(O).buffer(0).intersection(box(-.5,23.2,9,26.95))
-LOB=unary_union([box(.42,22.74,8.2,27.36),box(.42,27.3,3.06,29.69)]); WG={p:P[p] for p in range(1,8)}; PIE=[(8,18,('s-wykladzina-luki-rdza','s-tapeta-prl-paski')),(19,24,('s-wykladzina-luki','s-tapeta-galazki-w')),(25,29,('s-wykladzina-granat','s-tapeta-paski-n')),(30,32,('s-wykladzina-zielen','s-panele-mahon')),(18,18,('s-lastryko-prl','s-tynk')),(33,33,('s-lastryko-prl','s-tynk'))]
+UPY[1]=US
+WG={p:P[p] for p in range(1,8)}; PIE=[(8,18,('s-wykladzina-luki-rdza','s-tapeta-prl-paski')),(19,24,('s-wykladzina-luki','s-tapeta-galazki-w')),(25,29,('s-wykladzina-granat','s-tapeta-paski-n')),(30,32,('s-wykladzina-zielen','s-panele-mahon')),(18,18,('s-lastryko-prl','s-tynk')),(33,33,('s-lastryko-prl','s-tynk'))]
 def wyg(p):      # podłoga, lamperia, ściana holu na piętrze
     if p<8: o=pokoj(p,2,25)['o']; return o['f'],o.get('l') or o['w'],o.get('lh') or .96,o['w']
     f,w=[q for a,b,q in PIE if a<=p<=b][-1]; return f,('s-olejna-szalwia' if p in(18,33) else w if p in(30,31,32) else 's-boazeria-ciemna'),(1.5 if p in(18,33) else .96),w
-UPY={p:UPI(p) for p in range(1,35)}
+# ściana między holem wind a pokojem: tam, gdzie poszedł za nią strop, pękła razem z nim
+OTW_={}
+for p,(s_,b_) in SZR.items():
+    R_=np.random.default_rng(300+p); pod_=UPY[p].bounds[1]<22.5; xa,xb=max(.62,b_[0]-.15),min(s_[1]-.25,b_[2]+.35); L_=[]; yd=-.01 if pod_ else 1.25+.5*R_.random()
+    for y in np.linspace(yd,3.25,6): L_.append((xa+.34*R_.random(),y))
+    for y in np.linspace(3.25,yd,6): L_.append((xb-.42*R_.random()+.10*y*(R_.random()-.3),y))
+    if not pod_: L_+=[(xa+(xb-xa)*(1-t)+.1,yd+.45*(R_.random()-.5)) for t in(.3,.6)]
+    OTW_[p]=Polygon(L_).buffer(0).intersection(box(.5,-.01,7.2,3.25))
+def pokoj_za(p):
+    Y=p*H; (x0,x1,z0,z1),_=SZR[p]; r=pokoj(p,2,21.5); w,(l,lh),f=malow(p,r); w,f=[{'beton':'s-beton'}.get(mat_(q_),mat_(q_)) for q_ in(w,f)]; l=mat_(l) if l else None; g0,g1=UPY[p],UPY[p+1]; B_=box(x0,z0,x1,z1); ok_=[box(h[0],h[2],h[1],h[3]) for s in P[p]['W'] if s['o']=='x' and abs(s['c']-.15)<.05 for h in s['h']]
+    for g in zl(B_.difference(g0.buffer(.02))): V,T=troj(g); sciana(np.array([(a,Y,b_) for a,b_ in V]),T,[0,1,0],f,V/kafel(f),(.78,.76,.72),'z',ID)
+    for g in zl(B_.difference(g1.buffer(.02))): V,T=troj(g); sciana(np.array([(a,Y+3.24,b_) for a,b_ in V]),T,[0,-1,0],'s-tynk',V/1.2,(.74,.72,.66),'z',ID)
+    for g,pk,n in((box(x0,0,x1,3.24),lambda u,y:(u,Y+y,z0),(0,0,1)),(box(x0,0,x1,3.24).difference(OTW_[p]),lambda u,y:(u,Y+y,z1),(0,0,-1)),(box(z0,0,z1,3.24),lambda u,y:(x1,Y+y,u),(-1,0,0)),(box(z0,0,z1,3.24).difference(unary_union(ok_)),lambda u,y:(x0,Y+y,u),(1,0,0))):
+        for m,pas,k in(((l,box(-1,-1,99,lh),(.82,.80,.75)),(w,box(-1,lh,99,9),(.86,.83,.77))) if l else ((w,box(-1,-1,99,9),(.86,.83,.77)),)):
+            for q in zl(g.intersection(pas)): V,T=troj(q); sciana(np.array([pk(u,y) for u,y in V]),T,n,m,V/kafel(m),k,'z',ID)
+    rant(OTW_[p],lambda u,v,t:(u,Y+v,22.5+t),0.,.24,am=.10,krok=.30,prety=.30,opad=.6,filtr=lambda c:.02<c[1]<3.2)
+    K_=[a for a in P[p]['M'] if a[0] in MOD and a[2]<.1 and box(x0+.1,z0+.1,x1-.1,z1-.1).contains(Point(a[1],a[3])) and not re.search('zaslon|firan|rolet|zaluz|drzwi|okno',a[0])]; n_=0
+    for a in sorted(K_,key=lambda a:-np.prod(np.array(MOD[a[0]][0][1][3:])-np.array(MOD[a[0]][0][1][:3]))):
+        w_=np.array(MOD[a[0]][0][1][3:])-np.array(MOD[a[0]][0][1][:3]); c_,s_=abs(math.cos(math.radians(a[4]))),abs(math.sin(math.radians(a[4]))); hx,hz=(c_*w_[0]+s_*w_[2])/2+.06,(s_*w_[0]+c_*w_[2])/2+.06
+        if box(a[1]-hx,a[3]-hz,a[1]+hx,a[3]+hz).intersects(g0) or n_>4: continue      # co stało nad dziurą, spadło
+        mebel_(a,.17,Y); n_+=1
+for p in SZR: pokoj_za(p)
 for p in range(1,34):
     Y=p*H; fo,la,lh,wa=[mat_(m) if isinstance(m,str) else m for m in wyg(p)]; g0=UPY[p]; g1=UPY[p+1]; c_=.05*math.sin(p*2.3)
     for g in zl(LOB.difference(g0.buffer(.02))): V,T=troj(g); sciana(np.array([(a,Y,b_) for a,b_ in V]),T,[0,1,0],fo,V/kafel(fo),(.78+c_,.76+c_,.72+c_),'z',ID)
     for g in zl(LOB.difference(g1.buffer(.02))): V,T=troj(g); sciana(np.array([(a,Y+3.24,b_) for a,b_ in V]),T,[0,-1,0],'s-tynk',V/1.2,(.74,.72,.66),'z',ID)
     if p>1: rant(g0,lambda u,v,w:(u,Y-w,v),0.,.36,am=.16,krok=.34,prety=.24,opad=1.5,filtr=lambda c:c[0]>.42)
     drz=[box(4.37,0,5.38,2.13)] if p in(33,18) else []
-    for g,pk,n in((box(22.74,0,29.69,3.24).difference(af.translate(UWA,0,-Y)).difference(box(27.5,0,28.8,2.2)),lambda u,y:(.42,Y+y,u),(1,0,0)),(box(22.74,0,27.36,3.24),lambda u,y:(8.2,Y+y,u),(-1,0,0)),(box(.42,0,8.2,3.24),lambda u,y:(u,Y+y,22.74),(0,0,1)),(box(3.06,0,8.2,3.24),lambda u,y:(u,Y+y,27.36),(0,0,-1)),(box(27.36,0,29.69,3.24),lambda u,y:(3.06,Y+y,u),(-1,0,0)),(box(.42,0,3.06,3.24),lambda u,y:(u,Y+y,29.69),(0,0,-1))):
+    for g,pk,n in((box(22.74,0,29.69,3.24).difference(af.translate(UWA,0,-Y)).difference(box(27.5,0,28.8,2.2)),lambda u,y:(.42,Y+y,u),(1,0,0)),(box(22.74,0,27.36,3.24),lambda u,y:(8.2,Y+y,u),(-1,0,0)),(box(.42,0,8.2,3.24).difference(OTW_[p]) if p in OTW_ else box(.42,0,8.2,3.24),lambda u,y:(u,Y+y,22.74),(0,0,1)),(box(3.06,0,8.2,3.24),lambda u,y:(u,Y+y,27.36),(0,0,-1)),(box(27.36,0,29.69,3.24),lambda u,y:(3.06,Y+y,u),(-1,0,0)),(box(.42,0,3.06,3.24),lambda u,y:(u,Y+y,29.69),(0,0,-1))):
         for m,pas,k in((la,box(-1,-1,99,lh),(.82,.80,.75)),(wa,box(-1,lh,99,9),(.86,.83,.77))):
             for q in zl(g.intersection(pas)): V,T=troj(q); sciana(np.array([pk(u,y) for u,y in V]),T,n,m,V/kafel(m),k,'z',ID)
     # drzwi na korytarz (zamknięte albo uchylone), za nimi ciemno; drzwi drugiej windy
@@ -44,7 +59,7 @@ def zwis(x,y,z,ex,ez,w,l,o,gr_=.30,m0='s-lastryko-plyty'):
 # na niektórych piętrach kawał stropu złamał się i zwisa na prętach przy samej krawędzi (nigdy w środku, tamtędy wpada światło)
 def krawedz(g,z):      # najdalszy punkt dziury w głąb holu na danym z
     l=g.intersection(LineString([(.5,z),(9,z)])); return l.bounds[2] if not l.is_empty else None
-for p,z,w,l,o in((34,24.75,1.2,1.0,1.2),(31,25.6,1.1,.9,1.25),(28,24.6,1.3,1.1,1.15),(24,25.4,1.0,.8,1.3),(21,24.9,1.3,1.0,1.2),(16,25.5,1.2,1.0,1.25),(12,24.6,1.0,.9,1.2),(9,25.3,1.3,1.1,1.25),(6,24.8,1.2,.9,1.2),(3,25.3,1.1,.9,1.3)):
+for p,z,w,l,o in((33,24.9,1.9,1.5,.42),(29,25.4,2.0,1.6,.36),(23,24.6,1.7,1.3,.45),(18,25.2,2.1,1.7,.38),(14,24.8,1.6,1.3,.42),(9,25.3,1.9,1.5,.35),(5,24.9,1.6,1.3,.44),(3,25.3,1.8,1.4,.36)):      # krawędź opadła jak klapa: dalej trzyma się stropu, pochylona o 20–25 stopni
     x=krawedz(UPY[p],z); zwis(x-.02,p*H-.05,z,-1,.06*math.sin(p),w,l,o,m0='s-lastryko-plyty' if p==34 else mat_(wyg(p)[0]))
 # przy krawędziach zostało to, co stało w holu, i trochę okruchów
 for p in range(2,34):

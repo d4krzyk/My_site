@@ -236,6 +236,7 @@ def przytnij(f,cel):
                 if not bez_szyb(j,b,p): m['primitives'].remove(p); continue
             A={k:acc(j,b,i) for k,i in p['attributes'].items()}; ix=acc(j,b,p['indices'])[:,0].astype(int); T=ix.reshape(-1,3); V=A['POSITION'].astype(float); V=np.c_[V[:,0]+12.5,V[:,1],-V[:,2]]; T=T[p['_t']] if '_t' in p else T; p.pop('_t',None)
             if j['materials'][p['material']]['name'] in('basen','woda'): q_=V[T].mean(1); T=T[~((q_[:,0]>12.9)&(q_[:,0]<40.1)&(q_[:,2]>4.9)&(q_[:,2]<24.1)&(q_[:,1]<122.72))]      # niecka i woda po 50 latach: basen_r.py
+            q_=V[T]; T=T[~((q_[:,:,0].min(1)>-3.0)&(q_[:,:,0].max(1)<0)&(q_[:,:,1].min(1)>53.9)&(q_[:,:,1].max(1)<56.6)&(q_[:,:,2].min(1)>26.55)&(q_[:,:,2].max(1)<29.05)&(m['name']=='ramy-stal-zielen'))]      # druga kabina też spadła: szyb jest pusty
             if os.path.basename(f)=='hotel-dach.bin' and 'TEXCOORD_0' in A and A['TEXCOORD_0'].dtype==np.float32:
                 q_=V[T]; DON=lambda x0,x1,z0,z1:(q_[:,:,0].min(1)>x0-.02)&(q_[:,:,0].max(1)<x1+.02)&(q_[:,:,2].min(1)>z0-.02)&(q_[:,:,2].max(1)<z1+.02)&(q_[:,:,1].min(1)>122.39)&(q_[:,:,1].max(1)<123.6)      # donice i ich rośliny po 50 latach: donice_r.py
                 T=T[~(DON(4.7,5.6,3,5)|DON(4.7,5.6,9.4,11.4)|DON(4.7,5.6,15.8,17.8)|DON(8.4,16.8,.25,1.1)&(q_[:,:,2].max(1)>.27)|DON(9.9,10.3,21.9,23.4)|DON(9.9,10.67,26.2,27.29)|(DON(4.5,5.9,2.8,18.2)|DON(8.1,17.2,.05,1.4)|DON(9.7,10.9,21.7,27.5))&(m['name']=='dach-reszta'))]

@@ -44,9 +44,9 @@ def rownowaga(KAW_,rund=4,popr=True,progd=.28):      # środek ciężkości nad 
         if np.ptp(t,axis=0).max()>progd: KT.append(k)
     for k in KT:      # na piętrach płaskie kawały nie stoją na sztorc: leżą
         t=np.concatenate([B[m][i][0].reshape(-1,3,3).astype(float) for m,i in KAW_[k] if m!='pret']); v=t.reshape(-1,3); c=v.mean(0)
-        if KAW_[k][0][0]=='mebel' or v[:,1].min()<9 or not popr: continue
+        if KAW_[k][0][0]=='mebel' or v[:,1].min()<2.6 or not popr: continue
         n=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]); l=np.linalg.norm(n,axis=1)+1e-12; w_,Q_=np.linalg.eigh((n/l[:,None]).T@(n/l[:,None]*l[:,None])); a_=Q_[:,2]; gr_=np.ptp((v-c)@a_); dl_=np.ptp((v-c)@Q_[:,0]); a_=a_*(1 if a_[1]>=0 else -1)
-        if gr_>.55*dl_ or a_[1]>.80: continue
+        if gr_>.80*dl_ or a_[1]>.80: continue
         h_=a_*[1,0,1]; h_/=np.linalg.norm(h_)+1e-9; cel=np.array([0,.97,0])+h_*.243; cel/=np.linalg.norm(cel); ax=np.cross(a_,cel); sn=np.linalg.norm(ax); cs=a_@cel; ax/=sn+1e-12; K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); M=np.eye(3)+sn*K+(1-cs)*K@K
         for m,i in KAW_[k]: e=B[m][i]; e[0][:]=(e[0]-c)@M.T+c+[0,.15,0]; e[1][:]=e[1]@M.T
         polozone+=1
@@ -68,7 +68,7 @@ def rownowaga(KAW_,rund=4,popr=True,progd=.28):      # środek ciężkości nad 
             if not popr: continue
             u=gd<6
             if u.sum()<3: continue
-            r=linprog([0,0,1.],A_ub=-np.c_[P[u][:,0]-c[0],P[u][:,2]-c[2],np.ones(u.sum())],b_ub=gd[u],bounds=[(-.9,.9),(-.9,.9),(-8,1)],method='highs')
+            r=linprog([0,0,1.],A_ub=-np.c_[P[u][:,0]-c[0],P[u][:,2]-c[2],np.ones(u.sum())],b_ub=gd[u],bounds=[(-.42,.42),(-.42,.42),(-8,1)],method='highs')
             if not r.success: continue
             a_,b_,h_=r.x; n=np.array([-a_,1,-b_]); n/=np.linalg.norm(n); ax=np.cross([0,1,0],n); sn=np.linalg.norm(ax); cs=n[1]; ax=ax/(sn+1e-12); K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); M=np.eye(3)+sn*K+(1-cs)*K@K
             for m,i in KAW_[k]: e=B[m][i]; e[0][:]=(e[0]-c)@M.T+c+[0,h_,0]; e[1][:]=e[1]@M.T
@@ -93,4 +93,19 @@ for k,K_ in enumerate(KAW_):      # środek wejścia zostaje wolny: w tej szparz
         for m,i in K_: B[m][i]=type(B[m][i])((v[:0] if isinstance(v,np.ndarray) else v) for v in B[m][i])
         KAW_[k]=[]
 KAW_=[K_ for K_ in KAW_ if K_]; osiadz(KAW_,4)
+def sztorc(K_):      # (największy wymiar, odchylenie płyty od leżenia w stopniach, najniższy punkt)
+    t=np.concatenate([B[m][i][0].reshape(-1,3,3).astype(float) for m,i in K_ if m!='pret'] or [np.zeros((0,3,3))])
+    if len(t)<4: return 0,0,0
+    v=t.reshape(-1,3); u=np.unique(np.round(v,3),axis=0); c=u.mean(0); w_,Q_=np.linalg.eigh(np.cov((u-c).T)); e=np.array([np.ptp((u-c)@Q_[:,i]) for i in range(3)]); o=np.argsort(e); a_=Q_[:,o[0]]; dl_=Q_[:,o[2]]
+    if e[o[0]]>.75*e[o[2]]: return e.max(),0,v[:,1].min()      # bryła bez wyraźnej strony
+    return e.max(),max(np.degrees(np.arccos(min(1,abs(a_[1])))) if e[o[0]]<.6*e[o[1]] else 0,np.degrees(np.arcsin(min(1,abs(dl_[1]))))),v[:,1].min()
+ils=0
+for k,K_ in enumerate(KAW_):
+    if K_[0][0]=='mebel': continue
+    e_,s_,y_=sztorc(K_)
+    if e_>.45 and s_>38 and y_>2.6:
+        ils+=1
+        for m,i in K_: B[m][i]=type(B[m][i])((v[:0] if isinstance(v,np.ndarray) else v) for v in B[m][i])
+        KAW_[k]=[]
+print('kawały na sztorc usunięte',ils); KAW_=[K_ for K_ in KAW_ if K_]; osiadz(KAW_,3)
 pickle.dump((B,KAW_),open('przed.pkl','wb'))

@@ -166,9 +166,11 @@ def sufit(g,p,Y):
         for l in zl(box(bx[0]+i*k-.016,bx[1],bx[0]+i*k+.016,bx[3]).intersection(g),.005): V,T=troj(l); sciana(np.c_[V[:,0],np.full(len(V),yl-.008),V[:,1]],T,[0,-1,0],'mebel',np.zeros((len(V),2)),(.36,.27,.20),'n',W3)
     for j in range(int((bx[3]-bx[1])/k)+1):
         for l in zl(box(bx[0],bx[1]+j*k-.016,bx[2],bx[1]+j*k+.016).intersection(g),.005): V,T=troj(l); sciana(np.c_[V[:,0],np.full(len(V),yl-.008),V[:,1]],T,[0,-1,0],'mebel',np.zeros((len(V),2)),(.40,.30,.22),'n',W3)
+BEZ=None
 def pudlo(p,poly,r,fas,gl=6.,y1=None,zap=0.):
     """fas: (oś, wartość, zwrot do środka)"""
     os_,w0,zw=fas; pas=box(-99,min(w0-zw*zap,w0+zw*gl),199,max(w0-zw*zap,w0+zw*gl)) if os_=='z' else box(min(w0-zw*zap,w0+zw*gl),-99,max(w0-zw*zap,w0+zw*gl),199); Y0=p*H+.03; Y1=y1 or p*H+3.32; w,l,lh,f=barwy(p,r); n0=0
+    if BEZ: poly=poly.difference(BEZ(p))      # tu przeszła dziura nad windami: te pomieszczenia rysuje szyb_r.py
     for g in zl(poly.intersection(pas).buffer(-.03,join_style=2),.3):
         g=shapely.geometry.polygon.orient(g,1); V,T=troj(g); A=lambda y:np.c_[V[:,0],np.full(len(V),y),V[:,1]]; m=ok_({'beton':'s-beton'}.get(f,f)); sciana(A(Y0),T,[0,1,0],m,V/kafel(m),(.80,.78,.74),'n',W3); (sufit(g,p,Y1) if 0<p<8 and g.bounds[1]<1. else sciana(A(Y1),T,[0,-1,0],'s-tynk',V/kafel('s-tynk'),(.78,.76,.71),'n',W3)); q=np.array(g.exterior.coords)
         for a,b_ in zip(q,q[1:]):

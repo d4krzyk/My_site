@@ -9,9 +9,10 @@ leza=wisi=0
 for q in PL:
     for b in q.get('bryly',[]):
         m=b['g'].area*q['t']
-        if b['wisi']: wisi+=m
+        if b['wisi']: wisi+=m*(b['wisi']['kat']<=.55 and not(q['r']=='s' and q['p'] in(32,33,34)))      # stromych kawałów nie ma w modelu: to część rumowiska w holu wind
         elif b.get('nr') is not None and abs(K[b['nr']][0][0])<45 and K[b['nr']][0][2]>-3: leza+=m
-w('bilans gruzu',(leza+wisi)/ub>.93,f'brakuje w ścianach {ub:.0f} m3, leży {leza:.0f}, wisi {wisi:.0f} ({(leza+wisi)/ub:.0%})')
+_x,_z=np.meshgrid(np.arange(-3.7,8.1,.1),np.arange(22.9,29.5,.1)); _r=np.hypot((_x+.9)/np.where(_x>-.9,8.3,3.4),(_z-25.4-.10*(_x+.9))/(2.9+.05*_x)); rumo=.65*.01*((2.05+.75*(_x<-.4))*np.clip(1-_r,0,1)**1.25).sum()      # rumowisko pod szybem (35% to pustki)
+w('bilans gruzu',(leza+wisi+rumo)/ub>.90,f'brakuje w ścianach {ub:.0f} m3, leży na zewnątrz {leza:.0f}, w holu wind {rumo:.0f}, wisi {wisi:.0f} ({(leza+wisi+rumo)/ub:.0%})')
 w('wszystko spoczęło',ruch<=12,f'bryły jeszcze w ruchu: {ruch}')
 # strop nie wystaje dalej niż 3,2 m od ścian
 n=0

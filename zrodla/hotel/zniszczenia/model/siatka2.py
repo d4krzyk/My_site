@@ -33,6 +33,8 @@ def brzegi(pol,ub,krok):   # punkty co krok na przełomie: miejsce i kierunek na
     return O
 BASEN=Polygon([(13,5),(13,24),(40,24),(40,12.2),(22,12.2),(22,5)]).buffer(.3,join_style=2)
 NIZEJ=lambda V:ID(np.asarray(V,float)-[0,.025,0])      # strop tuż pod płytkami tarasu, żeby się nie przebijały
+US=None
+exec(open('dziury_p.py').read().replace('if p==1: return US','if p==1: return box(.15,22.9,5,28.5)'))
 # --- co zostało ---
 for q in PL:
     if q['zos'].is_empty: continue
@@ -93,7 +95,7 @@ for q in PL:      # ściana za oderwanym wykuszem: surowa od zewnątrz
 NAW=[]
 for i,b in D['WISI']:
     q=PL[i]; w=b['wisi']
-    if q['r']=='s' and q['p'] in(32,33,34): continue      # przy zbiornikach i nad holem wind nic nie zwisa ostrzem w dół
+    if w['kat']>.55 or q['r']=='s' and q['p'] in(32,33,34): continue      # kawał, który wisiałby pionowo, po 50 latach leży na dole
     c,os_,n,k=w['c'],w['os'],w['n'],w['kat']; C=pkt(q['mapa'],*c,0); t2=q['t']/2; zn=1 if q['r']=='s' else -1
     eu=np.array(pkt(q['mapa'],c[0]+1,c[1],0))-np.array(C) if q['r']!='wyk' else 0; ev=np.array(pkt(q['mapa'],c[0],c[1]+1,0))-np.array(C); ew=np.array(pkt(q['mapa'],c[0],c[1],1))-np.array(C); O=eu*os_[0]+ev*os_[1]; Nn=eu*n[0]+ev*n[1]; C2=np.array(C)+ew*t2
     def tr(A,C2=C2,O=O,Nn=Nn,ew=ew,k=k,zn=zn):

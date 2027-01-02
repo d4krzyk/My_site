@@ -5,7 +5,7 @@ Pliki robocze hotelu z lokacji Nugis. Nic stąd nie trafia na stronę (folder je
 | Folder | Co w nim jest |
 |---|---|
 | `model/` | cały budynek: `hotel.blend`, skrypty (`bryla.py`, `rdzen.py`, `czesci.py`, `stolarka.py`, `porecze.py`, `zloz.py`), wymiary w `dane.py`, kontrola `sprawdz.py` (wynik: 0 błędów), plan pięter w `plan/`, opis w `KONSTRUKCJA.md` |
-| `elewacja/` | budynek z zewnątrz z teksturami (`hotel-elewacja.glb`, `hotel-dach.glb`, `hotel-wejscie.glb`, wersja daleka), trzy malowania (`t-biala`, `t-morska`, `t-ceglasta`, barwy w `barwy.json`), próbka starej farby w `stara/`, kontrola `sprawdz_uv.py` (0 błędów), opis w `WYKONANIE.md` |
+| `elewacja/` | budynek z zewnątrz z teksturami (`hotel-elewacja.glb`, `hotel-dach.glb`, `hotel-wejscie.glb`, wersja daleka), trzy malowania (`t-biala`, `t-morska`, `t-ceglasta`, barwy w `barwy.json`), próbka starej farby w `stara/`, `wieza_dach.py` (po eksporcie: brakująca ściana tylnej wieży i niższy dach, 126,7 m; pliki `.glb` są już poprawione), kontrola `sprawdz_uv.py` (0 błędów), opis w `WYKONANIE.md` |
 | `podglad/` | strona podglądu 3D z wyborem części i kolorów (kod; modele i tekstury bierze z `elewacja/`) |
 | `zniszczenia/` | zniszczenia z zewnątrz: `model/` to gotowy model (pękanie, upadek gruzu, podgląd; opis w środku), obok pierwszy szkic |
 | `elewacja/wejscie/` | wejście: gruby dach na dwóch kamiennych ścianach; scalone z bryłą w `model/` |

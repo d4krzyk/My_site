@@ -78,7 +78,7 @@ for _ in range(34): c=(9.9,14.8) if LOS()<.5 else (9.5,20.1); grz(c[0]+rng.norma
 for x,z,y in((9.7,14.9,YP+.2),(10.2,14.3,YP+.1),(9.4,20.0,YP+.42),(9.9,19.6,YP+.40)): podusz(x,y,z,.55+.3*LOS(),.16)
 for x,z,y in((9.8,14.7,YP+.34),(9.3,20.2,YP+.56),(9.9,19.7,YP+.52)): paproc(x,y,z,.62)
 # płyta posadzki zwisa na zbrojeniu do środka zapadliska
-for (x,z),(ex,ez),w,l,o in(((11.0,14.6),(-1,.1),1.1,.9,.9),((9.3,21.45),(.1,-1),1.2,.95,1.0),((8.3,19.6),(1,.05),1.0,.7,1.15)):
+for (x,z),(ex,ez),w,l,o in(((11.0,14.6),(-1,.1),1.1,.7,.40),((9.3,21.45),(.1,-1),1.2,.7,.44),((8.3,19.6),(1,.05),1.0,.6,.42)):
     d=np.array([ex,0,ez])/math.hypot(ex,ez); t=np.array([-d[2],0,d[0]]); v=d*math.cos(o)*l+np.array([0,-math.sin(o)*l,0]); n_=np.cross(v,t); n_=n_/np.linalg.norm(n_)*(1 if n_[1]>0 else -1); a=np.array([x,-.04,z]); P4=np.array([a-t*w/2,a+t*w/2,a+t*w*.36+v,a-t*w*.42+v*.86]); D_=-n_*.16
     sciana(P4,np.array([[0,1,2],[0,2,3]]),n_,'h-posadzka',P4[:,[0,2]]/3.2,(.80,.78,.74),'z',ID); sciana(P4+D_,np.array([[0,1,2],[0,2,3]]),-n_,'przelom',P4[:,[0,2]],(.7,.68,.62),'z',ID)
     for i in range(4): q=np.array([P4[i],P4[(i+1)%4],P4[(i+1)%4]+D_,P4[i]+D_]); sciana(q,np.array([[0,1,2],[0,2,3]]),q.mean(0)-(P4.mean(0)+D_/2),'przelom',np.array([[0,0],[1,0],[1,.2],[0,.2]]),(.74,.72,.67),'z',ID)
@@ -138,3 +138,4 @@ for _ in range(130):
 for _ in range(46):
     x,z=7.6+9.8*LOS(),4.+18*LOS()
     if not SCI(x,z) and not w_dz(UH.buffer(.1),x,z): grz(x,.02,z,.07+rng.exponential(.07),(.84,.81,.75))
+exec(open('mozaika_r.py').read())

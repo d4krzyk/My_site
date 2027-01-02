@@ -216,14 +216,14 @@ if E0=='Z':
     B=pickle.load(open('bufory.pkl','rb')); J={}; b=b''; tot=0; GB={}
     for k in KB: GB.setdefault(k['b'],[]).append(k)
     for m,d in B.items():
-        n=len(d['v']); tot+=n//3; sw=np.full(n,.55) if m=='pret' else np.ones(n) if m=='szyba' else WIE[m]; sw=np.sqrt(sw.clip(0)/1.25); U2=np.zeros((n,2),np.uint16)
+        n=len(d['v']); tot+=n//3; sw=np.where((np.abs(d['v'][:,0])<12)&(d['v'][:,2]<-.5)&(d['v'][:,2]>-41)&(d['v'][:,1]<122),.20,.55) if m=='pret' else np.ones(n) if m=='szyba' else WIE[m]; sw=np.sqrt(sw.clip(0)/1.25); U2=np.zeros((n,2),np.uint16)
         for k in GB.get(m,[]): t=(k['i'][:,None]*3+np.arange(3)).ravel(); u,v=uv_(k,d['v'][t].astype(float)); U2[t]=np.round(np.c_[u/WB,v/HB]*65535).clip(1,65535)
         v=np.round(d['v']*200).clip(-32767,32767).astype(np.int16); v=np.c_[v,d['g'].astype(np.int16)]; nr=np.c_[np.round(d['n']*127).astype(np.int8),np.zeros(n,np.int8)]; kol=np.c_[np.round(d['k'].clip(0,1)*255),np.round(sw.clip(0,1)*255)].astype(np.uint8); u=d['u'].astype(np.float32); u=u-np.repeat(np.floor(u.reshape(-1,3,2).min(1)),3,0); uv=np.round(u*1024).clip(0,65535).astype(np.uint16)
         R_=np.concatenate([np.ascontiguousarray(a).view(np.uint8).reshape(n,-1) for a in(v,nr,kol,uv,U2)],1); Y,inv=np.unique(R_,axis=0,return_inverse=True); i=inv.ravel().astype(np.uint32); J[m]=dict(o=len(b),n=len(Y),i=len(b)+Y.size,ni=len(i)); b+=Y.tobytes()+i.tobytes()
     open(CEL+'ruina.bin','wb').write(gzip.compress(b,9)); json.dump(J,open(CEL+'ruina.json','w'),separators=(',',':')); HT=json.load(open('hol_t.json'))
     for m in J:
         if m.startswith('s-'): Image.open('../tek/t/'+m+'.png').convert('RGB').resize((96,96),Image.BOX).save(CEL+f'tr/{m}.png')
-        if m in HT: q=Image.open(HT[m]).convert('RGB'); s=max(1,max(q.size)/256); q.resize((round(q.width/s),round(q.height/s)),Image.BOX).save(CEL+f'tr/{m}.png')
+        if m in HT: q=Image.open(HT[m]).convert('RGB'); s=max(1,max(q.size)/(768 if m=='h-mozaika' else 256)); q.resize((round(q.width/s),round(q.height/s)),Image.BOX).save(CEL+f'tr/{m}.png')
     print('trójkątów',tot,'MB',round(len(b)/1e6,1),'spakowane',round(os.path.getsize(CEL+'ruina.bin')/1e6,1))
 if E0=='O':      # kafel odprysków dla ścian w pokojach: duże, kanciaste płaty i łagodne zacieki
     n=512; rng=np.random.default_rng(12); tor=lambda p:np.concatenate([p+[i,j] for i in(-1,0,1) for j in(-1,0,1)]); yy,xx=np.mgrid[:n,:n]; P=np.c_[(xx.ravel()+.5)/n,(yy.ravel()+.5)/n]
