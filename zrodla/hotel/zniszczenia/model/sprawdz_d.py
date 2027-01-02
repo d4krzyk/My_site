@@ -57,6 +57,14 @@ if C=='styk':
     for z in duze[:20]: print('bez styku',np.round((mn[z]+mx[z])/2*[1,1,-1]+[12.5,0,0],1),round(float((mx[z]-mn[z]).max()),2))
     print('kawałków',k.max()+1,'wiszą bez styku',len(zle),'w tym większe niż 30 cm',len(duze),'OK' if len(duze)<=3 else 'ZLE'); zle=len(duze)>3
 if C=='waga':
-    B,KAW_=pickle.load(open('przed.pkl','rb')); import types; from shapely.geometry import Point,MultiPoint; exec(open('osiadanie.py').read().split('KAW_=[K_ for K_ in KAW_')[0]); Z_=[k for k in rownowaga(KAW_,1,False) if KAW_[k][0][0]=='mebel' or min(B[m][i][0][:,1].min() for m,i in KAW_[k])>-3]
+    B,KAW_=pickle.load(open('przed.pkl','rb')); import types; from shapely.geometry import Point,MultiPoint; exec(open('osiadanie.py').read().split('KAW_=[K_ for K_ in KAW_')[0]); NP_=450; Z_=[k for k in rownowaga(KAW_,1,False) if KAW_[k][0][0]=='mebel' or min(B[m][i][0][:,1].min() for m,i in KAW_[k])>-3]
     print('luźnych rzeczy',len(KAW_),'ze środkiem ciężkości poza podparciem',len(Z_),'OK' if len(Z_)<60 else 'ZLE'); zle=len(Z_)>=60
+if C=='wbite':      # żadna luźna rzecz nie siedzi w innej ani w zbiorniku
+    B,KAW_=pickle.load(open('przed.pkl','rb')); from kolizje import pary,_tr,STAL; from scipy.spatial import ConvexHull; zb=[]
+    for m in STAL:
+        for e in B.get(m,[]):
+            if len(e[0])>90: v=e[0].reshape(-1,3).astype(float); zb.append(v[ConvexHull(v).simplices])
+    W=sorted(pary(B,KAW_,.2,.03,zb),key=lambda w:-w[2]); g=[w for w in W if w[2]>.06]
+    for w in g[:12]: print('wbite',(_tr(B,KAW_[min(w[0],w[1])]).reshape(-1,3).mean(0)*[1,1,-1]+[12.5,0,0]).round(1),round(w[2],2))
+    print('luźnych rzeczy',len(KAW_),'wbitych ponad 3 cm',len(W),'ponad 6 cm',len(g),'OK' if len(g)<=6 else 'ZLE'); zle=len(g)>6
 sys.exit(zle>0)

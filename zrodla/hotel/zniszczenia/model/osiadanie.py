@@ -33,6 +33,7 @@ def w_obrysie(P,c,zap=.03):      # czy rzut środka ciężkości leży w obrysie
     m=MultiPoint(P).convex_hull; return m.buffer(zap).contains(Point(c))
 def probki_(t,R,ns):
     n=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]); l=np.linalg.norm(n,axis=1)+1e-12; j=R.choice(len(t),ns,p=l/l.sum()); u=R.random((ns,2)); z=u.sum(1)>1; u[z]=1-u[z]; p=t[j,0]+u[:,:1]*(t[j,1]-t[j,0])+u[:,1:]*(t[j,2]-t[j,0]); v=np.unique(np.round(t.reshape(-1,3),3),axis=0); v=v[R.permutation(len(v))[:60]] if len(v)>60 else v; return np.r_[p,v]
+NP_=90
 def rownowaga(KAW_,rund=4,popr=True,progd=.28):      # środek ciężkości nad podparciem; gdy nie, rzecz kładzie się tak, jak naprawdę by legła (płaszczyzna na trzech punktach)
     SP=[(m,i) for m in B for i in range(len(B[m])) if m not in('pret','trawa','lisc','lodyga','mech','szyba')]; wl={e:k for k,K_ in enumerate(KAW_) for e in K_}; R=np.random.default_rng(5); wyn=[]; polozone=0
     wr=np.repeat([wl.get(e,-1) for e in SP],[len(B[m][i][0])//3 for m,i in SP]); KT=[]
@@ -53,7 +54,7 @@ def rownowaga(KAW_,rund=4,popr=True,progd=.28):      # środek ciężkości nad 
     print('kawałów położonych na płask',polozone); osiadz(KAW_,2) if polozone else None
     for ru in range(rund):
         SC=rs_.EmbreeScene(); TM_(SC,np.concatenate([B[m][i][0].reshape(-1,3,3) for m,i in SP]).astype(np.float32)); zle=[]; KI=np.float32([(0,-1,0),(1,0,0),(-1,0,0),(0,0,1),(0,0,-1)])
-        P_={k:probki_(np.concatenate([B[m][i][0].reshape(-1,3,3).astype(float) for m,i in KAW_[k] if m!='pret']),R,90) for k in KT}; PP=np.concatenate([P_[k] for k in KT]); IK=np.repeat(KT,[len(P_[k]) for k in KT]); G=[]
+        P_={k:probki_(np.concatenate([B[m][i][0].reshape(-1,3,3).astype(float) for m,i in KAW_[k] if m!='pret']),R,NP_) for k in KT}; PP=np.concatenate([P_[k] for k in KT]); IK=np.repeat(KT,[len(P_[k]) for k in KT]); G=[]
         for q,ki in enumerate(KI):
             g=np.full(len(PP),99.); d=np.zeros(len(PP)); zy=np.arange(len(PP))
             for _ in range(5 if q==0 else 3):
@@ -62,7 +63,7 @@ def rownowaga(KAW_,rund=4,popr=True,progd=.28):      # środek ciężkości nad 
             G.append(np.minimum(g,np.where(PP[:,1]>-.62,PP[:,1]+.60,99.)) if q==0 else g)
         po=0
         for k in KT:
-            s=IK==k; P=P_[k]; c=P[:90].mean(0); gd=G[0][s]; bok=np.min([g[s] for g in G[1:]],0); dol=(gd<.05); bo=(bok<.04)&(P[:,1]>c[1]-.25)
+            s=IK==k; P=P_[k]; c=P[:NP_].mean(0); gd=G[0][s]; bok=np.min([g[s] for g in G[1:]],0); dol=(gd<.05); bo=(bok<.04)&(P[:,1]>c[1]-.25)
             if w_obrysie(np.r_[P[dol][:,[0,2]],P[bo][:,[0,2]]],c[[0,2]],.05): continue
             zle.append(k)
             if not popr: continue
@@ -108,4 +109,15 @@ for k,K_ in enumerate(KAW_):
         for m,i in K_: B[m][i]=type(B[m][i])((v[:0] if isinstance(v,np.ndarray) else v) for v in B[m][i])
         KAW_[k]=[]
 print('kawały na sztorc usunięte',ils); KAW_=[K_ for K_ in KAW_ if K_]; osiadz(KAW_,3)
+from uloz import bez_kolizji
+KAW_=bez_kolizji(B,KAW_,lambda c:8<c[0]<17 and -4.5<c[2]<4.5 and c[1]<2.6)      # nic nie siedzi w niczym
+ils=0
+for k,K_ in enumerate(KAW_):
+    if K_[0][0]=='mebel': continue
+    e_,s_,y_=sztorc(K_)
+    if e_>.45 and s_>38 and y_>2.6:
+        ils+=1
+        for m,i in K_: B[m][i]=type(B[m][i])((v[:0] if isinstance(v,np.ndarray) else v) for v in B[m][i])
+        KAW_[k]=[]
+print('kawały na sztorc usunięte',ils); KAW_=[K_ for K_ in KAW_ if K_]
 pickle.dump((B,KAW_),open('przed.pkl','wb'))

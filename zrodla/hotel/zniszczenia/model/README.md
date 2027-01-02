@@ -24,3 +24,9 @@ Kolejność (ścieżki robocze są na początku plików, katalog wyników to `rz
 7. `latka.py` przerabia podgląd: sadza, zacieki i rdza na elewacji oraz starzenie każdego materiału osobno (klasa materiału jest w `u.x` rzeczy z bufora `mebel`, `KLASY` w `siatka2.py`). Trawa i barwy ziemi są z prawdziwej łąki Nugis (`trawa_laka.js`), a gruz zostawia w trawie wolne miejsca (`mapa_gruzu`). Model jest podzielony na kawałki (`kawalki`): poza kadrem się nie rysują, a trójkąty mniejsze od piksela są pomijane; `RUINA.PELNY.value=1` rysuje wszystko, do porównań. Podgląd domyślnie nie ma żadnych efektów; przycisk „Jak w grze” je włącza.
 
 `podglad/` to strona z podglądem. Reszta jej plików (three.js, bryły, tekstury) jest z `../../podglad/` i `../../elewacja/`. Plik `ruina.bin` (ok. 10 MB) nie leży w repozytorium, powstaje ze skryptów.
+
+## Kolizje gruzu i światło (siódma wersja)
+
+- `uloz.py` układa luźne kawały od dołu: każdy opiera się na trzech punktach, ze środkiem ciężkości nad podparciem; czego nie da się oprzeć, znika. `kolizje.py` znajduje kawały wbite w siebie. Sprawdza to `sprawdz_d.py wbite` (najwyżej 6 par głębiej niż 6 cm). Bilans w `sprawdz_r.py` liczy się z symulacji, sprzed tego usuwania.
+- `podglad/swiatlo.js` i `swiatlo_l.py` (doklejany na końcu `latka.py`): jedno słońce z miękkim cieniem, światło nieba z drugiej mapy głębi, smugi w dziurach i wejściu, mgła i chmury nad szczytem w pierwszym kadrze. Cienie liczą się raz, nie co klatkę. Nastroje A, B i C są w `NASTROJ`.
+- `reszta.sh` czeka na koniec `siatka2.py` (`KON 0` w `k1.txt`) i robi resztę.
