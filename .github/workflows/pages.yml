@@ -6,6 +6,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
   schedule:
     - cron: '23 4 * * *'   # codziennie przebudowa: nowe filmy z kanału YouTube trafiają do telewizora w muzyce (scripts/clips.mjs)
@@ -21,6 +22,8 @@ concurrency:
 
 jobs:
   build:
+    # szkic PR (praca w toku) nie uruchamia budowy ani testów; ruszają, gdy PR zostanie oznaczony jako gotowy
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

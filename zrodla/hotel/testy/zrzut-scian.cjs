@@ -1,0 +1,6 @@
+// ściany pokoju dokładnie takie, jak rysuje je podgląd (pokoj3d.js) -> d/sciany.json
+const fs=require('fs'),vm=require('vm'),W=__dirname+'/../tek/www/',c={console,window:null,performance:{now:()=>0}};c.window=c;c.self=c;vm.createContext(c);
+vm.runInContext(fs.readFileSync(W+'three.min.js','utf8'),c);if(!c.THREE)c.THREE=require(W+'three.min.js');vm.runInContext('Mebel3D={tex:()=>null}',c);vm.runInContext(fs.readFileSync(W+'pokoj3d.js','utf8'),c);
+const P=JSON.parse(fs.readFileSync(__dirname+'/../pok/pokoje.json')).flatMap(g=>g[1]),O={};
+for(const r of P){const G=vm.runInContext('Pokoj3D.zbuduj',c)(JSON.parse(JSON.stringify(r)));const KL=g=>(g.userData.kla||[]).map(({p,dx})=>{const n=g.userData.sc.n,V=[];for(const h of[0,.055])for(const s of[-.01,.13])for(const y of[-.016,.016])V.push([p[0]+dx[0]*s+n[0]*h,p[1]+y,p[2]+dx[1]*s+n[1]*h]);const T=[4,5,7,4,7,6,0,1,5,0,5,4,2,3,7,2,7,6,0,2,6,0,6,4,1,3,7,1,7,5];return['klamka',T.flatMap(i=>V[i]).map(v=>+v.toFixed(5)),T.flatMap(()=>[0,0])]});O[r.id]=G.userData.sc.map(g=>({n:g.userData.sc.n,p:g.userData.sc.p,m:KL(g).concat(g.children.map(m=>[m.userData.t,Array.from(m.geometry.attributes.position.array,v=>+v.toFixed(5)),Array.from(m.geometry.attributes.uv.array,v=>+v.toFixed(4))]))}))}
+fs.writeFileSync(__dirname+'/d/sciany.json',JSON.stringify(O));console.log(Object.keys(O).length,'pokoi')

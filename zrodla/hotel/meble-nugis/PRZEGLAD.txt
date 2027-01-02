@@ -1,0 +1,493 @@
+b_lozko1_o|W|Są nowe łóżka z deską w nogach, a koc był do poprawy.
+b_lozko2_o|N|Podwójne łóżko dla rodziców narysuję w rodzinie nowych łóżek: deska w nogach, kapa tylko po bokach.
+b_nocny_o|W|Zastępuje ją nowa szafka nocna.
+b_szafa_o|W|Zastępuje ją nowa szafa hotelowa.
+b_komoda_o|P|Dobra bryła. Płozy zamienię na skośne nóżki, a jasne listwy skrócę do uchwytów.
+b_biurko_o|W|W pokojach jest już jeden długi mebel z biurkiem.
+b_krzeslo_o|W|Zastępuje je nowe krzesło tapicerowane.
+b_stol4_o|W|Krzyżowa noga jest zbyt ciężka i mało z epoki. Są nowe stoły.
+b_stol_ok_o|W|Tak samo; okrągły stół już jest w próbkach.
+b_stolik_m_o|W|Powtarza szafkę nocną i ma wbudowane książki.
+b_stolik_o|P|Nerkowaty blat jest bardzo z lat 60. Zostawiam kształt, upraszczam nogi.
+b_fotel_o|Z|Dobra rama, jak fotele z epoki. Dostanie obicie z próbek.
+b_sofa2_o|Z|Para do fotela, dostanie obicie z próbek.
+b_sofa3_o|Z|Para do fotela, dostanie obicie z próbek.
+b_puf_o|W|Są dwa nowe pufy.
+b_regal_o|W|Wbudowane książki; są nowe puste regały i meblościanki.
+b_szafka_tv_o|W|Telewizor stoi teraz na długim meblu albo na własnych nogach.
+b_tv_o|W|Są nowe telewizory w drewnianej skrzynce.
+b_lampka_o|W|W całym hotelu jest jedna rodzina lampek.
+b_lampa_o|P|Lampa z półeczką jest z epoki. Książkę wyjmę, klosz dostanie kształt z rodziny lamp.
+b_lustro_d_o|Z|Proste i czytelne. Tafla z nowej tekstury lustra.
+b_lustro_o|W|Lampka i szklanka wbudowane na stałe; jest nowe lustro i kinkiet.
+b_wieszak_o|W|Jest nowy wieszak hotelowy.
+b_zaslona_o|W|Są nowe zasłony z wzorem takim jak widać z zewnątrz.
+b_kwiat_o|P|Sansewieria pasuje idealnie. Uproszczę stojak.
+b_lozko1_l|N|Rurkowe łóżko do pokojów z kompletu „Lakier i rurka”: grubsza rurka i kapa bez rogów.
+b_lozko2_l|N|Jak wyżej, wersja podwójna.
+b_nocny_l|P|Pasuje do kompletu. Okrągły otwór zamienię na zwykłą gałkę.
+b_szafa_l|P|Lustro w drzwiach jest dobre. Front spokojniejszy, gałka jak w całym hotelu.
+b_komoda_l|P|Tylko gałki i nóżki jak w reszcie kompletu.
+b_biurko_l|P|Grubsza rurka, gałka jak w reszcie kompletu.
+b_krzeslo_l|Z|Krzesło na giętej rurce, bardzo z lat 70.
+b_stol4_l|P|Cienkie obręcze zamienię na cztery grube nogi.
+b_stol_ok_l|P|Jak kwadratowy: cztery grube nogi.
+b_stolik_m_l|W|Etażerka wygląda jak patera na ciasta i nic nie daje.
+b_stolik_l|P|Tylko grubsza rama.
+b_fotel_l|N|Napompowany, bardziej z gry niż z PRL. Narysuję kanciasty fotel na rurce.
+b_sofa2_l|N|Tak samo jak fotel.
+b_sofa3_l|N|Tak samo jak fotel.
+b_puf_l|P|Dwie poduchy zostają, ale mniej pękate.
+b_regal_l|N|Wbudowane książki. Narysuję pusty regał z białych skrzynek.
+b_szafka_tv_l|P|Stolik na kółkach zostaje, książki wyjmę.
+b_tv_l|P|Mały plastikowy telewizor z uchwytem dobrze urozmaica. Uproszczę uchwyt i gałki. [autor: I zrób go czarnego albo taki w kolorze jak wtedy były]
+b_lampka_l|W|Jedna rodzina lampek w całym hotelu.
+b_lampa_l|Z|Lampa z trzema kloszami jest wprost z lat 70.
+b_lustro_d_l|P|Ścięte rogi zostają, drewniany cokół wypada.
+b_lustro_l|W|Lampka i szklanka wbudowane na stałe.
+b_wieszak_l|Z|Kolorowe kulki na drucie to klasyka lat 60. Trochę je powiększę.
+b_zaslona_l|W|Są nowe zasłony.
+b_kwiat_l|P|Kwietnik z trzema doniczkami zostaje, ale z mniejszą liczbą liści.
+b_pietrowe|P|Zostaje dla rodzin. Kapy wymienię, ścięcia uproszczę.
+n_lawa|P|Ława do sauny jest dobra, ale trzeba ją dopasować do rogu.
+n_balia|P|Dobra balia, tylko mniej klepek. Wodę dołożę w pokoju osobno.
+n_wiadro|P|Czerpak ma być osobną rzeczą.
+n_barierka|Z|Prosta i potrzebna.
+n_dywan_a|W|Zastępują go dywany z próbek.
+n_dywan_b|W|Zastępują go dywany z próbek.
+n_dywan_c|W|Zastępują go dywany z próbek.
+g_walizka|P|Ubrania w środku będą osobno.
+g_torba|Z|Prosta i czytelna.
+g_kapelusz|Z|Prosty i czytelny.
+g_ksiazka|N|Okulary nachodzą na książkę. Zrobię dwie osobne rzeczy.
+g_radio|Z|Małe radio turystyczne, dobrze widać, co to jest.
+g_aparat|Z|Dobry kształt.
+g_budzik|Z|Dobry kształt.
+g_termos|P|Kubek oddzielę od termosu.
+g_pocztowki|P|Mniej drobiazgów, jeden plik kartek.
+g_klapki|Z|Dobre, tylko niższa rozdzielczość.
+g_parasol|Z|Dobry kształt.
+g_mis|P|Kształt zostaje, w pokojach poprawię miejsce, bo wchodził w łóżko.
+g_pilka|Z|Prosta i czytelna.
+g_gitara|P|Podpórka z drutów wypada, gitara oprze się o ścianę albo mebel.
+a_lada_front|P|Lada zostaje. Półokrągłe listwy uproszczę, drewno zmienię na to z próbek.
+a_lada_naroznik|P|Razem z ladą.
+a_lada_bok|P|Razem z ladą.
+a_lada_koniec|P|Razem z ladą.
+a_pulpit_recepcji|Z|Blat dla obsługi od środka lady, potrzebny.
+a_tablica_kluczy|P|Klucze i listy będą osobnymi rzeczami, naprawdę opartymi o przegródki.
+a_szafka_recepcji|P|Zmiana drewna, gałki jak w całym hotelu.
+a_krzeslo_obrotowe|Z|Pasuje do biur. [zrobione: parter, P1.py]
+a_lampka|P|Zastępuje ją hotelowa lampka z próbek. [autor: popraw]
+a_telefon|Z|Zastępuje go nowy telefon. [autor: zostaje]
+a_ksiega|P|Długopis osobno, żeby nie wchodził w kartki.
+a_dzwonek|Z|Mały, ale od razu wiadomo, co to jest.
+a_kartoteka|P|Kartki uproszczę do jednego bloku.
+a_zegar|W|Zastępuje go hotelowy zegar.
+a_wozek_bagazowy|N|Wózek z kopułą kojarzy się z hotelem z filmu. Narysuję prosty wózek z rurki.
+a_walizka|P|Prostsza, bez pasków jak z filmów przygodowych. [autor: I też w prl były bardzo kanciaste, popatrz w referencje]
+a_pulpit_portiera|W|Pofalowany front nie pasuje, a portier ma miejsce przy ladzie.
+a_dywan_okragly|Z|Dywan ze słońcem przyjęliśmy razem z holem.
+a_wycieraczka|Z|Prosta i potrzebna przy wejściu.
+a_popielnica|P|To kosz na śmieci, zmienię mu nazwę i uproszczę klapkę. [autor: Dopasuj do stylu prl bardziej]
+a_stojak_gazety|P|Stojak pusty, gazety osobno w różnych układach.
+a_lawka|Z|Trzy krzesła na jednej ramie, bardzo z epoki.
+a_donica|P|Fikus zostaje, liście grubsze i mniej jaskrawe.
+a_tablica_pieter|P|Zostaje jako tablica informacyjna, prostokątna i spokojniejsza.
+a_kabina_tel|P|Kabina pasuje. Prostsze boki i nowy telefon w środku.
+a_lada_okienka|P|Pusta, bez wbudowanych pudełek. [autor: Bardziej kanciasta i inne też kanciaste tak jak w prlu to było z tego kompletu] [zrobione: parter, P1.py]
+a_hoker|W|Zastępuje go nowy stołek barowy.
+a_krzeslo|W|Zastępuje je krzesło do czytelni.
+a_wieszak_plaszcze|N|Pusty stojak i osobne płaszcze w kilku wariantach, tak jak pisałeś. [zrobione: parter, P1.py]
+a_wieszak_stojacy|P|Zostaje, tylko grubsze ramiona.
+a_regal_kiosk|P|Pusty regał, a pocztówki i słoiki osobno. [zrobione: parter, P1.py]
+a_regal_mag|P|Pusty metalowy regał, a walizki osobno.
+a_sedes|W|Zastępuje go nowa toaleta.
+a_umywalka|W|Zastępuje ją nowa umywalka na ścianie.
+a_lustro|W|Zastępuje je nowe lustro.
+a_pisuar|Z|Prosty i czytelny. [zrobione: parter, P1.py]
+a_kosz|Z|Prosty kosz, przyda się w wielu miejscach.
+a_lada_baru|W|Zastępuje ją bar z próbek.
+a_kredens_baru|W|Zastępuje go regał barowy z próbek.
+a_kanapa|N|Zaokrąglone oparcie jest zbyt miękkie. Kanapa do baru w rodzinie foteli klubowych. [zrobione: parter, P1.py]
+a_stolik_bar|P|Trzy wygięte nogi zamienię na prostą kolumnę. [zrobione: parter, P1.py]
+a_puf|W|Są dwa nowe pufy.
+a_kasa|P|Zostaje. Mniej klawiszy, reszta na teksturze. [autor: Poszukaj w internecie wyglądu takich kas] [zrobione: parter, P1.py]
+a_ekspres|P|Zostaje. Filiżanki osobno. [zrobione: parter, P1.py]
+a_stolik_kaw|Z|Prosty stół kawiarniany, tylko nowe drewno.
+a_witryna|P|Pusta witryna, ciasta osobno. [autor: Witryna też jest z lat prl lepsza, szukaj w necie] [zrobione: parter, P1.py]
+a_stanowisko_fryz|N|Żarówki wokół lustra są z garderoby teatralnej. Narysuję prostą konsolę fryzjerską. [zrobione: parter, P1.py]
+a_fotel_fryz|Z|Dobry, od razu wiadomo, co to jest. [zrobione: parter, P1.py]
+a_myjka|P|Zostaje, z nowym kranem hotelowym. [zrobione: parter, P1.py]
+a_suszarka|P|Suszarka stoi na nodze, a fotel będzie z próbek. [zrobione: parter, P1.py]
+a_biurko|P|Zostaje jako biurko do biur, nowe drewno i gałki. [zrobione: parter, P1.py]
+a_biurko_szefa|P|Zostaje dla kierownika, nowe drewno i gałki. [zrobione: parter, P1.py]
+a_szafa_akt|P|Żaluzja jest świetna i bardzo biurowa. Segregatory osobno. [zrobione: parter, P1.py]
+a_sejf|Z|Dobry kształt i kolor. [zrobione: parter, P1.py]
+a_centrala|P|Centralka zostaje, kable grubsze i mniej gniazd.
+a_maszyna|P|Zostaje, klawisze na teksturze. [autor: Zrób bardziej w stylu prl] [zrobione: parter, P1.py]
+a_lampa_biurkowa|Z|Prosta lampka biurowa. [zrobione: parter, P1.py]
+a_papiery|Z|Mały drobiazg do biur. [zrobione: parter, P1.py]
+a_kuchnia|Z|Prosta i czytelna. [zrobione: parter, P1.py]
+a_okap|Z|Prosty i czytelny. [zrobione: parter, P1.py]
+a_garnek|Z|Prosty i czytelny. [zrobione: parter, P1.py]
+a_stol_rob|P|Pusty stół, deska i garnek osobno. [zrobione: parter, P1.py]
+a_zlew|P|Nowy, masywny kran. [zrobione: parter, P1.py]
+a_lodowka|P|Zostaje, mniej zaokrąglona. [autor: Patrz na referencje] [zrobione: parter, P1.py]
+a_chlodnia|P|Klamka gruba i prosta.
+a_regal_spiz|P|Pusty regał, słoiki i worki osobno.
+a_waga|Z|Dobra waga magazynowa. [zrobione: parter, P1.py]
+a_skrzynki|P|Skrzynka pusta, warzywa osobno.
+a_wozek_plat|P|Pusty wózek, pudła osobno.
+a_zsyp|W|W hotelu jest jeden zsyp, więc zostaje jeden model klapy.
+a_zlew_gosp|P|Kran hotelowy, miska osobno.
+a_wozek_sprz|P|Prosty wózek, wiadro i mop osobno.
+a_podium|Z|Zwykłe podium.
+a_stol_prez|P|Papiery i szklanki osobno.
+a_mownica|P|Prostszy kształt, mikrofon osobno.
+a_ekran|Z|Prosty i potrzebny.
+a_rzutnik|P|Projektor osobno od stolika.
+a_bilard|W|Zastępuje go nowy stół bilardowy.
+a_lampa_bilard|W|Zastępuje ją lampa z próbek.
+a_stojak_kije|W|Zastępują go listwy na kije.
+a_stol_brydz|P|Karty osobno, w różnych układach.
+a_komoda|W|Są nowe komody.
+a_regal_ksiazki|W|Zastępuje go pusty regał z osobnymi książkami.
+a_stol_czyt|W|Zastępuje go stół do czytelni.
+a_kozetka|Z|Prosta i czytelna.
+a_szafka_lek|P|Pusta szafka, buteleczki osobno.
+a_waga_lek|P|Dobra waga lekarska. [autor: Dopasuj ją do mojej postaci tak aby mogła ustać]
+a_stolik_zab|P|Pusty stolik, drobiazgi osobno.
+a_regal_posciel|P|Pusty regał, pościel osobno.
+a_stos_krzesel|N|Złożę go z naprawdę ustawionych krzeseł z próbek, bez kolizji i bez lewitowania.
+a_stos_stolow|P|Wózek zostaje, blaty dostaną widoczne złożone nogi i odstępy.
+b_lozko1|W|Miodowe drewno wypada, są nowe łóżka.
+b_lozko2|W|Jak wyżej; podwójne narysuję w nowej rodzinie.
+b_nocny|W|Zastępuje ją nowa szafka nocna.
+b_lampka|W|Zastępuje ją hotelowa lampka.
+b_telefon|W|Zastępuje go nowy telefon.
+b_szafa|W|Zastępuje ją nowa szafa.
+b_biurko|W|W pokojach jest długi mebel z biurkiem.
+b_krzeslo|W|Zastępuje je nowe krzesło.
+b_stolik_m|P|Mały trójkątny stolik jest z epoki. Dostanie nowe drewno i ostrzejsze nogi.
+b_komoda|W|Są nowe komody.
+b_szafka_tv|W|Telewizor stoi na długim meblu.
+b_tv|W|Są nowe telewizory.
+b_wieszak|W|Jest nowy wieszak hotelowy.
+b_dywan|W|Zastępują go dywany z próbek.
+b_chodnik|W|Zastępuje go nowy chodnik na korytarz.
+b_zaslona|W|Są nowe zasłony, zgodne z tym, co widać z zewnątrz.
+b_plafon|W|Zastępuje go nowa lampa sufitowa.
+b_kinkiet|W|Zastępuje go nowy kinkiet.
+b_wanna|W|Nóżki wchodzą w wannę i nie pasuje do PRL, tak jak pisałeś. Jest nowa.
+b_wc|W|Zastępuje ją nowa toaleta.
+b_umywalka|W|Zastępuje ją nowa umywalka.
+b_lustro|W|Szklanka wchodziła w lustro. Jest nowe lustro i kinkiet.
+b_recznik|W|Zastępuje go nowy ręcznik.
+b_prysznic|N|Płaski brodzik, płytki z prawdziwą fugą na teksturze i zasłonka z tej samej ceraty co nad wanną.
+b_dywanik|N|Cienki, płaski dywanik w kilku wzorach.
+b_lozkoV|W|Zastępuje je łóżko z kompletu VIP.
+b_wannaV|N|Apartament dostanie większą wersję wanny w płytkach, bez piany i poduszki.
+b_dywanD|W|Zastępują go dywany z próbek.
+b_zyrandol|W|Zastępuje go nowy żyrandol.
+b_sofa2|N|Zbyt miękka i obła. Sofa w rodzinie foteli klubowych, jedna dla całego hotelu.
+b_sofa3|N|Razem z dwuosobową.
+b_sofaL|N|Łukowa sofa pasuje do wykusza, ale prostsza: kilka prostych siedzisk na łuku.
+b_fotel_ob|W|Fotel-jajo jest z epoki i świetnie urozmaica. Tylko jeden, w apartamencie albo holu. [autor: wyrzuć]
+b_szezlong|W|Nie pasuje do hotelu i niczego nie dodaje.
+b_luneta|P|Luneta przy oknie ma sens. Mniej części, grubsze nogi.
+b_kwiat|P|Kwiat zostaje, liście grubsze i ciemniejsze.
+b_fortepian|P|Jeden fortepian w całym hotelu, klawisze na teksturze.
+b_taboret_f|Z|Prosty, do fortepianu i pianina.
+b_stol6|P|Dobry kształt, nowe drewno i mniej ścięć.
+b_stol_ok|W|Okrągły stół jest już w próbkach.
+b_stol4|W|Powtarza stół kawiarniany.
+b_barek|W|Zastępuje go kredens z barkiem i meblościanka VIP.
+b_biurkoD|W|Powtarza biurko kierownika.
+b_fotel_biur|P|Zostaje jako fotel szefa, prostsze podłokietniki.
+b_regal|W|Wbudowane książki, w tym ta wisząca w powietrzu. Są nowe regały.
+b_lustro_d|W|Zostaje prostsza, orzechowa wersja.
+b_puf|W|Są dwa nowe pufy.
+b_konsola|W|Wygięte nogi są z innej epoki i źle się stykały.
+b_popiel|W|Zostaje jeden kosz z klapką na cały hotel.
+b_lada_et|P|Lada dyżurnej na piętrze jest typowa dla hoteli z tych lat. Nowe drewno, prosty front.
+b_tablica|P|Klucze osobno, grubsze haczyki.
+b_hydrant|Z|Potrzebny i czytelny.
+b_lodowka|W|Powtarza lodówkę z kuchni.
+b_kuchenka|P|Zostaje jedna wersja, pokrętła na teksturze.
+b_szafka_k|Z|Prosta szafka kuchenna.
+b_zlew|P|Nowy, masywny kran.
+b_szafka_w|Z|Prosta, para do szafki dolnej.
+b_wozek_sn|P|Pusty wózek, a rurka naprawdę wchodzi w drewno.
+b_stol_r|Z|Stół z blatem z lastryka jest bardzo z epoki.
+b_regal_m|W|Powtarza metalowy regał z magazynu.
+b_taboret|P|Poprzeczki do poprawy, czarny otwór w siedzisku wypada.
+b_zsyp|W|W hotelu jest jeden zsyp, więc zostaje jeden model klapy.
+b_szafka_ub|P|Otwory z cieniem w środku.
+b_regal_p|W|Zostaje jeden pusty regał na pościel, a rzeczy osobno.
+b_wozek|P|Pusty wózek pokojówki, worek nie zderza się z rurką.
+b_piony|P|Rury zostają, mniej kołnierzy.
+b_rozdz|Z|Czytelna rozdzielnia, dobry kolor.
+b_kanal|P|Kratka z ciemnością w środku.
+b_centrala|W|Zostaje większa centrala z piwnicy.
+b_wentyl|P|Zostaje, wlot z głębią.
+b_drabinki|W|Zostaje jedna wersja drabinek, z siłowni.
+b_mata|W|Powtarza matę z siłowni.
+b_rower|W|Koło nie miało jak się kręcić. Narysuję jeden porządny rower, zob. siłownia.
+b_stol_mas|P|Prosty stół o wymiarach postaci, zagłówek z oparciem.
+b_parawan|W|Zostaje parawan z tkaniny na rurkach, bardziej lekarski.
+b_szafka_med|W|Zostaje szafka z gabinetu lekarza.
+b_lawka|Z|Prosta ławka.
+b_lawa_s|P|Dwa poziomy zostają, ale ława ma być dopasowana do rogu sauny.
+b_piec_s|P|Zostaje, mniej prętów, kamienie w jednej bryle.
+b_basenik|N|Basen ma być naprawdę wpasowany w róg i wyłożony płytkami.
+b_lezanka|P|Ręcznik osobno, prostsza rama.
+b_wydawka|P|Prosty front, nowe drewno.
+c_fotele_kinowe|P|Rząd zostaje, ale siedziska wszystkie zamknięte, a otwarty fotel jako osobny wariant.
+c_stopien_31|Z|Bryła podłogi kina, nie zmienia się.
+c_stopien_16|Z|Bryła podłogi kina.
+c_stopien_6|Z|Bryła podłogi kina.
+c_podest_kina|Z|Bryła podłogi kina.
+c_schodek|Z|Prosty i potrzebny.
+c_ekran_kina|P|Zostaje, górna falbana prosta.
+c_projektor|P|Dobry kształt, uproszczę szpule.
+c_stol_przewijania|P|Pusty stół, przewijarka i puszki osobno.
+c_fliper|P|Kilka wersji kolorów, pole gry na teksturze.
+c_automat|P|Zostaje w kilku kolorach, ekran i przyciski na teksturze.
+c_pilkarzyki|P|Linie boiska na teksturze, figurki grubsze.
+c_szafa_grajaca|N|Łukowa, świecąca szafa jest amerykańska. Narysuję prostą, kanciastą z epoki.
+c_tor|Z|Prosty tor.
+c_maszyna_kregli|P|Prostsze boki, kręgle osobno.
+c_podajnik_kul|P|Kule osobno, prostsza podstawa.
+c_regal_kul|P|Kule osobno, regał kanciasty.
+c_regal_butow|N|Regał pusty, a buty o kształcie i rozmiarze butów postaci.
+c_stol_punktow|P|Lampka z rodziny hotelowej, kartka osobno.
+c_lada|P|Zostaje jako lada kręgielni, prosty front.
+c_bar|W|Jest nowy bar z próbek.
+c_zaplecze_baru|W|Jest nowy regał barowy.
+c_ping_pong|P|Rakietki i piłka osobno, prostsze nogi.
+c_parkiet|Z|Podłoga do tańca.
+c_parkiet_duzy|Z|Podłoga do tańca.
+c_estrada|Z|Prosta i potrzebna.
+c_scena|Z|Prosta i potrzebna.
+c_kotara|P|Mniej drobnych fałd, grubsza szyna.
+c_pianino|P|Nowe drewno, klawisze i nuty na teksturze.
+c_fortepian|W|Zostaje jeden fortepian.
+c_taboret|W|Zostaje jeden taboret do fortepianu i pianina.
+c_pulpit|P|Grubsza noga, nuty na teksturze.
+c_mikrofon|P|Grubszy statyw. Na scenie ustawię mikrofony przodem do ludzi.
+c_perkusja|P|Zostaje, mniej statywów.
+c_reflektor|Z|Dobry kształt.
+c_wzmacniacz|Z|Dobra szafa z zegarami, od razu czytelna.
+c_konsola|P|Zostaje, pokrętła na teksturze.
+c_konsola_swiatel|W|Prawie taka sama jak konsola dźwięku. Zrobię z niej wariant.
+c_magnetofony|P|Szpule grubsze, reszta na teksturze.
+c_stanowisko_odsluchu|P|Słuchawki i płyta osobno, prostsze boki.
+c_kabina_tlumacza|P|Zwykłe okno zamiast dziwnie wyciętej szyby.
+c_regal_tasm|P|Pusty regał, taśmy i pudełka osobno.
+c_regal_plyt|P|Pusty regał, płyty osobno w różnych układach.
+c_drabinki|Z|Dobre, zostają jako jedyne w hotelu.
+c_mata|P|Prosta. [autor: Dopasuj je do mojej postaci lepiej]
+c_stos_mat|P|Prosty i czytelny. [autor: Także dopasuj do postaci]
+c_lawka_gimn|Z|Prosta.
+c_koziol|Z|Od razu wiadomo, co to jest.
+c_worek|Z|Dobry kształt.
+c_rower|N|Od nowa: rama, pedały i koło, które naprawdę może się kręcić.
+c_lawka_sztanga|P|Grubsza sztanga, talerze osobno.
+c_stojak_hantli|P|Hantle osobno, stojak metalowy zamiast drewnianego.
+c_atlas|N|Za nowoczesny i zbyt drobny. Zamiast niego proste ciężarki na lince przy ścianie.
+c_szafki|P|Otwory z cieniem w środku.
+c_lawka|Z|Prosta.
+c_natrysk|W|Zostaje natrysk z płytkami, z zaplecza.
+c_drazek|P|Grubsze słupki.
+c_stojak_nart|P|Stojak pusty, narty osobno.
+c_powiekszalnik|Z|Czytelny, dobrze opisuje ciemnię.
+c_suszarka_zdjec|P|Zdjęcia osobno, w różnych układach.
+c_koryto|P|Puste koryto, kuwety i butelki osobno.
+c_teatrzyk|P|Teatrzyk zostaje, pacynki osobno.
+c_skrzynia|P|Pusta skrzynia, zabawki osobno.
+c_regal_dz|P|Pusty regał, zabawki osobno.
+c_stolik_dz|P|Pusty stolik, klocki i rysunki osobno.
+c_krzeselko|Z|Proste, w skali dziecka.
+c_sztaluga|P|Obraz osobno, w kilku wersjach.
+c_stol_plast|P|Pusty stół, rysunki i kubek osobno.
+c_stojak_gazet|W|Powtarza stojak na gazety z holu.
+c_trzon|P|Zostaje jako duża kuchnia, pokrętła na teksturze.
+c_okap|Z|Prosty i potrzebny.
+c_kociol|P|Dobry kocioł, prostsze koło i boki.
+c_stol_metal|P|Pusty stół, garnki osobno.
+c_stol_roboczy|P|Pusty stół, wałek i miska osobno.
+c_zlew_kuchenny|P|Nowy kran, wiadro osobno.
+c_regal_metal|W|Zostaje jeden pusty metalowy regał, a garnki i koszyki osobno.
+c_wydawka|P|Lampy zostają, pokrywy osobno.
+c_zmywarka|P|Mniej zaokrąglona pokrywa.
+c_wozek_kelnerski|P|Pusty wózek, naczynia osobno.
+c_regal_win|P|Pusty regał w kratę, butelki osobno.
+c_beczka|P|Mniej klepek, prostsza podstawa.
+c_regal_naczyn|P|Pusty kredens, naczynia osobno.
+c_piec_cukierniczy|P|Trzy komory zostają, mniej ramek.
+c_mikser|Z|Czytelny kształt.
+c_worki|Z|Dobre, do magazynu i cukierni.
+c_kuchenka|W|Powtarza kuchenkę z piętra.
+c_waga|W|Powtarza wagę magazynową.
+c_chlodnia|W|Powtarza chłodnię z parteru, a klamka była krzywa.
+c_winda_kuchenna|N|Prosta winda w ścianie: rama, uniesiona klapa i ciemna głębia, żeby było widać, że to winda.
+c_lodowka|W|Powtarza lodówkę.
+c_stol4|W|Powtarza stół kawiarniany.
+c_stol_nakryty|N|Stół z obrusem bez naczyń, a nakrycia osobno. Wzór ramki na obrusie zostaje.
+c_stol2|N|Tak samo: obrus i stół, nakrycia osobno.
+c_stol_okragly|N|Tak samo: obrus i stół, nakrycia i lampka osobno.
+c_stol_jadalny|P|Pusty stół, nakrycia osobno.
+c_stol_karciany|P|Pusty stół, karty osobno i każda inna.
+c_stol_szachowy|P|Figury osobno, pełny komplet, w różnych układach partii.
+c_stol_narad|P|Pusty stół, teczki osobno.
+c_stol_wysoki|P|Prostsza podstawa.
+c_stoliczek|W|Powtarza mały stolik.
+c_bufet|P|Pusty bufet, pokrywy i owoce osobno.
+c_pomocnik|P|Pusty kredens kelnerski, nowe drewno i proste nogi.
+c_komoda|W|Są nowe komody.
+c_krzeslo|W|Zastępuje je krzesło do czytelni i nowe tapicerowane.
+c_hoker|W|Zastępuje go nowy stołek barowy.
+c_sofa|W|Jedna nowa sofa dla całego hotelu.
+c_fotel_biurowy|W|Zostaje jeden fotel biurowy.
+c_biurko|W|Powtarza biurko do biur.
+c_lampka|W|Zastępuje ją hotelowa lampka.
+c_telefon|W|Zastępuje go nowy telefon.
+c_donica|W|Są już dwie rośliny w donicach.
+c_wieszak|W|Powtarza wieszak stojący, a kapelusz i szalik są wbudowane.
+c_regal|W|Zostaje jeden pusty metalowy regał.
+c_regal_ksiazki|W|Jest nowy regał z osobnymi książkami.
+c_regal_posciel|W|Zostaje jeden regał na pościel.
+c_szafa|W|Zastępuje ją nowa szafa.
+c_dywan|W|Zastępują go dywany z próbek.
+c_dywan_okr|W|Powtarza dywan z holu.
+c_witryna|W|Zostaje jedna witryna na ciasta, pusta.
+c_kominek|W|Miedziany kominek na środku sali jest świetny. Ogień wypada, drewno osobno i porządnie ułożone. [autor: wyrzuć]
+c_telewizor|W|Są nowe telewizory.
+c_gablota|P|Gablota zostaje, plakaty tylko na teksturze i w kilku wersjach.
+c_tablica|Z|Prosta tablica, dobrze czytelna.
+c_balustrada|P|Mniej prętów, ale grubszych.
+c_toaletka|P|Tu żarówki pasują, bo to garderoba sceny. Równy rozstaw, mniejsza ich liczba i zamknięty tył lustra.
+c_stos_krzesel|Z|Zostaje jeden stos, złożony z prawdziwych krzeseł. [autor: zostaje]
+c_stoly_zlozone|W|Zostaje jeden wózek ze stołami.
+c_wc|W|Zastępuje ją nowa toaleta.
+c_umywalka|W|Zastępuje ją nowa umywalka i lustro.
+c_umywalki2|W|Misy na blacie są współczesne. W toaletach staną obok siebie dwie nowe umywalki.
+c_pisuar|W|Zostaje jeden pisuar.
+c_lustro|Z|Duże lustro na ścianę do sali ćwiczeń.
+c_kabina_wc|P|Zostaje jedna kabina na cały hotel, prostsza i z drzwiami.
+c_wieszak_szatnia|W|Zostaje jeden pusty stojak i osobne płaszcze.
+c_wozek_pokojowy|W|Zostaje jeden wózek pokojówki.
+c_zsyp|W|Zostaje jeden model klapy.
+c_zlew_gosp|W|Zostaje jeden zlew gospodarczy.
+c_rury|W|Zostaje jeden komplet rur.
+c_rozdzielnica|Z|Czytelna, z ostrzeżeniem.
+c_klimatyzator|P|Kratka z ciemnością w środku, prostsze drzwiczki.
+c_pion_went|P|Zostaje, z kratką i głębią.
+c_kanal_went|P|Kratki z głębią, grubsze wieszaki.
+c_warsztat|W|Zostaje stół warsztatowy z piwnicy i osobna tablica z narzędziami.
+d_prycza|Z|Trzypiętrowa prycza od razu mówi, że to schron.
+d_stol_schron|Z|Składany stół, prosty i dobry.
+d_lawka_schron|Z|Para do stołu.
+d_zbiornik_wody|P|Zostaje, prostsze krany.
+d_regal|W|Zostaje jeden pusty metalowy regał, skrzynki osobno.
+d_apteczka|W|Zostaje szafka z gabinetu lekarza.
+d_parawan|Z|Dobry parawan, tkanina na rurkach.
+d_toaleta_sucha|Z|Prosta, pasuje do schronu.
+d_wieszak|P|Deska z hakami pusta, ubrania osobno.
+d_natrysk|P|Zostaje jako jedyny natrysk. Płytki z nowej tekstury, zasłonka z ceraty.
+d_kosz_metal|Z|Dobry kosz z pedałem.
+d_filtr_schron|Z|Świetny, wiadomo, że to filtr schronu.
+d_went_korba|Z|Wentylator na korbę, klimat schronu.
+d_rury_350|P|Grubsze wieszaki.
+d_rurynis_670|Z|Rury przy podłodze.
+d_kanal_512|P|Grubsze wieszaki.
+d_koryto_400|P|Grubsze wieszaki.
+d_przylacze|P|Dobra bryła, mniej drobnych kołnierzy.
+d_wymiennik|P|Dobra bryła, mniej drobnych kołnierzy.
+d_pompa|P|Dobra bryła, silnik prostszy.
+d_rozdzielacz|P|Zostaje, zawory grubsze i mniej ich.
+d_rozdzielacz_pion|P|Wariant tego obok, te same poprawki.
+d_naczynie|Z|Czytelny zbiornik.
+d_sterownica|Z|Dobra, duże zegary.
+d_hydrofor|P|Dobra bryła, prostsze rury.
+d_wodomierz|Z|Czytelny.
+d_zbiornik_przerw|P|Grubsza drabinka.
+d_szafa_nn|W|Powtarza rozdzielnicę.
+d_agregat|P|Zostaje, mniej drobnych części.
+d_szafka_bhp|P|Szafka zostaje, kask osobno.
+d_mata|Z|Prosta mata.
+d_centrala|P|Zostaje jako jedyna centrala, kratka z głębią.
+d_pion_rury|W|Zostaje jeden komplet rur.
+d_pion_went|P|Kratka z ciemnością w środku, tak jak pisałeś.
+d_hydrant|W|Zostaje jeden hydrant.
+d_stol_warszt|P|Zostaje, imadło prostsze.
+d_tablica_narz|N|Sama tablica z zarysami, a narzędzia narysuję od nowa jako osobne, grube rzeczy.
+d_wiertarka|Z|Dobry kształt.
+d_stol_rob|Z|Prosty stół do zaplecza.
+d_taboret|W|Zostaje jeden taboret.
+d_stojak_pretow|Z|Czytelny.
+d_pralnica|P|Mniej ścięć, okno z głębią.
+d_suszarka|P|Tak samo jak pralnica.
+d_magiel|P|Zostaje, pościel osobno.
+d_zsyp_dol|P|Wylot wyżej nad podłogą i z ciemnością w środku.
+d_zsyp_klapa|P|Zostaje jako jedyna klapa. Wgłębienie i cień w środku.
+d_kosz_bielizny|P|Kosz pusty, bielizna osobno.
+d_regal_bielizna|W|Zostaje jeden regał na pościel.
+d_maszyna_szycia|P|Maszyna zostaje, materiał osobno i w różnych kolorach.
+d_stol_kroj|P|Pusty stół, bele i nożyczki osobno.
+d_deska_pras|P|Żelazko osobno, grubsze nogi.
+d_wozek_towar|W|Zostaje jeden wózek na towar.
+d_wozek_pokoj|W|Zostaje jeden wózek pokojówki.
+d_wozek_sprzat|W|Zostaje jeden wózek do sprzątania, z osobnym wiadrem i mopem.
+d_szafki|W|Zostają szafki z siłowni, tutaj w innym kolorze.
+d_lawka_szatnia|W|Powtarza ławkę z siłowni.
+d_kabina_wc|W|Zostaje jedna kabina.
+d_umywalka|W|Zastępuje ją nowa umywalka.
+d_wc|W|Zastępuje ją nowa toaleta.
+d_stol_dl|Z|Długi stół do stołówki, tylko nowe drewno.
+d_stol_kw|W|Powtarza stół kawiarniany.
+d_krzeslo|W|Zastępuje je krzesło do czytelni.
+d_blat_kuchenny|P|Pusty blat, garnek i deska osobno, nowy kran.
+d_kuchenka|W|Zostaje jedna kuchenka.
+d_lodowka|W|Zostaje jedna lodówka.
+d_tablica_ogl|P|Tablica zostaje, kartki na teksturze w kilku wersjach.
+d_lozko|P|Proste łóżko dla personelu. Kapa i kołdra równej szerokości, jasne drewno.
+d_nocna|W|Zastępuje ją nowa szafka nocna.
+d_szafa|W|Zastępuje ją nowa szafa.
+d_biurko_male|P|Małe biurko do pokoju personelu, nowe drewno.
+d_biurko|W|Powtarza biurko do biur.
+d_szafa_akt|Z|Metalowa szafa na kartoteki, bardzo z epoki.
+d_sofa|W|Jedna nowa sofa dla całego hotelu.
+d_telewizor|W|Są nowe telewizory.
+d_regal_ksiazki|W|Jest nowy regał z osobnymi książkami.
+d_krzesla_stos|W|Zostaje jeden stos, złożony z prawdziwych krzeseł.
+d_stoly_stos|W|Odwrócony stół ustawię w pokoju ze zwykłego modelu.
+d_materace|P|Dobry stos, mniej ścięć.
+d_mebel_plachta|P|Świetne, zwłaszcza do późniejszej ruiny. [autor: Uprość nieco teksturę i geometrię]
+d_regal_dywany|P|Pusty regał, rolki dywanów osobno.
+d_stojak_zaslon|P|Stojak pusty, zasłony osobno.
+d_beczki|P|Jedna beczka i paleta osobno, układane w pokoju.
+d_lezaki_stos|P|Ułożę go z prawdziwych leżaków.
+d_parasole|P|Stojak pusty, parasole osobno.
+d_skrzynki|P|Jedna skrzynka i butelki osobno.
+d_filtr_basen|P|Dobra bryła, prostsze rury.
+d_dmuchawa|Z|Czytelna.
+d_zbiornik_wyr|P|Grubsza drabinka.
+d_dozownik|P|Zostaje, mniej drobnych części.
+d_oczomyjka|Z|Mała, ale prawdziwa rzecz przy chemii.
+d_filar|P|Prosty słup. [autor: Nie za niski ten filar do miejsc?]
+d_przebieralnia|P|Drewno z próbek, zasłonka w paski zostaje.
+d_lezak|P|Leżak w paski jest ważny, bo postać się na nim kładzie. Mniej ścięć.
+d_stolik_lez|Z|Prosty, z lastryka.
+d_lawka_dach|Z|Prosta, na betonowych nogach.
+d_natrysk_dach|Z|Betonowy natrysk, bardzo pasuje do hotelu.
+d_brodzik|P|Woda osobno.
+d_pergola|P|Grubsze belki z betonu.
+d_ratownik|P|Zostaje, prostsze oparcie.
+d_bar_dach|P|Zostaje, nowe drewno i prosty front.
+d_bar_regal|P|Pusty regał, butelki osobno.
+d_hoker_dach|Z|Stołek na betonowej stopie pasuje na dach.
+d_stol_dach|Z|Stół z lastryka, prosty i masywny.
+d_krzeslo_dach|Z|Proste, z listew.
+d_kolo_rat|Z|Czytelne.

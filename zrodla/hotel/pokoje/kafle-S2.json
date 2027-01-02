@@ -1,0 +1,18 @@
+{
+ "s-glazura-biala": 1.2,
+ "s-glazura-piasek": 1.2,
+ "s-glazura-niebieska": 1.2,
+ "s-glazura-szalwia": 1.2,
+ "s-gres": 1.6,
+ "s-gres-ceglasty": 1.6,
+ "s-mozaika": 0.8,
+ "s-beton": 2.4,
+ "s-deski-beton": 1.8,
+ "s-sosna": 1.2,
+ "s-korek": 0.8,
+ "s-perforacja": 1.2,
+ "s-olejna-szalwia": 1.6,
+ "s-olejna-piasek": 1.6,
+ "s-olejna-niebieska": 1.6,
+ "s-guma": 1.6
+}

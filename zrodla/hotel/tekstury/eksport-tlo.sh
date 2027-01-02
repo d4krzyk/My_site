@@ -1,0 +1,2 @@
+# eksport w tle, każdy krok pisze do wsz.log; $@: układy do przeliczenia (parter pietro dach)
+S=/tmp/claude-0/s/111232509825/scratchpad; cd $S; rm -f wsz.ok; (cd tek; [ -n "$BEZ" ] || timeout 600 bash p.sh; cd ../test; ../bl/v/bin/python dump.py P1; ../bl/v/bin/python t_model.py P1 | tail -1; cd ../pok; ../bl/v/bin/python wym.py; for u in "$@"; do ../bl/v/bin/python $u.py; done) > wsz.log 2>&1; touch wsz.ok

@@ -1,0 +1,3 @@
+const fs=require('fs'),D=__dirname+'/../bl/hotel/plan/';const T=new Function(fs.readFileSync(D+'hotel.js','utf8')+';return HOTEL')();let w='';for(const l of 'ABCD')w+=fs.readFileSync(D+'wyp/'+l+'.js','utf8')+'\n;';const C=new Function(w+';return [WYPA,WYPB,WYPC,WYPD]')();
+const O={};for(const k of [-1,0,1,2,3,4,5,6,6.4,6.5,7,8,11,12,13,14,18,19,20,21,22,23,24,25,26,27,28]){O[k]={W:T.pietro(k).map(w=>({o:w.o,c:w.c,a:w.a,b:w.b,t:w.t,v1:w.v1,h:w.h||[],e:w.e?1:0,sko:w.sko?1:0})),N:T.nazwy(k).map(q=>[q[0],q[1],q[2]]),M:C.flatMap(c=>c.UKLAD[k]||[])}}
+fs.writeFileSync(__dirname+'/pietra.json',JSON.stringify(O));fs.writeFileSync(__dirname+'/kat.json',JSON.stringify(Object.assign({},...C.map(c=>c.KATALOG))));

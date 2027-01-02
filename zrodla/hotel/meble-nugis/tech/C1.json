@@ -1,0 +1,292 @@
+{
+"c_fotele_kinowe": {
+"krem": "lakier"
+},
+"c_ekran_kina": {
+"krem": "tkanina",
+"cegla2": "tkanina",
+"czern": "emalia"
+},
+"c_fliper": {
+"cegla": "lakier",
+"krem": "lakier",
+"granat": "lakier",
+"biel": "plastik",
+"musztarda": "plastik",
+"czern": "plastik",
+"*": "lakier"
+},
+"c_automat": {
+"niebieski": "emalia",
+"krem": "lakier",
+"musztarda": "emalia",
+"czern": "plastik",
+"szary3": "plastik",
+"cegla": "plastik",
+"biel": "lakier",
+"#24": "plastik"
+},
+"c_pilkarzyki": {
+"szalwia": "plusz",
+"biel": "emalia",
+"czern": "plastik",
+"granat": "emalia",
+"musztarda": "emalia",
+"krem": "emalia"
+},
+"c_szafa_grajaca": {
+"granat": "lakier",
+"krem": "plastik",
+"cegla": "plastik",
+"niebieski": "plastik",
+"czern": "plastik"
+},
+"c_lada": {
+"niebieski": "emalia",
+"*": "papier",
+"czern": "emalia"
+},
+"c_bar": {
+"granat": "emalia",
+"butelka": "ceramika",
+"musztarda2": "ceramika",
+"piasek2": "papier"
+},
+"c_zaplecze_baru": {
+"*": "ceramika",
+"piasek2": "papier",
+"czern": "emalia"
+},
+"c_tor": {
+"bordo": "emalia",
+"granat": "lakier"
+},
+"c_maszyna_kregli": {
+"krem": "emalia",
+"cegla": "lakier",
+"granat": "lakier",
+"musztarda": "emalia",
+"biel": "lakier",
+"niebieski": "lakier",
+"bordo": "lakier",
+"czern": "plastik"
+},
+"c_podajnik_kul": {
+"krem": "lakier",
+"cegla": "lakier",
+"granat": "ceramika",
+"musztarda": "ceramika",
+"niebieski": "ceramika",
+"czern": "plastik",
+"#3": "plusz"
+},
+"c_regal_kul": {
+"*": "ceramika"
+},
+"c_regal_butow": {
+"krem": "plastik",
+"*": "skora"
+},
+"c_stol_punktow": {
+"biel": "papier",
+"niebieski": "papier",
+"granat": "lakier"
+},
+"c_ping_pong": {
+"biel": "emalia",
+"niebieski": "emalia",
+"szary2": "tkanina",
+"cegla": "skora",
+"musztarda": "plastik",
+"#31": "tkanina"
+},
+"c_estrada": {
+"bordo": "skora",
+"czern": "emalia"
+},
+"c_scena": {
+"bordo": "skora",
+"czern": "emalia"
+},
+"c_pianino": {
+"biel": "plastik",
+"czern": "plastik"
+},
+"c_fortepian": {
+"czern": "lakier",
+"biel": "plastik",
+"cegla": "plusz"
+},
+"c_pulpit": {
+"czern": "lakier"
+},
+"c_mikrofon": {
+"czern": "lakier",
+"granat": "lakier"
+},
+"c_perkusja": {
+"cegla": "lakier",
+"krem": "skora",
+"granat": "skora",
+"musztarda": "blacha"
+},
+"c_projektor": {
+"czern": "plastik",
+"cegla": "lakier",
+"krem": "lakier",
+"granat": "plastik"
+},
+"c_stol_przewijania": {
+"musztarda": "emalia",
+"cegla": "lakier",
+"granat": "plastik",
+"krem": "lakier",
+"czern": "plastik"
+},
+"c_wzmacniacz": {
+"granat": "lakier",
+"krem": "lakier",
+"szary3": "lakier",
+"biel": "papier",
+"cegla": "plastik",
+"czern": "plastik"
+},
+"c_konsola": {
+"krem": "lakier",
+"czern": "plastik",
+"granat": "plastik",
+"cegla": "plastik",
+"biel": "papier"
+},
+"c_konsola_swiatel": {
+"krem": "lakier",
+"*": "plastik"
+},
+"c_magnetofony": {
+"granat": "lakier",
+"krem": "lakier",
+"szary3": "lakier",
+"biel": "papier",
+"*": "plastik"
+},
+"c_stanowisko_odsluchu": {
+"krem": "lakier",
+"*": "plastik"
+},
+"c_kabina_tlumacza": {
+"krem": "tkanina",
+"niebieski": "emalia",
+"czern": "plastik",
+"cegla": "skora"
+},
+"c_reflektor": {
+"cegla": "plastik",
+"granat": "lakier",
+"czern": "lakier"
+},
+"c_regal_tasm": {
+"musztarda": "emalia",
+"*": "papier"
+},
+"c_regal_plyt": {
+"*": "papier"
+},
+"c_mata": {
+"*": "skora",
+"czern": "tkanina"
+},
+"c_stos_mat": {
+"*": "tkanina"
+},
+"c_koziol": {
+"miod": "skora",
+"czern": "plastik"
+},
+"c_worek": {
+"granat": "lakier",
+"cegla": "skora",
+"krem": "tkanina"
+},
+"c_rower": {
+"krem": "plastik",
+"czern": "plastik",
+"cegla": "lakier",
+"#10": "skora"
+},
+"c_lawka_sztanga": {
+"krem": "plastik",
+"granat": "plastik",
+"musztarda": "plastik"
+},
+"c_stojak_hantli": {
+"*": "lakier"
+},
+"c_atlas": {
+"krem": "plastik",
+"granat": "lakier",
+"cegla": "lakier",
+"czern": "plastik"
+},
+"c_szafki": {
+"krem": "emalia",
+"niebieski": "lakier",
+"musztarda": "lakier",
+"czern": "plastik"
+},
+"c_lawka": {
+"czern": "plastik"
+},
+"c_natrysk": {
+"niebieski": "lakier",
+"krem": "tkanina",
+"cegla": "plastik",
+"granat": "plastik"
+},
+"c_drazek": {
+"krem": "plastik"
+},
+"c_stojak_nart": {
+"czern": "plastik",
+"*": "lakier"
+},
+"c_powiekszalnik": {
+"biel": "papier",
+"cegla": "lakier",
+"czern": "plastik",
+"krem": "plastik"
+},
+"c_suszarka_zdjec": {
+"krem": "tkanina",
+"biel": "papier"
+},
+"c_teatrzyk": {
+"cegla": "emalia",
+"niebieski": "emalia",
+"krem": "tkanina",
+"#5": "emalia",
+"#6": "emalia",
+"#14": "plusz",
+"granat": "tkanina",
+"piasek2": "plusz",
+"musztarda": "plusz",
+"czern": "plastik",
+"#10": "tkanina"
+},
+"c_skrzynia": {
+"niebieski": "emalia",
+"musztarda": "plastik",
+"*": "emalia"
+},
+"c_regal_dz": {
+"piasek2": "plusz",
+"krem": "papier",
+"granat": "papier",
+"*": "emalia",
+"#10": "tkanina",
+"#12": "tkanina",
+"#29": "plusz"
+},
+"c_sztaluga": {
+"biel": "tkanina"
+}
+}

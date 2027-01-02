@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lampa na noc</title><meta name="claude:search" content="Podgląd lampy survivalowej dla postaci 3D w stylu wczesnego PlayStation 2. Postać stoi, idzie i biegnie z lampą w ręce nocą po łące albo w ciemnym korytarzu; lampa świeci dookoła, snopem do przodu albo jest zgaszona przy pasku.">
+<style>
+@media(min-width:761px){#lam button:last-child,#kam button:last-child{grid-column:span 2}}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#0a0d14;color:#e9e4d8;color-scheme:dark;font:15px/1.35 "Hanken Grotesk",system-ui,sans-serif;height:100dvh;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 268px}
+main{position:relative;touch-action:none;cursor:grab}main:active{cursor:grabbing}canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+aside{background:#141821;padding:16px 16px 14px;overflow:auto;display:flex;flex-direction:column;gap:13px}
+h1{font-size:21px;line-height:1.1;margin:0 0 2px;font-weight:600}aside p{margin:0;color:#aeb0b5;font-size:14px}
+fieldset{border:0;margin:0;padding:0}legend{padding:0;margin:0 0 5px;color:#aeb0b5;font-size:13.5px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+button{font:inherit;min-height:38px;padding:3px 8px;border:1px solid #3a4150;background:#1c212c;color:#e9e4d8;border-radius:5px;cursor:pointer}button:hover{background:#262d3a}button[aria-pressed=true]{background:#e9dcc2;border-color:#e9dcc2;color:#1a1713;font-weight:600}button:focus-visible{outline:2px solid #f0c98a;outline-offset:2px}
+@media(max-height:690px) and (min-width:761px){aside{gap:8px;padding:10px 14px}button{min-height:31px}legend{margin-bottom:3px}aside p{display:none}}
+@media(max-width:760px){body{grid-template-columns:none;grid-template-rows:minmax(0,1fr) auto}aside{padding:8px 10px max(10px,env(safe-area-inset-bottom));gap:6px;max-height:52dvh}h1,aside p,legend{display:none}.g{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}button{font-size:13.5px;line-height:1.1;padding:2px 3px;min-height:40px}}
+</style></head><body>
+<main id="m"><canvas id="c" aria-label="Postać z lampą w ręce"></canvas></main>
+<aside><div><h1>Lampa na noc</h1><p>Przeciągnij, żeby obrócić, kółkiem przybliż. Kliknij podłoże, żeby tam pójść; dwa razy, żeby pobiec.</p></div>
+<fieldset><legend>Lampa</legend><div class="g" id="lam"></div></fieldset>
+<fieldset><legend>Postać</legend><div class="g" id="ruc"></div></fieldset>
+<fieldset><legend>Miejsce</legend><div class="g" id="mie"></div></fieldset>
+<fieldset><legend>Kamera</legend><div class="g" id="kam"></div></fieldset>
+<fieldset><legend>Obraz</legend><div class="g" id="obr"></div></fieldset></aside>
+<script src="three.min.js"></script><script src="lampa.js"></script><script src="cialo.js"></script><script src="scena.js"></script></body></html>

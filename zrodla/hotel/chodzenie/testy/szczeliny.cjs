@@ -1,0 +1,31 @@
+// szczeliny i kropkowane linie: rysuje każde miejsce płaskimi kolorami (ściany, drzwi, mury sąsiadów) i szuka cienkich śladów jednej powierzchni na drugiej
+// node szczeliny.cjs część/ile [miejsce] [plik.png|gesto]
+// „gesto” w miejscu pliku: zamiast progów przemarsz przez całą szerokość miejsca co 20 cm (kamera staje na wprost każdego muru)
+// ZNANE: obejrzane w zbliżeniu i dobre (otwarte drzwi widziane prawie z boku, postać za murem w ditherze) albo pojedynczy ślad 1 px przy jednym progu; test nie przechodzi, gdy kresek jest więcej
+const ZNANE={wymiana:1,f2_hol:5,f3_hol:6,p_hol:5};
+const{chromium}=require('playwright'),serw=require('./serw.cjs');(async()=>{const[s,U]=await serw(),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader']}),p=await b.newPage({viewport:{width:900,height:700},reducedMotion:'reduce'});
+const[co='0/1',tylko='',plik='']=process.argv.slice(2),[c,n]=co.split('/').map(Number);p.on('pageerror',e=>console.log('BŁĄD',e.message));await p.goto(U);await p.waitForFunction(()=>document.documentElement.dataset.gotowe==='1',0,{timeout:60000});
+await p.evaluate(()=>{const h=__hotel;h.recznie();const M=new Map(),W=900,H=700,T=new THREE.WebGLRenderTarget(W,H,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true,stencilBuffer:true});
+const zam=(m,k)=>{const q=m.uuid+k;if(!M.has(q)){let z;if(m.isShaderMaterial){z=m.clone();z.uniforms=m.uniforms;const f=m.fragmentShader,i=f.lastIndexOf('}');z.fragmentShader=f.slice(0,i)+`;gl_FragColor=vec4(${(k/255).toFixed(5)},0.,0.,1.);}`;z.blending=THREE.NoBlending;z.transparent=false}else z=new THREE.MeshBasicMaterial({color:new THREE.Color(k/255,0,0),side:m.side});M.set(q,z)}return M.get(q)};
+window.klasy=()=>{h.krok(1/30,2);h.rysuj();let S=h.POK[h.M.id];if(!S)return null;const G=S;while(S.parent)S=S.parent;const sc=new Set(G.userData.sc),st=[];
+ S.traverse(q=>{if(!q.isMesh||Array.isArray(q.material))return;let k=6,o=q;const mu=q.material.vertexShader&&q.material.vertexShader.includes('centroid varying float k');if(mu)k=10;else for(;o&&o!==S;o=o.parent){if(sc.has(o)){k=q===o||o.children[0]===q||q.parent===o?2:6;break}}
+  if(k===2)k=20+[...sc].indexOf(o)*4+Math.max(0,o.children.indexOf(q))%4;st.push([q,q.material]);q.material=zam(q.material,k)});
+ const r=h.r,a=r.outputEncoding;r.outputEncoding=THREE.LinearEncoding;r.setRenderTarget(T);r.setClearColor(0,1);r.clear();r.render(S,h.cam);const d=new Uint8Array(W*H*4);r.readRenderTargetPixels(T,0,0,W,H,d);r.setRenderTarget(null);r.outputEncoding=a;for(const[q,m]of st)q.material=m;
+ // cienki ślad: 1–2 piksele jednej powierzchni, a z obu stron ta sama druga
+ const I=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)I[(H-1-y)*W+x]=d[(y*W+x)*4];const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d',{willReadFrequently:true});h.rysuj();cx.drawImage(r.domElement,0,0,W,H);const F=cx.getImageData(0,0,W,H).data,rozn=(a,b)=>Math.max(Math.abs(F[a*4]-F[b*4]),Math.abs(F[a*4+1]-F[b*4+1]),Math.abs(F[a*4+2]-F[b*4+2]));
+ const P=[],stru=v=>v===10||v>=20;
+ for(let y=3;y<H-3;y++)for(let x=3;x<W-3;x++){const v=I[y*W+x];if(!(v===10||v>=20))continue;for(const e of[1,W]){const i=y*W+x;let l=i-e,g=i+e;if(I[l]===v)l-=e;if(I[g]===v)g+=e;const A=I[l],B=I[g];if(A===v||B===v||g-l>3*e)continue;if(A===B&&stru(A)&&(v===10||A===10)){P.push([x,y,v,A,Math.min(rozn(i,i-3*e),rozn(i,i+3*e))]);break}}}
+ // punkty blisko siebie to jedna kreska
+ const g=[],u=new Set();for(let i=0;i<P.length;i++){if(u.has(i))continue;const K=[i];u.add(i);for(let a=0;a<K.length;a++)for(let j=0;j<P.length;j++)if(!u.has(j)&&Math.abs(P[j][0]-P[K[a]][0])<14&&Math.abs(P[j][1]-P[K[a]][1])<14&&P[j][2]===P[i][2]&&P[j][3]===P[i][3]){u.add(j);K.push(j)}
+  const X=K.map(k=>P[k][0]),Y=K.map(k=>P[k][1]);// czubek większej powierzchni (np. wierzchołek otworu drzwi) to nie szczelina: tuż obok ta sama powierzchnia jest szeroka
+  const vv=P[i][2];let szer=0;for(const k of K){for(const dy of[-5,0,5])for(const dx of[-3,0,3]){let o=(P[k][1]+dy)*W+P[k][0]+dx;if(I[o]!==vv)continue;let r=1,c2=1;for(let t=1;t<9;t++){if(I[o+t]===vv)r++;else break}for(let t=1;t<9;t++){if(I[o-t]===vv)r++;else break}for(let t=1;t<9;t++){if(I[o+t*W]===vv)c2++;else break}for(let t=1;t<9;t++){if(I[o-t*W]===vv)c2++;else break}if(Math.min(r,c2)>=5){szer++;break}}}
+  if(szer>K.length*.15&&K.length<60)continue;
+  if(K.filter(k=>P[k][4]>12).length<3)continue;   // na prawdziwym obrazie nic nie widać (np. listwa w kolorze muru)
+  const wys=Y.length?Math.max(...Y)-Math.min(...Y)+1:0,sz=Math.max(...X)-Math.min(...X)+1,pok=wys>sz?new Set(Y).size/wys:new Set(X).size/sz,mur=P[i][2]===10||P[i][3]===10;if(mur?K.length>=5:K.length>=8&&Math.max(wys,sz)>30&&pok<.8)g.push({n:K.length,x:[Math.min(...X),Math.max(...X)],y:[Math.min(...Y),Math.max(...Y)],co:P[i][2],na:P[i][3]})}window.OST=I;return g}});
+const ids=(await p.evaluate(()=>Object.keys(__hotel.miejsca))).filter((q,i)=>tylko?q===tylko:i%n===c);let zle=0,ile=0,nowe=0;
+for(const id of ids){const w=await p.evaluate(async([id,gesto])=>{const h=__hotel,O=[];await h.wejdz(id,null,1);const L=[];for(const e of h.M.w)L.push([e.X-e.nx*.6,e.Z-e.nz*.6]);const bb=h.M.bb;for(const u of[.3,.7]){const r=h.blisk0(bb[0]+(bb[1]-bb[0])*u-12.5,-(bb[2]+bb[3])/2,20);if(r)L.push(h.srod(r[0],r[1]))}
+ if(gesto){L.length=0;for(const z of[.25,.5,.8]){let px=-99;for(let x=bb[0]+.4;x<bb[1]-.3;x+=.2){const r=h.blisk0(x-12.5,-(bb[2]+(bb[3]-bb[2])*z),20);if(r){const v=h.srod(r[0],r[1]);if(Math.abs(v[0]-px)>.1){L.push(v);px=v[0]}}}}}
+ for(const[x,z]of L){h.staw(x,z,.4);h.krok(1/30,40);const g=klasy();if(!g)continue;O.push([+(x+12.5).toFixed(2),+(-z).toFixed(2),g])}return O},[id,plik==='gesto']);
+ let tu=0;for(const[x,z,g]of w){ile++;for(const k of g){zle++;if(++tu>(plik==='gesto'?0:ZNANE[id]||0))nowe++;console.log('ŹLE',id,x,z,JSON.stringify(k))}}
+ if(plik&&plik!=='gesto'){const u=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=900;c.height=700;const g=c.getContext('2d'),d=g.createImageData(900,700);for(let i=0;i<OST.length;i++){const v=OST[i];d.data.set([v*37%256,v*91%256,v*173%256,255],i*4)}g.putImageData(d,0,0);return c.toDataURL().split(',')[1]});require('fs').writeFileSync(plik,Buffer.from(u,'base64'))}}
+console.log(co,'kadrów',ile,'kresek',zle,'nowych',nowe);if(nowe)process.exitCode=1;await b.close();s.close()})();

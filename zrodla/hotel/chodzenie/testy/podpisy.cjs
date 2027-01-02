@@ -1,0 +1,8 @@
+// podpisy drzwi nie nachodzą na siebie: we wszystkich miejscach, na komputerze i telefonie, przy każdych drzwiach
+const{chromium}=require('playwright'),serw=require('./serw.cjs');(async()=>{ // node podpisy.cjs część/ile telefon(0/1)
+const[s,U]=await serw(),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader']});const [co='0/1',ek='0']=process.argv.slice(2),[cz,ilu]=co.split('/').map(Number);let zle=0,ile=0,max=0;
+for(const vp of [[[1280,720],[390,780]][+ek]]){const p=await b.newPage({viewport:{width:vp[0],height:vp[1]}});p.on('pageerror',e=>{zle++;console.log('BŁĄD',e.message)});await p.goto(U);await p.waitForFunction(()=>document.documentElement.dataset.gotowe==='1',0,{timeout:60000});
+const L=await p.evaluate(()=>{__hotel.recznie();return Object.keys(__hotel.miejsca).filter(k=>!/^winda|schody/.test(k))});
+for(const id of L.filter((_,i)=>i%ilu===cz)){const r=await p.evaluate(async id=>{const h=__hotel,O=[];await h.wejdz(id,null,1);for(const e of h.M.w){if(e.id)continue;const q=h.srod(e.X-e.nx*.9,e.Z-e.nz*.9);h.staw(q[0],q[1],0);h.krok(1/30,4);h.rysuj();const B=[...document.querySelectorAll('#pod .on')].map(q=>[q.textContent.replace('\n',' '),q.getBoundingClientRect()]);O.push(B.map(([t,r])=>[t,r.left,r.top,r.right,r.bottom]))}return O},id);
+for(const B of r){ile++;for(let i=0;i<B.length;i++){max=Math.max(max,B[i][3]-B[i][1]);for(let j=i+1;j<B.length;j++){const a=B[i],c=B[j];if(a[1]<c[3]&&a[3]>c[1]&&a[2]<c[4]&&a[4]>c[2]){zle++;console.log(vp[0],id,a[0],'×',c[0])}}}}}await p.close()}
+console.log('ustawień',ile,'najszerszy',max.toFixed(0),'nachodzi',zle);await b.close();s.close();process.exit(zle?1:0)})()
