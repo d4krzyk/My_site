@@ -81,7 +81,8 @@ for (p,f),L in sorted(GRU.items(),key=str):
 xs=lambda y:25.2+(y-88.4)*22/25
 for p,y1 in((25,93.4),(26,97.),(27,100.6),(28,107.8),(30,115.),(32,118.6),(33,122.)):
     a,b_=p*H+.05,y1; xa,xb=min(xs(a)-.35,46.7),min(xs(b_)-.35,46.7); w,l,lh,fo=barwy(p,None); m=ok_({'beton':'s-beton'}.get(fo,fo))
-    for g,y,n,mm,k in((box(25.5,8.85,xa,33.1),a,[0,1,0],m,(.80,.78,.74)),(box(25.5,8.85,xb,33.1),b_,[0,-1,0],'s-tynk',(.76,.74,.70))): V,T=troj(g); sciana(np.c_[V[:,0],np.full(len(V),y),V[:,1]],T,n,mm,V/kafel(mm),k,'n',W3)
+    for g,y,n,mm,k in((box(25.5,8.85,xa,33.1),a,[0,1,0],m,(.80,.78,.74)),(box(25.5,8.85,xb,33.1).difference(BASEN if b_>120.5 else Polygon()),b_,[0,-1,0],'s-tynk',(.76,.74,.70))): V,T=troj(g); sciana(np.c_[V[:,0],np.full(len(V),y),V[:,1]],T,n,mm,V/kafel(mm),k,'n',W3)
+    b_=min(b_,120.25)      # pod niecką basenu
     V=np.array([[25.5,a,8.85],[25.5,a,33.1],[25.5,b_,33.1],[25.5,b_,8.85]]); w=ok_(w); sciana(V,np.array([[0,1,2],[0,2,3]]),[1,0,0],w,V[:,[2,1]]/kafel(w),(.84,.82,.78),'n',W3)
 # --- pas okien między skorupami wind ---
 for p in range(34):

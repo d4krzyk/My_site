@@ -13,7 +13,7 @@ for f in('elewacja','dach'):
             if j['materials'][p['material']]['name']=='woda': continue
             Q.append(acc(j,b,p['attributes']['POSITION']).astype(float)[acc(j,b,p['indices'])[:,0].astype(int).reshape(-1,3)])
 for m,d in B.items():
-    if m not in('pret','szyba','mebel'): Q.append(d['v'].reshape(-1,3,3).astype(float))
+    if m not in('pret','szyba','mebel','trawa','mech'): Q.append(d['v'].reshape(-1,3,3).astype(float))
 T=np.concatenate(Q); N=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); N/=np.linalg.norm(N,axis=1)[:,None]+1e-12; SC=Swiatlo(T)
 def prom(o,d,zas):
     h=SC.S.run(np.float32([o]),np.float32([d]),query='INTERSECT')[0]

@@ -175,6 +175,7 @@ il=[0,0,0]
 for m in D['MEB']:
     if m['nr'] is None and m.get('d',-9)<(-4.2 if m['d']>-8.9 else -99): continue
     bb=MOD[m['n']][0][1]; duz=max(np.array(bb[3:])-np.array(bb[:3]))
+    if m['n']=='d_filtr_basen' or m['nr'] is None and m['n'] in('d_pompa','d_wymiennik') and m['x']<4: continue      # zbiorniki_m.py
     wm_=np.sort(np.array(bb[3:])-np.array(bb[:3]))
     if wm_[0]<.14 and wm_[2]<1.7: continue      # obrazki i drobiazgi ze ścian po uproszczeniu dają przypadkowe znaki
     if m['nr'] is None and duz<.55: continue
@@ -196,9 +197,11 @@ RD=(.40,.27,.20)
 for z in(23.55,25.75):
     for a,b in((0,30),(33.5,96)) if z<24 else ((0,96),): kosc(-2.35,-2.2,a,b,z-.07,z+.07,'pret',RD)
 for p in range(1,27): kosc(-2.3,-.0,p*H-.12,p*H-.02,23.5,23.6,'pret',RD); kosc(-2.3,0,p*H-.12,p*H-.02,25.7,25.8,'pret',RD)
-kosc(-3.0,-.75,-.5,1.5,23.6,25.5,'mebel',(.42,.34,.27),.22,.10); kosc(-3.05,-.7,1.46,1.62,23.5,25.6,'pret',(.34,.25,.20),.22,.10)
-for p in range(0,27):
+for p in range(1,27):
     kosc(.05,.09,p*H,p*H+2.2,23.62,24.24,'mebel',(.62,.60,.54)); kosc(.05,.09,p*H,p*H+2.2,24.27,24.88,'mebel',(.58,.56,.50)) if p%5 else None
+exec(open('ksztalt.py').read())
+exec(open('dach_r.py').read())
+exec(open('zbiorniki_m.py').read())
 exec(open('okna_m.py').read())
 exec(open('wejscie_r.py').read())
 OUT={}

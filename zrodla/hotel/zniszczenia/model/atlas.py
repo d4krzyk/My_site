@@ -28,7 +28,7 @@ if E0=='A':
     H=pakuj(KA,W); print('kart elewacji',len(KA),'wysokość',H,'m2',round(sum(k['a'] for k in KA)))
     B=pickle.load(open('bufory.pkl','rb')); KB=[]
     for m,d in B.items():
-        if m in('mebel','pret','szyba','lisc','lodyga'): continue
+        if m in('mebel','pret','szyba','lisc','lodyga','trawa','mech','z-stal','z-rdza'): continue
         Q=d['v'].reshape(-1,3,3).astype(float); N=d['n'][::3].astype(float)
         for k in karty(Q,N,.7): k['b']=m; k['g']=5; KB.append(k)
     HB=pakuj(KB,WB); print('kart wnętrz',len(KB),'wysokość',HB,'m2',round(sum(k['a'] for k in KB)),round(time.time()-t0)); pickle.dump((KA,H,KB,HB),open(C+'karty.pkl','wb'))
@@ -121,10 +121,10 @@ if E0=='W':
     np.savez_compressed(C+f'zuz-{nr}.npz',X=X,Z=Z); print('część',nr,'punktów',px,'s',round(time.time()-t0))
 if E0=='L':
     KA,H,KB,HB=pickle.load(open(C+'karty.pkl','rb')); B=pickle.load(open('bufory.pkl','rb')); R=bryly(); s=90.
-    EL=[Q for f,_,_,m,Q in R if m not in('woda',)]; BU=[(m,d['v'].reshape(-1,3,3).astype(float)) for m,d in B.items() if m not in('pret','szyba')]; ZI=np.array([[[-s,-.6,-s],[s,-.6,s],[s,-.6,-s]],[[-s,-.6,-s],[-s,-.6,s],[s,-.6,s]]],float); T=np.concatenate(EL+[q for _,q in BU]+[ZI]); S_=Swiatlo(T); print('przesłony',len(T),flush=True)
+    EL=[Q for f,_,_,m,Q in R if m not in('woda',)]; BU=[(m,d['v'].reshape(-1,3,3).astype(float)) for m,d in B.items() if m not in('pret','szyba')]; ZI=np.array([t for a,b_,c_,d_ in((-s,s,-12.6,s),(-s,s,-s,-22.6),(-s,-5.3,-22.6,-12.6),(3.4,s,-22.6,-12.6)) for t in([[a,-.6,c_],[b_,-.6,d_],[b_,-.6,c_]],[[a,-.6,c_],[a,-.6,d_],[b_,-.6,d_]])],float); T=np.concatenate(EL+[q for _,q in BU]+[ZI]); S_=Swiatlo(T); print('przesłony',len(T),flush=True)
     N,a=normy(T); c=T.mean(1); n1=S_.licz(c+N*.01,N,20); n2=S_.licz(c-N*.01,-N,20); odb=np.maximum(n1,n2); S_.odb=odb; odb=np.maximum(S_.licz(c+N*.01,N,20,ziarno=1),S_.licz(c-N*.01,-N,20,ziarno=2)); S_.odb=odb; print('odbicie',round(time.time()-t0),flush=True)
     def dziura(P):      # hol: światło z dziury nad zawalonymi windami na końcu pasażu (dalej niż sięga model)
-        x,y,z=P[:,0]+12.5,P[:,1],-P[:,2]; d=np.sqrt((x-12.3)**2+(y-2.2)**2+(z-21.5)**2); return np.where((x>7.2)&(x<17.8)&(z>.4)&(z<24)&(y<7.3)&(y>-.1),.55*np.exp(-(d/5.2)**2)+.05,0.)+np.where((y>7.25)&(y<28.7)&(x>.35)&(x<24.9)&(z>.32)&(z<7.)&(x<9.),.30*np.exp(-((z-.5)/4.2)**2),0.)   # okna kadru 3: jasne niebo wpada głębiej
+        x,y,z=P[:,0]+12.5,P[:,1],-P[:,2]; w=(x>-4)&(x<17.8)&(z>.4)&(z<29.8)&(y<7.3)&(y>-3.7); d=np.sqrt((x-1.2)**2+((y-1.6)*.8)**2+(z-25.5)**2); ko=(z>22.6)|(x>7.2); return np.where(w&ko,(y>-.3)*((1.35*np.exp(-(d/5.6)**2)+.50*np.exp(-(np.hypot(x-9.5,z-25.)/7.5)**2))*np.clip((z-15)/7.5,0,1)+.28*np.exp(-(z-.3)/9.)+.20)+(y<=-.3)*(.05+.42*np.exp(-np.minimum(np.hypot(x-9.9,z-14.9),np.hypot(x-9.5,z-20.1))**2/3.6)),0.)+np.where((y>7.25)&(y<28.7)&(x>.35)&(x<24.9)&(z>.32)&(z<7.)&(x<9.),.30*np.exp(-((z-.5)/4.2)**2),0.)   # okna kadru 3: jasne niebo wpada głębiej
     def mapa(K,Hh,Wd,st0,ile,Qs):
         M=np.zeros((Hh,Wd),np.float32); PP=[];NN=[];ID=[]; SI=[]
         for i,k in enumerate(K):

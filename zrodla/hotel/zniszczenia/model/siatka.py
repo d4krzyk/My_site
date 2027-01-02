@@ -156,6 +156,10 @@ def odwr(A):   # łuk wykusza na płasko
     return np.array(O)
 LIC.append(('wyk',odwr,UW,(-.5,1.2),lambda A:A[:,0].min()>7.6 and A[:,0].max()<17.4 and A[:,1].min()>65.5 and A[:,1].max()<77.5 and A[:,2].max()<.3 and A[:,2].min()<-.25 and (np.ptp(A[:,1])>.05 or odwr(A)[:,2].max()<.5)))
 for p,y0,y1 in((19,65.5,68.9),(20,70.5,72.5),(21,74.5,76.0)): LIC.append(('ws',lambda A:np.c_[A[:,0],A[:,2],A[:,1]],UWS[p],(y0,y1),lambda A:A[:,0].min()>7.6 and A[:,0].max()<17.4 and A[:,2].max()<.35 and A[:,2].min()<-.1 and np.ptp(A[:,1])<=.05))
+# kawał korony nad ośmiokątem wyrwał się, zahaczył o dolny brzeg otworu, przebił strop szybu i poleciał w dół
+UOK=Polygon([(-1.25,130.5),(-1.52,131.55),(-1.30,132.05),(-1.66,132.6),(-1.42,133.05),(-1.85,133.55),(-1.68,134.0),(-1.95,135.2),(1.2,135.2),(1.2,131.15),(.08,131.3),(-.22,130.92),(-.52,130.98),(-.8,130.3)]).union(Polygon([(-2.45,128.9),(-2.28,128.36),(-2.02,128.22),(-1.86,127.93),(-1.52,128.03),(-1.38,128.30),(-1.12,128.42),(-1.05,128.9)]))
+USZ=Polygon([(-1.9+math.cos(a)*1.62*(1+.20*math.sin(a*2.3+1)+.10*math.sin(a*5.1)),24.95+math.sin(a)*1.22*(1+.16*math.sin(a*3.1+2)+.09*math.sin(a*6.3+1))) for a in np.arange(16)/16*6.2832]).buffer(0)
+LIC+=[('okt',lambda A:np.c_[A[:,0],A[:,1],A[:,2]-22.6],UOK,(-.06,.80),lambda A:A[:,1].max()>127.8 and A[:,0].max()<.45),('dsz',lambda A:np.c_[A[:,0],A[:,2],128.6-A[:,1]],USZ,(-.05,.34),lambda A:A[:,1].min()>128.2 and A[:,1].max()<128.7 and A[:,2].min()>23.3)]
 for L in LIC: shapely.prepare(L[2])
 SKORA={}
 def tnij(V,AT):
@@ -215,6 +219,7 @@ def przytnij(f,cel):
             if m['name']=='okna' and j['materials'][p['material']]['name'] in('okna','szklo'):
                 if not bez_szyb(j,b,p): m['primitives'].remove(p); continue
             A={k:acc(j,b,i) for k,i in p['attributes'].items()}; ix=acc(j,b,p['indices'])[:,0].astype(int); T=ix.reshape(-1,3); V=A['POSITION'].astype(float); V=np.c_[V[:,0]+12.5,V[:,1],-V[:,2]]; T=T[p['_t']] if '_t' in p else T; p.pop('_t',None)
+            if j['materials'][p['material']]['name'] in('basen','woda'): q_=V[T].mean(1); T=T[~((q_[:,0]>12.9)&(q_[:,0]<40.1)&(q_[:,2]>4.9)&(q_[:,2]<24.1)&(q_[:,1]<122.72))]      # niecka i woda po 50 latach: basen_r.py
             if m['name'].startswith('ramy'): q_=V[T]; T=T[~((q_[:,:,2].max(1)<-.25)&(q_[:,:,0].min(1)>7.5)&(q_[:,:,0].max(1)<17.5)|(q_[:,:,0].max(1)<-.25)&(q_[:,:,2].min(1)>0)&(q_[:,:,2].max(1)<22)&(q_[:,:,1].max(1)<99))]      # słupki wykuszy rysują nowe okna
             if not len(T): m['primitives'].remove(p); continue
             kl=[k for k in A if k!='POSITION']; przed+=len(T); out=tnij(V[T],[A[k][T].astype(float) for k in kl]); po+=len(out)
