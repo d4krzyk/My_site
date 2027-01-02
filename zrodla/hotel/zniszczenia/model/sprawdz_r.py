@@ -20,5 +20,5 @@ for q in PL:
 w('podparcie',n==0,f'kawały bez podparcia: {n}')
 B=pickle.load(open('bufory.pkl','rb')); V=np.concatenate([v['v'] for v in B.values()]); g=np.concatenate([v['g'] for v in B.values()]); T=V.reshape(-1,3,3); c=T.mean(1); gt=g[::3]
 x,z=c[:,0]+12.5,-c[:,2]; m=(gt==2)&(c[:,1]<1)&(z<-6)&(z>-30); ax=12.5+(9.6-12.5)*(-5.2-z)/27.8; w('ścieżka wolna',(abs(x-ax)[m]<1.1).sum()==0,f'trójkąty gruzu na ścieżce: {(abs(x-ax)[m]<1.1).sum()}')
-w('pod ziemią',(c[:,1]<-2.2).sum()==0,f'{(c[:,1]<-2.2).sum()} trójkątów'); w('NaN',np.isfinite(V).all(),''); w('budżet',len(c)<260000,f'{len(c)} trójkątów')
+w('pod ziemią',(c[:,1]<-2.2).sum()==0,f'{(c[:,1]<-2.2).sum()} trójkątów'); w('NaN',np.isfinite(V).all(),''); w('budżet',len(c)<400000,f'{len(c)} trójkątów')
 sys.exit(zle>0)

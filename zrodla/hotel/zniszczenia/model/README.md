@@ -8,7 +8,12 @@ Kolejność (ścieżki robocze są na początku plików, katalog wyników to `rz
 2. `pekaj.py`: podział płyt na kawały, pola zniszczeń (gaz w narożniku, róg dachu, szyb wind, spód wykusza, odpadłe płyty) i kontrola, czy to, co zostaje, ma podparcie. `pekaj_f.py` to wspólne funkcje.
 3. `przyg.py`: łączenie kawałów w bryły, wybór tych, które wiszą, i mebli, które spadają.
 4. `spad.py G`, `R`, `S`: upadek w Blenderze (Bullet), trzy części naraz. Najdłuższa trwa ok. 4 min. `ocen.py` mówi, co uciekło albo jeszcze się rusza.
-5. `siatka.py`: przycięcie gotowej bryły hotelu, potem `caly.sh` (`siatka2.py` wnętrza, gruz, pręty; `cien_r.py` światło nieba; `zapisz.py` plik dla przeglądarki; `lic.py` obrysy wyrw dla pnączy, trawy i szyb).
+5. `calosc.sh 1`, `2`, `3`, `4` po kolei (każdy etap do ok. 2 min, w środku liczy równolegle):
+   - `siatka.py` przycina gotową bryłę hotelu: wyrwy, pas, wykusz, bez okruchów wiszących na niczym.
+   - `siatka2.py` robi wnętrza, gruz i pręty, a z niego uruchamiają się `okna_m.py` (wszystkie szyby i pokoje z planu za nimi; szkło i sufity w `okna_r.py`) i `wejscie_r.py` (drzwi, gruz w przejściu i prawdziwy hol ze spaceru).
+   - `zielen.py`: pnącza z łodygami, które rosną po prawdziwych ścianach, i trawa na półkach.
+   - `lic.py`: obrysy wyrw i kępy trawy dla podglądu.
+   - `atlas.py A`, `W`, `L`, `O`, `Z`: karty ścian, odpadający tynk i zacieki, miękkie światło, odpryski w pokojach, zapis tekstur i siatek. Wspólne rzeczy w `atlas_f.py` (światło liczy `embreex`).
 6. `sprawdz_r.py`: bilans gruzu, podparcie, wolna ścieżka do wejścia, nic pod ziemią, liczba trójkątów. Ma nie pokazać żadnego „ZLE”.
 
-`podglad/` to strona z podglądem. Reszta jej plików (three.js, bryły, tekstury) jest z `../../podglad/` i `../../elewacja/`. Plik `ruina.bin` (ok. 6 MB) nie leży w repozytorium, powstaje ze skryptów.
+`podglad/` to strona z podglądem. Reszta jej plików (three.js, bryły, tekstury) jest z `../../podglad/` i `../../elewacja/`. Plik `ruina.bin` (ok. 10 MB) nie leży w repozytorium, powstaje ze skryptów.

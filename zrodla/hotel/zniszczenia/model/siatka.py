@@ -70,6 +70,9 @@ def gesto(R,m=.55,ub=None):
     for a,b in zip(R,np.roll(R,-1,0)):
         k=max(1,int(np.hypot(*(b-a))/m+.5)) if ub is None or LineString([a,b]).intersects(ub) else 1; O+=[a+(b-a)*i/k for i in range(k)]
     return np.array(O)
+for q_ in PL:
+    if q_['r']=='wyk' and not q_['zos'].is_empty:
+        z_=q_['zos'].buffer(-.30,join_style=2).buffer(.30,quad_segs=1).intersection(q_['zos']); z_=unary_union([g for g in (z_.geoms if hasattr(z_,'geoms') else [z_]) if g.area>.5]+[Polygon()]); q_['ubyt']=unary_union([q_['ubyt'],q_['zos'].difference(z_)]).buffer(.004); q_['zos']=z_
 def plytka(q,pol,ubyt,tr,gr,skora=None,caly=False):
     """bryła płyty: dwa lica i przełom na brzegach wyrwy; skora: głębokość zewnętrznej skóry elewacji (gdy lico rysuje elewacja)"""
     t=q['t']; RZ=[np.array(pol.exterior.coords)[:-1]]+[np.array(i.coords)[:-1] for i in pol.interiors]; nowe=[]; ub=ubyt.buffer(.012) if ubyt is not None and not ubyt.is_empty else None
@@ -124,9 +127,21 @@ def poszarp(x0,x1,y0,y1,z):
 PAS=dict(fr=poszarp(20.1,24.1,66,68.4,3),le=poszarp(4.1,9.7,66,68.4,7)); W_=[q for q in PL if q['r']=='wyk']; UW=unary_union([q['ubyt'] for q in W_]).buffer(1.36,join_style=2).buffer(-1.36,join_style=2); _s=shapely.segmentize(UW,.4); UW=unary_union([Polygon([(x+.34*float(szum(x*4.1,y*3.7,1.,5)),y+.30*float(szum(x*3.3,y*4.3,2.,6))) for x,y in g.exterior.coords]).buffer(0) for g in zl(_s)]+[q['ubyt'] for q in W_])   # szyby pękają nierówno, beton po swoich rysach
 UW=UW.difference(unary_union([q['zos'] for q in W_])); UW=unary_union([UW,af.translate(UW.intersection(box(-9,66,99,66.3)),0,-.3)]).buffer(.01)
 UWS={p:next(q['ubyt'] for q in PL if q.get('wyk') and q['p']==p).buffer(.33,join_style=2) for p in(19,20,21)}
+# okruchy skorupy bez oparcia i spód wykusza tam, gdzie nie ma już ściany nad nim
+for y0_,y1_ in((65.95,69.3),(71.35,72.6),(74.95,76.2)):
+    for g in zl(box(-.1,y0_,LW[-1,0]+.1,y1_).difference(UW),1e-4):
+        if g.area<1.3 or g.buffer(-.12).is_empty: UW=unary_union([UW,g.buffer(.02)])
+UW=UW.simplify(.015).buffer(0)
+for p_,y_ in((19,66.25),(20,72.2),(21,75.8)):
+    S_=[UWS[p_]]
+    for a_,b_ in zip(LW,LW[1:]):
+        for i_ in range(8):
+            e_,f_=a_+(b_-a_)*i_/8,a_+(b_-a_)*(i_+1)/8
+            if UW.contains(Point((e_[0]+f_[0])/2,y_)): S_.append(Polygon([e_[1:3]+e_[3:5]*1.5,f_[1:3]+f_[3:5]*1.5,f_[1:3]-f_[3:5]*1.5,e_[1:3]-e_[3:5]*1.5]).buffer(.01))
+    UWS[p_]=unary_union(S_)
 szy=[q for q in PL if q['r']=='szyb']
 LIC+=[('fr',lambda A:np.c_[A[:,0],A[:,1],A[:,2]],UF,(-1.65,.55),lambda A:not(A[:,0].min()>7.5 and A[:,0].max()<17.5 and 65<A[:,1].min() and A[:,1].max()<98 and A[:,2].min()<-.05)),('le',lambda A:np.c_[A[:,2],A[:,1],A[:,0]],UL,(-1.45,.55),lambda A:A[:,2].max()<22.7),('pr',lambda A:np.c_[A[:,2],A[:,1],25.2-A[:,0]],UP,(-.05,.55),lambda A:A[:,1].max()<80),
- ('d',lambda A:np.c_[A[:,0],A[:,2],122.4-A[:,1]],UD,(-1.5,.75),lambda A:not(A[:,1].max()>122.45 and (A[:,0].max()<.26 or A[:,2].max()<.26))),('pf',lambda A:np.c_[A[:,0],A[:,1],A[:,2]],PAS['fr'],(-1.4,.02),lambda A:65.7<A[:,1].min() and A[:,1].max()<68.7 and A[:,2].min()<-.02),('pl',lambda A:np.c_[A[:,2],A[:,1],A[:,0]],PAS['le'],(-1.4,.02),lambda A:65.7<A[:,1].min() and A[:,1].max()<68.7 and A[:,0].min()<-.02)]
+ ('d',lambda A:np.c_[A[:,0],A[:,2],122.4-A[:,1]],UD,(-1.5,.75),lambda A:not(A[:,1].max()>122.45 and (A[:,0].max()<.26 or A[:,2].max()<.26))),('pf',lambda A:np.c_[A[:,0],A[:,1],A[:,2]],PAS['fr'],(-1.4,.02),lambda A:A[:,1].max()>65.7 and A[:,1].min()<68.7 and A[:,2].min()<-.02),('pl',lambda A:np.c_[A[:,2],A[:,1],A[:,0]],PAS['le'],(-1.4,.02),lambda A:A[:,1].max()>65.7 and A[:,1].min()<68.7 and A[:,0].min()<-.02)]
 for q in szy:
     _,ox,oz,ux,uz,nx,nz=q['mapa']; l=q['poly'].bounds[2]; UU=q['ubyt']; d=(.25,.5) ; UU=unary_union([UU]+([af.translate(UU.intersection(box(l-.25,-9,l+.01,99)),e,0) for e in(.2,.4)] if q['p']<2 else [])+([af.translate(UU.intersection(box(-.01,-9,.25,99)),-e,0) for e in(.2,.4)] if q['p'] else [])).buffer(.01)
     LIC.append(('sz%d'%q['p'],lambda A,ox=ox,oz=oz,ux=ux,uz=uz,nx=nx,nz=nz:np.c_[(A[:,0]-ox)*ux+(A[:,2]-oz)*uz,A[:,1],(A[:,0]-ox)*nx+(A[:,2]-oz)*nz],UU,(-.02,.02) if q['p']==1 else (-.02,.8),lambda A:A[:,0].max()<.05 and A[:,1].max()<134))
@@ -183,6 +198,12 @@ def tnij(V,AT):
                     no.append((P3[c],[x[c] for x in A2]))
         out=no
     return out
+KRATKI=((822,530,979,673),(546,886,704,951))      # kratki wentylacji w teksturze okien zostają w bryle
+def bez_szyb(j,b,p):
+    U=acc(j,b,p['attributes']['TEXCOORD_0'])*1024; T=acc(j,b,p['indices'])[:,0].astype(int).reshape(-1,3); x,y=U[T].mean(1).T; z=np.zeros(len(T),bool)
+    if j['materials'][p['material']]['name']=='okna':
+        for a,c,d,e in KRATKI: z|=(x>a)&(x<d)&(y>c)&(y<e)
+    p['_t']=z; return z.any()
 def przytnij(f,cel):
     j,b=glb(f); bufs=[]; views=[]; 
     def dod(a,cel_=None):
@@ -190,8 +211,13 @@ def przytnij(f,cel):
     st=j['bufferViews']; na=[]; przed=po=0
     for im in [q for q in j.get('images',[]) if 'bufferView' in q]: v=st[im['bufferView']]; im['bufferView']=dod(np.frombuffer(b,np.uint8,v['byteLength'],v.get('byteOffset',0)))
     for m in j['meshes']:
-        for p in m['primitives']:
-            A={k:acc(j,b,i) for k,i in p['attributes'].items()}; ix=acc(j,b,p['indices'])[:,0].astype(int); T=ix.reshape(-1,3); V=A['POSITION'].astype(float); V=np.c_[V[:,0]+12.5,V[:,1],-V[:,2]]; kl=[k for k in A if k!='POSITION']; przed+=len(T); out=tnij(V[T],[A[k][T].astype(float) for k in kl]); po+=len(out)
+        for p in m['primitives'][:]:
+            if m['name']=='okna' and j['materials'][p['material']]['name'] in('okna','szklo'):
+                if not bez_szyb(j,b,p): m['primitives'].remove(p); continue
+            A={k:acc(j,b,i) for k,i in p['attributes'].items()}; ix=acc(j,b,p['indices'])[:,0].astype(int); T=ix.reshape(-1,3); V=A['POSITION'].astype(float); V=np.c_[V[:,0]+12.5,V[:,1],-V[:,2]]; T=T[p['_t']] if '_t' in p else T; p.pop('_t',None)
+            if m['name'].startswith('ramy'): q_=V[T]; T=T[~((q_[:,:,2].max(1)<-.25)&(q_[:,:,0].min(1)>7.5)&(q_[:,:,0].max(1)<17.5)|(q_[:,:,0].max(1)<-.25)&(q_[:,:,2].min(1)>0)&(q_[:,:,2].max(1)<22)&(q_[:,:,1].max(1)<99))]      # słupki wykuszy rysują nowe okna
+            if not len(T): m['primitives'].remove(p); continue
+            kl=[k for k in A if k!='POSITION']; przed+=len(T); out=tnij(V[T],[A[k][T].astype(float) for k in kl]); po+=len(out)
             X=np.concatenate([o[0] for o in out]); X=np.c_[X[:,0]-12.5,X[:,1],-X[:,2]].astype(np.float32); R={k:np.concatenate([o[1][i] for o in out]) for i,k in enumerate(kl)}
             R={k:(np.round(v).astype(A[k].dtype) if A[k].dtype!=np.float32 else v.astype(np.float32)) for k,v in R.items()}
             kl2=np.concatenate([X.view(np.uint8).reshape(len(X),-1)]+[np.ascontiguousarray(R[k]).view(np.uint8).reshape(len(X),-1) for k in kl],1); _,pi,inv=np.unique(kl2,axis=0,return_index=True,return_inverse=True); X=X[pi]; inv=inv.ravel()
@@ -203,6 +229,11 @@ def przytnij(f,cel):
                 if ct==5120: v=np.c_[v,np.zeros(len(v),np.int8)]; na.append(dict(bufferView=dod(v),componentType=ct,count=len(v),type='VEC3',normalized=True)); views[-1]['byteStride']=4; p['attributes'][k]=len(na)-1
                 else: p['attributes'][k]=ak(v,ct,'VEC%d'%c,ct==5121)
             p['indices']=ak(inv.astype(np.uint32),5125,'SCALAR')
+    pust=[i for i,m in enumerate(j['meshes']) if not m['primitives']]
+    for n_ in j['nodes']:
+        if n_.get('mesh') in pust: del n_['mesh']
+        elif 'mesh' in n_: n_['mesh']-=sum(i<n_['mesh'] for i in pust)
+    j['meshes']=[m for m in j['meshes'] if m['primitives']]
     j['accessors']=na; j['bufferViews']=views; d=b''.join(bufs); j['buffers']=[dict(byteLength=len(d))]; js=json.dumps(j,separators=(',',':')).encode(); js+=b' '*(-len(js)%4); open(cel,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(js)+len(d))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(d),b'BIN\0')+d); print(os.path.basename(f),'trójkąty',przed,'->',po)
 if __name__=='__main__':
     os.makedirs('wyn',exist_ok=True)

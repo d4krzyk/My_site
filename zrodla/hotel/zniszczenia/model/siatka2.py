@@ -13,9 +13,11 @@ SKO={r:Skora(r) for r in('fr','le','pr')}
 ID=lambda V:W3(np.asarray(V,float))
 PRETY=[]
 def pret(p,k,l,op,tr=ID,r=.017):
+    if r==.017 and LOS()<.35: return
     k=np.asarray(k,float); k/=np.linalg.norm(k); O=[np.asarray(p,float)]
     for i in range(2): u=k+np.array([(LOS()-.5)*.5,-op*(i+.4)*.6,(LOS()-.5)*.5]); u/=np.linalg.norm(u); O.append(O[-1]+u*l/2)
     O=tr(np.array(O)) 
+    if O[:,1].min()<-1.5: return
     for a,b in zip(O,O[1:]):
         d=b-a; d/=np.linalg.norm(d); s=np.cross(d,[0,1,0] if abs(d[1])<.9 else [1,0,0]); s/=np.linalg.norm(s); t=np.cross(d,s); C=[s*math.cos(i*2.094)*r+t*math.sin(i*2.094)*r for i in range(3)]
         for i in range(3): e,f=C[i],C[(i+1)%3]; dodaj('pret',[a+e,a+f,b+f,a+e,b+f,b+e],[(e+f)/r]*6,[[0,0]]*6,(.36,.19,.12),'p')
@@ -58,8 +60,18 @@ for r,m in(('fr',('fr',)),('le',('le',))):
         for a,b_ in zip(R,np.roll(R,-1,0)):
             if min(a[1],b_[1])<65.95 and max(a[1],b_[1])<66.1 or max(a[1],b_[1])>68.45 and min(a[1],b_[1])>68.3: continue
             s=(.16*LOS()+.03)*(-1 if a[0]<(x0+x1)/2 else 1); V=np.array([pkt(m,*a,gd),pkt(m,*b_,gd),pkt(m,b_[0]+s,b_[1],gd/2),pkt(m,a[0]+s,a[1],gd/2),pkt(m,*b_,0),pkt(m,*a,0)]); sciana(V,np.array([[0,1,2],[0,2,3],[3,2,4],[3,4,5]]),np.array(pkt(m,-s*9,0,0))-np.array(pkt(m,0,0,0)),'przelom',np.array([[a[1],gd],[b_[1],gd],[b_[1],gd/2],[a[1],gd/2],[b_[1],0],[a[1],0]])*.9,(.78,.76,.72),'z',ID)
-    for yy in(66.35,66.9,67.5,68.05):
-        for s,zn in((x0+.25,1),(x1-.25,-1)): pret(pkt(m,s,yy+LOS()*.1,-.45),np.array(pkt(m,1,0,0))-np.array(pkt(m,0,0,0)) if zn>0 else np.array(pkt(m,0,0,0))-np.array(pkt(m,1,0,0)),.7+LOS()*1.1,.25+LOS()*.7,r=.02)
+    for s,zn in((x0+.25,1),(x1-.25,-1)):
+        for yy in 66.3+rng.random(rng.integers(2,5))*1.9: pret(pkt(m,s,yy,-.15-.75*LOS()),np.array(pkt(m,1,0,0))-np.array(pkt(m,0,0,0)) if zn>0 else np.array(pkt(m,0,0,0))-np.array(pkt(m,1,0,0)),.15+LOS()**2*2.2,.1+LOS()*1.3,r=.02)
+for r,m in(('fr',('fr',)),('le',('le',))):
+    x0,y0,x1,y1=PAS[r].bounds
+    for yc,zn,x0,x1 in((y1,-1,x0,x1),(y0,1,x0,x1))+(((66.,1,8.,17.2),) if r=='fr' else ()):
+        us=np.arange(x0-.02,x1+.021,.07); G=np.array([min(SKO[r]((u,yc-zn*.06)),0.) for u in us])
+        for i in range(len(us)-1):
+            g=min(G[i],G[i+1]) if abs(G[i]-G[i+1])>.1 else (G[i]+G[i+1])/2
+            if g>-.12: continue
+            k=(.06+.16*abs(math.sin(us[i]*5.1)))*zn; V=np.array([pkt(m,us[i],yc,G[i] if G[i]<-.12 else g),pkt(m,us[i+1],yc,G[i+1] if G[i+1]<-.12 else g),pkt(m,us[i+1],yc+k,g/2),pkt(m,us[i],yc+k,g/2),pkt(m,us[i+1],yc,.02),pkt(m,us[i],yc,.02)])
+            sciana(V,np.array([[0,1,2],[0,2,3],[3,2,4],[3,4,5]]),[0,zn,0],'przelom',np.array([[us[i],g],[us[i+1],g],[us[i+1],g/2],[us[i],g/2],[us[i+1],0],[us[i],0]])*.9,(.78,.76,.72),'z',ID)
+            if LOS()<.07: pret(pkt(m,us[i],yc,g*.5),[0,zn,0],.3+LOS()*.7,.0,r=.02)
 from siatka import UF,UL
 for U_,m,(u0,u1),gb in((UF,('fr',),(7.09,17.91),-1.48),(UL,('le',),(6.3,20.4),-1.23)):      # przełom belki i murka na koronie dachu: pełny beton
     for g in zl(U_.buffer(.25,join_style=2).buffer(-.25,join_style=2).intersection(box(-.01,118,26,125)),.5):
@@ -143,7 +155,11 @@ def obraz(m):
     if m not in OBR:
         f=S+f'tek/t/{m}.png'; OBR[m]=np.asarray(Image.open(f).convert('RGB').resize((8,8),Image.BOX),float)/255 if os.path.exists(f) else None
     return OBR[m]
-GOT={}
+GOT={}; GOT2={}
+def model2(n,siat):
+    k=(n,siat)
+    if k not in GOT2: z=GOT.pop(n,None); GOT2[k]=model(n,siat); GOT.pop(n,None); GOT.update({n:z} if z else {})
+    return GOT2[k]
 def model(n,siat):
     if n in GOT: return GOT[n]
     (sk,bb,tris,G,_),d=MOD[n]; Vs=[];Cs=[];Ts=[];Ns=[];o=0
@@ -162,7 +178,7 @@ for m in D['MEB']:
     wm_=np.sort(np.array(bb[3:])-np.array(bb[:3]))
     if wm_[0]<.14 and wm_[2]<1.7: continue      # obrazki i drobiazgi ze ścian po uproszczeniu dają przypadkowe znaki
     if m['nr'] is None and duz<.55: continue
-    q,nn,fc=model(m['n'],.075); co,si=math.cos(math.radians(m['ob'])),math.sin(math.radians(m['ob'])); A=q.reshape(-1,3); N=np.repeat(nn,3,0)
+    q,nn,fc=model(m['n'],.075) if m.get('y',m.get('c',[0,0])[1] if 'c' in m else 0)<33 else model2(m['n'],.15); co,si=math.cos(math.radians(m['ob'])),math.sin(math.radians(m['ob'])); A=q.reshape(-1,3); N=np.repeat(nn,3,0)
     if m['nr'] is None:
         f=lambda L:np.c_[co*L[:,0]+si*L[:,2],L[:,1],-(-si*L[:,0]+co*L[:,2])]; X=f(A)+np.array([m['x']-12.5,m['y']+.01,-m['z']]); N2=f(N); cz=.80; h=np.array([[m['x'],m['y']+.5,m['z']]])
     else:
@@ -183,6 +199,8 @@ for p in range(1,27): kosc(-2.3,-.0,p*H-.12,p*H-.02,23.5,23.6,'pret',RD); kosc(-
 kosc(-3.0,-.75,-.5,1.5,23.6,25.5,'mebel',(.42,.34,.27),.22,.10); kosc(-3.05,-.7,1.46,1.62,23.5,25.6,'pret',(.34,.25,.20),.22,.10)
 for p in range(0,27):
     kosc(.05,.09,p*H,p*H+2.2,23.62,24.24,'mebel',(.62,.60,.54)); kosc(.05,.09,p*H,p*H+2.2,24.27,24.88,'mebel',(.58,.56,.50)) if p%5 else None
+exec(open('okna_m.py').read())
+exec(open('wejscie_r.py').read())
 OUT={}
-for m,L in B.items(): OUT[m]=dict(v=np.concatenate([b[0] for b in L]),n=np.concatenate([b[1] for b in L]),u=np.concatenate([b[2] for b in L]),k=np.concatenate([b[3] for b in L]),g=np.concatenate([np.full(len(b[0]),'zwldpm'.index(b[4]),np.uint8) for b in L]))
-print({m:len(v['v'])//3 for m,v in OUT.items()}); g=np.concatenate([v['g'] for v in OUT.values()]); print('razem',len(g)//3,dict(zip('zwldpm',np.bincount(g,minlength=6)//3)),'wiszą',NAW,round(time.time()-t0)); pickle.dump(OUT,open('bufory.pkl','wb'))
+for m,L in B.items(): OUT[m]=dict(v=np.concatenate([b[0] for b in L]),n=np.concatenate([b[1] for b in L]),u=np.concatenate([b[2] for b in L]),k=np.concatenate([b[3] for b in L]),g=np.concatenate([np.full(len(b[0]),'zwldpmno'.index(b[4]),np.uint8) for b in L]))
+print({m:len(v['v'])//3 for m,v in OUT.items()}); g=np.concatenate([v['g'] for v in OUT.values()]); print('razem',len(g)//3,dict(zip('zwldpmno',np.bincount(g,minlength=8)//3)),'wiszą',NAW,round(time.time()-t0)); pickle.dump(OUT,open('bufory.pkl','wb')); json.dump(HOL_T,open('hol_t.json','w'))
